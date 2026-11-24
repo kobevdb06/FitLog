@@ -24,6 +24,7 @@ import '../../../core/db/dao/chat_dao.dart';
 import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/side_panel.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../routing/routes.dart';
 import '../../workout/presentation/workout_providers.dart';
@@ -35,24 +36,10 @@ import 'coach_session.dart';
 Future<void> showCoachDrawer(
   BuildContext context, {
   required CoachPlanParts plans,
-}) => showGeneralDialog<void>(
-  context: context,
-  useRootNavigator: true,
-  barrierDismissible: true,
-  barrierLabel: 'Sluiten',
-  barrierColor: Colors.black54,
-  transitionDuration: const Duration(milliseconds: 250),
-  pageBuilder: (context, _, _) => _CoachDrawer(plans: plans),
-  transitionBuilder: (context, animation, _, child) => SlideTransition(
-    position: Tween(begin: const Offset(-1, 0), end: Offset.zero).animate(
-      CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      ),
-    ),
-    child: child,
-  ),
+}) => showSidePanel<void>(
+  context,
+  fromLeft: true,
+  builder: (context) => _CoachDrawer(plans: plans),
 );
 
 /// Where a conversation goes in the list, by the day it was last added to.

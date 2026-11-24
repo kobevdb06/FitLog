@@ -14,6 +14,7 @@ import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/feedback_service.dart';
 import '../../../core/widgets/common.dart';
@@ -725,13 +726,15 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
             // replaces is much shorter, and without that the body would jump
             // by three hundred pixels the moment the slide starts.
             bottomNavigationBar: AnimatedSize(
-              duration: kKeypadSlide,
-              curve: Curves.easeOutCubic,
+              duration: AppMotion.of(context, kKeypadSlide),
+              reverseDuration: AppMotion.of(context, AppMotion.exit),
+              curve: AppMotion.enterCurve,
               alignment: Alignment.topCenter,
               child: AnimatedSwitcher(
-                duration: kKeypadSlide,
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
+                duration: AppMotion.of(context, kKeypadSlide),
+                reverseDuration: AppMotion.of(context, AppMotion.exit),
+                switchInCurve: AppMotion.enterCurve,
+                switchOutCurve: AppMotion.exitCurve,
                 // Only ever the one that is arriving: the two panels are
                 // different heights, and letting them overlap makes the box
                 // jump to whichever is taller for the length of the animation.
@@ -1908,7 +1911,7 @@ class _ColumnHeaders extends StatelessWidget {
 
 /// How long the keypad takes to rise or sink. Short enough not to be in the
 /// way between two sets, long enough to read as a movement.
-const Duration kKeypadSlide = Duration(milliseconds: 220);
+const Duration kKeypadSlide = AppMotion.enter;
 
 /// Keeps the set you are typing in where you can see it.
 ///
@@ -1959,8 +1962,8 @@ class _InViewState extends State<_InView> {
     ]) {
       Scrollable.ensureVisible(
         context,
-        duration: kKeypadSlide,
-        curve: Curves.easeOutCubic,
+        duration: AppMotion.of(context, AppMotion.move),
+        curve: AppMotion.moveCurve,
         alignmentPolicy: policy,
       );
     }

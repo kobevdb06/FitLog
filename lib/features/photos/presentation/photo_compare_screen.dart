@@ -16,6 +16,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/paths.dart';
+import '../../../core/widgets/app_hero.dart';
 import '../../../core/widgets/common.dart';
 import '../domain/photo_grouping.dart';
 import 'photo_providers.dart';
@@ -236,6 +237,8 @@ class _Wipe extends StatelessWidget {
 class _Side extends StatelessWidget {
   const _Side({required this.photo, required this.paths});
 
+  String get _heroTag => 'photo-${photo.fileName}';
+
   final ProgressPhotoRow photo;
   final AppPaths paths;
 
@@ -257,13 +260,19 @@ class _Side extends StatelessWidget {
               title:
                   '${PhotoPose.fromWire(photo.pose).label} · '
                   '${Formatters.date(takenAt)}',
+              heroTag: _heroTag,
             ),
-            child: photoImage(
-              file,
-              fit: BoxFit.contain,
-              width: double.infinity,
-              errorBuilder: (context, error, stack) =>
-                  const MissingPhotoPlaceholder(),
+            // To the whole screen it flies; a photo stands here once
+            // (DECISIONS 311).
+            child: AppHero(
+              tag: _heroTag,
+              child: photoImage(
+                file,
+                fit: BoxFit.contain,
+                width: double.infinity,
+                errorBuilder: (context, error, stack) =>
+                    const MissingPhotoPlaceholder(),
+              ),
             ),
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/security/screen_guard.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/feedback_service.dart';
 
@@ -104,7 +105,8 @@ class _Dots extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
+              duration: AppMotion.of(context, AppMotion.fast),
+              curve: AppMotion.enterCurve,
               width: 14,
               height: 14,
               decoration: BoxDecoration(

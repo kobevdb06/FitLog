@@ -20,6 +20,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../data/back_gesture.dart';
 import '../domain/home_layout.dart';
@@ -194,8 +195,8 @@ class _HomeGridState extends State<HomeGrid> {
     if (box is! RenderBox || spot == null || geometry == null) return;
     box.showOnScreen(
       rect: geometry.rectOf(spot).inflate(kHomeInset),
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
+      duration: AppMotion.of(context, AppMotion.move),
+      curve: AppMotion.moveCurve,
     );
   }
 

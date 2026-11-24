@@ -110,6 +110,24 @@ void main() {
       expect(frameOf(tester), 0, reason: 'tapping again lets it run on');
     });
 
+    testWidgets('with less motion asked for it starts still, and a tap '
+        'plays it (DECISIONS 311)', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpAnimation(tester);
+      expect(find.text('Gepauzeerd'), findsOneWidget);
+
+      await tester.pump(ExerciseAnimation.frameDuration * 2);
+      expect(frameOf(tester), 0);
+
+      await tester.tap(find.byType(ExerciseAnimation));
+      await tester.pump(ExerciseAnimation.frameDuration);
+      expect(frameOf(tester), 1, reason: 'a tap lets it run');
+    });
+
     testWidgets('one photo is a still picture, not a loop', (tester) async {
       await pumpAnimation(tester, end: null);
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/db/enums.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/fitlog_mark.dart';
 import 'panel_bridge.dart';
@@ -124,7 +125,10 @@ class EditPanelState extends State<EditPanel> {
     final ticked = _ticked;
 
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
+      duration: AppMotion.of(context, AppMotion.enter),
+      reverseDuration: AppMotion.of(context, AppMotion.exit),
+      switchInCurve: AppMotion.enterCurve,
+      switchOutCurve: AppMotion.exitCurve,
       child: ticked != null
           ? _Ticked(key: ValueKey('ticked-${set.id}'), text: ticked, set: set)
           : Column(
@@ -317,7 +321,8 @@ class PanelBar extends StatelessWidget {
           if (i > 0) const SizedBox(width: 4),
           Expanded(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 400),
+              duration: AppMotion.of(context, AppMotion.emphasis),
+              curve: AppMotion.enterCurve,
               height: 6,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(3),
@@ -364,15 +369,16 @@ class _TickedState extends State<_Ticked> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final still = MediaQuery.of(context).disableAnimations;
+    final still = AppMotion.reduced(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: AppSpacing.md),
         TweenAnimationBuilder<double>(
           tween: Tween(begin: still ? 1 : 0.3, end: 1),
-          duration: still ? Duration.zero : const Duration(milliseconds: 450),
-          curve: Curves.elasticOut,
+          duration: still ? Duration.zero : AppMotion.emphasis,
+          // A set done is the one moment here that may bounce.
+          curve: AppMotion.celebrateCurve,
           builder: (context, scale, child) =>
               Transform.scale(scale: scale, child: child),
           child: Container(

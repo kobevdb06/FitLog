@@ -8,6 +8,7 @@ import '../../../core/db/models.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/paths.dart';
+import '../../../core/widgets/app_hero.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/exercise_image.dart';
 import '../../../routing/routes.dart';
@@ -251,6 +252,9 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                   selectable: widget.selectionMode,
                   onTap: () => _onTapExercise(exercise),
                   onPreview: () => _preview(exercise, images, paths),
+                  // Here only: under Recent gebruikt it can stand a second
+                  // time, and two heroes the same on a screen is an error.
+                  hero: true,
                 ),
             ],
           );
@@ -375,11 +379,15 @@ class _ExerciseTile extends ConsumerWidget {
     required this.selectable,
     required this.onTap,
     required this.onPreview,
+    this.hero = false,
   });
 
   final ExerciseRow exercise;
   final ExerciseImageManifest? manifest;
   final AppPaths? paths;
+
+  /// Whether its picture flies to the exercise's page.
+  final bool hero;
   final bool selected;
   final bool selectable;
   final VoidCallback onTap;
@@ -406,13 +414,16 @@ class _ExerciseTile extends ConsumerWidget {
       ),
     );
 
+    final thumb = ExerciseThumb(
+      exercise: exercise,
+      manifest: manifest,
+      paths: paths,
+    );
     return ListTile(
       onTap: onTap,
-      leading: ExerciseThumb(
-        exercise: exercise,
-        manifest: manifest,
-        paths: paths,
-      ),
+      leading: hero && hasExerciseImage(exercise, manifest, paths)
+          ? AppHero(tag: exerciseHeroTag(exercise.id), child: thumb)
+          : thumb,
       title: Text(exercise.name),
       subtitle: Text(
         [

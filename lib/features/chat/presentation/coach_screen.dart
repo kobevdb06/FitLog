@@ -21,6 +21,7 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -520,11 +521,15 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
   void _toBottom() {
     if (!_scroll.hasClients) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
+      if (!mounted || !_scroll.hasClients) return;
+      if (AppMotion.reduced(context)) {
+        _scroll.jumpTo(0);
+        return;
+      }
       _scroll.animateTo(
         0,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
+        duration: AppMotion.move,
+        curve: AppMotion.moveCurve,
       );
     });
   }

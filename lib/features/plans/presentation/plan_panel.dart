@@ -19,6 +19,7 @@ import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/side_panel.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../routines/presentation/routine_providers.dart';
 import 'plan_card.dart';
@@ -34,28 +35,14 @@ Future<void> showPlanPanel(
   required ValueChanged<String> onStart,
   required ValueChanged<String> onOpen,
   required ValueChanged<RoutineRow> onDiscuss,
-}) => showGeneralDialog<void>(
-  context: context,
-  useRootNavigator: true,
-  barrierDismissible: true,
-  barrierLabel: 'Sluiten',
-  barrierColor: Colors.black54,
-  transitionDuration: const Duration(milliseconds: 250),
-  pageBuilder: (context, _, _) => _PlanPanel(
+}) => showSidePanel<void>(
+  context,
+  fromLeft: false,
+  builder: (context) => _PlanPanel(
     planId: planId,
     onStart: onStart,
     onOpen: onOpen,
     onDiscuss: onDiscuss,
-  ),
-  transitionBuilder: (context, animation, _, child) => SlideTransition(
-    position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(
-      CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      ),
-    ),
-    child: child,
   ),
 );
 

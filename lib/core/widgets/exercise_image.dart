@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../db/database.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 import '../util/paths.dart';
 import 'common.dart';
@@ -96,6 +97,20 @@ List<File> exerciseFrames(ExerciseRow exercise, AppPaths? paths) {
 ///
 /// Never animated: decoding dozens of animations while scrolling is what makes
 /// a list stutter.
+/// What an exercise's picture flies as, from the library to its page
+/// (DECISIONS 311).
+String exerciseHeroTag(String exerciseId) => 'exercise-image-$exerciseId';
+
+/// Whether [exercise] has a picture, decided the way [ExerciseThumb] and
+/// [ExerciseAnimation] decide it: frames the user made, or a bundled one.
+bool hasExerciseImage(
+  ExerciseRow exercise,
+  ExerciseImageManifest? manifest,
+  AppPaths? paths,
+) =>
+    exerciseFrames(exercise, paths).isNotEmpty ||
+    (!exercise.isCustom && manifest != null && manifest.hasImage(exercise.id));
+
 class ExerciseThumb extends StatelessWidget {
   const ExerciseThumb({
     super.key,
@@ -200,10 +215,27 @@ class _ExerciseAnimationState extends State<ExerciseAnimation> {
 
   List<File> get _frames => exerciseFrames(widget.exercise, widget.paths);
 
+  /// Whether Android's wish for less motion has been looked at yet.
+  bool _motionChecked = false;
+
   @override
   void initState() {
     super.initState();
     _syncTimer();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // With less motion asked for it starts still; a tap plays it
+    // (DECISIONS 311). Only at the start: a tap later is the user's.
+    if (!_motionChecked) {
+      _motionChecked = true;
+      if (AppMotion.reduced(context)) {
+        _paused = true;
+        _syncTimer();
+      }
+    }
   }
 
   @override

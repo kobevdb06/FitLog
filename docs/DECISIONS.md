@@ -7020,3 +7020,39 @@ schermafbeelding liet niets zien om op verder te gaan. De melding noemt
 nu de soort fout, bijvoorbeeld `(UnmountedRefException)`. De tekst van
 de fout zelf blijft weg, want die kan een sleutel of een stuk van het
 verzoek bevatten (248).
+
+## 311. Hoe FitLog beweegt
+
+Aanleiding: een lijst van twintig regels voor animaties, die de eigenaar
+via een TikTok kreeg. FitLog heeft weinig animatie, en vooral
+functionele: panelen en vellen die inschuiven, het numpad, een vinkje.
+Dat past bij een logboek. Uit de lijst is overgenomen wat daarbij past.
+
+- **Eén plek voor duur en curve** (`core/theme/app_motion.dart`):
+  binnenkomen 250 ms (ease-out), weggaan 200 ms (ease-in, een vijfde
+  korter, zodat sluiten nooit wacht), verplaatsen 250 ms (ease-in-out),
+  iets kleins 150 ms, en een bevestiging 450 ms. De enige bounce is het
+  vinkje na een set in het paneel boven andere apps: een feestmoment. Er
+  stonden waarden van 120 tot 450 ms los in de code. Een test zorgt dat
+  er geen `Curves.` meer buiten `app_motion.dart` staat.
+- **Minder beweging** in de instellingen van Android geldt nu overal: de
+  lade, het schemapaneel, de opstijgende pagina's, het numpad, de
+  wissels, het streepje onder de tabs, het scrollen, en de animatie van
+  een oefening, die dan stilstaat tot je erop tikt. Voordien luisterden
+  alleen de paginaovergangen, de typende coach en het vinkje.
+- **Het tab-streepje bij Trainen** verplaatst zich nu met ease-in-out:
+  het staat al op het scherm en gaat naar een andere plek.
+- **De lade en het schemapaneel** delen `showSidePanel`. Ze sluiten een
+  vijfde sneller dan ze openen.
+- **Een beeld vliegt naar zijn pagina** (`AppHero`): een oefening van de
+  volledige lijst in de bibliotheek naar haar pagina, en een foto bij
+  *Vergelijken* naar het volledige scherm. Niet van *Recent gebruikt*:
+  daar kan een oefening een tweede keer staan, en twee dezelfde heroes op
+  één scherm is een fout. Niet vanuit het fotovel: Flutter laat een hero
+  alleen tussen gewone pagina's vliegen. Met minder beweging vliegt niets.
+
+Bewust niet overgenomen: lijsten die rij per rij binnenkomen, knoppen
+die krimpen bij een tik (Android heeft de rimpeling en het trillen),
+knopjes die uitrekken, gebogen paden, en vervaging bij het wisselen van
+iconen. In een logboek waarin je tussen twee sets snel iets aantikt,
+voelt dat trager. Een puls op het setvinkje blijft een aparte keuze.

@@ -9,6 +9,8 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/widgets/app_hero.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -216,7 +218,15 @@ class _InfoTab extends ConsumerWidget {
     return ListView(
       padding: _underButton,
       children: [
-        ExerciseAnimation(exercise: exercise, manifest: images, paths: paths),
+        // From the library's list it flies here (DECISIONS 311).
+        AppHero(
+          tag: exerciseHeroTag(exercise.id),
+          child: ExerciseAnimation(
+            exercise: exercise,
+            manifest: images,
+            paths: paths,
+          ),
+        ),
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: [
@@ -326,9 +336,18 @@ class _PlateauMark extends ConsumerWidget {
     final weeks = found.plateau.weeksAt(DateTime.now());
 
     return InkWell(
-      onTap: () =>
-          DefaultTabController.of(context)
-              .animateTo(ExerciseDetailScreen.chartsTab),
+      onTap: () {
+        final tabs = DefaultTabController.of(context);
+        if (AppMotion.reduced(context)) {
+          tabs.index = ExerciseDetailScreen.chartsTab;
+        } else {
+          tabs.animateTo(
+            ExerciseDetailScreen.chartsTab,
+            duration: AppMotion.move,
+            curve: AppMotion.moveCurve,
+          );
+        }
+      },
       child: Padding(
         padding: const EdgeInsets.only(top: AppSpacing.xs),
         child: Row(

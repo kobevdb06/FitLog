@@ -10,6 +10,7 @@ import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -128,9 +129,10 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
         ),
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
+        duration: AppMotion.of(context, AppMotion.enter),
+        reverseDuration: AppMotion.of(context, AppMotion.exit),
+        switchInCurve: AppMotion.enterCurve,
+        switchOutCurve: AppMotion.exitCurve,
         // Each half comes from its own side, as the line above it moves:
         // Workouts from the left, Schema's from the right.
         transitionBuilder: (child, animation) => FadeTransition(
@@ -840,8 +842,6 @@ class _ShelfTabs extends StatelessWidget {
 
   /// Both icons: what the title keeps clear of.
   static const double width = 2 * _width;
-  static const _slide = Duration(milliseconds: 260);
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -852,7 +852,7 @@ class _ShelfTabs extends StatelessWidget {
         width: _width,
         child: Center(
           child: TweenAnimationBuilder<Color?>(
-            duration: _slide,
+            duration: AppMotion.of(context, AppMotion.move),
             tween: ColorTween(
               end: selected ? scheme.primary : scheme.onSurfaceVariant,
             ),
@@ -881,9 +881,11 @@ class _ShelfTabs extends StatelessWidget {
           ),
           Positioned.fill(
             child: IgnorePointer(
+              // It moves from one icon to the other: in and out
+              // (DECISIONS 311).
               child: AnimatedAlign(
-                duration: _slide,
-                curve: Curves.easeOutCubic,
+                duration: AppMotion.of(context, AppMotion.move),
+                curve: AppMotion.moveCurve,
                 alignment: shelf == TrainShelf.workouts
                     ? Alignment.bottomLeft
                     : Alignment.bottomRight,

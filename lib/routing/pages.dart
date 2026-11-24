@@ -4,6 +4,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/theme/app_motion.dart';
+
 /// The page every ordinary route uses.
 ///
 /// Spelled out rather than left to go_router, which works out whether this is
@@ -35,21 +37,23 @@ MaterialPage<void> appPage(GoRouterState state, Widget child) {
 /// How long such a page takes to come up. Shared, because the shell has to
 /// know it: the running-session bar waits this long before showing itself, so
 /// it is never seen arriving in the gap the rising page has not covered yet.
-const Duration kSheetRise = Duration(milliseconds: 260);
+const Duration kSheetRise = AppMotion.enter;
 
 CustomTransitionPage<void> risingPage(Widget child) {
   return CustomTransitionPage<void>(
     child: child,
     transitionDuration: kSheetRise,
-    reverseTransitionDuration: const Duration(milliseconds: 220),
+    reverseTransitionDuration: AppMotion.exit,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      // With less motion asked for it is simply there (DECISIONS 311).
+      if (AppMotion.reduced(context)) return child;
       return SlideTransition(
         position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
             .animate(
               CurvedAnimation(
                 parent: animation,
-                curve: Curves.easeOutCubic,
-                reverseCurve: Curves.easeInCubic,
+                curve: AppMotion.enterCurve,
+                reverseCurve: AppMotion.exitCurve,
               ),
             ),
         child: child,

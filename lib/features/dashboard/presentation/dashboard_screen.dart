@@ -23,6 +23,7 @@ import '../../progress/presentation/recovery_providers.dart';
 import '../../progress/presentation/recovery_view.dart';
 import '../../../routing/routes.dart';
 import '../../progress/presentation/progress_providers.dart';
+import '../../workout/domain/workout_notice.dart';
 import '../../workout/presentation/workout_providers.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../domain/home_layout.dart';
@@ -459,10 +460,14 @@ class _BlockCard extends StatelessWidget {
     this.action,
     this.onTap,
     this.fills = false,
+    this.borderColor,
   });
 
   final String title;
   final Widget child;
+
+  /// The accent edge of a block that is about something going on now.
+  final Color? borderColor;
 
   /// Whether [child] takes the room left under the title - a [FitColumn] or
   /// a chart - rather than its own height, cut off where the block ends.
@@ -477,6 +482,7 @@ class _BlockCard extends StatelessWidget {
     final theme = Theme.of(context);
     return AppCard(
       onTap: onTap,
+      borderColor: borderColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -914,7 +920,7 @@ class _TodayCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(activeWorkoutProvider).value;
-    if (active != null) return _RunningCard(active: active);
+    if (active != null) return _RunningCard(active: active, spot: spot);
 
     final plan = ref.watch(todayPlanProvider);
     // The full card needs three columns and three rows; in less, the name
@@ -1049,37 +1055,250 @@ class _CompactPlanCard extends ConsumerWidget {
   }
 }
 
+/// The session you have open, in the place of today's plan.
+///
+/// The bar at the bottom already has its name and its clock. What this card
+/// adds is where you are: the exercise and the set you are on, how far along
+/// the session is, and with room every exercise and its sets. It used to be
+/// one line in a block of three rows, and the rest of the block stood empty
+/// (DECISIONS 312).
 class _RunningCard extends StatelessWidget {
-  const _RunningCard({required this.active});
+  const _RunningCard({required this.active, required this.spot});
 
   final WorkoutDetail active;
+  final HomeSpot spot;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accent = AppColors.accentOf(context);
+    void open() => context.push(Routes.workout);
+    final name = active.workout.name;
+
+    // As small as the plan card gets: the name and the way back in.
+    if (HomeBlockSize.of(spot) == HomeBlockSize.small || spot.h < 3) {
+      return _BlockCard(
+        title: 'Je workout loopt',
+        borderColor: accent,
+        onTap: open,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              name,
+              style: theme.textTheme.titleSmall,
+              maxLines: spot.h < 3 ? 1 : 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: open,
+                icon: const Icon(Icons.play_arrow, size: 18),
+                label: const Text('Ga verder'),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final total = active.totalSets;
+    final settled = active.completedSets + active.skippedSets;
+    final muted = theme.textTheme.labelMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    // The exercise you are on: the first with a set still to do.
+    final current = active.exercises.indexWhere(
+      (e) => e.completedSets + e.skippedSets < e.sets.length,
+    );
+
     return AppCard(
-      borderColor: AppColors.accentOf(context),
-      onTap: () => context.push(Routes.workout),
-      child: Row(
+      borderColor: accent,
+      onTap: open,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.play_circle_fill, color: AppColors.accentOf(context)),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Je workout loopt', style: theme.textTheme.titleSmall),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Je workout loopt',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: muted,
+                ),
+              ),
+              if (total > 0)
                 Text(
-                  active.workout.name,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                  '$settled van $total sets',
+                  style: muted?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-              ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            name,
+            style: theme.textTheme.titleLarge,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            workoutNoticeFor(active)?.body ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const Icon(Icons.chevron_right),
+          const SizedBox(height: AppSpacing.sm),
+          // "1 van 7 sets" above says it already; read out, the bar's
+          // percentage came before the card's own words.
+          ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                value: total == 0 ? 0 : settled / total,
+                minHeight: 6,
+                color: accent,
+                backgroundColor: accent.withValues(alpha: 0.15),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            height: 52,
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: open,
+              icon: const Icon(Icons.play_arrow),
+              label: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Ga verder met je workout'),
+              ),
+            ),
+          ),
+          // Every exercise and its sets, as far as the block has room.
+          if (active.exercises.isNotEmpty)
+            Expanded(
+              child: FitColumn(
+                children: [
+                  const Divider(height: AppSpacing.lg),
+                  for (final (i, exercise) in active.exercises.indexed)
+                    _RunningExerciseRow(
+                      exercise: exercise,
+                      current: i == current,
+                    ),
+                ],
+              ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// One exercise of the running session: its name and a dot for each set,
+/// filled once done. The one you are on stands out.
+class _RunningExerciseRow extends StatelessWidget {
+  const _RunningExerciseRow({required this.exercise, required this.current});
+
+  final WorkoutExerciseDetail exercise;
+  final bool current;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = AppColors.accentOf(context);
+    final sets = exercise.sets;
+    final done =
+        sets.isNotEmpty && sets.every((s) => s.isCompleted || s.isSkipped);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          Icon(
+            done
+                ? Icons.check_circle
+                : current
+                ? Icons.arrow_right
+                : Icons.radio_button_unchecked,
+            size: 18,
+            color: done
+                ? AppColors.successOf(context)
+                : current
+                ? accent
+                : theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              exercise.exercise.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: current ? FontWeight.w600 : null,
+                color: done ? theme.colorScheme.onSurfaceVariant : null,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Semantics(
+            label: '${exercise.completedSets} van ${sets.length} sets gedaan',
+            child: ExcludeSemantics(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (i, set) in sets.indexed) ...[
+                    if (i > 0) const SizedBox(width: 3),
+                    _SetDot(
+                      done: set.isCompleted,
+                      skipped: set.isSkipped,
+                      colour: accent,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A set on the Start tab: filled once done, a ring while still to do, and
+/// faint when you skipped it.
+class _SetDot extends StatelessWidget {
+  const _SetDot({
+    required this.done,
+    required this.skipped,
+    required this.colour,
+  });
+
+  final bool done;
+  final bool skipped;
+  final Color colour;
+
+  @override
+  Widget build(BuildContext context) {
+    final edge = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: done
+            ? colour
+            : skipped
+            ? edge.withValues(alpha: 0.35)
+            : null,
+        border: done || skipped ? null : Border.all(color: edge, width: 1.2),
       ),
     );
   }

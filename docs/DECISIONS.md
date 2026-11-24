@@ -7056,3 +7056,24 @@ die krimpen bij een tik (Android heeft de rimpeling en het trillen),
 knopjes die uitrekken, gebogen paden, en vervaging bij het wisselen van
 iconen. In een logboek waarin je tussen twee sets snel iets aantikt,
 voelt dat trager. Een puls op het setvinkje blijft een aparte keuze.
+
+## 312. De kaart op Start tijdens een workout
+
+Aanleiding: een schermafdruk van de eigenaar. Liep er een workout, dan
+stond in het Vandaag-blok één regel ("Je workout loopt", de naam, een
+play-icoon en een pijltje) midden in een blok van drie rijen. De rest
+van het blok bleef leeg.
+
+- De balk onderaan toont de naam en de klok al. De kaart zegt nu **waar
+  je bent**: de oefening en de set waaraan je toe bent (dezelfde tekst
+  als de melding), hoeveel sets gedaan of overgeslagen zijn van het
+  totaal, en een balk die dat toont. Daaronder staat een knop *Ga verder
+  met je workout*.
+- In een **groter blok** volgt elke oefening, met een bolletje per set:
+  gevuld als die gedaan is, een ring als die nog moet, vaag als je hem
+  oversloeg. De oefening waaraan je toe bent valt op, en een afgewerkte
+  oefening krijgt een vinkje. Er staan zoveel oefeningen als er passen.
+  Een schermlezer hoort per oefening "2 van 4 sets gedaan".
+- In een **klein blok** (twee kolommen of twee rijen) staan alleen de
+  naam en *Ga verder*, net als bij de kleine plankaart.
+- De klok staat niet op de kaart: die staat er net onder al, in de balk.

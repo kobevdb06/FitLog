@@ -308,8 +308,11 @@ GoRouter router(Ref ref) {
             visible: visibleBranches(coach: ref.watch(coachEnabledProvider)),
           ),
         ),
+        // Every tab is made when the shell is, so the pager can build it
+        // before you swipe to it rather than while you do (DECISIONS 313).
         branches: [
           StatefulShellBranch(
+            preload: true,
             routes: [
               GoRoute(
                 path: Routes.dashboard,
@@ -319,6 +322,7 @@ GoRouter router(Ref ref) {
             ],
           ),
           StatefulShellBranch(
+            preload: true,
             routes: [
               GoRoute(
                 path: Routes.train,
@@ -361,6 +365,7 @@ GoRouter router(Ref ref) {
             ],
           ),
           StatefulShellBranch(
+            preload: true,
             routes: [
               GoRoute(
                 path: Routes.progress,
@@ -431,6 +436,7 @@ GoRouter router(Ref ref) {
           // The coach. The bar leaves this tab out until there is a key, and
           // the screen says so for anyone who lands here anyway.
           StatefulShellBranch(
+            preload: true,
             routes: [
               GoRoute(
                 path: Routes.chat,
@@ -447,6 +453,7 @@ GoRouter router(Ref ref) {
             ],
           ),
           StatefulShellBranch(
+            preload: true,
             routes: [
               GoRoute(
                 path: Routes.profile,

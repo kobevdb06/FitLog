@@ -7077,3 +7077,32 @@ van het blok bleef leeg.
 - In een **klein blok** (twee kolommen of twee rijen) staan alleen de
   naam en *Ga verder*, net als bij de kleine plankaart.
 - De klok staat niet op de kaart: die staat er net onder al, in de balk.
+
+## 313. Elk tabblad staat klaar voor je erheen veegt
+
+Aanleiding: de eigenaar zag na het openen van de app bij elk eerste
+bezoek aan een tabblad een hapering. Tijdens de eerste helft van de veeg
+schoof een lege pagina binnen, en pas daarna verscheen het scherm met
+een laadcirkel. go_router maakt een tak pas aan als je erheen gaat, en
+de router hoort pas halverwege de veeg dat je van tak wisselt. Het
+scherm werd dus midden in je veeg gebouwd, en begon dan pas zijn
+gegevens te laden.
+
+- **Elke tak wordt meteen aangemaakt** (`preload: true` op de vijf
+  `StatefulShellBranch`es).
+- **De pager bouwt vooruit.** Na het eerste beeld bouwt hij elke 250 ms
+  één tabblad verder aan elke kant (`scrollCacheExtent`), tot ze er
+  allemaal zijn. Het tabblad op je scherm komt eerst en laadt eerst. Na
+  ongeveer een seconde staan alle tabbladen klaar, met hun gegevens.
+  Flutter laat een pager alleen vooruit bouwen als hij ook een
+  schermlezer naar het volgende tabblad laat gaan
+  (`allowImplicitScrolling`). Dat hoort er nu dus bij.
+- **Wat je niet ziet, animeert niet.** Een tabblad krijgt zijn tickers
+  pas als iets ervan in beeld is (`TickerMode`).
+
+Dit zet twee dingen uit 59 en 60 recht. Een tabblad dat je verlaat
+verdwijnt niet uit het geheugen: go_router houdt het bewust vast (een
+keep-alive), en zo bleef je plek ook bewaard. De `TickerMode` die 60
+weghaalde, deed dus wel iets: de tabbladen waren er nog, alleen niet in
+beeld. Meer geheugen kost dit niet. Na één rondje langs alle tabbladen
+stond voordien ook alles in het geheugen; nu gebeurt dat alleen eerder.

@@ -32,6 +32,7 @@ void main() {
               TabPager(shell: shell, branches: children),
           branches: [
             StatefulShellBranch(
+              preload: true,
               routes: [
                 GoRoute(
                   path: '/een',
@@ -47,6 +48,7 @@ void main() {
               ],
             ),
             StatefulShellBranch(
+              preload: true,
               routes: [
                 GoRoute(
                   path: '/twee',
@@ -55,6 +57,7 @@ void main() {
               ],
             ),
             StatefulShellBranch(
+              preload: true,
               routes: [
                 GoRoute(
                   path: '/drie',
@@ -64,6 +67,7 @@ void main() {
               ],
             ),
             StatefulShellBranch(
+              preload: true,
               routes: [
                 GoRoute(
                   path: '/vier',
@@ -186,16 +190,69 @@ void main() {
     );
   });
 
-  testWidgets('a tab you are not looking at is let go of', (tester) async {
+  testWidgets('a tab you are not looking at is not on screen', (tester) async {
     await pump(tester);
     expect(find.text('Een'), findsOneWidget);
 
     await swipeForward(tester);
 
-    // Not merely hidden: gone. That is what keeps four tabs from animating at
-    // once behind your back, and it is why the state test above matters.
     expect(find.text('Een'), findsNothing);
-    expect(find.text('Vier'), findsNothing, reason: 'nooit bezocht');
+    expect(find.text('Vier'), findsNothing);
+  });
+
+  /// Long enough for the pager to have built every tab ahead.
+  Future<void> lookAhead(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(kTabLookAheadStep);
+    }
+  }
+
+  testWidgets('the tab on screen is built first, and alone', (tester) async {
+    await pump(tester);
+
+    expect(_CounterState.starts.keys, ['Een']);
+  });
+
+  testWidgets('then every other tab, before you go there', (tester) async {
+    await pump(tester);
+    await lookAhead(tester);
+
+    // Built once each, without a swipe, and you are still on the first.
+    expect(_CounterState.starts, {'Een': 1, 'Twee': 1, 'Drie': 1, 'Vier': 1});
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/een');
+    expect(find.text('Een'), findsOneWidget);
+
+    // Going there finds it as it was, rather than building it again.
+    router.go('/vier');
+    await tester.pumpAndSettle();
+    expect(find.text('Vier'), findsOneWidget);
+    expect(_CounterState.starts['Vier'], 1);
+  });
+
+  testWidgets('a tab out of sight does not animate', (tester) async {
+    await pump(tester);
+    await lookAhead(tester);
+
+    bool ticking(String name) => TickerMode.valuesOf(
+      tester.element(find.text(name, skipOffstage: false)),
+    ).enabled;
+
+    expect(ticking('Een'), isTrue);
+    expect(ticking('Drie'), isFalse);
+
+    // Halfway to the second, both are in sight.
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byType(PageView)),
+    );
+    await drag.moveBy(const Offset(-400, 0));
+    await tester.pump();
+    expect(ticking('Een'), isTrue);
+    expect(ticking('Twee'), isTrue);
+
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(ticking('Een'), isFalse);
+    expect(ticking('Twee'), isTrue);
   });
 
   testWidgets('going to a tab from elsewhere brings the page along', (

@@ -26,6 +26,7 @@ import 'features/review/data/week_alarm.dart';
 import 'features/review/presentation/review_providers.dart';
 import 'features/routines/domain/quick_start.dart';
 import 'features/routines/presentation/quick_start_providers.dart';
+import 'features/supplements/data/supplement_widget.dart';
 import 'features/supplements/presentation/supplement_providers.dart';
 import 'features/workout/presentation/rest_timer_bar.dart';
 import 'features/workout/presentation/workout_live_update.dart';
@@ -107,6 +108,18 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     // "Genomen" in a supplement reminder while the app runs: noted, and
     // written in now if the logbook is open, after the unlock otherwise.
     NotificationService.instance.onSupplementTicked = _syncSupplements;
+    // Opened from the widget on the home screen: its screen, now or after
+    // the unlock (DECISIONS 319).
+    ChannelSupplementWidget.listen(
+      (_) => _openFromNotification(NotificationService.supplementPayloadPrefix),
+    );
+    unawaited(
+      ChannelSupplementWidget.launchTarget().then((target) {
+        if (target != null) {
+          _openFromNotification(NotificationService.supplementPayloadPrefix);
+        }
+      }),
+    );
     unawaited(
       NotificationService.instance.launchResponse().then((response) async {
         if (response == null) return;

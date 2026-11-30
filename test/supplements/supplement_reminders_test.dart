@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/util/supplement_ticks.dart';
 import 'package:fitlog/features/supplements/data/supplement_reminders.dart';
+import 'package:fitlog/features/supplements/data/supplement_widget.dart';
 import 'package:fitlog/features/supplements/domain/reminder_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,11 +33,15 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  SupplementReminders reminders({bool pin = false}) => SupplementReminders(
+  SupplementReminders reminders({
+    bool pin = false,
+    SupplementWidgetSink? widget,
+  }) => SupplementReminders(
     db: db,
     notices: notices,
     ticks: () async => ticks,
     hasPin: () async => pin,
+    widget: widget,
     clock: () => now,
   );
 
@@ -234,6 +239,16 @@ void main() {
       expect(notices.lastSettled!(123), isTrue);
     });
 
+    test('the widget on the home screen gets the plan each time', () async {
+      await creatine();
+      final widget = _Widget();
+      await reminders(widget: widget, pin: true).sync();
+      expect(widget.plans, hasLength(1));
+      expect(widget.plans.single, contains('"pin":true'));
+      expect(widget.plans.single, contains('"20261130"'));
+      expect(widget.plans.single, isNot(contains('Creatine')));
+    });
+
     test('"Genomen" with a PIN opens the app', () async {
       await creatine();
       await reminders(pin: true).sync();
@@ -336,4 +351,11 @@ class _Notices implements SupplementNotices {
     required String title,
     required String body,
   }) async => warned.add(title);
+}
+
+class _Widget implements SupplementWidgetSink {
+  final plans = <String>[];
+
+  @override
+  Future<void> push(String plan) async => plans.add(plan);
 }

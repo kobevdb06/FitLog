@@ -99,12 +99,50 @@ class FitLogActivity : FlutterFragmentActivity() {
         val workout = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "be.fitlog.app/workout")
         workout.setMethodCallHandler(::onWorkoutCall)
         WorkoutLiveNotice.dart = workout
+        val supplements =
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "be.fitlog.app/supplements")
+        supplements.setMethodCallHandler(::onSupplementsCall)
+        supplementsChannel = supplements
+    }
+
+    /** Where FitLog talks to the supplements widget, and hears it was opened from it. */
+    private var supplementsChannel: MethodChannel? = null
+
+    private fun onSupplementsCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            // The plan the widget draws from: counts and hours, no names.
+            "widget" -> {
+                val plan = call.arguments as? String
+                if (plan == null) {
+                    result.error("widget", "geen plan", null)
+                    return
+                }
+                SupplementWidget.store(applicationContext, plan)
+                result.success(null)
+            }
+            // Whether the app was opened from the widget; asked once, then forgotten.
+            "launchTarget" -> {
+                val target = intent?.getStringExtra(SupplementWidget.EXTRA_OPEN)
+                intent?.removeExtra(SupplementWidget.EXTRA_OPEN)
+                result.success(target)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    /** Opened from the widget while FitLog was already running. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val target = intent.getStringExtra(SupplementWidget.EXTRA_OPEN) ?: return
+        intent.removeExtra(SupplementWidget.EXTRA_OPEN)
+        supplementsChannel?.invokeMethod("open", target)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         // The engine goes with this window; a tap in the notification then has
         // nothing to write to, and says so.
         WorkoutLiveNotice.dart = null
+        supplementsChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

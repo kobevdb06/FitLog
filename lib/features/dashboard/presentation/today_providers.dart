@@ -63,7 +63,11 @@ bool homeBlockFilled(Ref ref, HomeBlock block) => switch (block) {
   HomeBlock.coach => ref.watch(coachEnabledProvider),
   // Nothing to count without a watch.
   HomeBlock.steps => ref.watch(healthConnectEnabledProvider),
-  HomeBlock.today || HomeBlock.week || HomeBlock.volume => true,
+  // Without any it invites you to add one.
+  HomeBlock.today ||
+  HomeBlock.week ||
+  HomeBlock.volume ||
+  HomeBlock.supplements => true,
 };
 
 /// Every routine that is planned on at least one weekday.

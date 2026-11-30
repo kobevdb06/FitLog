@@ -6,6 +6,7 @@ import '../../../core/util/notification_service.dart';
 import '../../../core/util/supplement_ticks.dart';
 import '../domain/reminder_plan.dart';
 import '../domain/supplement.dart';
+import 'supplement_widget.dart';
 
 /// What the reminders are shown with: the notification service in the app,
 /// a recorder in the tests.
@@ -59,8 +60,12 @@ class SupplementReminders {
     required this.notices,
     required this.ticks,
     required this.hasPin,
+    this.widget,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
+
+  /// The widget on the home screen, handed the plan each time too.
+  final SupplementWidgetSink? widget;
 
   final AppDatabase db;
   final SupplementNotices notices;
@@ -119,11 +124,23 @@ class SupplementReminders {
           !settings.supplementReminders ||
           (todayIds[id] ?? false) && !open.contains(id),
     );
-    if (plan.isNotEmpty) {
-      final pin = await hasPin();
-      for (final reminder in plan) {
-        await notices.plan(reminder, pin: pin);
-      }
+    final pin = plan.isNotEmpty || widget != null ? await hasPin() : false;
+    for (final reminder in plan) {
+      await notices.plan(reminder, pin: pin);
+    }
+    if (widget case final widget?) {
+      final trainedToday = (await db.supplementsDao.workoutStarts(
+        trainingDay(now),
+      )).isNotEmpty;
+      await widget.push(
+        widgetPlan(
+          today: today,
+          supplements: supplements,
+          todayIntakes: intakes,
+          trainedToday: trainedToday,
+          pin: pin,
+        ),
+      );
     }
     await _warnLowStock(supplements, now);
   }

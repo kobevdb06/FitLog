@@ -1,8 +1,8 @@
 # Supplementen: plan
 
-Opgesteld op 30 november 2026, op vraag van de eigenaar. Status: stap 1 tot 3
-gebouwd (DECISIONS 314-316), stap 4 tot 6 nog niet. De antwoorden op de open
-beslissingen staan onderaan.
+Opgesteld op 30 november 2026, op vraag van de eigenaar. Status: alle zes
+stappen gebouwd (DECISIONS 314-319). De antwoorden op de open beslissingen
+staan onderaan.
 
 ## Wat het moet kunnen
 

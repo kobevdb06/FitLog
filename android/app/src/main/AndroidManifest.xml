@@ -154,6 +154,22 @@
         </receiver>
         <receiver android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+        <!-- The supplements widget on the home screen (DECISIONS 319): the
+             launcher may ask it to draw itself; its button is FitLog's own. -->
+        <receiver
+            android:name=".SupplementWidget"
+            android:exported="true"
+            android:label="@string/supplement_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/supplement_widget_info"/>
+        </receiver>
+        <receiver
+            android:name=".SupplementWidgetActionReceiver"
+            android:exported="false"/>
         <!-- The buttons in a supplement reminder: Genomen, Over 30 min. -->
         <receiver android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"/>

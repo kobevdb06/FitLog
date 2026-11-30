@@ -206,7 +206,7 @@ final class HomeBlockFilledProvider
   }
 }
 
-String _$homeBlockFilledHash() => r'c048074ba29bc183d16b89cb614e45eda27d5dbe';
+String _$homeBlockFilledHash() => r'7021fdafbe0ee7005c3df26f28579b19a125ecdb';
 
 /// Whether a block has anything to say right now.
 ///

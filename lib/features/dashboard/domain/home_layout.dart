@@ -40,7 +40,14 @@ enum HomeBlock {
   steps('stappen', 'Stappen', 'Je stappen van vandaag, van je horloge'),
 
   /// A way in to the coach.
-  coach('coach', 'Coach', 'Een vraag stellen aan je AI-coach');
+  coach('coach', 'Coach', 'Een vraag stellen aan je AI-coach'),
+
+  /// Today's supplements, to tick off (DECISIONS 318).
+  supplements(
+    'supplementen',
+    'Supplementen',
+    'Wat je vandaag nog neemt, om af te vinken',
+  );
 
   const HomeBlock(this.wire, this.label, this.description);
 
@@ -71,10 +78,13 @@ enum HomeBlock {
     week => const HomeBlockSizes(minW: 2, minH: 2, maxH: 3, w: 4, h: 2),
     steps => const HomeBlockSizes(minW: 2, minH: 1, maxH: 2, w: 4, h: 2),
     coach => const HomeBlockSizes(minW: 2, minH: 1, maxH: 2, w: 4, h: 1),
+    supplements => const HomeBlockSizes(minW: 2, minH: 1, maxH: 4, w: 4, h: 2),
   };
 
   /// Whether a layout that has never heard of this block should show it.
-  bool get onByDefault => this != HomeBlock.favourites;
+  /// Supplements come when you have some, and say yes to it.
+  bool get onByDefault =>
+      this != HomeBlock.favourites && this != HomeBlock.supplements;
 }
 
 class HomeBlockSizes {

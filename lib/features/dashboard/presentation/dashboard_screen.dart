@@ -16,6 +16,7 @@ import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/colour_picker.dart';
 import '../../../core/widgets/clip_fade.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/dialogs.dart' show confirm;
 import '../../../core/widgets/exercise_avatar.dart';
 import '../../backup/domain/backup_reminder.dart';
 import '../../backup/presentation/backup_providers.dart';
@@ -43,6 +44,9 @@ import '../../routines/presentation/routine_start.dart';
 import '../../prompts/data/moment_facts.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import '../../prompts/presentation/prompt_providers.dart';
+import '../../supplements/domain/supplement.dart';
+import '../../supplements/presentation/supplement_providers.dart';
+import '../../supplements/presentation/supplements_screen.dart' show DoseRow;
 
 /// The Start tab: where you are, what is next, and one big button.
 ///
@@ -61,6 +65,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   /// to get in, and everything that was a button becomes something you move.
   bool _editing = false;
 
+  /// The block on Start, offered once you have a supplement and it is not
+  /// there yet.
+  Future<void> _offerSupplementsBlock() async {
+    final layout = ref.read(homeLayoutProvider);
+    if (layout.shows(HomeBlock.supplements)) return;
+    final yes = await confirm(
+      context,
+      title: 'Ook op Start?',
+      message:
+          'Een blok Supplementen op Start: je ziet wat je vandaag nog neemt, '
+          'en vinkt het daar af. Weghalen of verplaatsen kan bij Indelen.',
+      confirmLabel: 'Op Start zetten',
+      cancelLabel: 'Niet nu',
+    );
+    if (!yes || !mounted) return;
+    await _save(ref.read(homeLayoutProvider).withShown(HomeBlock.supplements));
+  }
+
   Future<void> _save(HomeLayout next) => ref
       .read(databaseProvider)
       .settingsDao
@@ -70,6 +92,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Your first supplement: a small question whether it goes on Start too.
+    // This tab is built and kept the whole time, so it hears it wherever
+    // you added it - the screen, or the coach (DECISIONS 318).
+    ref.listen(supplementRowsProvider, (before, now) {
+      final was = before?.value;
+      final is_ = now.value;
+      if (was == null || is_ == null) return;
+      if (was.isNotEmpty || is_.length != 1) return;
+      _offerSupplementsBlock();
+    });
+
     // Instellingen can only send you here; switching on is this screen's job.
     ref.listen(homeArrangeRequestProvider, (_, asked) {
       if (!asked || _editing) return;
@@ -256,6 +289,7 @@ class _HomeBlockView extends StatelessWidget {
       HomeBlock.volume => _VolumeBlock(size: size),
       HomeBlock.coach => _CoachBlock(size: size, line: line),
       HomeBlock.steps => _StepsBlock(size: size, line: line),
+      HomeBlock.supplements => _SupplementsBlock(spot: spot),
     };
   }
 }
@@ -1966,6 +2000,167 @@ class _WaitCoachLine extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Today's supplements on Start (DECISIONS 318): one line with how far you
+/// are, the count and the next hour on a small block with the way to take
+/// it, and on a wide one the doses themselves, to tick off.
+class _SupplementsBlock extends ConsumerWidget {
+  const _SupplementsBlock({required this.spot});
+
+  final HomeSpot spot;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final supplements = ref.watch(supplementsProvider).value ?? const [];
+    final groups = ref.watch(todayDosesProvider).value ?? const [];
+    final doses = [for (final g in groups) ...g.doses];
+    final taken = doses.where((d) => d.taken).length;
+    final next = groups
+        .where((g) => !g.afterWorkout && g.doses.any((d) => !d.settled))
+        .firstOrNull;
+    void open() => context.push(Routes.supplements);
+
+    final String status;
+    if (supplements.isEmpty) {
+      status = 'Voeg je supplementen toe';
+    } else if (doses.isEmpty) {
+      status = 'Vandaag niets te nemen';
+    } else if (doses.every((d) => d.settled)) {
+      status = 'Alles afgevinkt';
+    } else {
+      status = [
+        '$taken van ${doses.length}',
+        if (next != null) 'volgende ${clockLabel(next.minute)}',
+      ].join(' · ');
+    }
+
+    if (spot.h == 1) {
+      return _LineCard(
+        icon: Icons.medication_outlined,
+        text: supplements.isEmpty ? status : 'Supplementen · $status',
+        onTap: open,
+      );
+    }
+    if (supplements.isEmpty || doses.isEmpty) {
+      return _BlockCard(
+        title: 'Supplementen',
+        onTap: open,
+        child: _emptyText(
+          context,
+          supplements.isEmpty
+              ? 'Wat je neemt, wanneer en hoeveel. Tik om er een toe te voegen.'
+              : 'Vandaag niets te nemen.',
+        ),
+      );
+    }
+
+    final day = dayKey(ref.watch(currentDayProvider));
+    final nextLabel = next == null
+        ? 'Alles afgevinkt'
+        : 'Volgende ${clockLabel(next.minute)}';
+    Future<void> takeNext() async {
+      final actions = ref.read(supplementActionsProvider);
+      for (final dose in next!.doses) {
+        if (!dose.settled) await actions.take(dose, day: day);
+      }
+    }
+
+    final takeButton = next == null
+        ? null
+        : FilledButton.tonal(
+            onPressed: takeNext,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('${clockLabel(next.minute)} genomen'),
+            ),
+          );
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+
+    // Small: the count, the next hour, and the button under them.
+    if (HomeBlockSize.of(spot) == HomeBlockSize.small) {
+      return _BlockCard(
+        title: 'Supplementen',
+        onTap: open,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '$taken van ${doses.length}',
+              style: theme.textTheme.titleLarge,
+            ),
+            Text(nextLabel, style: muted),
+            if (takeButton != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              SizedBox(width: double.infinity, child: takeButton),
+            ],
+          ],
+        ),
+      );
+    }
+
+    // Wide, two rows: the same, the button beside it - a list would only
+    // have room for a heading.
+    if (spot.h < 3) {
+      return _BlockCard(
+        title: 'Supplementen',
+        onTap: open,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$taken van ${doses.length}',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  Text(nextLabel, style: muted),
+                ],
+              ),
+            ),
+            // Sharing the width, so large text shrinks the words in it
+            // rather than pushing it off the block.
+            if (takeButton != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(child: takeButton),
+            ],
+          ],
+        ),
+      );
+    }
+
+    // Wide and taller: the doses themselves, a moment only when all of it
+    // fits - never a heading without what is under it.
+    return _BlockCard(
+      title: 'Supplementen · $taken van ${doses.length}',
+      fills: true,
+      action: TextButton(onPressed: open, child: const Text('Alles')),
+      child: FitColumn(
+        children: [
+          for (final group in groups)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  group.title,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                for (final dose in group.doses) DoseRow(dose: dose),
+              ],
+            ),
+        ],
       ),
     );
   }

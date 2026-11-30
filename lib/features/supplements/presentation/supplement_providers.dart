@@ -8,6 +8,7 @@ import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/util/supplement_ticks.dart';
 import '../data/supplement_reminders.dart';
+import '../data/supplement_widget.dart';
 import '../domain/supplement.dart';
 
 part 'supplement_providers.g.dart';
@@ -111,6 +112,7 @@ SupplementReminders supplementReminders(Ref ref) => SupplementReminders(
   notices: const NotificationSupplementNotices(),
   ticks: PendingSupplementTicks.resolve,
   hasPin: () async => !await wordsInNotifications(ref),
+  widget: const ChannelSupplementWidget(),
 );
 
 /// Everything you do to your supplements, and the reminders planned again

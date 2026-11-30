@@ -7233,3 +7233,48 @@ gezondheidsgegevens met hem deelt.
 
 Niet in de chat van een schema en niet op zondagavond: daar blijft de
 coach bij je training.
+
+## 318. Een blok Supplementen op Start
+
+Stap 5 van `docs/SUPPLEMENTEN-PLAN.md`.
+
+- **Een nieuw blok voor *Indelen*,** van één rij tot vier rijen hoog:
+  - **één rij:** "Supplementen · 2 van 4 · volgende 21:00";
+  - **klein (twee kolommen):** de teller en het volgende uur, met een knop
+    die dat uur in één tik afvinkt als er plaats voor is;
+  - **breed:** de doses van vandaag per moment, om af te vinken zoals op
+    het scherm Supplementen, met *Alles* erboven.
+
+  Zonder supplementen nodigt het blok uit om er een toe te voegen.
+- **Het blok staat niet vanzelf aan.** Een indeling die het nog niet kende,
+  krijgt het er niet bij.
+- **Het pop-upje:** als je je eerste supplement toevoegt, vraagt FitLog
+  "Ook op Start?". *Op Start zetten* plaatst het blok op de eerste vrije
+  plek. Het tabblad Start vraagt het zelf: het is altijd gebouwd en
+  bewaard, dus het hoort het ook als je supplement uit het scherm of van
+  de coach komt.
+
+## 319. Supplementen als widget op het startscherm van Android
+
+Stap 6. De eigenaar koos voor een widget zonder namen.
+
+- **Wat erop staat:** "2 van 4", "Volgende 21:00" en een knop "21:00
+  genomen". Geen namen: het startscherm valt buiten je pincode.
+- **Waar het vandaan komt:** de widget opent de versleutelde database
+  nooit. Elke keer dat FitLog de herinneringen opnieuw inplant, geeft het
+  de widget een plan door voor vandaag en de week erna: per dag het
+  aantal doses, hoeveel genomen, en per uur wat nog open staat. Een dosis
+  na je workout telt vandaag als je trainde; op de dagen erna is dat nog
+  niet bekend. De widget kijkt elk halfuur zelf welke trainingsdag het is
+  (die wisselt om vier uur). Is het plan meer dan een week oud, dan vraagt
+  hij FitLog te openen.
+- **De knop zonder pincode** noteert het vinkje in hetzelfde kleine bestand
+  als *Genomen* in een melding. FitLog schrijft het in je logboek zodra het
+  opent, en de widget telt het meteen mee. De knop gaat langs een
+  ontvanger die alleen FitLog zelf kan aanspreken.
+- **De knop met een pincode** opent FitLog ("Afvinken in FitLog"). Wie een
+  pincode koos, vinkt niets af zonder die pincode.
+- **Een tik op de widget zelf** opent het scherm Supplementen, ook als
+  FitLog al draaide.
+- **Het formaat** is twee bij twee cellen, groter mag. De widget volgt het
+  lichte of donkere thema van de telefoon.

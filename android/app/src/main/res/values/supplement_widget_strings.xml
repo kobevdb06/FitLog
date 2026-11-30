@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="supplement_widget_label">Supplementen</string>
+    <string name="supplement_widget_description">Hoeveel je vandaag al nam en het volgende uur, zonder namen.</string>
+</resources>

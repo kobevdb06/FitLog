@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="supplement_widget_surface">#F2FFFFFF</color>
+    <color name="supplement_widget_text">#FF16181C</color>
+    <color name="supplement_widget_muted">#FF61666F</color>
+</resources>

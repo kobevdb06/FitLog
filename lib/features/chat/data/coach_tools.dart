@@ -30,9 +30,14 @@ import '../../deload/data/plan_deload.dart';
 import '../../progress/data/plateau_loader.dart';
 import '../../progress/data/recovery_loader.dart';
 import '../../../core/calc/plan_weeks.dart';
+import '../../../core/calc/schedule.dart';
+import '../../supplements/data/supplement_reminders.dart'
+    show assembleSupplements;
+import '../../supplements/domain/supplement.dart';
 import '../domain/coach_proposal.dart';
 
 part 'coach_plan_tools.dart';
+part 'coach_supplement_tools.dart';
 
 /// The result of one lookup: what goes back to the model, and what the user
 /// is told was looked at.
@@ -82,6 +87,10 @@ class CoachTools {
     'steps',
     'cardio_sessions',
   };
+
+  /// What shows your supplements: shared with the same switch as your
+  /// health data (DECISIONS 317).
+  static const Set<String> supplementShared = _SupplementTools.shared;
 
   /// Whether the coach keeps notes about the user between conversations.
   final bool memory;
@@ -175,6 +184,7 @@ class CoachTools {
       if ((health || !healthOnly.contains(tool['name'])) &&
           (memory || !memoryOnly.contains(tool['name'])))
         tool,
+    ..._SupplementTools.definitions(health: health),
     if (plan) ..._PlanTools.definitions,
   ];
 
@@ -722,6 +732,7 @@ class CoachTools {
     'steps',
     'plateaus',
     'gym',
+    ..._SupplementTools.names,
   };
 
   /// Runs one lookup. An unknown name is an answer, not a crash: the model
@@ -737,6 +748,17 @@ class CoachTools {
               'kan bij Instellingen, AI-coach.',
         }),
         summary: 'gegevens uit Health Connect: niet gedeeld, niets bekeken',
+      );
+    }
+    if (!health && _SupplementTools.shared.contains(name)) {
+      return CoachLookup(
+        json: jsonEncode({
+          'error':
+              'De gebruiker deelt zijn gezondheidsgegevens niet met de coach, '
+              'en daar horen zijn supplementen bij. Aanzetten kan bij '
+              'Instellingen, AI-coach.',
+        }),
+        summary: 'je supplementen: niet gedeeld, niets bekeken',
       );
     }
     if (!memory && memoryOnly.contains(name)) {
@@ -808,6 +830,10 @@ class CoachTools {
       'steps' => _steps(input),
       'plateaus' => _plateaus(),
       'gym' => _gym(),
+      'supplements' => _supplements(),
+      'propose_supplement' => _proposeSupplement(input),
+      'propose_supplement_change' => _proposeSupplementChange(input),
+      'log_supplement' => _logSupplement(input),
       _ => CoachLookup(
         json: jsonEncode({'error': 'onbekende tool: $name'}),
         summary: 'een opzoeking die niet bestaat ($name)',

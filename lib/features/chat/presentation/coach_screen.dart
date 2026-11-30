@@ -49,6 +49,7 @@ import 'photo_prompts_sheet.dart';
 import 'report_answer_sheet.dart';
 import '../../prompts/presentation/prompt_providers.dart';
 import '../../../core/widgets/photo_image.dart';
+import 'supplement_cards.dart';
 
 class CoachScreen extends ConsumerStatefulWidget {
   const CoachScreen({super.key, required this.plans});
@@ -1110,6 +1111,12 @@ class _Bubble extends StatelessWidget {
             ).indexed)
               if (proposal.note case final note?)
                 _NoteCard(note: note)
+              else if (proposal.supplement != null)
+                SupplementProposalCard(
+                  message: message,
+                  index: index,
+                  proposal: proposal,
+                )
               else if (plans.card(message, index, proposal) case final card?)
                 card
               else
@@ -1270,6 +1277,9 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
         ProposalKind.plan => 'Schema opgeslagen.',
         ProposalKind.planChange => 'Schema aangepast.',
         ProposalKind.planOutline || ProposalKind.planSession => 'Opgeslagen.',
+        ProposalKind.supplement ||
+        ProposalKind.supplementChange ||
+        ProposalKind.supplementLog => 'Opgeslagen.',
         ProposalKind.deload => deloadStartedText(
           widget.proposal.deload!.startAt(DateTime.now()),
           widget.proposal.deload!.days,
@@ -1328,6 +1338,9 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
     ProposalKind.planChange ||
     ProposalKind.planOutline ||
     ProposalKind.planSession => null,
+    ProposalKind.supplement ||
+    ProposalKind.supplementChange ||
+    ProposalKind.supplementLog => null,
   };
 
   @override
@@ -1347,6 +1360,9 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
       ProposalKind.plan => 'Start schema',
       ProposalKind.planChange => 'Aanvaarden',
       ProposalKind.planOutline || ProposalKind.planSession => 'Goedkeuren',
+      ProposalKind.supplement ||
+      ProposalKind.supplementChange ||
+      ProposalKind.supplementLog => 'Toevoegen',
     };
 
     return Padding(
@@ -1370,6 +1386,9 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                     ProposalKind.planChange ||
                     ProposalKind.planOutline ||
                     ProposalKind.planSession => Icons.calendar_month_outlined,
+                    ProposalKind.supplement ||
+                    ProposalKind.supplementChange ||
+                    ProposalKind.supplementLog => Icons.medication_outlined,
                   },
                   size: 18,
                   color: theme.colorScheme.primary,
@@ -1392,6 +1411,9 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                       ProposalKind.planChange => 'Voorstel: schema',
                       ProposalKind.planOutline => 'Opzet van je schema',
                       ProposalKind.planSession => 'Sessie van je schema',
+                      ProposalKind.supplement ||
+                      ProposalKind.supplementChange ||
+                      ProposalKind.supplementLog => 'Supplement',
                     },
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -1474,6 +1496,9 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                       ProposalKind.planChange => 'Aangepast',
                       ProposalKind.planOutline ||
                       ProposalKind.planSession => 'Opgeslagen',
+                      ProposalKind.supplement ||
+                      ProposalKind.supplementChange ||
+                      ProposalKind.supplementLog => 'Toegevoegd',
                     }, style: theme.textTheme.bodySmall),
                   ),
                   if (_place(id) case final place?)

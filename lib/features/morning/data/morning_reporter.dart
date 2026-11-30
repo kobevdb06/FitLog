@@ -10,6 +10,10 @@ import '../../prompts/domain/coach_moments.dart';
 import '../../readiness/data/check_loader.dart';
 import '../../readiness/domain/training_check.dart';
 import '../domain/morning_facts.dart';
+import '../../supplements/data/supplement_reminders.dart'
+    show assembleSupplements;
+import '../../supplements/domain/supplement.dart';
+import '../../../core/calc/schedule.dart';
 
 /// Today's report, made again when it was made before the watch handed the
 /// night over - it said there was none - and the night is here now: it
@@ -62,7 +66,7 @@ Future<MorningFacts> loadMorningFacts(
     now: at,
     healthConnect: healthConnect,
   );
-  return buildMorningFacts(
+  final facts = buildMorningFacts(
     now: at,
     nights: nights,
     vitals: vitals,
@@ -75,6 +79,33 @@ Future<MorningFacts> loadMorningFacts(
       body: checkBody(now: at, nights: nights, vitals: vitals),
     ),
   );
+  return facts.withSupplements(await supplementsStillToTake(db, at));
+}
+
+/// Today's doses still open, as lines: those at an hour with it, and
+/// those after a workout (DECISIONS 317).
+Future<List<String>> supplementsStillToTake(AppDatabase db, DateTime at) async {
+  final dao = db.supplementsDao;
+  final supplements = assembleSupplements(
+    await dao.supplements(),
+    await dao.moments(),
+  );
+  if (supplements.isEmpty) return const [];
+  final today = dayKey(trainingDay(at));
+  final groups = dosesOn(
+    today,
+    supplements,
+    await dao.intakes(from: today, to: today),
+    trained: true,
+  );
+  return [
+    for (final group in groups)
+      for (final dose in group.doses)
+        if (!dose.settled)
+          '${dose.supplement.name} '
+              '${dose.supplement.unit.amount(dose.moment.amount)} '
+              '${group.afterWorkout ? 'na je workout' : 'om ${clockLabel(group.minute)}'}',
+  ];
 }
 
 /// How a client is made, so a test can hand over one that answers from
@@ -161,7 +192,7 @@ class MorningReporter {
       final answer = await askMoment(
         db,
         prompt: prompt,
-        facts: facts.forCoach(),
+        facts: facts.forCoach(supplements: settings.coachSeesHealth),
         atLimit:
             'De coach zit aan je daglimiet, dus dit rapport staat er zonder '
             'zijn woorden.',

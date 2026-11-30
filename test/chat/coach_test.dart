@@ -166,6 +166,7 @@ void main() {
       final tools = sent.single['tools']! as List<Object?>;
       final offered = CoachTools.names
           .difference(CoachTools.healthOnly)
+          .difference(CoachTools.supplementShared)
           .difference(CoachTools.memoryOnly);
       expect(tools, hasLength(offered.length));
       expect(
@@ -428,6 +429,7 @@ void main() {
         declarations.map((d) => (d! as Map<String, Object?>)['name']).toSet(),
         CoachTools.names
             .difference(CoachTools.healthOnly)
+            .difference(CoachTools.supplementShared)
             .difference(CoachTools.memoryOnly),
       );
     });

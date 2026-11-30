@@ -167,6 +167,17 @@ class SupplementActions {
     _replan();
   }
 
+  /// Open again, by what it was for: the way back from a card in the
+  /// coach.
+  Future<void> clearDose({
+    required String supplementId,
+    required String momentId,
+    required int day,
+  }) async {
+    await dao().clear(supplementId: supplementId, momentId: momentId, day: day);
+    _replan();
+  }
+
   /// A tap on its circle: taken, or open again when it was settled.
   Future<void> toggle(DueDose dose, {required int day}) =>
       dose.settled ? clear(dose, day: day) : take(dose, day: day);

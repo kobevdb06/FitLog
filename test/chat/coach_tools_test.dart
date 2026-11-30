@@ -592,6 +592,7 @@ void main() {
         tools.offered.map((d) => d['name']).toSet(),
         CoachTools.names
             .difference(CoachTools.healthOnly)
+            .difference(CoachTools.supplementShared)
             .difference(CoachTools.memoryOnly),
       );
       for (final name in CoachTools.healthOnly) {

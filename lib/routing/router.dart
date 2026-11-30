@@ -57,6 +57,7 @@ import '../features/workout/presentation/rest_timer_screen.dart';
 import '../features/workout/presentation/workout_summary_screen.dart';
 import '../features/review/presentation/week_review_screen.dart';
 import '../features/deload/presentation/deload_settings_screen.dart';
+import '../features/supplements/domain/supplement.dart' show SupplementDraft;
 import '../features/supplements/presentation/supplement_detail_screen.dart';
 import '../features/supplements/presentation/supplement_edit_screen.dart';
 import '../features/supplements/presentation/supplements_screen.dart';
@@ -280,8 +281,15 @@ GoRouter router(Ref ref) {
           GoRoute(
             path: 'nieuw',
             parentNavigatorKey: _rootKey,
-            pageBuilder: (context, state) =>
-                appPage(state, const SupplementEditScreen()),
+            pageBuilder: (context, state) => appPage(
+              state,
+              SupplementEditScreen(
+                draft: switch (state.extra) {
+                  final SupplementDraft draft => draft,
+                  _ => null,
+                },
+              ),
+            ),
           ),
           GoRoute(
             path: ':id',

@@ -130,6 +130,7 @@ class MorningFacts {
     this.recovering = const [],
     this.ready = const [],
     this.check,
+    this.supplements = const [],
   });
 
   /// Midnight at the start of the morning this is about.
@@ -155,6 +156,22 @@ class MorningFacts {
   /// The check before the session of the day, when there was one.
   final MorningCheck? check;
 
+  /// What is still to take today: "Creatine 5 g om 08:00", "Eiwitshake
+  /// 1 schep na je workout" (DECISIONS 317).
+  final List<String> supplements;
+
+  MorningFacts withSupplements(List<String> supplements) => MorningFacts(
+    day: day,
+    night: night,
+    score: score,
+    hrvDrop: hrvDrop,
+    restingHrRise: restingHrRise,
+    recovering: recovering,
+    ready: ready,
+    check: check,
+    supplements: supplements,
+  );
+
   Map<String, Object?> toJson() => {
     'day': day.millisecondsSinceEpoch,
     if (night case final n?)
@@ -175,6 +192,7 @@ class MorningFacts {
     ],
     'ready': ready,
     if (check case final check?) 'check': check.toJson(),
+    if (supplements.isNotEmpty) 'supplements': supplements,
   };
 
   factory MorningFacts.fromJson(Map<String, Object?> json) {
@@ -208,12 +226,16 @@ class MorningFacts {
         final Map<String, Object?> check => MorningCheck.fromJson(check),
         _ => null,
       },
+      supplements: [
+        for (final s in (json['supplements'] as List? ?? const [])) '$s',
+      ],
     );
   }
 
   /// What the coach is given: the same facts, in words a model reads
-  /// without a legend. Local times, rounded numbers, nothing else.
-  Map<String, Object?> forCoach() {
+  /// without a legend. Local times, rounded numbers, nothing else; the
+  /// supplements only with [supplements], which takes the health switch.
+  Map<String, Object?> forCoach({bool supplements = false}) {
     String clock(DateTime at) =>
         '${at.hour.toString().padLeft(2, '0')}:'
         '${at.minute.toString().padLeft(2, '0')}';
@@ -243,6 +265,8 @@ class MorningFacts {
       ],
       'klaar': ready,
       if (check case final check?) 'check_voor_training': check.forCoach(),
+      if (supplements && this.supplements.isNotEmpty)
+        'supplementen_vandaag': this.supplements,
     };
   }
 }
@@ -352,6 +376,9 @@ String morningSummary(MorningFacts facts) {
     }
   }
   if (facts.check case final check?) lines.add(check.sentence);
+  if (facts.supplements.isNotEmpty) {
+    lines.add('Vandaag nog: ${facts.supplements.join(', ')}.');
+  }
   return lines.join(' ');
 }
 

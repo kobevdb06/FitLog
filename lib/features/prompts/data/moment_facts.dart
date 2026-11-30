@@ -12,6 +12,10 @@ import '../../progress/data/plateau_loader.dart';
 import '../../readiness/domain/training_check.dart';
 import '../../review/data/week_facts_builder.dart';
 import 'workout_facts.dart';
+import '../../supplements/data/supplement_reminders.dart'
+    show assembleSupplements;
+import '../../supplements/domain/supplement.dart';
+import '../../../core/calc/schedule.dart';
 
 /// What each moment is about, as text: the second half of its key.
 abstract final class MomentSubject {
@@ -48,7 +52,7 @@ Future<Map<String, Object?>?> momentFacts(
   required bool health,
   required DateTime now,
 }) => switch (moment) {
-  CoachMoment.workout => buildWorkoutFacts(db, subject, health: health),
+  CoachMoment.workout => _workout(db, subject, health: health, now: now),
   CoachMoment.before => _before(db, subject, health: health, now: now),
   CoachMoment.month => _month(db, subject, health: health),
   CoachMoment.plateau => _plateau(db, subject, health: health, now: now),
@@ -60,6 +64,41 @@ Future<Map<String, Object?>?> momentFacts(
   CoachMoment.free => _free(db, health: health, now: now),
   CoachMoment.morning || CoachMoment.week => Future.value(),
 };
+
+/// The workout just done; with your health data shared, also what you take
+/// after one and did not tick off yet (DECISIONS 317).
+Future<Map<String, Object?>?> _workout(
+  AppDatabase db,
+  String subject, {
+  required bool health,
+  required DateTime now,
+}) async {
+  final facts = await buildWorkoutFacts(db, subject, health: health);
+  if (facts == null || !health) return facts;
+  final dao = db.supplementsDao;
+  final supplements = assembleSupplements(
+    await dao.supplements(),
+    await dao.moments(),
+  );
+  if (supplements.isEmpty) return facts;
+  final today = dayKey(trainingDay(now));
+  final open = [
+    for (final group in dosesOn(
+      today,
+      supplements,
+      await dao.intakes(from: today, to: today),
+      trained: true,
+    ))
+      if (group.afterWorkout)
+        for (final dose in group.doses)
+          if (!dose.settled)
+            '${dose.supplement.name} '
+                '${dose.supplement.unit.amount(dose.moment.amount)}',
+  ];
+  return open.isEmpty
+      ? facts
+      : {...facts, 'supplementen_na_je_workout_nog_open': open};
+}
 
 /// The workout that starts, as it stands ready: the sets the routine put
 /// in, each exercise the time before, which stand still, and today.

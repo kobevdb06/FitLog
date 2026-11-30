@@ -254,6 +254,28 @@ class _Week extends ConsumerWidget {
               ),
               _Recovery(week: week),
             ],
+            if (week.supplements.isNotEmpty) ...[
+              const SectionHeader(
+                'Supplementen',
+                padding: EdgeInsets.only(
+                  top: AppSpacing.xl,
+                  bottom: AppSpacing.xs,
+                ),
+              ),
+              for (final s in week.supplements)
+                _Line(
+                  icon: s.taken == s.due
+                      ? Icons.check_circle_outline
+                      : Icons.medication_outlined,
+                  colour: s.taken == s.due
+                      ? AppColors.successOf(context)
+                      : theme.colorScheme.onSurfaceVariant,
+                  label: s.name,
+                  value:
+                      '${s.taken} van ${s.due} '
+                      '${s.due == 1 ? 'dag' : 'dagen'}',
+                ),
+            ],
           ],
         );
       },

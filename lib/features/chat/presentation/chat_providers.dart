@@ -4,6 +4,7 @@
 /// the screen is unreachable, and nothing here ever builds a client.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -34,6 +35,7 @@ import '../domain/coach_commands.dart';
 import '../domain/coach_prompt.dart';
 import '../domain/coach_proposal.dart';
 import '../domain/coach_suggestions.dart';
+import '../../supplements/presentation/supplement_providers.dart';
 
 part 'chat_providers.g.dart';
 
@@ -629,6 +631,10 @@ class CoachController extends _$CoachController {
         outputTokens: answer.usage.outputTokens,
       );
       state = const CoachState();
+      // A dose the coach ticked off takes its reminder with it.
+      if (answer.proposals.any((p) => p.kind == ProposalKind.supplementLog)) {
+        unawaited(ref.read(supplementRemindersProvider).sync());
+      }
     } on Object {
       if (!_stopped) rethrow;
       // Stopped: what had come is kept, as an answer cut short.
@@ -885,6 +891,42 @@ class CoachController extends _$CoachController {
           );
         }
         id = proposal.planId!;
+      case ProposalKind.supplement:
+        final card = proposal.supplement! as SupplementProposal;
+        id = await ref
+            .read(supplementActionsProvider)
+            .save(
+              name: card.name,
+              unit: card.unit,
+              withFood: card.withFood,
+              stock: card.stock,
+              lastDay: card.lastDay,
+              note: card.note,
+              moments: card.momentDrafts,
+            );
+      case ProposalKind.supplementChange:
+        final card = proposal.supplement! as SupplementChangeProposal;
+        final actions = ref.read(supplementActionsProvider);
+        if (await db.supplementsDao.byId(card.supplementId) == null) {
+          throw const CoachException('Dat supplement bestaat niet meer.');
+        }
+        final after = card.after;
+        id = await actions.save(
+          id: card.supplementId,
+          name: after.name,
+          unit: after.unit,
+          withFood: after.withFood,
+          stock: after.stock,
+          lastDay: after.lastDay,
+          note: after.note,
+          moments: after.momentDrafts,
+        );
+        if (card.paused case final paused?) {
+          await actions.setPaused(id, paused: paused);
+        }
+      // Ticked off by the coach itself, so done already.
+      case ProposalKind.supplementLog:
+        return proposal.appliedId;
       case ProposalKind.deload:
         final deload = proposal.deload!;
         final started = await db.deloadDao.start(
@@ -900,6 +942,45 @@ class CoachController extends _$CoachController {
     proposals[index] = proposal.applied(id);
     await db.chatDao.setProposals(message.id, encodeProposals(proposals));
     return id;
+  }
+
+  /// A supplement the coach proposed, added from the edit screen behind
+  /// Aanpassen: the card says so, and leads to it.
+  Future<void> noteSupplementAdded({
+    required ChatMessageRow message,
+    required int index,
+    required String id,
+  }) async {
+    final db = ref.read(databaseProvider);
+    final proposals = parseProposals(message.proposals);
+    if (index >= proposals.length) return;
+    proposals[index] = proposals[index].applied(id);
+    await db.chatDao.setProposals(message.id, encodeProposals(proposals));
+  }
+
+  /// Ongedaan maken: the dose the coach ticked off is open again - unless
+  /// it was changed since, which is then yours to keep.
+  Future<void> undoSupplementLog({
+    required ChatMessageRow message,
+    required int index,
+  }) async {
+    final db = ref.read(databaseProvider);
+    final proposals = parseProposals(message.proposals);
+    if (index >= proposals.length) return;
+    final card = proposals[index].supplement;
+    if (card is! SupplementLog || card.undone) return;
+    await ref
+        .read(supplementActionsProvider)
+        .clearDose(
+          supplementId: card.supplementId,
+          momentId: card.momentId,
+          day: card.day,
+        );
+    proposals[index] = CoachProposal.ofSupplement(
+      card.undo(),
+      appliedId: proposals[index].appliedId,
+    );
+    await db.chatDao.setProposals(message.id, encodeProposals(proposals));
   }
 
   /// Houden: a proposed change to a schema is put aside, and the schema

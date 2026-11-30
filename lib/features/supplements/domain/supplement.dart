@@ -421,3 +421,27 @@ int? daysLeft(Supplement supplement, {required double workoutsPerWeek}) {
 
 /// When the stock is low enough to say so.
 const int kLowStockDays = 7;
+
+/// A supplement not saved yet, to open the edit screen on: what the coach
+/// proposed, for Aanpassen.
+class SupplementDraft {
+  const SupplementDraft({
+    required this.name,
+    required this.unit,
+    required this.withFood,
+    required this.moments,
+    this.stock,
+    this.lastDay,
+    this.note,
+  });
+
+  final String name;
+  final SupplementUnit unit;
+  final WithFood withFood;
+  final List<SupplementMomentDraft> moments;
+  final double? stock;
+
+  /// `yyyymmdd`.
+  final int? lastDay;
+  final String? note;
+}

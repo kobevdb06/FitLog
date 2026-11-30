@@ -7191,3 +7191,45 @@ eigen scherm om ze bij te houden en op te volgen. Het plan staat in
   genomen.
 - **De voorraad** zegt hoeveel dagen ze nog meegaat en rond wanneer ze
   op is. *Bijgekocht* zet ze opnieuw.
+
+## 317. De coach en je supplementen
+
+Stap 4 van `docs/SUPPLEMENTEN-PLAN.md`. De eigenaar koos dat de coach in
+de chat mag afvinken, dat je supplementen in het ochtendrapport en het
+weekoverzicht komen, en dat de coach ze alleen ziet als je je
+gezondheidsgegevens met hem deelt.
+
+- **Lezen** (`supplements`): wat je neemt, de momenten, de voorraad en
+  hoeveel dagen die nog meegaat, hoe trouw de laatste 30 dagen, en wat
+  vandaag nog open staat.
+- **Voorstellen** (`propose_supplement`): een kaart met *Toevoegen* en
+  *Aanpassen*. Aanpassen opent het gewone formulier, ingevuld met het
+  voorstel. Vraag je wat je zou nemen, dan stelt hij voor met dosis erbij.
+  Bij medicatie, zwangerschap of klachten verwijst hij eerst naar een arts
+  of apotheker. Dat staat in de beschrijving van de tool, niet in de
+  prompt: de prompt bleef binnen zijn budget van 4700 tekens.
+- **Aanpassen** (`propose_supplement_change`): een kaart met wat het nu
+  is en wat het wordt, en *Toepassen*. Een moment dat van uur verandert,
+  houdt zijn geschiedenis. Een moment zonder hoeveelheid houdt de
+  hoeveelheid die het had. Pauzeren en hervatten kan ook.
+- **Afvinken** (`log_supplement`): het eerste moment van vandaag dat nog
+  open staat, of het moment dat de coach noemt, om nu of om het uur dat je
+  zegt. Een uur in de toekomst weigert hij. Dit is het eerste dat de coach
+  zelf in je logboek schrijft zonder dat jij eerst tikt. Daarom krijgt elke
+  keer een kaart met *Ongedaan maken*, en de herinnering van dat uur gaat
+  mee weg.
+- **Alleen met je gezondheidsgegevens gedeeld:** lezen, aanpassen en
+  afvinken. Een nieuw supplement voorstellen kan altijd, want dat toont
+  niets van wat er is. De schakelaar bij de coach zegt het nu ook.
+- **Ochtendrapport:** wat je vandaag nog neemt, met het uur of *na je
+  workout*. De eigen tekst van de app noemt het ("Vandaag nog: …"). De
+  coach krijgt het alleen met de schakelaar aan.
+- **Weekoverzicht:** per supplement op hoeveel dagen je alles nam, van de
+  dagen dat er iets te nemen was, als een stukje *Supplementen* op het
+  scherm. De coach krijgt het alleen met de schakelaar aan: de week die
+  hij te zien krijgt, is dan zonder.
+- **Na je workout:** de vraag aan de coach weet welke dosis na je workout
+  nog open staat, met de schakelaar aan.
+
+Niet in de chat van een schema en niet op zondagavond: daar blijft de
+coach bij je training.

@@ -14,10 +14,14 @@ import 'supplement_providers.dart';
 /// Adding a supplement, or changing one: its name and dose, when you take
 /// it, and optionally your stock and when it ends (DECISIONS 314).
 class SupplementEditScreen extends ConsumerStatefulWidget {
-  const SupplementEditScreen({super.key, this.supplementId});
+  const SupplementEditScreen({super.key, this.supplementId, this.draft});
 
   /// Null for a new one.
   final String? supplementId;
+
+  /// What a new one starts as: the coach's proposal, from Aanpassen. Saved,
+  /// the screen hands back the new id instead of opening its page.
+  final SupplementDraft? draft;
 
   @override
   ConsumerState<SupplementEditScreen> createState() =>
@@ -54,6 +58,39 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
   bool _filled = false;
 
   bool get _isNew => widget.supplementId == null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.draft case final draft?) _fillDraft(draft);
+  }
+
+  void _fillDraft(SupplementDraft draft) {
+    _name.text = draft.name;
+    _unit = draft.unit;
+    _withFood = draft.withFood;
+    _lastDay = draft.lastDay;
+    _note.text = draft.note ?? '';
+    if (draft.stock case final stock?) {
+      _stock.text = formatSupplementNumber(stock);
+    }
+    final amounts = {for (final m in draft.moments) m.amount};
+    final dose = amounts.length == 1
+        ? amounts.single
+        : draft.moments.firstOrNull?.amount;
+    if (dose != null) _dose.text = formatSupplementNumber(dose);
+    if (draft.moments.isNotEmpty) {
+      _moments = [
+        for (final m in draft.moments)
+          _MomentDraft(
+            kind: MomentKind.fromWire(m.kind),
+            minute: m.minuteOfDay ?? 8 * 60,
+            amount: m.amount == dose ? null : m.amount,
+            weekdays: WeekdaySet(m.weekdays),
+          ),
+      ];
+    }
+  }
 
   @override
   void dispose() {
@@ -374,7 +411,9 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
           ],
         );
     if (!mounted) return;
-    if (_isNew) {
+    if (widget.draft != null) {
+      context.pop(id);
+    } else if (_isNew) {
       context.pushReplacement(Routes.supplementDetail(id));
     } else {
       context.pop();

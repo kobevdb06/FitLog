@@ -143,6 +143,7 @@ class WeekFacts {
     this.usualRestingHr,
     this.steps,
     this.deloadDays,
+    this.supplements = const [],
   });
 
   /// Monday at midnight.
@@ -196,6 +197,10 @@ class WeekFacts {
   /// How many of the week's days were in a deload; null for none.
   final int? deloadDays;
 
+  /// Each supplement: on how many of the week's days everything was taken,
+  /// of the days something was due (DECISIONS 317).
+  final List<WeekSupplement> supplements;
+
   /// Workouts beyond the planned ones.
   int get extra => workouts - plannedDone;
 
@@ -220,6 +225,8 @@ class WeekFacts {
     'usual_resting_hr': usualRestingHr,
     'steps_per_day': steps,
     'deload_days': deloadDays,
+    if (supplements.isNotEmpty)
+      'supplements': [for (final s in supplements) s.toJson()],
   };
 
   static WeekFacts fromJson(Map<String, Object?> json) {
@@ -251,6 +258,9 @@ class WeekFacts {
       usualRestingHr: real('usual_resting_hr'),
       steps: whole('steps_per_day'),
       deloadDays: whole('deload_days'),
+      supplements: [
+        for (final s in list('supplements')) WeekSupplement.fromJson(s),
+      ],
     );
   }
 
@@ -270,4 +280,26 @@ class WeekFacts {
       ],
     };
   }
+}
+
+/// One supplement over a week: the days with every dose taken, of the days
+/// something was due.
+class WeekSupplement {
+  const WeekSupplement({
+    required this.name,
+    required this.taken,
+    required this.due,
+  });
+
+  final String name;
+  final int taken;
+  final int due;
+
+  Map<String, Object?> toJson() => {'name': name, 'taken': taken, 'due': due};
+
+  static WeekSupplement fromJson(Map<String, Object?> json) => WeekSupplement(
+    name: '${json['name'] ?? ''}',
+    taken: (json['taken'] as num?)?.toInt() ?? 0,
+    due: (json['due'] as num?)?.toInt() ?? 0,
+  );
 }

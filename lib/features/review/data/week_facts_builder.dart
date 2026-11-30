@@ -7,6 +7,9 @@ import '../../../core/calc/sleep_score.dart';
 import '../../../core/db/database.dart';
 import '../../progress/data/plateau_loader.dart';
 import '../../progress/data/recovery_loader.dart';
+import '../../supplements/data/supplement_reminders.dart'
+    show assembleSupplements;
+import '../../supplements/domain/supplement.dart';
 import '../domain/week_facts.dart';
 
 /// How many weeks before make up "usual".
@@ -310,7 +313,14 @@ Future<WeekFacts> buildWeekFacts(
             .getSingle()
       : null;
 
+  // Supplements go with what the coach may see of your health: built
+  // without it, the week has none (DECISIONS 317).
+  final supplements = healthConnect
+      ? await _weekSupplements(db, start, at)
+      : const <WeekSupplement>[];
+
   return WeekFacts(
+    supplements: supplements,
     start: start,
     workouts: workouts.length,
     planned: planned,
@@ -353,4 +363,53 @@ Future<WeekFacts> buildWeekFacts(
     steps: steps?.read<double?>('steps')?.round(),
     deloadDays: deloadDays == 0 ? null : deloadDays,
   );
+}
+
+/// Each supplement over the week from [start], up to today: the days
+/// everything was taken, of the days something was due. Today counts once
+/// it is done.
+Future<List<WeekSupplement>> _weekSupplements(
+  AppDatabase db,
+  DateTime start,
+  DateTime at,
+) async {
+  final dao = db.supplementsDao;
+  final supplements = assembleSupplements(
+    await dao.supplements(),
+    await dao.moments(),
+  );
+  if (supplements.isEmpty) return const [];
+  final first = dayKey(start);
+  final today = dayKey(trainingDay(at));
+  final last = addDays(first, 6) < today ? addDays(first, 6) : today;
+  if (last < first) return const [];
+  final intakes = await dao.intakes(from: first, to: last);
+  final trained = {
+    for (final started in await dao.workoutStarts(start))
+      dayKey(trainingDay(DateTime.fromMillisecondsSinceEpoch(started))),
+  };
+  final result = <WeekSupplement>[];
+  for (final supplement in supplements) {
+    var taken = 0;
+    var due = 0;
+    for (var day = first; day <= last; day = addDays(day, 1)) {
+      final state = dayState(
+        supplement,
+        day,
+        today: today,
+        intakes: intakes,
+        trained: trained.contains(day),
+      );
+      if (state == DayState.taken) taken++;
+      if (state == DayState.taken ||
+          state == DayState.skipped ||
+          state == DayState.missed) {
+        due++;
+      }
+    }
+    if (due > 0) {
+      result.add(WeekSupplement(name: supplement.name, taken: taken, due: due));
+    }
+  }
+  return result;
 }

@@ -31,6 +31,9 @@ import 'dart:convert';
 
 import '../../../core/calc/deload.dart';
 import '../../../core/calc/plan_weeks.dart';
+import 'supplement_proposals.dart';
+
+export 'supplement_proposals.dart';
 
 /// What is being offered.
 enum ProposalKind {
@@ -65,7 +68,16 @@ enum ProposalKind {
 
   /// One session of a schema, built by the coach on its own, with
   /// Goedkeuren and Aanpassen.
-  planSession('plan_session');
+  planSession('plan_session'),
+
+  /// A supplement to add, with Toevoegen and Aanpassen (DECISIONS 317).
+  supplement('supplement'),
+
+  /// A change to one of your supplements, with Toepassen.
+  supplementChange('supplement_change'),
+
+  /// A dose the coach ticked off because you said so, with Ongedaan maken.
+  supplementLog('supplement_log');
 
   const ProposalKind(this.wire);
 
@@ -726,6 +738,7 @@ class CoachProposal {
     this.planId,
     this.outline,
     this.session,
+    this.supplement,
   });
 
   CoachProposal.ofExercise(ExerciseProposal this.exercise, {this.appliedId})
@@ -740,7 +753,8 @@ class CoachProposal {
       planChange = null,
       planId = null,
       outline = null,
-      session = null;
+      session = null,
+      supplement = null;
 
   CoachProposal.ofRoutine(RoutineProposal this.routine, {this.appliedId})
     : kind = ProposalKind.routine,
@@ -754,7 +768,8 @@ class CoachProposal {
       planChange = null,
       planId = null,
       outline = null,
-      session = null;
+      session = null,
+      supplement = null;
 
   CoachProposal.ofExerciseChange(
     ExerciseChangeProposal this.exerciseChange, {
@@ -770,7 +785,8 @@ class CoachProposal {
        planChange = null,
        planId = null,
        outline = null,
-       session = null;
+       session = null,
+       supplement = null;
 
   /// A deload; [appliedId] is the deload's id once it was started.
   CoachProposal.ofDeload(DeloadProposal this.deload, {this.appliedId})
@@ -785,7 +801,8 @@ class CoachProposal {
       planChange = null,
       planId = null,
       outline = null,
-      session = null;
+      session = null,
+      supplement = null;
 
   /// A note the coach wrote: done already, so applied from the start.
   CoachProposal.ofNote(NoteProposal this.note)
@@ -801,7 +818,8 @@ class CoachProposal {
       planChange = null,
       planId = null,
       outline = null,
-      session = null;
+      session = null,
+      supplement = null;
 
   /// A routine the coach [made] - or changed, when false - in its own
   /// folder: already there, so [appliedId] is its id from the start.
@@ -819,7 +837,8 @@ class CoachProposal {
        planChange = null,
        planId = null,
        outline = null,
-       session = null;
+       session = null,
+       supplement = null;
 
   /// A schema the coach [made] - or changed, when false - in its own
   /// conversation: written already, so [appliedId] is the schema's id.
@@ -837,7 +856,8 @@ class CoachProposal {
        planChange = null,
        planId = null,
        outline = null,
-       session = null;
+       session = null,
+       supplement = null;
 
   /// A change to the running schema [planId], proposed on Sunday evening;
   /// [appliedId] is the schema's id once it was accepted.
@@ -855,7 +875,8 @@ class CoachProposal {
        note = null,
        plan = null,
        outline = null,
-       session = null;
+       session = null,
+       supplement = null;
 
   /// The outline of a schema, written already: [appliedId] is the
   /// schema's id.
@@ -871,6 +892,29 @@ class CoachProposal {
       plan = null,
       planChange = null,
       planId = outline.planId,
+      session = null,
+      supplement = null;
+
+  /// Something about your supplements; [appliedId] is the supplement's id
+  /// once it was added or changed, and set from the start for a dose the
+  /// coach ticked off.
+  CoachProposal.ofSupplement(SupplementCard this.supplement, {this.appliedId})
+    : kind = switch (supplement) {
+        SupplementProposal() => ProposalKind.supplement,
+        SupplementChangeProposal() => ProposalKind.supplementChange,
+        SupplementLog() => ProposalKind.supplementLog,
+      },
+      exercise = null,
+      routine = null,
+      made = false,
+      change = null,
+      exerciseChange = null,
+      deload = null,
+      note = null,
+      plan = null,
+      planChange = null,
+      planId = null,
+      outline = null,
       session = null;
 
   /// A session of a schema, written already: [appliedId] is its routine.
@@ -886,7 +930,8 @@ class CoachProposal {
       plan = null,
       planChange = null,
       planId = session.planId,
-      outline = null;
+      outline = null,
+      supplement = null;
 
   final ProposalKind kind;
   final ExerciseProposal? exercise;
@@ -913,6 +958,7 @@ class CoachProposal {
 
   final OutlineProposal? outline;
   final SessionProposal? session;
+  final SupplementCard? supplement;
 
   bool get isApplied => appliedId != null;
 
@@ -929,6 +975,9 @@ class CoachProposal {
     ProposalKind.planChange => planChange!.layout.name,
     ProposalKind.planOutline => outline!.name,
     ProposalKind.planSession => session!.name,
+    ProposalKind.supplement ||
+    ProposalKind.supplementChange ||
+    ProposalKind.supplementLog => supplement!.name,
   };
 
   CoachProposal applied(String id) => CoachProposal(
@@ -946,6 +995,7 @@ class CoachProposal {
     planId: planId,
     outline: outline,
     session: session,
+    supplement: supplement,
   );
 
   /// Houden, for a proposed change to a schema.
@@ -964,6 +1014,7 @@ class CoachProposal {
     planId: planId,
     outline: outline,
     session: session,
+    supplement: supplement,
   );
 
   Map<String, Object?> toJson() => {
@@ -982,6 +1033,7 @@ class CoachProposal {
     },
     if (outline != null) ...{'outline': outline!.toJson(), 'change': change},
     if (session != null) ...{'session': session!.toJson(), 'change': change},
+    if (supplement != null) 'supplement': supplement!.toJson(),
     if (kind == ProposalKind.coachRoutine || kind == ProposalKind.plan) ...{
       'made': made,
       'change': change,
@@ -1060,6 +1112,21 @@ class CoachProposal {
       ProposalKind.note when json['note'] is Map =>
         switch (NoteProposal.fromJson(body('note'))) {
           final note? => CoachProposal.ofNote(note),
+          null => null,
+        },
+      ProposalKind.supplement when json['supplement'] is Map =>
+        switch (SupplementProposal.fromJson(body('supplement'))) {
+          final card? => CoachProposal.ofSupplement(card, appliedId: applied),
+          null => null,
+        },
+      ProposalKind.supplementChange when json['supplement'] is Map =>
+        switch (SupplementChangeProposal.fromJson(body('supplement'))) {
+          final card? => CoachProposal.ofSupplement(card, appliedId: applied),
+          null => null,
+        },
+      ProposalKind.supplementLog when json['supplement'] is Map =>
+        switch (SupplementLog.fromJson(body('supplement'))) {
+          final card? => CoachProposal.ofSupplement(card, appliedId: applied),
           null => null,
         },
       _ => null,

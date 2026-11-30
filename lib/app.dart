@@ -26,6 +26,7 @@ import 'features/review/data/week_alarm.dart';
 import 'features/review/presentation/review_providers.dart';
 import 'features/routines/domain/quick_start.dart';
 import 'features/routines/presentation/quick_start_providers.dart';
+import 'features/supplements/presentation/supplement_providers.dart';
 import 'features/workout/presentation/rest_timer_bar.dart';
 import 'features/workout/presentation/workout_live_update.dart';
 import 'features/workout/presentation/workout_providers.dart';
@@ -103,8 +104,19 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     // A tap on the morning report opens Herstel - now if the app is open,
     // after the unlock otherwise.
     NotificationService.instance.onTapped = _openFromNotification;
+    // "Genomen" in a supplement reminder while the app runs: noted, and
+    // written in now if the logbook is open, after the unlock otherwise.
+    NotificationService.instance.onSupplementTicked = _syncSupplements;
     unawaited(
-      NotificationService.instance.launchPayload().then((payload) {
+      NotificationService.instance.launchResponse().then((response) async {
+        if (response == null) return;
+        // With a PIN, "Genomen" opens the app: the tick waits for the unlock.
+        if (await NotificationService.instance.handleSupplementAction(
+          response,
+        )) {
+          return;
+        }
+        final payload = response.payload;
         if (payload != null) _openFromNotification(payload);
       }),
     );
@@ -133,6 +145,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     IsolateNameServer.removePortNameMapping(kPromptsPortName);
     _promptsPort.close();
     NotificationService.instance.onTapped = null;
+    NotificationService.instance.onSupplementTicked = null;
     super.dispose();
   }
 
@@ -149,6 +162,23 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     if (!mounted) return;
     ref.read(currentDayProvider.notifier).refresh();
     _scheduleDayTurn();
+    _syncSupplements();
+  }
+
+  /// The doses ticked in a reminder into the logbook, and the reminders
+  /// planned again - only while the logbook is open (DECISIONS 315).
+  void _syncSupplements() {
+    if (!mounted || ref.read(appControllerProvider) is! AppReady) return;
+    final reminders = ref.read(supplementRemindersProvider);
+    unawaited(
+      reminders
+          .applyPending()
+          .then((_) => reminders.sync())
+          .catchError(
+            (Object error) =>
+                debugPrint('FitLog: supplementen niet bijgewerkt ($error)'),
+          ),
+    );
   }
 
   void _openFromNotification(String payload) {
@@ -164,6 +194,10 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
         NotificationService.monthPayloadPrefix.length,
       );
       _pendingRoute = '${Routes.monthReview}?start=$month-1';
+    } else if (payload.startsWith(
+      NotificationService.supplementPayloadPrefix,
+    )) {
+      _pendingRoute = Routes.supplements;
     } else if (payload.startsWith(NotificationService.threadPayloadPrefix)) {
       // The conversation the coach put its answer in.
       _pendingThread = payload.substring(
@@ -203,6 +237,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
       unawaited(week.syncAlarm().then((_) => week.catchUp()));
       final prompts = ref.read(promptNotifyProvider);
       unawaited(prompts.syncAlarm().then((_) => prompts.catchUp()));
+      _syncSupplements();
       _openPendingRoute();
       _scheduleAutoBackup();
     });

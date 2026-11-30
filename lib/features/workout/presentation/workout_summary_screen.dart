@@ -26,6 +26,7 @@ import '../../prompts/presentation/moment_answer_card.dart';
 import '../../prompts/presentation/prompt_providers.dart';
 import '../../progress/presentation/recovery_view.dart';
 import 'workout_providers.dart';
+import '../../supplements/presentation/after_workout_supplements.dart';
 
 part 'workout_summary_screen.g.dart';
 
@@ -258,6 +259,11 @@ class WorkoutSummaryScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+              AfterWorkoutSupplements(
+                startedAt: DateTime.fromMillisecondsSinceEpoch(
+                  workout.workout.startedAt,
+                ),
+              ),
               const SectionHeader(
                 'Herstel',
                 padding: EdgeInsets.only(

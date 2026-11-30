@@ -1,9 +1,12 @@
 import 'dart:io';
+import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+
+import 'supplement_ticks.dart';
 
 /// Local notifications: the nudge when a rest is over, the standing one that
 /// shows where you are while a workout runs, and the morning report.
@@ -47,15 +50,47 @@ class NotificationService {
   static const String threadPayloadPrefix = 'thread:';
   static const String monthPayloadPrefix = 'month:';
 
+  /// Supplement reminders: `supplements:<yyyymmdd>:<minute>:<pin>`, with the
+  /// title and the text after it on lines of their own, so "Over 30 min" can
+  /// show it again from a button without the database.
+  static const String supplementPayloadPrefix = 'supplements:';
+
+  /// A supplement reminder per training day and hour: 16 days around, so
+  /// two days two weeks apart never share one (DECISIONS 315).
+  static const int supplementIdBase = 100000;
+  static int supplementNotificationId(DateTime day, int minute) =>
+      supplementIdBase +
+      (DateTime.utc(
+                day.year,
+                day.month,
+                day.day,
+              ).difference(DateTime.utc(2000)).inDays %
+              16) *
+          1440 +
+      minute;
+  static bool isSupplementReminder(int id) =>
+      id >= supplementIdBase && id < supplementIdBase + 16 * 1440;
+
+  /// One per supplement that is nearly gone.
+  static const int supplementStockIdBase = 130000;
+
+  static const String takenAction = 'supplement_taken';
+  static const String laterAction = 'supplement_later';
+
   static const _channelId = 'fitlog_rest_timer';
   static const _workoutChannelId = 'fitlog_workout';
   static const _morningChannelId = 'fitlog_morning';
   static const _weekChannelId = 'fitlog_week';
   static const _promptChannelId = 'fitlog_prompts';
+  static const _supplementChannelId = 'fitlog_supplements';
 
   /// Called with the payload of a notification the user tapped while the
   /// app was running. The app sets it; the service only passes it on.
   void Function(String payload)? onTapped;
+
+  /// Called when "Genomen" was tapped in a supplement reminder while the app
+  /// runs: the tick is noted, and the app writes it into the logbook.
+  void Function()? onSupplementTicked;
 
   bool _initialised = false;
   bool _timezoneReady = false;
@@ -84,11 +119,63 @@ class NotificationService {
           requestSoundPermission: false,
         ),
       ),
-      onDidReceiveNotificationResponse: (response) {
+      onDidReceiveNotificationResponse: (response) async {
+        if (await handleSupplementAction(response)) {
+          if (response.actionId == takenAction) onSupplementTicked?.call();
+          return;
+        }
         final payload = response.payload;
         if (payload != null) onTapped?.call(payload);
       },
+      onDidReceiveBackgroundNotificationResponse: supplementActionInBackground,
     );
+  }
+
+  /// "Genomen" or "Over 30 min" in a supplement reminder; false for any
+  /// other tap.
+  Future<bool> handleSupplementAction(NotificationResponse response) async {
+    final payload = response.payload;
+    if (payload == null || !payload.startsWith(supplementPayloadPrefix)) {
+      return false;
+    }
+    final lines = payload.split('\n');
+    final parts = lines.first
+        .substring(supplementPayloadPrefix.length)
+        .split(':');
+    final day = parts.isNotEmpty ? int.tryParse(parts[0]) : null;
+    final minute = parts.length > 1 ? int.tryParse(parts[1]) : null;
+    switch (response.actionId) {
+      case takenAction:
+        if (day == null || minute == null) return true;
+        await (await PendingSupplementTicks.resolve()).add(
+          SupplementTick(day: day, minute: minute, at: DateTime.now()),
+        );
+        return true;
+      case laterAction:
+        if (lines.length < 3 || response.id == null) return true;
+        await scheduleSupplementReminder(
+          id: response.id!,
+          at: DateTime.now().add(const Duration(minutes: 30)),
+          title: lines[1],
+          body: lines.sublist(2).join('\n'),
+          payload: payload,
+          opensApp: parts.length > 2 && parts[2] == '1',
+        );
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /// The notification that started the app, with the button tapped in it.
+  Future<NotificationResponse?> launchResponse() async {
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp != true) return null;
+      return details?.notificationResponse;
+    } on Object {
+      return null;
+    }
   }
 
   /// The payload of the notification that started the app, if one did.
@@ -395,6 +482,117 @@ class NotificationService {
     }
   }
 
+  /// Plans a supplement reminder for [at]: the doses of one hour, with
+  /// "Genomen" and "Over 30 min". [opensApp] with a PIN: "Genomen" then
+  /// opens FitLog, which asks for it first.
+  Future<void> scheduleSupplementReminder({
+    required int id,
+    required DateTime at,
+    required String title,
+    required String body,
+    required String payload,
+    required bool opensApp,
+  }) async {
+    if (!_timezoneReady) return;
+    if (!at.isAfter(DateTime.now())) return;
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        scheduledDate: tz.TZDateTime.from(at, tz.local),
+        title: title,
+        body: body,
+        payload: payload,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _supplementChannelId,
+            'Supplementen',
+            channelDescription:
+                'Herinnert je aan je supplementen, op het uur dat je koos.',
+            importance: Importance.high,
+            priority: Priority.high,
+            category: AndroidNotificationCategory.reminder,
+            styleInformation: BigTextStyleInformation(body),
+            visibility: NotificationVisibility.private,
+            autoCancel: true,
+            actions: [
+              AndroidNotificationAction(
+                takenAction,
+                'Genomen',
+                showsUserInterface: opensApp,
+              ),
+              const AndroidNotificationAction(laterAction, 'Over 30 min'),
+            ],
+          ),
+          iOS: const DarwinNotificationDetails(presentAlert: true),
+        ),
+        androidScheduleMode: await canTimeExactly()
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } on Object catch (error) {
+      debugPrint('FitLog: supplementmelding niet gepland ($error)');
+    }
+  }
+
+  /// Takes back every supplement reminder still to come, and those in the
+  /// shade that [settled] says are no longer needed.
+  Future<void> cancelSupplementReminders({
+    bool Function(int id)? settled,
+  }) async {
+    try {
+      for (final request in await _plugin.pendingNotificationRequests()) {
+        if (isSupplementReminder(request.id)) {
+          await _plugin.cancel(id: request.id);
+        }
+      }
+      if (!Platform.isAndroid || settled == null) return;
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      for (final shown in await android?.getActiveNotifications() ?? const []) {
+        final id = shown.id;
+        if (id != null && isSupplementReminder(id) && settled(id)) {
+          await _plugin.cancel(id: id);
+        }
+      }
+    } on Object catch (error) {
+      debugPrint('FitLog: supplementmeldingen niet ingetrokken ($error)');
+    }
+  }
+
+  /// Says once that a supplement is nearly gone.
+  Future<void> showSupplementLowStock({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    try {
+      await _plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        payload: supplementPayloadPrefix,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _supplementChannelId,
+            'Supplementen',
+            channelDescription:
+                'Herinnert je aan je supplementen, op het uur dat je koos.',
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+            category: AndroidNotificationCategory.reminder,
+            visibility: NotificationVisibility.private,
+            autoCancel: true,
+          ),
+          iOS: const DarwinNotificationDetails(presentAlert: true),
+        ),
+      );
+    } on Object catch (error) {
+      debugPrint('FitLog: bijna-op-melding niet getoond ($error)');
+    }
+  }
+
   /// Whether the notification with [id] is in the shade right now.
   Future<bool> isShowing(int id) async {
     if (!Platform.isAndroid) return false;
@@ -502,4 +700,13 @@ class NotificationService {
       // Nothing scheduled.
     }
   }
+}
+
+/// A button in a supplement reminder, tapped while FitLog is not running:
+/// an isolate of its own, without the database (DECISIONS 315).
+@pragma('vm:entry-point')
+Future<void> supplementActionInBackground(NotificationResponse response) async {
+  DartPluginRegistrant.ensureInitialized();
+  await NotificationService.instance.initialise();
+  await NotificationService.instance.handleSupplementAction(response);
 }

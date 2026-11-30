@@ -342,6 +342,12 @@ class AppSettingsTable extends Table {
   BoolColumn get largeText =>
       boolean().named('large_text').withDefault(const Constant(false))();
 
+  /// Whether the supplements you take come with a notification at their
+  /// hour. On until you switch it off (DECISIONS 315).
+  BoolColumn get supplementReminders => boolean()
+      .named('supplement_reminders')
+      .withDefault(const Constant(true))();
+
   IntColumn get updatedAt => integer().named('updated_at')();
 
   @override
@@ -1475,4 +1481,105 @@ class QuickQuestionsTable extends Table {
   /// The name it is asked by after a / in the coach - `rug` for `/rug` -
   /// or null for none.
   TextColumn get command => text().nullable()();
+}
+
+/// A supplement you take: its name, the unit its dose is counted in, and
+/// what you still have of it (DECISIONS 314).
+@DataClassName('SupplementRow')
+class SupplementsTable extends Table {
+  @override
+  String get tableName => 'supplements';
+
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// One of `SupplementUnit`: g, mg, ug, ie, ml, capsule, tablet, scoop,
+  /// drop.
+  TextColumn get unit => text()();
+
+  /// `food`, `empty` (on an empty stomach) or `any`.
+  TextColumn get withFood =>
+      text().named('with_food').withDefault(const Constant('any'))();
+
+  /// What you still have, in [unit]; null when you do not keep count.
+  RealColumn get stock => real().nullable()();
+
+  /// When the notification that it is nearly gone was shown, so it comes
+  /// once; cleared when you buy more.
+  IntColumn get stockWarnedAt => integer().named('stock_warned_at').nullable()();
+
+  /// The training day it ends on, `yyyymmdd`, or null for no end.
+  IntColumn get lastDay => integer().named('last_day').nullable()();
+
+  TextColumn get note => text().nullable()();
+
+  /// Kept, with its history, but nowhere counted.
+  BoolColumn get paused => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().named('sort_order')();
+  IntColumn get createdAt => integer().named('created_at')();
+  IntColumn get updatedAt => integer().named('updated_at')();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// When a supplement is taken, and how much: at an hour on chosen weekdays,
+/// or after a workout.
+@DataClassName('SupplementMomentRow')
+class SupplementMomentsTable extends Table {
+  @override
+  String get tableName => 'supplement_moments';
+
+  TextColumn get id => text()();
+  TextColumn get supplementId => text()
+      .named('supplement_id')
+      .references(SupplementsTable, #id, onDelete: KeyAction.cascade)();
+
+  /// `time` or `after_workout`.
+  TextColumn get kind => text()();
+
+  /// Minutes after midnight, for a moment at an hour.
+  IntColumn get minuteOfDay => integer().named('minute_of_day').nullable()();
+
+  /// How much, in the supplement's unit.
+  RealColumn get amount => real()();
+
+  /// The weekdays, as a `WeekdaySet` mask; every day by default.
+  IntColumn get weekdays => integer().withDefault(const Constant(0x7F))();
+  IntColumn get sortOrder => integer().named('sort_order')();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One moment of one supplement on one training day: taken, with when and
+/// how much, or skipped. No row is not taken (yet).
+@DataClassName('SupplementIntakeRow')
+class SupplementIntakesTable extends Table {
+  @override
+  String get tableName => 'supplement_intakes';
+
+  TextColumn get id => text()();
+  TextColumn get supplementId => text()
+      .named('supplement_id')
+      .references(SupplementsTable, #id, onDelete: KeyAction.cascade)();
+
+  /// The moment it was for; null once that moment is gone, so the history
+  /// stays.
+  TextColumn get momentId => text()
+      .named('moment_id')
+      .nullable()
+      .references(SupplementMomentsTable, #id, onDelete: KeyAction.setNull)();
+
+  /// The training day, `yyyymmdd`.
+  IntColumn get day => integer()();
+
+  /// When you took it; null for one you skipped.
+  IntColumn get takenAt => integer().named('taken_at').nullable()();
+  BoolColumn get skipped => boolean().withDefault(const Constant(false))();
+  RealColumn get amount => real()();
+  IntColumn get createdAt => integer().named('created_at')();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }

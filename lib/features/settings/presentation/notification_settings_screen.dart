@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../morning/presentation/morning_settings.dart';
 import '../../review/presentation/review_providers.dart';
+import '../../supplements/presentation/supplement_providers.dart';
 import 'exact_timer_tile.dart';
 import 'live_update_tile.dart';
 import 'settings_tiles.dart';
@@ -75,6 +76,21 @@ class NotificationSettingsScreen extends ConsumerWidget {
             onChanged: (value) => value
                 ? ref.read(weekNotifyProvider).enable()
                 : ref.read(weekNotifyProvider).disable(),
+          ),
+          const SectionHeader('Supplementen'),
+          SwitchListTile(
+            title: const Text('Herinnering op het uur'),
+            subtitle: const Text(
+              'Met Genomen en Over 30 min. Wat je al afvinkte, komt niet. '
+              'Je supplementen staan bij Profiel.',
+            ),
+            value: settings.supplementReminders,
+            onChanged: (value) async {
+              await update(
+                AppSettingsTableCompanion(supplementReminders: Value(value)),
+              );
+              await ref.read(supplementRemindersProvider).sync();
+            },
           ),
         ],
       ),

@@ -7106,3 +7106,88 @@ keep-alive), en zo bleef je plek ook bewaard. De `TickerMode` die 60
 weghaalde, deed dus wel iets: de tabbladen waren er nog, alleen niet in
 beeld. Meer geheugen kost dit niet. Na één rondje langs alle tabbladen
 stond voordien ook alles in het geheugen; nu gebeurt dat alleen eerder.
+
+## 314. Supplementen: wat je neemt, wanneer en hoeveel
+
+Aanleiding: de eigenaar wil een herinnering voor supplementen, met een
+eigen scherm om ze bij te houden en op te volgen. Het plan staat in
+`docs/SUPPLEMENTEN-PLAN.md`; dit zijn stap 1 tot 3.
+
+- **Waar het woont:** een tegel *Supplementen* bij Profiel, onder *Meer
+  van jou*, en een eigen scherm over de tabbladen heen
+  (`/supplementen`). Geen zesde tabblad. Het blok op Start, met een
+  pop-up bij je eerste supplement, is stap 5.
+- **Een supplement** heeft een naam, een eenheid (g, mg, µg, IE, ml,
+  capsule, tablet, schep, druppel), *bij het eten* of *nuchter*, een
+  voorraad, een laatste dag en een notitie, alle drie optioneel. Er wordt
+  niets omgerekend: de voorraad staat in dezelfde eenheid als de dosis.
+- **Momenten:** een vast uur op gekozen weekdagen, of *na je workout*,
+  elk met een eigen hoeveelheid. Het plan noemde ook "alleen op
+  trainingsdagen" voor een vast uur. Dat is *na je workout* geworden: om
+  08:00 weet FitLog nog niet of je die dag traint. Een kuur met
+  pauzeweken (8 aan, 4 af) is er nog niet; een laatste dag wel.
+- **Dagen** zijn trainingsdagen: ze wisselen om vier uur, net als de rest
+  van de app. Magnesium om half één 's nachts hoort bij de avond ervoor.
+- **Afvinken:** een tik op het rondje is *genomen*, met het uur. Lang
+  indrukken geeft *ander uur*, *andere hoeveelheid*, *overgeslagen* en
+  *nog niet genomen*. Wat je neemt, gaat van de voorraad af; wat je
+  terugdraait of overslaat, komt terug.
+- **Een dosis na je workout** is verschuldigd op de dagen dat je traint,
+  ook al tijdens de workout. Ze staat ook op de samenvatting van een
+  workout van vandaag.
+- **Een supplement aanpassen** houdt de geschiedenis van de momenten die
+  blijven. Een moment dat weggaat, laat de doses die ervoor genomen
+  werden staan, zonder moment. Verwijderen neemt alles mee; pauzeren
+  niet.
+- **Schema 67:** de tabellen `supplements`, `supplement_moments` en
+  `supplement_intakes`, en `app_settings.supplement_reminders`. Ze
+  zitten in de versleutelde database en gaan dus vanzelf mee in de
+  back-up. De CSV-export blijft voorlopig over workouts gaan.
+
+## 315. Een herinnering per uur, ook met een pincode
+
+- **Eén melding per uur** met wat dan te nemen is: "Je supplementen van
+  08:00", met elke naam en hoeveelheid, en *bij het eten* als dat voor
+  alles geldt. De eigenaar koos ervoor dat de namen er ook met een
+  pincode in staan. Android verbergt ze op het slot als je dat zo
+  instelde.
+- **Vooraf ingepland,** voor de komende 14 dagen, en opnieuw bij elk
+  openen, elke wijziging en elk vinkje. Een vinkje vóór het uur neemt de
+  melding van vandaag mee; wat je afvinkte, verdwijnt ook uit de lijst
+  met meldingen. Met een pincode kan FitLog de database op de achtergrond
+  niet openen. Daarom vooraf, en niet op het moment zelf zoals het
+  ochtendrapport.
+- ***Genomen*** zonder pincode noteert het vinkje in een klein bestand,
+  alleen het uur en de dag, geen namen. Het komt in je logboek zodra
+  FitLog opent. Met een pincode opent *Genomen* de app, die eerst je
+  pincode vraagt: wie een pincode koos, wil niet dat anderen iets in het
+  logboek doen (zoals in 263). De meldingenplugin kan een knop niet zelf
+  laten ontgrendelen.
+- ***Over 30 min*** toont dezelfde melding een halfuur later, zonder de
+  database.
+- **Bijna op:** één melding als de voorraad nog een week of minder
+  meegaat. Opnieuw pas na *Bijgekocht*. Wat *na je workout* gaat, telt
+  mee zo vaak als je de laatste vier weken trainde.
+- **Een schakelaar** bij Instellingen, Meldingen, *Supplementen*. Aan
+  tot je hem uitzet.
+- **Het manifest** kreeg de `ActionBroadcastReceiver` van de
+  meldingenplugin. Zonder die regel doen de knoppen niets, en geen test
+  ziet dat. Op de emulator nagegaan: de melding kwam, *Genomen* schreef
+  het vinkje weg terwijl de app op de achtergrond bevroren stond, en bij
+  terugkeren stond het in het logboek. Een bestand dat niet te lezen is,
+  wordt weggegooid in plaats van bewaard.
+
+## 316. Opvolgen: dertig dagen, trouw en voorraad
+
+- **Per supplement** een pagina met de laatste dertig dagen als
+  bolletjes: genomen, overgeslagen, niet genomen, niets te nemen.
+- **Trouw** is het aantal dagen waarop alles genomen werd, van de dagen
+  waarop iets te nemen was: "27 van 30 dagen · 90%". Dagen van vóór je
+  het toevoegde, tellen niet. Vandaag telt pas als het afgevinkt is.
+- **De reeks** telt de dagen op rij met alles genomen. Een dag zonder
+  iets te nemen breekt ze niet; vergeten of overslaan wel.
+- **Een moment dat voorbij is,** wordt niet vanzelf *gemist*: misschien
+  nam je het en vink je het later aan. Pas de dag erna telt het als niet
+  genomen.
+- **De voorraad** zegt hoeveel dagen ze nog meegaat en rond wanneer ze
+  op is. *Bijgekocht* zet ze opnieuw.

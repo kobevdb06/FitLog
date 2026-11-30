@@ -14,6 +14,12 @@ abstract final class Routes {
   /// The keys are here while the data is not.
   static const databaseMissing = '/gegevens-weg';
 
+  // Supplements, over the tabs: from Profiel, Start and a notification.
+  static const supplements = '/supplementen';
+  static const supplementNew = '/supplementen/nieuw';
+  static String supplementDetail(String id) => '/supplementen/$id';
+  static String supplementEdit(String id) => '/supplementen/$id/bewerken';
+
   // Tabs
   static const dashboard = '/start';
   static const train = '/trainen';

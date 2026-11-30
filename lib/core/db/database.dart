@@ -12,6 +12,7 @@ import 'dao/recovery_dao.dart';
 import 'dao/reports_dao.dart';
 import 'dao/routines_dao.dart';
 import 'dao/settings_dao.dart';
+import 'dao/supplements_dao.dart';
 import 'dao/workouts_dao.dart';
 import 'tables.dart';
 
@@ -25,6 +26,7 @@ export 'dao/plans_dao.dart'
 export 'dao/routines_dao.dart'
     show RoutineDraft, RoutineExerciseDraft, RoutineSetDraft;
 export 'dao/settings_dao.dart' show kSingletonId;
+export 'dao/supplements_dao.dart' show SupplementMomentDraft, SupplementsDao;
 export 'enums.dart';
 export 'tables.dart';
 
@@ -69,6 +71,9 @@ part 'database.drift.dart';
     QuickQuestionsTable,
     ChatFoldersTable,
     CoachRequestsTable,
+    SupplementsTable,
+    SupplementMomentsTable,
+    SupplementIntakesTable,
   ],
   daos: [
     SettingsDao,
@@ -84,6 +89,7 @@ part 'database.drift.dart';
     CoachNotesDao,
     PlansDao,
     CoachPromptsDao,
+    SupplementsDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -91,7 +97,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 66;
+  static const int currentSchemaVersion = 67;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -648,6 +654,18 @@ class AppDatabase extends _$AppDatabase {
     if (from < 66) {
       // Text above 1.4: off, as before (DECISIONS 307).
       await m.addColumn(appSettingsTable, appSettingsTable.largeText);
+    }
+
+    if (from < 67) {
+      // Supplements: none yet, and their reminders on for when there are
+      // (DECISIONS 314, 315).
+      await m.createTable(supplementsTable);
+      await m.createTable(supplementMomentsTable);
+      await m.createTable(supplementIntakesTable);
+      await m.addColumn(
+        appSettingsTable,
+        appSettingsTable.supplementReminders,
+      );
     }
 
     final added = addedBrokenReferences(

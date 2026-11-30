@@ -1,7 +1,8 @@
 # Supplementen: plan
 
-Opgesteld op 30 november 2026, op vraag van de eigenaar. Status: **voorstel**,
-nog niets gebouwd. De open beslissingen staan onderaan.
+Opgesteld op 30 november 2026, op vraag van de eigenaar. Status: stap 1 tot 3
+gebouwd (DECISIONS 314-316), stap 4 tot 6 nog niet. De antwoorden op de open
+beslissingen staan onderaan.
 
 ## Wat het moet kunnen
 
@@ -165,3 +166,13 @@ emulator op 360 dp breed met grote tekst.
    wat op het etiket staat?
 5. **Widget op het startscherm van Android.** Later bouwen, ja of nee, en
    zonder namen?
+
+### Antwoorden (30 november 2026)
+
+1. Akkoord: een tegel bij Profiel plus het blok op Start, geen tabblad.
+2. Bij het eerste supplement een kleine pop-up die aanbiedt het blok op
+   Start te zetten (stap 5).
+3. De namen staan in de melding, ook met een pincode.
+4. Vraag je de coach wat je zou moeten nemen, dan mag hij alles
+   voorstellen, ook doses.
+5. De widget op het startscherm van Android komt later, zonder namen.

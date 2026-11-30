@@ -24,6 +24,8 @@ import '../../progress/presentation/progress_providers.dart';
 import '../../prompts/data/moment_facts.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import '../../prompts/presentation/prompt_providers.dart';
+import '../../supplements/presentation/supplement_providers.dart';
+import '../../supplements/domain/supplement.dart';
 
 /// The Profiel tab: who you are, what you have lifted, and the way into
 /// settings.
@@ -297,6 +299,7 @@ class ProfileScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(Routes.records),
           ),
+          const _SupplementsTile(),
         ],
       ),
     );
@@ -454,6 +457,45 @@ class _WeightTile extends ConsumerWidget {
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => context.push(Routes.measurements),
+    );
+  }
+}
+
+/// Your supplements: how today stands, and the way to all of them
+/// (DECISIONS 314).
+class _SupplementsTile extends ConsumerWidget {
+  const _SupplementsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final supplements = ref.watch(supplementsProvider).value ?? const [];
+    final groups = ref.watch(todayDosesProvider).value ?? const [];
+    final doses = [for (final g in groups) ...g.doses];
+    final taken = doses.where((d) => d.taken).length;
+    final next = groups
+        .where((g) => !g.afterWorkout && g.doses.any((d) => !d.settled))
+        .firstOrNull;
+
+    final String subtitle;
+    if (supplements.isEmpty) {
+      subtitle = 'Houd bij wat je neemt, met een herinnering';
+    } else if (doses.isEmpty) {
+      subtitle = 'Vandaag niets te nemen';
+    } else if (doses.every((d) => d.settled)) {
+      subtitle = 'Alles afgevinkt vandaag';
+    } else {
+      subtitle = [
+        '$taken van ${doses.length} vandaag',
+        if (next != null) 'volgende ${clockLabel(next.minute)}',
+      ].join(' · ');
+    }
+
+    return ListTile(
+      leading: const Icon(Icons.medication_outlined),
+      title: const Text('Supplementen'),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(Routes.supplements),
     );
   }
 }

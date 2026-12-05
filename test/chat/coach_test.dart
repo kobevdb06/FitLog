@@ -167,7 +167,8 @@ void main() {
       final offered = CoachTools.names
           .difference(CoachTools.healthOnly)
           .difference(CoachTools.supplementShared)
-          .difference(CoachTools.memoryOnly);
+          .difference(CoachTools.memoryOnly)
+          .difference(CoachTools.nutritionNames);
       expect(tools, hasLength(offered.length));
       expect(
         tools.map((t) => (t! as Map<String, Object?>)['name']).toSet(),
@@ -188,7 +189,9 @@ void main() {
       final tools = sent.single['tools']! as List<Object?>;
       expect(
         tools.map((t) => (t! as Map<String, Object?>)['name']).toSet(),
-        CoachTools.names.difference(CoachTools.memoryOnly),
+        CoachTools.names
+            .difference(CoachTools.memoryOnly)
+            .difference(CoachTools.nutritionNames),
       );
     });
   });
@@ -430,7 +433,8 @@ void main() {
         CoachTools.names
             .difference(CoachTools.healthOnly)
             .difference(CoachTools.supplementShared)
-            .difference(CoachTools.memoryOnly),
+            .difference(CoachTools.memoryOnly)
+            .difference(CoachTools.nutritionNames),
       );
     });
   });

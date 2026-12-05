@@ -32,6 +32,11 @@ NutritionTotals dayTotals(Ref ref, int day) {
   return NutritionTotals.of(entries.map((e) => e.macros));
 }
 
+/// Whether anything was ever logged: the first entry asks "Ook op Start?".
+@riverpod
+Stream<bool> nutritionHasEntries(Ref ref) =>
+    ref.watch(databaseProvider).nutritionDao.watchHasEntries();
+
 @riverpod
 Stream<List<FoodRow>> recentFoods(Ref ref) =>
     ref.watch(databaseProvider).nutritionDao.watchRecentFoods();

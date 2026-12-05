@@ -254,6 +254,27 @@ class _Week extends ConsumerWidget {
               ),
               _Recovery(week: week),
             ],
+            if (week.nutrition case final n?) ...[
+              const SectionHeader(
+                'Voeding',
+                padding: EdgeInsets.only(
+                  top: AppSpacing.xl,
+                  bottom: AppSpacing.xs,
+                ),
+              ),
+              _Line(
+                icon: Icons.restaurant_outlined,
+                colour: theme.colorScheme.onSurfaceVariant,
+                label: 'Gemiddeld per dag',
+                value: n.line,
+              ),
+              _Line(
+                icon: Icons.event_available_outlined,
+                colour: theme.colorScheme.onSurfaceVariant,
+                label: 'Ingevuld',
+                value: '${n.days} van de 7 dagen',
+              ),
+            ],
             if (week.supplements.isNotEmpty) ...[
               const SectionHeader(
                 'Supplementen',

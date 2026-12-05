@@ -44,6 +44,8 @@ import '../../routines/presentation/routine_start.dart';
 import '../../prompts/data/moment_facts.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import '../../prompts/presentation/prompt_providers.dart';
+import '../../nutrition/domain/nutrition_format.dart';
+import '../../nutrition/presentation/nutrition_providers.dart';
 import '../../supplements/domain/supplement.dart';
 import '../../supplements/presentation/supplement_providers.dart';
 import '../../supplements/presentation/supplements_screen.dart' show DoseRow;
@@ -83,6 +85,31 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     await _save(ref.read(homeLayoutProvider).withShown(HomeBlock.supplements));
   }
 
+  /// The block on Start, offered once, after your first entry ever - from
+  /// the screen, a photo or the coach (DECISIONS 325).
+  Future<void> _offerNutritionBlock() async {
+    final db = ref.read(databaseProvider);
+    final settings = await db.settingsDao.getSettings();
+    if (!settings.trackNutrition || settings.nutritionHomeOffered) return;
+    await db.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(nutritionHomeOffered: Value(true)),
+    );
+    if (!mounted || ref.read(homeLayoutProvider).shows(HomeBlock.nutrition)) {
+      return;
+    }
+    final yes = await confirm(
+      context,
+      title: 'Ook op Start?',
+      message:
+          'Een blok Voeding op Start: wat je vandaag at, tegenover je doel. '
+          'Weghalen of verplaatsen kan bij Indelen.',
+      confirmLabel: 'Op Start zetten',
+      cancelLabel: 'Niet nu',
+    );
+    if (!yes || !mounted) return;
+    await _save(ref.read(homeLayoutProvider).withShown(HomeBlock.nutrition));
+  }
+
   Future<void> _save(HomeLayout next) => ref
       .read(databaseProvider)
       .settingsDao
@@ -101,6 +128,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       if (was == null || is_ == null) return;
       if (was.isNotEmpty || is_.length != 1) return;
       _offerSupplementsBlock();
+    });
+
+    ref.listen(nutritionHasEntriesProvider, (before, now) {
+      if (before?.value == false && now.value == true) _offerNutritionBlock();
     });
 
     // Instellingen can only send you here; switching on is this screen's job.
@@ -139,8 +170,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         // add.
                         hidden: [
                           for (final block in layout.hidden)
-                            if (block != HomeBlock.coach ||
-                                ref.watch(coachEnabledProvider))
+                            if ((block != HomeBlock.coach ||
+                                    ref.watch(coachEnabledProvider)) &&
+                                (block != HomeBlock.nutrition ||
+                                    ref.watch(nutritionEnabledProvider)))
                               block,
                         ],
                         onDone: () => setState(() => _editing = false),
@@ -290,6 +323,7 @@ class _HomeBlockView extends StatelessWidget {
       HomeBlock.coach => _CoachBlock(size: size, line: line),
       HomeBlock.steps => _StepsBlock(size: size, line: line),
       HomeBlock.supplements => _SupplementsBlock(spot: spot),
+      HomeBlock.nutrition => _NutritionBlock(spot: spot),
     };
   }
 }
@@ -2008,6 +2042,58 @@ class _WaitCoachLine extends ConsumerWidget {
 /// Today's supplements on Start (DECISIONS 318): one line with how far you
 /// are, the count and the next hour on a small block with the way to take
 /// it, and on a wide one the doses themselves, to tick off.
+/// What you ate today against your targets (DECISIONS 325).
+class _NutritionBlock extends ConsumerWidget {
+  const _NutritionBlock({required this.spot});
+
+  final HomeSpot spot;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final today = ref.watch(nutritionTodayProvider);
+    final totals = ref.watch(dayTotalsProvider(today));
+    final targets = ref.watch(nutritionTargetsProvider);
+    void open() => context.push(Routes.nutrition);
+    final kcal = targets.kcal == null
+        ? kcalLabel(totals.kcal)
+        : '${kcalNumber(totals.kcal)} / ${kcalLabel(targets.kcal!)}';
+
+    if (spot.h == 1) {
+      return _LineCard(
+        icon: Icons.restaurant_outlined,
+        text: totals.entries == 0
+            ? 'Voeding · nog niets vandaag'
+            : 'Voeding · $kcal',
+        onTap: open,
+      );
+    }
+    return _BlockCard(
+      title: 'Voeding',
+      onTap: open,
+      child: totals.entries == 0
+          ? _emptyText(context, 'Nog niets vandaag. Tik om toe te voegen.')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(kcal, style: theme.textTheme.titleLarge),
+                Text(
+                  [
+                    '${macroLabel(totals.protein)} eiwit',
+                    if (targets.protein case final p?)
+                      'doel ${gramsNumber(p)} g',
+                  ].join(' · '),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
 class _SupplementsBlock extends ConsumerWidget {
   const _SupplementsBlock({required this.spot});
 

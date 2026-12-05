@@ -19,6 +19,7 @@ import 'package:drift/drift.dart'
     show BooleanExpressionOperators, Constant, OrderingTerm, QueryRow, Variable;
 
 import '../../../core/calc/deload.dart';
+import '../../../core/calc/nutrition.dart';
 import '../../../core/calc/recovery.dart';
 import '../../../core/calc/sleep_score.dart';
 import '../../../core/db/dao/routines_dao.dart' show draftOf;
@@ -36,6 +37,7 @@ import '../../supplements/data/supplement_reminders.dart'
 import '../../supplements/domain/supplement.dart';
 import '../domain/coach_proposal.dart';
 
+part 'coach_nutrition_tools.dart';
 part 'coach_plan_tools.dart';
 part 'coach_supplement_tools.dart';
 
@@ -71,7 +73,15 @@ class CoachTools {
     this.planId,
     this.sunday = false,
     this.numbers = false,
+    this.nutrition = false,
   });
+
+  /// Whether what you eat may be read and offered: nutrition on and your
+  /// health data shared, both (DECISIONS 325).
+  final bool nutrition;
+
+  /// The tools of what you eat.
+  static const Set<String> nutritionNames = _NutritionTools.names;
 
   final AppDatabase db;
 
@@ -161,7 +171,7 @@ class CoachTools {
             if (planReads.contains(tool['name'])) tool,
           ..._PlanTools.definitions,
         ]
-      : definitions(health: health, memory: memory);
+      : definitions(health: health, memory: memory, nutrition: nutrition);
 
   /// Lays out the schema of [planId] as [input] says - the whole schema, as
   /// save_plan takes it. What Aanvaarden does with the coach's proposal.
@@ -179,12 +189,14 @@ class CoachTools {
     bool health = true,
     bool memory = true,
     bool plan = false,
+    bool nutrition = false,
   }) => [
     for (final tool in _definitions)
       if ((health || !healthOnly.contains(tool['name'])) &&
           (memory || !memoryOnly.contains(tool['name'])))
         tool,
     ..._SupplementTools.definitions(health: health),
+    if (nutrition) ..._NutritionTools.definitions,
     if (plan) ..._PlanTools.definitions,
   ];
 
@@ -733,6 +745,7 @@ class CoachTools {
     'plateaus',
     'gym',
     ..._SupplementTools.names,
+    ..._NutritionTools.names,
   };
 
   /// Runs one lookup. An unknown name is an answer, not a crash: the model
@@ -759,6 +772,17 @@ class CoachTools {
               'Instellingen, AI-coach.',
         }),
         summary: 'je supplementen: niet gedeeld, niets bekeken',
+      );
+    }
+    if (!nutrition && _NutritionTools.names.contains(name)) {
+      return CoachLookup(
+        json: jsonEncode({
+          'error':
+              'Voeding staat uit, of de gebruiker deelt zijn '
+              'gezondheidsgegevens niet met de coach. Je ziet niets van wat '
+              'hij eet en stelt niets voor.',
+        }),
+        summary: '$kNutritionLookupPrefix: niet gedeeld, niets bekeken',
       );
     }
     if (!memory && memoryOnly.contains(name)) {
@@ -834,6 +858,9 @@ class CoachTools {
       'propose_supplement' => _proposeSupplement(input),
       'propose_supplement_change' => _proposeSupplementChange(input),
       'log_supplement' => _logSupplement(input),
+      'nutrition' => _nutrition(input),
+      'propose_food_log' => _proposeFoodLog(input),
+      'propose_nutrition_targets' => _proposeTargets(input),
       _ => CoachLookup(
         json: jsonEncode({'error': 'onbekende tool: $name'}),
         summary: 'een opzoeking die niet bestaat ($name)',

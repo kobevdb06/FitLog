@@ -47,7 +47,11 @@ enum HomeBlock {
     'supplementen',
     'Supplementen',
     'Wat je vandaag nog neemt, om af te vinken',
-  );
+  ),
+
+  /// What you ate today against your targets, only with nutrition on
+  /// (DECISIONS 325).
+  nutrition('voeding', 'Voeding', 'Wat je vandaag at, tegenover je doel');
 
   const HomeBlock(this.wire, this.label, this.description);
 
@@ -79,12 +83,16 @@ enum HomeBlock {
     steps => const HomeBlockSizes(minW: 2, minH: 1, maxH: 2, w: 4, h: 2),
     coach => const HomeBlockSizes(minW: 2, minH: 1, maxH: 2, w: 4, h: 1),
     supplements => const HomeBlockSizes(minW: 2, minH: 1, maxH: 4, w: 4, h: 2),
+    nutrition => const HomeBlockSizes(minW: 2, minH: 1, maxH: 3, w: 4, h: 2),
   };
 
   /// Whether a layout that has never heard of this block should show it.
-  /// Supplements come when you have some, and say yes to it.
+  /// Supplements come when you have some, and say yes to it; nutrition the
+  /// same, after your first entry.
   bool get onByDefault =>
-      this != HomeBlock.favourites && this != HomeBlock.supplements;
+      this != HomeBlock.favourites &&
+      this != HomeBlock.supplements &&
+      this != HomeBlock.nutrition;
 }
 
 class HomeBlockSizes {

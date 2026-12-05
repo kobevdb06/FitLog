@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Variable;
 
 import '../../../core/calc/deload.dart';
+import '../../../core/calc/nutrition.dart';
 import '../../../core/calc/recovery.dart';
 import '../../../core/calc/schedule.dart';
 import '../../../core/calc/sleep_score.dart';
@@ -319,8 +320,38 @@ Future<WeekFacts> buildWeekFacts(
       ? await _weekSupplements(db, start, at)
       : const <WeekSupplement>[];
 
+  // What you ate, for yourself with nutrition on; whether the coach gets it
+  // is forCoach's to say (DECISIONS 325).
+  final settings = await db.settingsDao.getSettings();
+  WeekNutrition? nutrition;
+  if (settings.trackNutrition) {
+    final first = start.year * 10000 + start.month * 100 + start.day;
+    final last = end.subtract(const Duration(hours: 12));
+    final rows = await db.nutritionDao.entries(
+      from: first,
+      to: last.year * 10000 + last.month * 100 + last.day,
+    );
+    final byDay = <int, List<FoodEntryRow>>{};
+    for (final row in rows) {
+      (byDay[row.day] ??= []).add(row);
+    }
+    final average = DailyAverage.of({
+      for (final MapEntry(:key, :value) in byDay.entries)
+        key: NutritionTotals.of(value.map((e) => e.macros)),
+    });
+    if (average != null) {
+      nutrition = WeekNutrition(
+        days: average.days,
+        kcal: average.kcal,
+        protein: average.protein.known,
+        proteinMissing: average.protein.missing,
+      );
+    }
+  }
+
   return WeekFacts(
     supplements: supplements,
+    nutrition: nutrition,
     start: start,
     workouts: workouts.length,
     planned: planned,

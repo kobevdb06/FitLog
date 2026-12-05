@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../core/calc/nutrition.dart';
 import '../../../core/calc/recovery.dart';
 import '../../../core/db/database.dart';
 import '../../chat/data/ai_client.dart';
@@ -79,7 +80,33 @@ Future<MorningFacts> loadMorningFacts(
       body: checkBody(now: at, nights: nights, vitals: vitals),
     ),
   );
-  return facts.withSupplements(await supplementsStillToTake(db, at));
+  return facts
+      .withSupplements(await supplementsStillToTake(db, at))
+      .withNutrition(await yesterdaysNutrition(db, at));
+}
+
+/// What you ate the training day before [at], against your targets; null
+/// with nutrition off or nothing logged (DECISIONS 325).
+Future<MorningNutrition?> yesterdaysNutrition(
+  AppDatabase db,
+  DateTime at,
+) async {
+  final settings = await db.settingsDao.getSettings();
+  if (!settings.trackNutrition) return null;
+  final today = trainingDay(at);
+  final yesterday = nutritionDay(
+    DateTime(today.year, today.month, today.day - 1, 12),
+  );
+  final rows = await db.nutritionDao.entries(from: yesterday, to: yesterday);
+  if (rows.isEmpty) return null;
+  final totals = NutritionTotals.of(rows.map((e) => e.macros));
+  return MorningNutrition(
+    kcal: totals.kcal,
+    protein: totals.protein.known,
+    proteinMissing: totals.protein.missing,
+    targetKcal: settings.targetKcal,
+    targetProtein: settings.targetProtein,
+  );
 }
 
 /// Today's doses still open, as lines: those at an hour with it, and
@@ -192,7 +219,10 @@ class MorningReporter {
       final answer = await askMoment(
         db,
         prompt: prompt,
-        facts: facts.forCoach(supplements: settings.coachSeesHealth),
+        facts: facts.forCoach(
+          supplements: settings.coachSeesHealth,
+          nutrition: settings.trackNutrition && settings.coachSeesHealth,
+        ),
         atLimit:
             'De coach zit aan je daglimiet, dus dit rapport staat er zonder '
             'zijn woorden.',

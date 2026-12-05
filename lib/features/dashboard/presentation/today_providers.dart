@@ -3,6 +3,7 @@ library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../nutrition/presentation/nutrition_providers.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
@@ -63,6 +64,8 @@ bool homeBlockFilled(Ref ref, HomeBlock block) => switch (block) {
   HomeBlock.coach => ref.watch(coachEnabledProvider),
   // Nothing to count without a watch.
   HomeBlock.steps => ref.watch(healthConnectEnabledProvider),
+  // Off is nowhere: the block keeps its place, and draws nothing.
+  HomeBlock.nutrition => ref.watch(nutritionEnabledProvider),
   // Without any it invites you to add one.
   HomeBlock.today ||
   HomeBlock.week ||

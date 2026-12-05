@@ -275,6 +275,45 @@ final class DayTotalsFamily extends $Family
   String toString() => r'dayTotalsProvider';
 }
 
+/// Whether anything was ever logged: the first entry asks "Ook op Start?".
+
+@ProviderFor(nutritionHasEntries)
+final nutritionHasEntriesProvider = NutritionHasEntriesProvider._();
+
+/// Whether anything was ever logged: the first entry asks "Ook op Start?".
+
+final class NutritionHasEntriesProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, Stream<bool>>
+    with $FutureModifier<bool>, $StreamProvider<bool> {
+  /// Whether anything was ever logged: the first entry asks "Ook op Start?".
+  NutritionHasEntriesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'nutritionHasEntriesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$nutritionHasEntriesHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<bool> create(Ref ref) {
+    return nutritionHasEntries(ref);
+  }
+}
+
+String _$nutritionHasEntriesHash() =>
+    r'b3edca09d592257fc35440690b608cf530743f43';
+
 @ProviderFor(recentFoods)
 final recentFoodsProvider = RecentFoodsProvider._();
 

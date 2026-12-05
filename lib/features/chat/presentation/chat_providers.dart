@@ -9,10 +9,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/app/app_controller.dart';
+import '../../../core/calc/nutrition.dart' show EntrySource;
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
@@ -489,10 +491,27 @@ class CoachController extends _$CoachController {
     final paths = await ref.read(appPathsProvider.future);
     // Everything before, but the question just stored - by its id: by its
     // words, "ok" asked twice took every earlier "ok" out of the history.
-    final earlier = [
+    final all = [
       for (final row in await db.chatDao.messages(threadId))
         if (row.id != asked) row,
     ];
+    // What you eat goes along only while it may: with nutrition off or the
+    // health data no longer shared, the conversation goes out up to where
+    // it first held your food, and no further (DECISIONS 325).
+    final current = await db.settingsDao.getSettings();
+    final earlier = current.trackNutrition && current.coachSeesHealth
+        ? all
+        : all.sublist(
+            0,
+            nutritionHistoryCut([
+              for (final row in all)
+                (
+                  role: row.role,
+                  lookups: row.lookups,
+                  proposals: row.proposals,
+                ),
+            ]),
+          );
 
     // Only the newest photos of a conversation ride along with a follow-up
     // question - those of the last message that had any. Sending every
@@ -557,6 +576,7 @@ class CoachController extends _$CoachController {
           health: settings.coachSeesHealth,
           memory: memory,
           planId: plan?.id,
+          nutrition: settings.trackNutrition && settings.coachSeesHealth,
         ),
         model: ref.read(coachModelProvider),
         system: buildCoachPrompt(
@@ -927,6 +947,44 @@ class CoachController extends _$CoachController {
       // Ticked off by the coach itself, so done already.
       case ProposalKind.supplementLog:
         return proposal.appliedId;
+      // Only with nutrition on and your health data shared, as they are
+      // now: a card from before either went off does nothing (DECISIONS
+      // 325).
+      case ProposalKind.foodLog:
+        await _nutritionAllowed(db);
+        final card = proposal.nutrition! as FoodLogProposal;
+        id = (await db.nutritionDao.logEntries(
+          [
+            EntryDraft(
+              name: card.foodName,
+              grams: card.grams,
+              macros: card.macros,
+            ),
+          ],
+          day: card.day,
+          meal: card.meal,
+          source: EntrySource.coach,
+        )).single;
+      case ProposalKind.nutritionTargets:
+        await _nutritionAllowed(db);
+        final card = proposal.nutrition! as TargetsProposal;
+        await db.settingsDao.updateSettings(
+          AppSettingsTableCompanion(
+            targetKcal: card.kcal == null
+                ? const Value.absent()
+                : Value(card.kcal),
+            targetProtein: card.protein == null
+                ? const Value.absent()
+                : Value(card.protein),
+            targetCarbs: card.carbs == null
+                ? const Value.absent()
+                : Value(card.carbs),
+            targetFat: card.fat == null
+                ? const Value.absent()
+                : Value(card.fat),
+          ),
+        );
+        id = 'targets';
       case ProposalKind.deload:
         final deload = proposal.deload!;
         final started = await db.deloadDao.start(
@@ -942,6 +1000,35 @@ class CoachController extends _$CoachController {
     proposals[index] = proposal.applied(id);
     await db.chatDao.setProposals(message.id, encodeProposals(proposals));
     return id;
+  }
+
+  /// Throws unless nutrition is on and the health data shared, now.
+  Future<void> _nutritionAllowed(AppDatabase db) async {
+    final settings = await db.settingsDao.getSettings();
+    if (!settings.trackNutrition) {
+      throw const CoachException('Voeding staat uit.');
+    }
+    if (!settings.coachSeesHealth) {
+      throw const CoachException(
+        'Je deelt je gezondheidsgegevens niet meer met de coach.',
+      );
+    }
+  }
+
+  /// Ongedaan maken for a line the coach put in your food log: gone again.
+  Future<void> undoFoodLog({
+    required ChatMessageRow message,
+    required int index,
+  }) async {
+    final db = ref.read(databaseProvider);
+    final proposals = parseProposals(message.proposals);
+    if (index >= proposals.length) return;
+    final proposal = proposals[index];
+    final id = proposal.appliedId;
+    if (proposal.kind != ProposalKind.foodLog || id == null) return;
+    await db.nutritionDao.deleteEntry(id);
+    proposals[index] = CoachProposal.ofNutrition(proposal.nutrition!);
+    await db.chatDao.setProposals(message.id, encodeProposals(proposals));
   }
 
   /// A supplement the coach proposed, added from the edit screen behind

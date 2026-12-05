@@ -144,7 +144,12 @@ class WeekFacts {
     this.steps,
     this.deloadDays,
     this.supplements = const [],
+    this.nutrition,
   });
+
+  /// What you ate, on average over the days you logged; null with
+  /// nutrition off or nothing logged (DECISIONS 325).
+  final WeekNutrition? nutrition;
 
   /// Monday at midnight.
   final DateTime start;
@@ -227,6 +232,7 @@ class WeekFacts {
     'deload_days': deloadDays,
     if (supplements.isNotEmpty)
       'supplements': [for (final s in supplements) s.toJson()],
+    if (nutrition case final n?) 'nutrition': n.toJson(),
   };
 
   static WeekFacts fromJson(Map<String, Object?> json) {
@@ -261,17 +267,22 @@ class WeekFacts {
       supplements: [
         for (final s in list('supplements')) WeekSupplement.fromJson(s),
       ],
+      nutrition: WeekNutrition.fromJson(json['nutrition']),
     );
   }
 
   /// What the coach is given: the same, with the lagging muscles named and
-  /// the week as dates rather than a number.
-  Map<String, Object?> forCoach() {
+  /// the week as dates rather than a number. What you ate is left out,
+  /// unless [nutrition] says it may go: commands and planned prompts use
+  /// this too, and get it only when asked for (DECISIONS 325).
+  Map<String, Object?> forCoach({bool nutrition = false}) {
     String day(DateTime d) =>
         '${d.year}-${d.month.toString().padLeft(2, '0')}-'
         '${d.day.toString().padLeft(2, '0')}';
     return {
-      ...toJson(),
+      ...toJson()..remove('nutrition'),
+      if (nutrition)
+        if (this.nutrition case final n?) 'nutrition': n.forCoach(),
       'start': day(start),
       'end': day(DateTime(start.year, start.month, start.day + 6)),
       'lagging_muscles': [
@@ -280,6 +291,55 @@ class WeekFacts {
       ],
     };
   }
+}
+
+/// What you ate over a week: the average per day over [days] logged days,
+/// a lower bound when entries left protein out.
+class WeekNutrition {
+  const WeekNutrition({
+    required this.days,
+    required this.kcal,
+    required this.protein,
+    this.proteinMissing = 0,
+  });
+
+  final int days;
+  final double kcal;
+  final double protein;
+  final int proteinMissing;
+
+  /// "Gemiddeld 2250 kcal en 138 g eiwit, over 5 van de 7 dagen".
+  String get line =>
+      '${kcal.round()} kcal · ${proteinMissing > 0 ? '≥ ' : ''}'
+      '${protein.round()} g eiwit';
+
+  Map<String, Object?> toJson() => {
+    'days': days,
+    'kcal': kcal,
+    'protein': protein,
+    'protein_missing': proteinMissing,
+  };
+
+  static WeekNutrition? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final days = json['days'];
+    final kcal = json['kcal'];
+    final protein = json['protein'];
+    if (days is! num || kcal is! num || protein is! num) return null;
+    return WeekNutrition(
+      days: days.toInt(),
+      kcal: kcal.toDouble(),
+      protein: protein.toDouble(),
+      proteinMissing: (json['protein_missing'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, Object?> forCoach() => {
+    'dagen_ingevuld': days,
+    'gemiddeld_kcal': kcal.round(),
+    'gemiddeld_eiwit_g': protein.round(),
+    if (proteinMissing > 0) 'regels_zonder_eiwit': proteinMissing,
+  };
 }
 
 /// One supplement over a week: the days with every dose taken, of the days

@@ -74,7 +74,9 @@ class WeekReviewer {
     final answer = await askMoment(
       db,
       prompt: prompt,
-      facts: told.forCoach(),
+      facts: told.forCoach(
+        nutrition: settings.trackNutrition && settings.coachSeesHealth,
+      ),
       atLimit:
           'De coach zit aan je daglimiet, dus over deze week schreef hij '
           'niets.',

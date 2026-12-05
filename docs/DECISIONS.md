@@ -7431,3 +7431,42 @@ Stap 4 van `docs/VOEDING-PLAN.md`, gevraagd door de eigenaar.
   beschrijven de fotoschatting, ook dat Google de foto heeft als je daarna
   niets toevoegt. Open Food Facts: een product of lijst die niet te lezen
   is, heet niet langer "niet gevonden".
+
+## 325. De coach, de rapporten en Start bij voeding
+
+Stap 5 van `docs/VOEDING-PLAN.md`.
+
+- **Drie tools, en alleen met twee schakelaars aan:** voeding bijhouden én
+  gezondheidsgegevens delen. `nutrition` leest per dag de totalen en je
+  doelen, voor ten hoogste 14 dagen, en op vraag de regels van ten hoogste
+  drie dagen en 60 regels; een macro die er niet is, gaat als onbekend.
+  `propose_food_log` en `propose_nutrition_targets` maken een kaart en
+  bewaren zelf niets. Staat een van beide schakelaars uit, dan worden de
+  tools niet aangeboden, weigert de coach ze als hij ze toch vraagt, en doet
+  een oude kaart in de geschiedenis niets meer.
+- **Een kaart** zet een regel in je voeding (bron `coach`, met de waarden
+  per 100 g, zodat de hoeveelheid nog kan veranderen), met *Ongedaan
+  maken*; een tweede tik schrijft niets. Doelen nemen alleen over wat de
+  kaart noemt.
+- **Wat al gezegd is, gaat niet opnieuw mee.** Een antwoord dat je voeding
+  opzocht of een voedingskaart droeg, is te herkennen aan wat er bij het
+  bericht bewaard wordt. Vanaf de vraag ervoor telt het hele verdere gesprek
+  als voedingsgeschiedenis: een later antwoord kan de cijfers herhalen
+  zonder ze opnieuw op te zoeken. Met een van de schakelaars uit gaat een
+  vervolgvraag alleen met de beurten daarvóór. Wat er op het scherm staat,
+  blijft staan.
+- **De grens in de prompt:** geen medicatie; een supplement of voedingsdoel
+  alleen op vraag, met een arts of apotheker eerst bij medicatie,
+  zwangerschap of klachten; en de regel over een eetstoornis blijft, ook
+  voor doelen.
+- **Het ochtendrapport** zegt wat je gisteren at tegenover je doel, het
+  **weekoverzicht** het gemiddelde over de dagen die je invulde, met dat
+  aantal erbij - voor jezelf zodra voeding aanstaat. Naar de coach gaat het
+  alleen met beide schakelaars aan: `WeekFacts.forCoach()` laat het
+  standaard weg, want ook commando's en geplande prompts gebruiken die.
+  Doelen hebben geen geschiedenis: het rapport over gisteren gebruikt die
+  van nu.
+- **Een blok Voeding op Start**, standaard uit. Na je eerste regel ooit -
+  ook van een foto of de coach - vraagt Start één keer "Ook op Start?". Met
+  voeding uit tekent het blok niets en staat het niet bij *Indelen*, maar
+  het houdt zijn plek voor als je het weer aanzet.

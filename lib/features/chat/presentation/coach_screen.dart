@@ -49,6 +49,7 @@ import 'photo_prompts_sheet.dart';
 import 'report_answer_sheet.dart';
 import '../../prompts/presentation/prompt_providers.dart';
 import '../../../core/widgets/photo_image.dart';
+import 'nutrition_cards.dart';
 import 'supplement_cards.dart';
 
 class CoachScreen extends ConsumerStatefulWidget {
@@ -1111,6 +1112,12 @@ class _Bubble extends StatelessWidget {
             ).indexed)
               if (proposal.note case final note?)
                 _NoteCard(note: note)
+              else if (proposal.nutrition != null)
+                NutritionProposalCard(
+                  message: message,
+                  index: index,
+                  proposal: proposal,
+                )
               else if (proposal.supplement != null)
                 SupplementProposalCard(
                   message: message,
@@ -1280,6 +1287,7 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
         ProposalKind.supplement ||
         ProposalKind.supplementChange ||
         ProposalKind.supplementLog => 'Opgeslagen.',
+        ProposalKind.foodLog || ProposalKind.nutritionTargets => 'Opgeslagen.',
         ProposalKind.deload => deloadStartedText(
           widget.proposal.deload!.startAt(DateTime.now()),
           widget.proposal.deload!.days,
@@ -1341,6 +1349,7 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
     ProposalKind.supplement ||
     ProposalKind.supplementChange ||
     ProposalKind.supplementLog => null,
+    ProposalKind.foodLog || ProposalKind.nutritionTargets => null,
   };
 
   @override
@@ -1363,6 +1372,7 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
       ProposalKind.supplement ||
       ProposalKind.supplementChange ||
       ProposalKind.supplementLog => 'Toevoegen',
+      ProposalKind.foodLog || ProposalKind.nutritionTargets => 'Toevoegen',
     };
 
     return Padding(
@@ -1389,6 +1399,8 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                     ProposalKind.supplement ||
                     ProposalKind.supplementChange ||
                     ProposalKind.supplementLog => Icons.medication_outlined,
+                    ProposalKind.foodLog ||
+                    ProposalKind.nutritionTargets => Icons.restaurant_outlined,
                   },
                   size: 18,
                   color: theme.colorScheme.primary,
@@ -1414,6 +1426,8 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                       ProposalKind.supplement ||
                       ProposalKind.supplementChange ||
                       ProposalKind.supplementLog => 'Supplement',
+                      ProposalKind.foodLog ||
+                      ProposalKind.nutritionTargets => 'Voeding',
                     },
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -1499,6 +1513,8 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                       ProposalKind.supplement ||
                       ProposalKind.supplementChange ||
                       ProposalKind.supplementLog => 'Toegevoegd',
+                      ProposalKind.foodLog ||
+                      ProposalKind.nutritionTargets => 'Toegevoegd',
                     }, style: theme.textTheme.bodySmall),
                   ),
                   if (_place(id) case final place?)

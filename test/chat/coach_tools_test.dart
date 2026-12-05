@@ -593,7 +593,8 @@ void main() {
         CoachTools.names
             .difference(CoachTools.healthOnly)
             .difference(CoachTools.supplementShared)
-            .difference(CoachTools.memoryOnly),
+            .difference(CoachTools.memoryOnly)
+            .difference(CoachTools.nutritionNames),
       );
       for (final name in CoachTools.healthOnly) {
         final lookup = await tools.run(name, const {});

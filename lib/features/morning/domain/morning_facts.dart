@@ -120,6 +120,66 @@ class MorningCheck {
   }
 }
 
+/// What you ate yesterday against your targets, for the morning report
+/// (DECISIONS 325). Targets are today's: they have no history.
+class MorningNutrition {
+  const MorningNutrition({
+    required this.kcal,
+    required this.protein,
+    this.proteinMissing = 0,
+    this.targetKcal,
+    this.targetProtein,
+  });
+
+  final double kcal;
+  final double protein;
+
+  /// Entries without protein: above 0, [protein] is a lower bound.
+  final int proteinMissing;
+  final double? targetKcal;
+  final double? targetProtein;
+
+  String get _protein =>
+      '${proteinMissing > 0 ? '≥ ' : ''}${protein.round()} g eiwit';
+
+  /// "Gisteren: 2180 / 2400 kcal, 140 g eiwit."
+  String get sentence =>
+      'Gisteren: ${kcal.round()}'
+      '${targetKcal == null ? '' : ' / ${targetKcal!.round()}'} kcal, '
+      '$_protein'
+      '${targetProtein == null ? '' : ' (doel ${targetProtein!.round()} g)'}.';
+
+  Map<String, Object?> toJson() => {
+    'kcal': kcal,
+    'protein': protein,
+    'proteinMissing': proteinMissing,
+    'targetKcal': ?targetKcal,
+    'targetProtein': ?targetProtein,
+  };
+
+  static MorningNutrition? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final kcal = json['kcal'];
+    final protein = json['protein'];
+    if (kcal is! num || protein is! num) return null;
+    return MorningNutrition(
+      kcal: kcal.toDouble(),
+      protein: protein.toDouble(),
+      proteinMissing: (json['proteinMissing'] as num?)?.toInt() ?? 0,
+      targetKcal: (json['targetKcal'] as num?)?.toDouble(),
+      targetProtein: (json['targetProtein'] as num?)?.toDouble(),
+    );
+  }
+
+  Map<String, Object?> forCoach() => {
+    'kcal': kcal.round(),
+    'eiwit_g': protein.round(),
+    if (proteinMissing > 0) 'regels_zonder_eiwit': proteinMissing,
+    'doel_kcal': ?targetKcal?.round(),
+    'doel_eiwit_g': ?targetProtein?.round(),
+  };
+}
+
 class MorningFacts {
   const MorningFacts({
     required this.day,
@@ -131,7 +191,11 @@ class MorningFacts {
     this.ready = const [],
     this.check,
     this.supplements = const [],
+    this.nutrition,
   });
+
+  /// What you ate yesterday; null with nutrition off or nothing logged.
+  final MorningNutrition? nutrition;
 
   /// Midnight at the start of the morning this is about.
   final DateTime day;
@@ -170,6 +234,20 @@ class MorningFacts {
     ready: ready,
     check: check,
     supplements: supplements,
+    nutrition: nutrition,
+  );
+
+  MorningFacts withNutrition(MorningNutrition? nutrition) => MorningFacts(
+    day: day,
+    night: night,
+    score: score,
+    hrvDrop: hrvDrop,
+    restingHrRise: restingHrRise,
+    recovering: recovering,
+    ready: ready,
+    check: check,
+    supplements: supplements,
+    nutrition: nutrition,
   );
 
   Map<String, Object?> toJson() => {
@@ -193,6 +271,7 @@ class MorningFacts {
     'ready': ready,
     if (check case final check?) 'check': check.toJson(),
     if (supplements.isNotEmpty) 'supplements': supplements,
+    if (nutrition case final n?) 'nutrition': n.toJson(),
   };
 
   factory MorningFacts.fromJson(Map<String, Object?> json) {
@@ -229,13 +308,19 @@ class MorningFacts {
       supplements: [
         for (final s in (json['supplements'] as List? ?? const [])) '$s',
       ],
+      nutrition: MorningNutrition.fromJson(json['nutrition']),
     );
   }
 
   /// What the coach is given: the same facts, in words a model reads
   /// without a legend. Local times, rounded numbers, nothing else; the
-  /// supplements only with [supplements], which takes the health switch.
-  Map<String, Object?> forCoach({bool supplements = false}) {
+  /// supplements only with [supplements], which takes the health switch,
+  /// and what you ate only with [nutrition], which takes nutrition on as
+  /// well (DECISIONS 325).
+  Map<String, Object?> forCoach({
+    bool supplements = false,
+    bool nutrition = false,
+  }) {
     String clock(DateTime at) =>
         '${at.hour.toString().padLeft(2, '0')}:'
         '${at.minute.toString().padLeft(2, '0')}';
@@ -267,6 +352,8 @@ class MorningFacts {
       if (check case final check?) 'check_voor_training': check.forCoach(),
       if (supplements && this.supplements.isNotEmpty)
         'supplementen_vandaag': this.supplements,
+      if (nutrition)
+        if (this.nutrition case final n?) 'voeding_gisteren': n.forCoach(),
     };
   }
 }
@@ -379,6 +466,7 @@ String morningSummary(MorningFacts facts) {
   if (facts.supplements.isNotEmpty) {
     lines.add('Vandaag nog: ${facts.supplements.join(', ')}.');
   }
+  if (facts.nutrition case final n?) lines.add(n.sentence);
   return lines.join(' ');
 }
 

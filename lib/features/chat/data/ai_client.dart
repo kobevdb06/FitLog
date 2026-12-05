@@ -1826,7 +1826,10 @@ class FoodLookup {
     if (status == 404) return null;
     _check(status);
     final json = _decode(body);
-    if (json is! Map || json['status'] == 'failure') return null;
+    // Not found is said in so many words; anything else that is not a
+    // product is an answer we did not ask for, not "it does not know it".
+    if (json is Map && json['status'] == 'failure') return null;
+    if (json is! Map || json['product'] is! Map) throw _unexpected;
     return OffProduct.fromJson(json['product']);
   }
 
@@ -1848,29 +1851,38 @@ class FoodLookup {
     _check(status);
     final json = _decode(body);
     final products = json is Map ? json['products'] : null;
-    if (products is! List) return const [];
+    if (products is! List) throw _unexpected;
     return [for (final p in products) ?OffProduct.fromJson(p)];
   }
 
   void close() => _client.close();
 
+  static const _unexpected = FoodLookupException(
+    'Open Food Facts gaf een antwoord dat FitLog niet verwacht. Probeer het '
+    'zo opnieuw.',
+    later: true,
+  );
+
+  /// The whole of it - the answer and every byte of it - within [timeout]:
+  /// a body that trickles in a piece at a time does not keep the screen
+  /// waiting.
   Future<(int, String)> _get(Uri uri) async {
     final request = http.Request('GET', uri)
       ..followRedirects = false
       ..headers['User-Agent'] = _userAgent
       ..headers['Accept'] = 'application/json';
-    try {
-      final response = await _client.send(request).timeout(timeout);
+    Future<(int, String)> fetch() async {
+      final response = await _client.send(request);
       final bytes = <int>[];
-      await for (final chunk in response.stream.timeout(timeout)) {
+      await for (final chunk in response.stream) {
         bytes.addAll(chunk);
-        if (bytes.length > _maxBytes) {
-          throw const FoodLookupException(
-            'Open Food Facts gaf een antwoord dat FitLog niet verwacht.',
-          );
-        }
+        if (bytes.length > _maxBytes) throw _unexpected;
       }
       return (response.statusCode, utf8.decode(bytes, allowMalformed: true));
+    }
+
+    try {
+      return await fetch().timeout(timeout);
     } on TimeoutException {
       throw const FoodLookupException(
         'Open Food Facts antwoordt niet. Probeer het zo opnieuw.',
@@ -1904,9 +1916,7 @@ class FoodLookup {
     try {
       return jsonDecode(body);
     } on FormatException {
-      throw const FoodLookupException(
-        'Open Food Facts gaf een antwoord dat FitLog niet verwacht.',
-      );
+      throw _unexpected;
     }
   }
 }

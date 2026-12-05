@@ -1,0 +1,93 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../../../core/db/database.dart';
+import '../../chat/data/ai_client.dart';
+import '../../chat/domain/coach_budget.dart';
+import '../domain/photo_estimate.dart';
+
+/// Asks Gemini to estimate a photo of a plate: one counted request with a
+/// fixed question and the photo, and nothing else - no conversation, no
+/// profile, no lookups (DECISIONS 324).
+///
+/// Everything that allows it is checked again at the moment of sending:
+/// nutrition on, the photo agreed to, a key for Gemini, and the coach's day
+/// limit not reached. A refusal sends nothing.
+class PhotoEstimator {
+  PhotoEstimator({
+    required this.db,
+    required this.newClient,
+    required this.model,
+    this.now = DateTime.now,
+  });
+
+  final AppDatabase db;
+
+  /// A counted client: the request goes into the coach's day limit.
+  final AiClient Function(String apiKey, CoachProvider provider) newClient;
+  final String model;
+  final DateTime Function() now;
+
+  /// [jpeg] must already be scaled down and without metadata.
+  Future<PhotoEstimate> estimate(Uint8List jpeg) async {
+    final settings = await db.settingsDao.getSettings();
+    if (!settings.trackNutrition) {
+      throw const PhotoEstimateException('Voeding staat uit.');
+    }
+    if (!settings.nutritionPhotoOk) {
+      throw const PhotoEstimateException(
+        'Je gaf nog geen toestemming om een foto te laten schatten.',
+      );
+    }
+    final key = settings.anthropicApiKey;
+    if (key == null || key.isEmpty) {
+      throw const PhotoEstimateException(
+        'Een schatting vraagt een sleutel van de coach.',
+      );
+    }
+    // The service as the coach picks it (coachProvider in chat_providers).
+    final chosen = CoachProvider.fromWire(settings.chatProvider);
+    final provider = chosen != null && kOfferedProviders.contains(chosen)
+        ? chosen
+        : kOfferedProviders.first;
+    if (provider != CoachProvider.gemini) {
+      throw const PhotoEstimateException(
+        'Een schatting werkt alleen met een sleutel van Google.',
+      );
+    }
+    final limit = settings.coachDailyLimit ?? kDefaultDailyLimit;
+    final spent = await db.chatDao.usageSince(coachDayStart(now(), provider));
+    if (limit > 0 && spent.requests >= limit) {
+      throw const PhotoEstimateException(
+        'De daglimiet van de coach is op. Morgen kan het weer.',
+      );
+    }
+
+    final client = newClient(key, provider);
+    try {
+      final reply = await client.send(
+        system: kPhotoEstimatePrompt,
+        messages: [
+          CoachMessage.user(
+            'Schat wat er op deze foto gegeten wordt.',
+            images: [CoachImage(base64: base64Encode(jpeg))],
+          ),
+        ],
+        tools: const [],
+        model: model,
+        maxTokens: 2048,
+      );
+      if (reply.cutOff || reply.text.trim().isEmpty) {
+        throw const PhotoEstimateException(
+          'Gemini kon hier geen schatting van maken. Probeer een andere '
+          'foto, of voeg het zelf toe.',
+        );
+      }
+      return parsePhotoEstimate(reply.text);
+    } on CoachException catch (e) {
+      throw PhotoEstimateException(e.message);
+    } finally {
+      client.close();
+    }
+  }
+}

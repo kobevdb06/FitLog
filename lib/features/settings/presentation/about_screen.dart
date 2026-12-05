@@ -52,7 +52,8 @@ class AboutScreen extends ConsumerWidget {
                 'app toont per antwoord wat dat was. '
                 'Houd je je voeding bij en zet je Producten online opzoeken '
                 'aan, dan gaat een barcode of zoekterm naar Open Food Facts, '
-                'met de naam en versie van de app en niets over jou. '
+                'zoals je ze typt, met je IP-adres en de naam en versie van '
+                'de app: geen account, geen gewicht, niets van wat je at. '
                 'Zonder sleutel en zonder die schakelaar opent de app geen '
                 'enkele verbinding, en er is precies één bestand in de code '
                 'dat dat überhaupt kan.',

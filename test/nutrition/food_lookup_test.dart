@@ -134,6 +134,44 @@ void main() {
       },
     );
 
+    test('an answer that is no product is not "not found"', () async {
+      await expectLater(
+        lookup((_) => json({'error': 'temporarily unavailable'}))
+            .byBarcode('5449000000996'),
+        throwsA(
+          isA<FoodLookupException>().having((e) => e.later, 'later', true),
+        ),
+      );
+      await expectLater(
+        lookup((_) => json({'error': 'nope'})).search('cola'),
+        throwsA(isA<FoodLookupException>()),
+      );
+    });
+
+    test('the time limit holds for the whole answer, not each piece', () async {
+      final slow = FoodLookup(
+        appVersion: 'test',
+        timeout: const Duration(milliseconds: 200),
+        client: MockClient.streaming((request, body) async {
+          // A piece every 100 ms, for ever: never quiet long enough to
+          // trip a per-piece limit.
+          final pieces = Stream<List<int>>.periodic(
+            const Duration(milliseconds: 100),
+            (_) => utf8.encode(' '),
+          );
+          return http.StreamedResponse(pieces, 200);
+        }),
+      );
+      final clock = Stopwatch()..start();
+      await expectLater(
+        slow.byBarcode('5449000000996'),
+        throwsA(
+          isA<FoodLookupException>().having((e) => e.later, 'later', true),
+        ),
+      );
+      expect(clock.elapsedMilliseconds, lessThan(2000));
+    });
+
     test('an answer far bigger than asked for is refused', () async {
       await expectLater(
         lookup((_) => http.Response('x' * (600 * 1024), 200))

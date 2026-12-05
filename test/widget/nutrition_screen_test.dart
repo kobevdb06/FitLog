@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/app.dart';
@@ -11,7 +13,10 @@ import 'package:fitlog/features/chat/presentation/food_lookup_provider.dart';
 import 'package:fitlog/features/nutrition/domain/nutrition_format.dart';
 import 'package:fitlog/features/nutrition/presentation/add_food_screen.dart';
 import 'package:fitlog/features/nutrition/presentation/food_edit_screen.dart';
+import 'package:fitlog/features/nutrition/data/photo_estimator.dart';
+import 'package:fitlog/features/nutrition/domain/photo_estimate.dart';
 import 'package:fitlog/features/nutrition/presentation/nutrition_screen.dart';
+import 'package:fitlog/features/nutrition/presentation/photo_estimate_screen.dart';
 import 'package:fitlog/features/settings/presentation/nutrition_settings_screen.dart';
 import 'package:fitlog/routing/routes.dart';
 import 'package:flutter/material.dart';
@@ -104,6 +109,18 @@ void main() {
             GoRoute(
               path: 'toevoegen',
               builder: (context, state) => AddFoodScreen(
+                day: int.parse(state.uri.queryParameters['dag']!),
+                meal: Meal.fromWire(state.uri.queryParameters['maaltijd']!),
+              ),
+            ),
+            GoRoute(
+              path: 'foto',
+              builder: (context, state) => PhotoEstimateScreen(
+                // One transparent pixel: a real image, so it can be shown.
+                photo: base64Decode(
+                  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk'
+                  'YAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+                ),
                 day: int.parse(state.uri.queryParameters['dag']!),
                 meal: Meal.fromWire(state.uri.queryParameters['maaltijd']!),
               ),
@@ -315,10 +332,13 @@ void main() {
     tester,
   ) async {
     await pump(tester, at: Routes.settingsNutrition);
-    expect(find.text('Geen doel'), findsWidgets);
-
-    await tester.ensureVisible(find.text('Eiwit'));
+    await tester.scrollUntilVisible(
+      find.text('Eiwit'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
+    expect(find.text('Geen doel'), findsWidgets);
     await tester.tap(find.text('Eiwit'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '150');
@@ -507,5 +527,196 @@ void main() {
       await searched(tester);
       expect(find.textContaining('even niet bereikbaar'), findsOneWidget);
     });
+    testWidgets('a barcode you already have is yours: what is shown is what '
+        'is logged', (tester) async {
+      await online();
+      await db.nutritionDao.saveFood(
+        const FoodDraft(
+          name: 'Mijn cola',
+          barcode: '5449000000996',
+          kcal100g: 20,
+        ),
+      );
+      await pump(
+        tester,
+        at: Routes.nutritionAdd(today, Meal.lunch.wire),
+        overrides: fake(),
+      );
+      await tester.enterText(find.byType(TextField).first, 'cola');
+      await tester.pumpAndSettle();
+      await searched(tester);
+      await tester.tap(find.text('Coca-Cola'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mijn cola'), findsWidgets, reason: 'your own');
+      await tester.enterText(find.byType(TextField).last, '100');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Toevoegen'));
+      await tester.pumpAndSettle();
+      final row = (await db.nutritionDao.entries(
+        from: today,
+        to: today,
+      )).single;
+      expect(row.kcal, 20);
+    });
+
+    testWidgets('an answer for a term you changed meanwhile is not shown', (
+      tester,
+    ) async {
+      await online();
+      final gate = Completer<void>();
+      final normal = answer;
+      answer = (request) => normal(request);
+      final overrides = [
+        foodLookupFactoryProvider.overrideWithValue(
+          () => FoodLookup(
+            appVersion: 'test',
+            client: MockClient((request) async {
+              sent.add(request);
+              await gate.future;
+              return answer(request);
+            }),
+          ),
+        ),
+      ];
+      await pump(
+        tester,
+        at: Routes.nutritionAdd(today, Meal.lunch.wire),
+        overrides: overrides,
+      );
+      await tester.enterText(find.byType(TextField).first, 'cola');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Zoek online'));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).first, 'yoghurt');
+      await tester.pump();
+      gate.complete();
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      expect(sent, hasLength(1));
+      expect(find.text('Coca-Cola'), findsNothing);
+      expect(find.text('OPEN FOOD FACTS'), findsNothing);
+    });
   });
+
+  group('a photo', () {
+    late int asked;
+
+    List<Override> fake(PhotoEstimate estimate) => [
+      photoEstimatorProvider.overrideWithValue(
+        _FakeEstimator(db, () {
+          asked++;
+          return estimate;
+        }),
+      ),
+    ];
+
+    const plate = PhotoEstimate(
+      items: [
+        PhotoItem(
+          name: 'Rijst',
+          grams: 200,
+          macros: Macros(kcal: 260, protein: 5, carbs: 56, fat: 1),
+        ),
+        PhotoItem(
+          name: 'Kip',
+          grams: 150,
+          macros: Macros(kcal: 240, protein: 45, fat: 5),
+        ),
+      ],
+      confidence: 'medium',
+    );
+
+    setUp(() => asked = 0);
+
+    testWidgets('asks first, then estimates; nothing is kept until you add '
+        'it, and what you change is what is kept', (tester) async {
+      await pump(
+        tester,
+        at: Routes.nutritionPhoto(today, Meal.dinner.wire),
+        overrides: fake(plate),
+      );
+      expect(find.textContaining('gaat naar Google Gemini'), findsOneWidget);
+
+      // The first time: the agreement. No is no, and nothing goes.
+      await tester.tap(find.text('Schat met Gemini'));
+      await tester.pumpAndSettle();
+      expect(find.text('Foto naar Google?'), findsOneWidget);
+      await tester.tap(find.text('Annuleren'));
+      await tester.pumpAndSettle();
+      expect(asked, 0);
+
+      await tester.tap(find.text('Schat met Gemini'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Akkoord'));
+      await tester.pumpAndSettle();
+      expect(asked, 1);
+      expect((await db.settingsDao.getSettings()).nutritionPhotoOk, isTrue);
+      expect(find.textContaining('Schatting door AI'), findsOneWidget);
+      expect(await db.nutritionDao.entries(from: today, to: today), isEmpty);
+
+      // More rice: its values follow.
+      await tester.tap(find.text('Rijst'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '300');
+      await tester.tap(find.text('Opslaan'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('390 kcal'), findsOneWidget);
+
+      // No chicken after all.
+      await tester.tap(find.byTooltip('Kip schrappen'));
+      await tester.pumpAndSettle();
+
+      final add = find.text('Toevoegen aan Avond');
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+
+      final row = (await db.nutritionDao.entries(
+        from: today,
+        to: today,
+      )).single;
+      expect(row.name, 'Rijst');
+      expect(row.grams, 300);
+      expect(row.kcal, 390);
+      expect(row.source, EntrySource.photo);
+      expect(row.meal, Meal.dinner.wire);
+    });
+
+    testWidgets('with the agreement given, a failure is said and nothing '
+        'is kept', (tester) async {
+      await db.settingsDao.updateSettings(
+        const AppSettingsTableCompanion(nutritionPhotoOk: Value(true)),
+      );
+      await pump(
+        tester,
+        at: Routes.nutritionPhoto(today, Meal.lunch.wire),
+        overrides: [
+          photoEstimatorProvider.overrideWithValue(
+            _FakeEstimator(db, () {
+              throw const PhotoEstimateException('Kon niet.');
+            }),
+          ),
+        ],
+      );
+      await tester.tap(find.text('Schat met Gemini'));
+      await tester.pumpAndSettle();
+      expect(find.text('Foto naar Google?'), findsNothing);
+      expect(find.text('Kon niet.'), findsOneWidget);
+      expect(await db.nutritionDao.entries(from: today, to: today), isEmpty);
+    });
+  });
+}
+
+class _FakeEstimator extends PhotoEstimator {
+  _FakeEstimator(AppDatabase db, this._answer)
+    : super(db: db, newClient: (_, _) => throw UnimplementedError(), model: '');
+
+  final PhotoEstimate Function() _answer;
+
+  @override
+  Future<PhotoEstimate> estimate(Uint8List jpeg) async => _answer();
 }

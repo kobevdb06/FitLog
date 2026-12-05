@@ -16,6 +16,7 @@ import 'barcode_scan_screen.dart';
 import 'entry_sheet.dart';
 import 'nutrition_lookup.dart';
 import 'nutrition_providers.dart';
+import 'photo_estimate_screen.dart';
 
 /// Adding something to a day: your favourites and recent foods without
 /// typing, a search through your own foods, a scan, a quick entry, or a
@@ -69,10 +70,14 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
 
   NutritionDao get _dao => ref.read(databaseProvider).nutritionDao;
 
-  /// Says what went where, and closes this screen.
+  /// Whether this screen is the one on top: a late answer does not open
+  /// anything over a screen you went to in the meantime.
+  bool get _onTop => mounted && (ModalRoute.of(context)?.isCurrent ?? false);
+
+  /// Says what went where, and closes this screen - only this one.
   void _done(String name, Meal meal) {
     showSnack(context, '$name bij ${meal.label.toLowerCase()}');
-    context.pop();
+    if (_onTop) context.pop();
   }
 
   Future<void> _pick(FoodRow food) async {
@@ -114,6 +119,16 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   /// A product of Open Food Facts: shown with its amount first, and only
   /// stored once you add it. Without kcal, you fill that in first.
   Future<void> _pickOnline(OffProduct product) async {
+    // A barcode you already have is yours, with your values: what is shown
+    // is what is logged.
+    if (normalizeBarcode(product.barcode) case final code?) {
+      final own = await _dao.foodByBarcode(code);
+      if (!mounted) return;
+      if (own != null) {
+        await _pick(own);
+        return;
+      }
+    }
     final draft = draftOf(product);
     if (draft == null) {
       showSnack(context, 'Open Food Facts kent de kcal niet. Vul ze aan.');
@@ -149,12 +164,14 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     } on FoodLookupException catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
+      if (!_onTop) return;
       showSnack(context, e.message, isError: true);
       await _newFood(barcode: code);
       return;
     }
     if (!mounted) return;
     setState(() => _busy = false);
+    if (!_onTop) return;
     switch (result) {
       case FoundLocally(:final food):
         await _pick(food);
@@ -171,6 +188,18 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     }
   }
 
+  /// A photo of the plate: taken, scaled down, and handed to the estimate
+  /// screen, which sends nothing until you tap there.
+  Future<void> _photo() async {
+    final photo = await pickPlate(context);
+    if (photo == null || !mounted) return;
+    final added = await context.push<bool>(
+      Routes.nutritionPhoto(widget.day, _meal.wire),
+      extra: photo,
+    );
+    if (added == true && mounted) context.pop();
+  }
+
   /// One request per tap, never while typing: Open Food Facts allows ten
   /// searches a minute.
   Future<void> _searchOnline() async {
@@ -184,13 +213,17 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     });
     try {
       final found = await ref.read(nutritionLookupProvider).search(term);
-      if (!mounted) return;
+      // An answer for a term that is no longer there is not shown under
+      // the new one.
+      if (!mounted || _query.text.trim() != term) return;
       setState(() {
         _online = found;
         _onlineTerm = term;
       });
     } on FoodLookupException catch (e) {
-      if (mounted) setState(() => _onlineError = e.message);
+      if (mounted && _query.text.trim() == term) {
+        setState(() => _onlineError = e.message);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -213,168 +246,183 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
           'Toevoegen · ${dayTitle(widget.day, ref.watch(nutritionTodayProvider))}',
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.sm,
-              AppSpacing.lg,
-              0,
-            ),
-            child: MealChips(
-              meal: _meal,
-              onChanged: (m) => setState(() => _meal = m),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: TextField(
-              controller: _query,
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Zoek in je producten',
+      // While a scan or search is on its way, nothing else starts: its
+      // answer would land on whatever was opened meanwhile.
+      body: AbsorbPointer(
+        absorbing: _busy,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                0,
               ),
-              onChanged: (text) {
-                setState(() {});
-                _onQuery(text);
-              },
+              child: MealChips(
+                meal: _meal,
+                onChanged: (m) => setState(() => _meal = m),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _scan,
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Scannen'),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: TextField(
+                controller: _query,
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  hintText: 'Zoek in je producten',
                 ),
-                OutlinedButton.icon(
-                  onPressed: _quick,
-                  icon: const Icon(Icons.bolt_outlined),
-                  label: const Text('Snel'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      _newFood(name: searching ? _query.text.trim() : null),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Nieuw product'),
-                ),
-              ],
+                onChanged: (text) {
+                  setState(() {});
+                  _onQuery(text);
+                },
+              ),
             ),
-          ),
-          if (searching) ...[
-            const SectionHeader('In je producten'),
-            if (_found.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Text(
-                  'Niets gevonden. Maak het aan met Nieuw product.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _scan,
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: const Text('Scannen'),
                   ),
-                ),
-              ),
-            for (final food in _found) _FoodTile(food: food, onTap: _pick),
-            if (online) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.lg,
-                  0,
-                ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: _busy ? null : _searchOnline,
-                    icon: _busy
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.travel_explore),
-                    label: const Text('Zoek online'),
+                  if (ref.watch(photoEstimateAvailableProvider))
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _photo,
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: const Text('Foto'),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: _quick,
+                    icon: const Icon(Icons.bolt_outlined),
+                    label: const Text('Snel'),
                   ),
-                ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        _newFood(name: searching ? _query.text.trim() : null),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Nieuw product'),
+                  ),
+                ],
               ),
-              if (_onlineError case final error?)
+            ),
+            if (searching) ...[
+              const SectionHeader('In je producten'),
+              if (_found.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
                   child: Text(
-                    error,
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ),
-              if (_online case final products?) ...[
-                const SectionHeader('Open Food Facts'),
-                if (products.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    child: Text(
-                      'Open Food Facts vond niets.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                for (final product in products)
-                  ListTile(
-                    leading: const Icon(Icons.public),
-                    title: Text(product.name),
-                    subtitle: Text(
-                      [
-                        ?product.brand,
-                        if (product.kcal100g case final kcal?)
-                          '${kcalLabel(kcal)} per 100 g'
-                        else
-                          'kcal niet bekend',
-                      ].join(' · '),
-                    ),
-                    onTap: () => _pickOnline(product),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Text(
-                    'Gegevens van Open Food Facts, onder de Open Database '
-                    'License. Een product wordt pas bewaard als je het '
-                    'toevoegt.',
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    'Niets gevonden. Maak het aan met Nieuw product.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
-              ],
-            ],
-          ] else ...[
-            if (favorites.isNotEmpty) ...[
-              const SectionHeader('Favorieten'),
-              for (final food in favorites) _FoodTile(food: food, onTap: _pick),
-            ],
-            if (recent.isNotEmpty) ...[
-              const SectionHeader('Recent'),
-              for (final food in recent) _FoodTile(food: food, onTap: _pick),
-            ],
-            if (favorites.isEmpty && recent.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Text(
-                  'Wat je vaak eet, staat hier straks klaar. Begin met '
-                  'zoeken, scannen of een nieuw product.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+              for (final food in _found) _FoodTile(food: food, onTap: _pick),
+              if (online) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    0,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _busy ? null : _searchOnline,
+                      icon: _busy
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.travel_explore),
+                      label: const Text('Zoek online'),
+                    ),
                   ),
                 ),
-              ),
+                if (_onlineError case final error?)
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Text(
+                      error,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ),
+                if (_online case final products?) ...[
+                  const SectionHeader('Open Food Facts'),
+                  if (products.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
+                      child: Text(
+                        'Open Food Facts vond niets.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  for (final product in products)
+                    ListTile(
+                      leading: const Icon(Icons.public),
+                      title: Text(product.name),
+                      subtitle: Text(
+                        [
+                          'Open Food Facts',
+                          ?product.brand,
+                          if (product.kcal100g case final kcal?)
+                            '${kcalLabel(kcal)} per 100 g'
+                          else
+                            'kcal niet bekend',
+                        ].join(' · '),
+                      ),
+                      onTap: () => _pickOnline(product),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Text(
+                      'Gegevens van Open Food Facts, onder de Open Database '
+                      'License. Een product wordt pas bewaard als je het '
+                      'toevoegt.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ] else ...[
+              if (favorites.isNotEmpty) ...[
+                const SectionHeader('Favorieten'),
+                for (final food in favorites)
+                  _FoodTile(food: food, onTap: _pick),
+              ],
+              if (recent.isNotEmpty) ...[
+                const SectionHeader('Recent'),
+                for (final food in recent) _FoodTile(food: food, onTap: _pick),
+              ],
+              if (favorites.isEmpty && recent.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Text(
+                    'Wat je vaak eet, staat hier straks klaar. Begin met '
+                    'zoeken, scannen of een nieuw product.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

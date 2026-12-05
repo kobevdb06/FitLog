@@ -172,6 +172,17 @@ class _AmountFormState extends State<_AmountForm> {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          if (food.source == FoodSource.openFoodFacts)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Text(
+                'Gegevens van Open Food Facts, onder de Open Database '
+                'License. Kijk ze na.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           const SizedBox(height: AppSpacing.md),
           MealChips(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
           const SizedBox(height: AppSpacing.md),

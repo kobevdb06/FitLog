@@ -7369,3 +7369,45 @@ op kan.
   ander bestand `openfoodfacts.org` noemen.
 - **De bron** staat onder elk product en elk zoekresultaat van Open Food
   Facts, en in *Over FitLog*: hun licentie (ODbL) vraagt het.
+- **Na de codereview van Codex** (`.kantoor/reviews/voeding-stap3-codereview.md`):
+  een teruggezette back-up zet *Producten online opzoeken* en de
+  fototoestemming uit, want een back-up draagt de schakelaars van toen of
+  van een ander toestel; een zoekantwoord voor een term die je intussen
+  veranderde, wordt niet getoond; zolang een scan of zoekopdracht loopt,
+  start er niets anders, en een laat antwoord opent niets boven een scherm
+  waar je intussen heen ging; een barcode die je al hebt, gebruikt jouw
+  waarden, zodat wat je ziet ook gelogd wordt; de tijdslimiet geldt voor het
+  hele antwoord, niet per stukje; een antwoord dat geen product is, heet
+  "probeer het zo opnieuw" en niet "niet gevonden"; het hoeveelheidsblad
+  noemt de bron; en de teksten zeggen overal dat ook je IP-adres meegaat en
+  je zoekterm zoals je hem typt.
+
+## 324. Een foto van je bord, geschat door Gemini
+
+Stap 4 van `docs/VOEDING-PLAN.md`, gevraagd door de eigenaar.
+
+- **Wanneer de knop er is:** voeding aan en een coachsleutel van Google.
+  Hij hangt niet aan *Producten online opzoeken*: het is een andere dienst,
+  dezelfde als de coach.
+- **Niets vertrekt vanzelf.** Na de foto staat er wat er gebeurt - naar
+  Google Gemini, met je sleutel, als een coachvraag, en wat Google met een
+  gratis sleutel mag - en pas **Schat met Gemini** verstuurt. De eerste keer
+  vraagt FitLog toestemming; intrekken kan onder Instellingen → Voeding, en
+  een teruggezette back-up zet ze uit.
+- **Wat er vertrekt:** één vraag met een vaste opdracht en de foto,
+  verkleind tot 768 pixels, rechtgezet en zonder metadata. Geen gesprek,
+  geen profiel, geen opzoekingen. Ze telt in de daglimiet van de coach, ook
+  als ze mislukt. Op het moment van versturen wordt alles opnieuw
+  nagekeken: voeding, toestemming, sleutel en limiet.
+- **Het antwoord** moet JSON zijn, hoogstens 8 kB en twaalf onderdelen. Een
+  onderdeel met een waarde die niet kan (geen gewicht, onder nul, meer dan
+  5000 kcal) valt weg; blijft er niets over, of is het geen JSON, dan zegt
+  het scherm dat er geen schatting kwam.
+- **Jij beslist.** Je verandert de grammen - de waarden schalen mee - je
+  schrapt of voegt toe, en pas **Toevoegen aan …** bewaart, alles in één
+  keer, met het label *AI-schatting*. De foto zelf wordt nergens bewaard:
+  de kopie van de camera gaat weg zodra ze verkleind is.
+- **Open:** Google noemt voor gebruik in de EER andere voorwaarden dan voor
+  de gratis sleutel (open beslissing 6 in het plan). Dat geldt al voor de
+  coach. De eerste echte foto en een release met deze functie wachten op
+  het antwoord van de eigenaar.

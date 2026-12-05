@@ -439,6 +439,7 @@ class BackupService {
         flush: true,
       );
       checkRestoredDatabase(files.stagedDatabase, toHex(backup.dek));
+      forgetRestoredConsents(files.stagedDatabase, toHex(backup.dek));
       await files.stagedPhotos.create(recursive: true);
       for (final entry in backup.photos.entries) {
         await File('${files.stagedPhotos.path}/${entry.key}')
@@ -488,6 +489,31 @@ class BackupService {
           'Deze back-up komt uit een nieuwere versie van FitLog. Werk FitLog '
           'eerst bij.',
         );
+      }
+    } finally {
+      db.close();
+    }
+  }
+
+  /// Turns off what sends something only after you agreed to it here:
+  /// looking a product up at Open Food Facts, and a photo to Gemini. A
+  /// backup carries the switches as they were when it was made - on another
+  /// phone, or before you took the agreement back - and a restore is no
+  /// moment to agree again without being asked (DECISIONS 323, 324).
+  static void forgetRestoredConsents(File file, String keyHex) {
+    final db = sqlite3.open(file.path);
+    try {
+      applyKeyAndVerify(db, keyHex);
+      final columns = {
+        for (final row in db.select('PRAGMA table_info(app_settings)'))
+          row['name'] as String,
+      };
+      for (final column in ['nutrition_online', 'nutrition_photo_ok']) {
+        // A backup from before these existed gets them off from the
+        // migration anyway.
+        if (columns.contains(column)) {
+          db.execute('UPDATE app_settings SET $column = 0');
+        }
       }
     } finally {
       db.close();

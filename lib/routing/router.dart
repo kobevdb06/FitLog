@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,6 +66,7 @@ import '../core/providers/core_providers.dart' show settingsProvider;
 import '../features/nutrition/presentation/add_food_screen.dart';
 import '../features/nutrition/presentation/food_edit_screen.dart';
 import '../features/nutrition/presentation/nutrition_screen.dart';
+import '../features/nutrition/presentation/photo_estimate_screen.dart';
 import '../features/supplements/domain/supplement.dart' show SupplementDraft;
 import '../features/supplements/presentation/supplement_detail_screen.dart';
 import '../features/supplements/presentation/supplement_edit_screen.dart';
@@ -303,6 +306,26 @@ GoRouter router(Ref ref) {
               return appPage(
                 state,
                 AddFoodScreen(
+                  day:
+                      int.tryParse(query['dag'] ?? '') ??
+                      nutritionDay(DateTime.now()),
+                  meal: Meal.fromWire(query['maaltijd'] ?? ''),
+                ),
+              );
+            },
+          ),
+          GoRoute(
+            path: 'foto',
+            parentNavigatorKey: _rootKey,
+            // Without a photo there is nothing to show: back to the day.
+            redirect: (context, state) =>
+                state.extra is Uint8List ? null : Routes.nutrition,
+            pageBuilder: (context, state) {
+              final query = state.uri.queryParameters;
+              return appPage(
+                state,
+                PhotoEstimateScreen(
+                  photo: state.extra! as Uint8List,
                   day:
                       int.tryParse(query['dag'] ?? '') ??
                       nutritionDay(DateTime.now()),

@@ -9,6 +9,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../nutrition/domain/nutrition_format.dart';
+import '../../nutrition/presentation/photo_estimate_screen.dart'
+    show confirmPhoto;
 
 /// Whether FitLog keeps track of what you eat, and your daily targets
 /// (DECISIONS 320).
@@ -81,6 +83,21 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 if (value && !await confirmOnline(context)) return;
                 await update(
                   AppSettingsTableCompanion(nutritionOnline: Value(value)),
+                );
+              },
+            ),
+            SwitchListTile(
+              title: const Text("Foto's laten schatten"),
+              subtitle: const Text(
+                'Een foto van je bord gaat naar Google Gemini voor een '
+                'schatting, met de sleutel van de coach. Alleen als je daar '
+                'zelf op tikt.',
+              ),
+              value: settings.nutritionPhotoOk,
+              onChanged: (value) async {
+                if (value && !await confirmPhoto(context)) return;
+                await update(
+                  AppSettingsTableCompanion(nutritionPhotoOk: Value(value)),
                 );
               },
             ),

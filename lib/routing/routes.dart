@@ -29,6 +29,10 @@ abstract final class Routes {
   static String nutritionAdd(int day, String meal) =>
       '/voeding/toevoegen?dag=$day&maaltijd=$meal';
   static const nutritionFoodNew = '/voeding/product/nieuw';
+
+  /// A photo of a plate, handed over as `extra` (scaled bytes).
+  static String nutritionPhoto(int day, String meal) =>
+      '/voeding/foto?dag=$day&maaltijd=$meal';
   static String nutritionFoodNewWith({String? barcode, String? name}) => Uri(
     path: nutritionFoodNew,
     queryParameters: {'barcode': ?barcode, 'naam': ?name},

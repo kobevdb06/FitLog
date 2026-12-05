@@ -151,6 +151,44 @@ void main() {
     }, timeout: _timeout);
   });
 
+  test('what sends something only after you agreed comes back off '
+      '(DECISIONS 323, 324)', () async {
+    final dek = generateDek();
+    final source = File('${home.path}/bron.db');
+    await database(source, dek, 'Nieuw');
+    final db = sqlite3.open(source.path);
+    applyKeyAndVerify(db, toHex(dek));
+    db.execute(
+      'UPDATE app_settings SET track_nutrition = 1, nutrition_online = 1, '
+      'nutrition_photo_ok = 1, target_protein = 150',
+    );
+    db.close();
+    final backup = RestoredBackup(
+      databaseBytes: await source.readAsBytes(),
+      dek: dek,
+      photos: const {},
+    );
+
+    await BackupService.stageRestore(backup: backup, paths: paths);
+
+    final staged = sqlite3.open(files.stagedDatabase.path);
+    try {
+      applyKeyAndVerify(staged, toHex(dek));
+      final row = staged
+          .select(
+            'SELECT track_nutrition, nutrition_online, nutrition_photo_ok, '
+            'target_protein FROM app_settings',
+          )
+          .first;
+      expect(row['nutrition_online'], 0);
+      expect(row['nutrition_photo_ok'], 0);
+      expect(row['track_nutrition'], 1, reason: 'the rest as it was');
+      expect(row['target_protein'], 150);
+    } finally {
+      staged.close();
+    }
+  }, timeout: _timeout);
+
   group('putting it in place', () {
     test('keeps the old files beside it until the new key opens the new '
         'database', () async {

@@ -7278,3 +7278,44 @@ Stap 6. De eigenaar koos voor een widget zonder namen.
   FitLog al draaide.
 - **Het formaat** is twee bij twee cellen, groter mag. De widget volgt het
   lichte of donkere thema van de telefoon.
+
+## 320. Voeding, verborgen achter twee schakelaars
+
+Gevraagd door de eigenaar: een voedingstracker, verborgen omdat ze ook het
+internet op kan. Het plan staat in `docs/VOEDING-PLAN.md` en ging vier keer
+langs een review van Codex voor er iets gebouwd werd.
+
+- **Voeding bijhouden** staat standaard uit, voor nieuwe en bestaande
+  gebruikers. Uit is uit: geen tegel, geen blok, geen coachtools, geen
+  regels in de rapporten. Je gegevens blijven wel bewaard.
+- **Producten online opzoeken** staat daarbinnen, ook standaard uit, en gaat
+  pas aan na een toestemming die zegt wat er naar Open Food Facts gaat. Het
+  is de eerste dienst zonder sleutel: de schakelaar neemt daar de plaats in
+  van de sleutel uit beslissing 124. De netwerkcode blijft in het ene
+  bestand (127).
+- **De fotoschatting** hangt aan de coachsleutel, niet aan de tweede
+  schakelaar, en heeft haar eigen toestemming.
+- **Doelen** vul je zelf in, of neem je over van de coach. FitLog rekent er
+  zelf geen uit: dat zou een verzonnen getal zijn (160).
+
+## 321. Wat je at, draagt zijn eigen waarden
+
+Een regel in je logboek bewaart wat hij waard was, en voor een product ook
+de waarden per 100 g zoals ze toen waren. Een product dat je later aanpast
+of verwijdert, verandert je geschiedenis niet, en de hoeveelheid van een
+oude regel kan nog altijd veranderen.
+
+- **Onbekend is geen nul.** Kcal is altijd bekend; eiwit, koolhydraten en
+  vet mogen leeg zijn - snel toevoegen zonder macro's, of een product van
+  Open Food Facts waar iets ontbreekt. Een totaal met een onbekend deel is
+  een ondergrens ("≥ 84 g eiwit"), en zegt dat.
+- **De dag wisselt om vier uur**, zoals een trainingsdag.
+- **Een gemiddelde** is over de dagen waarop je iets invulde, met dat aantal
+  erbij: een dag die je oversloeg, is geen dag waarop je niets at.
+- **Eén barcode, één product.** UPC-A wordt EAN-13 met een voorloopnul, en
+  een barcode met een fout controlecijfer wordt niet opgeslagen.
+- Technisch: de rekenregels staan in `core/calc/nutrition.dart` en de
+  opslag in `NutritionDao`, zodat de coach en de rapporten ze gebruiken
+  zonder de feature te importeren. De migratiestap van v44, die elke index
+  aanmaakte die het schema kent, slaat nu de indexen over van tabellen die
+  een latere stap pas maakt.

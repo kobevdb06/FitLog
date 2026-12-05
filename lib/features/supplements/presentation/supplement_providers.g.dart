@@ -602,7 +602,7 @@ final class SupplementRemindersProvider
 }
 
 String _$supplementRemindersHash() =>
-    r'0de963c0fa8142a3c6fbd12f4d503376275e85a0';
+    r'749119e031da4c6f4710d20c904d044b175eee6b';
 
 /// Everything you do to your supplements, and the reminders planned again
 /// after it. Kept alive: a closure over a disposed ref is what broke the

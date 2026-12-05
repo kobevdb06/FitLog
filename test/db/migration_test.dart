@@ -6,6 +6,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/features/chat/data/ai_client.dart';
+import 'package:fitlog/core/calc/nutrition.dart';
 import 'package:fitlog/core/db/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -152,6 +153,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -219,6 +230,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -284,6 +305,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -346,6 +377,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -406,6 +447,16 @@ void main() {
         ..execute('DROP TABLE coach_requests')
         ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
         ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+        ..execute('DROP TABLE food_entries')
+        ..execute('DROP TABLE foods')
+        ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
         ..execute('DROP TABLE supplement_intakes')
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
@@ -479,6 +530,16 @@ void main() {
         ..execute('DROP TABLE coach_requests')
         ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
         ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+        ..execute('DROP TABLE food_entries')
+        ..execute('DROP TABLE foods')
+        ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
         ..execute('DROP TABLE supplement_intakes')
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
@@ -552,6 +613,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -606,6 +677,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -646,6 +727,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -689,6 +780,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -722,6 +823,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -755,6 +866,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -797,6 +918,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -833,6 +964,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -867,6 +1008,16 @@ void main() {
         ..execute('DROP TABLE coach_requests')
         ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
         ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+        ..execute('DROP TABLE food_entries')
+        ..execute('DROP TABLE foods')
+        ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
         ..execute('DROP TABLE supplement_intakes')
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
@@ -922,6 +1073,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -995,6 +1156,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -1023,6 +1194,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -1083,6 +1264,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -1151,6 +1342,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -1193,6 +1394,16 @@ void main() {
         ..execute('DROP TABLE coach_requests')
         ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
         ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+        ..execute('DROP TABLE food_entries')
+        ..execute('DROP TABLE foods')
+        ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+        ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
         ..execute('DROP TABLE supplement_intakes')
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
@@ -1258,6 +1469,16 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -1332,7 +1553,7 @@ void main() {
     await db.close();
 
     final raw = sqlite3.open(file.path);
-    expect(raw.select('PRAGMA user_version').first.values.first, 67);
+    expect(raw.select('PRAGMA user_version').first.values.first, 68);
     raw.close();
   });
 
@@ -1548,7 +1769,7 @@ void main() {
   test('a fresh database is created at the current version', () async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.settingsDao.ensureInitialized();
-    expect(db.schemaVersion, 67);
+    expect(db.schemaVersion, 68);
 
     final keys = await db
         .customSelect('PRAGMA foreign_key_list(personal_records)')
@@ -1573,6 +1794,16 @@ void main() {
     sqlite3.open(path)
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -1616,6 +1847,16 @@ void main() {
         "('ws-3', 'we-1', 3, 'normal', 100.0, 5, 0)",
       )
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -1646,6 +1887,16 @@ void main() {
     await fresh.close();
     sqlite3.open(path)
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -1667,6 +1918,16 @@ void main() {
     await fresh.settingsDao.ensureInitialized();
     await fresh.close();
     sqlite3.open(path)
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods')
+      ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_online')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_photo_ok')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_home_offered')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_kcal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_protein')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_carbs')
+      ..execute('ALTER TABLE app_settings DROP COLUMN target_fat')
       ..execute('DROP TABLE supplement_intakes')
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
@@ -1687,6 +1948,86 @@ void main() {
       ],
     );
     expect((await db.supplementsDao.byId(id))!.name, 'Creatine');
+    await db.close();
+  });
+
+  test('a database from v67 gets nutrition: all of it off, no targets, and '
+      'what it had untouched (DECISIONS 320, 321)', () async {
+    final path = '${dir.path}/v67.db';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    await fresh.settingsDao.ensureInitialized();
+    await fresh.supplementsDao.save(
+      name: 'Creatine',
+      unit: 'g',
+      withFood: 'any',
+      moments: const [
+        SupplementMomentDraft(kind: 'time', minuteOfDay: 480, amount: 5),
+      ],
+    );
+    await fresh.close();
+    final raw = sqlite3.open(path)
+      ..execute('DROP TABLE food_entries')
+      ..execute('DROP TABLE foods');
+    for (final column in [
+      'track_nutrition',
+      'nutrition_online',
+      'nutrition_photo_ok',
+      'nutrition_home_offered',
+      'target_kcal',
+      'target_protein',
+      'target_carbs',
+      'target_fat',
+    ]) {
+      raw.execute('ALTER TABLE app_settings DROP COLUMN $column');
+    }
+    raw
+      ..execute('PRAGMA user_version = 67')
+      ..close();
+
+    final db = AppDatabase(NativeDatabase(File(path)));
+    final settings = await db.settingsDao.ensureInitialized();
+    expect(settings.trackNutrition, isFalse);
+    expect(settings.nutritionOnline, isFalse);
+    expect(settings.nutritionPhotoOk, isFalse);
+    expect(settings.nutritionHomeOffered, isFalse);
+    expect(settings.targetKcal, isNull);
+    expect(settings.targetProtein, isNull);
+    expect(settings.targetCarbs, isNull);
+    expect(settings.targetFat, isNull);
+    expect(
+      (await db.supplementsDao.supplements()).single.name,
+      'Creatine',
+      reason: 'what was there stays',
+    );
+
+    // The index a migration has to make itself.
+    final indexes = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index' "
+          "AND tbl_name = 'food_entries'",
+        )
+        .get();
+    expect(
+      indexes.map((r) => r.read<String>('name')),
+      contains('idx_food_entries_day'),
+    );
+
+    // A food gone leaves what you ate from it.
+    final foodId = await db.nutritionDao.saveFood(
+      const FoodDraft(name: 'Kwark', kcal100g: 60, protein100g: 10),
+    );
+    final food = (await db.nutritionDao.foodById(foodId))!;
+    final entry = await db.nutritionDao.logFood(
+      food: food,
+      grams: 250,
+      day: 20261205,
+      meal: Meal.breakfast,
+    );
+    await db.customStatement("DELETE FROM foods WHERE id = '$foodId'");
+    final kept = (await db.nutritionDao.entryById(entry))!;
+    expect(kept.foodId, isNull);
+    expect(kept.kcal, 150);
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
     await db.close();
   });
 }

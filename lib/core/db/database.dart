@@ -6,6 +6,7 @@ import 'dao/coach_prompts_dao.dart';
 import 'dao/deload_dao.dart';
 import 'dao/exercises_dao.dart';
 import 'dao/health_dao.dart';
+import 'dao/nutrition_dao.dart';
 import 'dao/plans_dao.dart';
 import 'dao/records_dao.dart';
 import 'dao/recovery_dao.dart';
@@ -20,6 +21,8 @@ export 'dao/chat_dao.dart' show ChatMessagePhotos, decodeImageFiles;
 export 'dao/coach_notes_dao.dart'
     show CoachNoteKind, CoachNotesDao, kCoachNoteLength, kCoachNoteMax;
 export 'dao/deload_dao.dart' show DeloadWeekDays;
+export 'dao/nutrition_dao.dart'
+    show EntryDraft, FoodDraft, FoodEntryMacros, NutritionDao;
 export 'dao/exercises_dao.dart' show ExerciseFilter;
 export 'dao/plans_dao.dart'
     show TrainingPlanWeeks, PlanSessionRow, planComplete;
@@ -74,6 +77,8 @@ part 'database.drift.dart';
     SupplementsTable,
     SupplementMomentsTable,
     SupplementIntakesTable,
+    FoodsTable,
+    FoodEntriesTable,
   ],
   daos: [
     SettingsDao,
@@ -90,6 +95,7 @@ part 'database.drift.dart';
     PlansDao,
     CoachPromptsDao,
     SupplementsDao,
+    NutritionDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -97,7 +103,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 67;
+  static const int currentSchemaVersion = 68;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -470,10 +476,20 @@ class AppDatabase extends _$AppDatabase {
       // without them, so the soreness checks (v29), the nights (v30) and
       // the runs (v33) of a database from before those versions have
       // none. Every index the schema declares is made where it is
-      // missing, which also leaves alone the ones that are there.
+      // missing, which also leaves alone the ones that are there. An index
+      // of a table a later step makes is that step's to make.
+      final tables = {
+        for (final row in await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table'",
+        ).get())
+          row.read<String>('name'),
+      };
       for (final index in allSchemaEntities.whereType<Index>()) {
+        final statement = index.createStatementsByDialect[SqlDialect.sqlite]!;
+        final table = RegExp(r' ON "?(\w+)"? ').firstMatch(statement)?.group(1);
+        if (table != null && !tables.contains(table)) continue;
         await customStatement(
-          index.createStatementsByDialect[SqlDialect.sqlite]!.replaceFirst(
+          statement.replaceFirst(
             'CREATE INDEX ',
             'CREATE INDEX IF NOT EXISTS ',
           ),
@@ -662,10 +678,27 @@ class AppDatabase extends _$AppDatabase {
       await m.createTable(supplementsTable);
       await m.createTable(supplementMomentsTable);
       await m.createTable(supplementIntakesTable);
-      await m.addColumn(
-        appSettingsTable,
-        appSettingsTable.supplementReminders,
-      );
+      await m.addColumn(appSettingsTable, appSettingsTable.supplementReminders);
+    }
+
+    if (from < 68) {
+      // Nutrition: nothing eaten yet, all of it off, and no targets
+      // (DECISIONS 320, 321).
+      await m.createTable(foodsTable);
+      await m.createTable(foodEntriesTable);
+      await m.createIndex(idxFoodEntriesDay);
+      for (final column in [
+        appSettingsTable.trackNutrition,
+        appSettingsTable.nutritionOnline,
+        appSettingsTable.nutritionPhotoOk,
+        appSettingsTable.nutritionHomeOffered,
+        appSettingsTable.targetKcal,
+        appSettingsTable.targetProtein,
+        appSettingsTable.targetCarbs,
+        appSettingsTable.targetFat,
+      ]) {
+        await m.addColumn(appSettingsTable, column);
+      }
     }
 
     final added = addedBrokenReferences(

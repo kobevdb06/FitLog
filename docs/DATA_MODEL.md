@@ -21,7 +21,7 @@ is `lib/core/db/tables.dart` (de tabellen) en de `onUpgrade` in
 
 ## Versies
 
-`schemaVersion` is **66**. Migratiestappen mogen alleen optellen; een kolom met
+`schemaVersion` is **68**. Migratiestappen mogen alleen optellen; een kolom met
 gebruikersdata verwijderen of herschrijven mag niet. Elke nieuwe kolom krijgt
 een standaard die zegt wat er al waar was voor ze bestond - meestal "uit" of
 "niets".
@@ -94,6 +94,8 @@ een standaard die zegt wat er al waar was voor ze bestond - meestal "uit" of
 | 64 | `app_settings.lock_during_workout`: ook vergrendelen tijdens een workout, standaard niet (DECISIONS 279). |
 | 65 | Geen nieuwe kolom: `workouts.total_sets` opnieuw geteld uit de sets, zonder de opwarmsets (DECISIONS 284). De sets zelf blijven zoals ze zijn. |
 | 66 | `app_settings.large_text`: tekst groter dan 1,4 toestaan, standaard niet (DECISIONS 307). |
+| 67 | `supplements`, `supplement_moments`, `supplement_intakes`, en `app_settings.supplement_reminders` (standaard aan) (DECISIONS 314, 315). |
+| 68 | `foods` en `food_entries` met `idx_food_entries_day`; in `app_settings` `track_nutrition`, `nutrition_online`, `nutrition_photo_ok`, `nutrition_home_offered` (alle standaard uit) en de doelen `target_kcal`, `target_protein`, `target_carbs`, `target_fat` (leeg) (DECISIONS 320, 321). |
 
 **De valkuil bij een nieuwe kolom in een jongere tabel.** Een tabel die een
 migratiestap aanmaakt (`m.createTable`), krijgt de definitie van vandaag, met
@@ -594,6 +596,42 @@ Instellingen → AI-coach → Geheugen.
 | `input_tokens`, `output_tokens` | INT? | |
 | `created_at` | INT | |
 
+### Voeding
+
+Alleen in gebruik met `app_settings.track_nutrition` aan (DECISIONS 320).
+Een macro die leeg is, is niet bekend: dat is iets anders dan nul, en hij
+telt nooit als nul mee.
+
+#### `foods`
+
+| Kolom | Type | Opmerking |
+|---|---|---|
+| `id` | TEXT PK | UUID v4 |
+| `name`, `brand` | TEXT, TEXT? | |
+| `barcode` | TEXT? UNIQUE | EAN-13 of EAN-8, voorloopnullen blijven; UPC wordt EAN-13 |
+| `kcal_100g` | REAL | verplicht |
+| `protein_100g`, `carbs_100g`, `fat_100g`, `fiber_100g` | REAL? | leeg = niet bekend |
+| `serving_grams`, `serving_name` | REAL?, TEXT? | één portie, "1 boterham" van 35 g |
+| `source` | TEXT | `own` \| `off` (Open Food Facts); blijft `off` na aanpassen |
+| `favorite`, `archived` | BOOL | gearchiveerd: uit de lijsten, maar de barcode wordt nog gevonden |
+| `created_at`, `updated_at` | INT | |
+
+#### `food_entries`
+
+| Kolom | Type | Opmerking |
+|---|---|---|
+| `id` | TEXT PK | UUID v4 |
+| `day` | INT | trainingsdag `yyyymmdd`, wisselt om 04:00 |
+| `meal` | TEXT | `breakfast` \| `lunch` \| `dinner` \| `snack` |
+| `food_id` | TEXT? FK | → `foods.id`, `ON DELETE SET NULL` |
+| `name` | TEXT | |
+| `source` | TEXT | `food` \| `quick` \| `photo` \| `coach` |
+| `grams` | REAL? | leeg bij snel toevoegen |
+| `kcal_100g`, `protein_100g`, `carbs_100g`, `fat_100g` | REAL? | kopie van het product bij het loggen, zodat de hoeveelheid later nog kan veranderen |
+| `kcal` | REAL | |
+| `protein`, `carbs`, `fat` | REAL? | leeg = niet bekend |
+| `created_at` | INT | |
+
 ## Indexen
 
 | Index | Kolommen |
@@ -611,6 +649,7 @@ Instellingen → AI-coach → Geheugen.
 | `idx_soreness_checked_at` | `soreness_checks(checked_at)` |
 | `idx_sleep_woke_at` | `sleep_entries(woke_at)` |
 | `idx_cardio_started_at` | `cardio_sessions(started_at)` |
+| `idx_food_entries_day` | `food_entries(day)` |
 
 SQLite gebruikt een index in beide richtingen, dus `started_at DESC` wordt
 bediend door een gewone index op `started_at`.
@@ -624,6 +663,8 @@ die versies migreerde `idx_soreness_checked_at`, `idx_sleep_woke_at` en
 aan met `CREATE INDEX IF NOT EXISTS`, en een test vergelijkt de indexen van een
 gemigreerde v1-database met die van een nieuwe: zo'n vergeten index valt
 voortaan meteen op.
+Die stap slaat sinds v68 de indexen over van tabellen die nog niet bestaan:
+die maakt de stap die de tabel aanmaakt.
 
 ## Relaties in één blik
 

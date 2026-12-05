@@ -348,6 +348,34 @@ class AppSettingsTable extends Table {
       .named('supplement_reminders')
       .withDefault(const Constant(true))();
 
+  /// Whether FitLog keeps track of what you eat. Off: the whole of it is
+  /// hidden until you switch it on (DECISIONS 320).
+  BoolColumn get trackNutrition =>
+      boolean().named('track_nutrition').withDefault(const Constant(false))();
+
+  /// Whether a barcode or a search may go to Open Food Facts. Off, and only
+  /// on after you agreed to what goes there (DECISIONS 320).
+  BoolColumn get nutritionOnline =>
+      boolean().named('nutrition_online').withDefault(const Constant(false))();
+
+  /// Whether you agreed that a photo of your plate goes to Gemini for an
+  /// estimate. Off until you did; you can take it back (DECISIONS 320).
+  BoolColumn get nutritionPhotoOk => boolean()
+      .named('nutrition_photo_ok')
+      .withDefault(const Constant(false))();
+
+  /// Whether "Ook op Start?" was asked, so it is asked once.
+  BoolColumn get nutritionHomeOffered => boolean()
+      .named('nutrition_home_offered')
+      .withDefault(const Constant(false))();
+
+  /// Your daily targets; null for none. Entered by you or taken over from
+  /// the coach, never worked out by FitLog itself (DECISIONS 320).
+  RealColumn get targetKcal => real().named('target_kcal').nullable()();
+  RealColumn get targetProtein => real().named('target_protein').nullable()();
+  RealColumn get targetCarbs => real().named('target_carbs').nullable()();
+  RealColumn get targetFat => real().named('target_fat').nullable()();
+
   IntColumn get updatedAt => integer().named('updated_at')();
 
   @override
@@ -1506,7 +1534,8 @@ class SupplementsTable extends Table {
 
   /// When the notification that it is nearly gone was shown, so it comes
   /// once; cleared when you buy more.
-  IntColumn get stockWarnedAt => integer().named('stock_warned_at').nullable()();
+  IntColumn get stockWarnedAt =>
+      integer().named('stock_warned_at').nullable()();
 
   /// The training day it ends on, `yyyymmdd`, or null for no end.
   IntColumn get lastDay => integer().named('last_day').nullable()();
@@ -1578,6 +1607,92 @@ class SupplementIntakesTable extends Table {
   IntColumn get takenAt => integer().named('taken_at').nullable()();
   BoolColumn get skipped => boolean().withDefault(const Constant(false))();
   RealColumn get amount => real()();
+  IntColumn get createdAt => integer().named('created_at')();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A food you eat: your own, or one taken over from Open Food Facts. Its
+/// values are per 100 g; a macro that is null is not known, which is not
+/// the same as none (DECISIONS 320).
+@DataClassName('FoodRow')
+class FoodsTable extends Table {
+  @override
+  String get tableName => 'foods';
+
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get brand => text().nullable()();
+
+  /// EAN-13 or EAN-8 as text, leading zeros kept; null for none.
+  TextColumn get barcode => text().nullable().unique()();
+
+  RealColumn get kcal100g => real().named('kcal_100g')();
+  RealColumn get protein100g => real().named('protein_100g').nullable()();
+  RealColumn get carbs100g => real().named('carbs_100g').nullable()();
+  RealColumn get fat100g => real().named('fat_100g').nullable()();
+  RealColumn get fiber100g => real().named('fiber_100g').nullable()();
+
+  /// One portion: "1 boterham" of 35 g. Both null for none.
+  RealColumn get servingGrams => real().named('serving_grams').nullable()();
+  TextColumn get servingName => text().named('serving_name').nullable()();
+
+  /// `own` or `off` (Open Food Facts); stays `off` after you change it.
+  TextColumn get source => text().withDefault(const Constant('own'))();
+  BoolColumn get favorite => boolean().withDefault(const Constant(false))();
+
+  /// Out of the lists, but still found by its barcode.
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  IntColumn get createdAt => integer().named('created_at')();
+  IntColumn get updatedAt => integer().named('updated_at')();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One thing eaten on one training day, at one meal. It carries its own
+/// values, and for a food the food's values per 100 g as they were, so
+/// changing the amount later needs nothing else (DECISIONS 321).
+@DataClassName('FoodEntryRow')
+@TableIndex(name: 'idx_food_entries_day', columns: {#day})
+class FoodEntriesTable extends Table {
+  @override
+  String get tableName => 'food_entries';
+
+  TextColumn get id => text()();
+
+  /// The training day, `yyyymmdd`.
+  IntColumn get day => integer()();
+
+  /// `breakfast`, `lunch`, `dinner` or `snack`.
+  TextColumn get meal => text()();
+
+  /// The food it came from; null for a quick one, and once that food is
+  /// gone, so the history stays.
+  TextColumn get foodId => text()
+      .named('food_id')
+      .nullable()
+      .references(FoodsTable, #id, onDelete: KeyAction.setNull)();
+  TextColumn get name => text()();
+
+  /// `food`, `quick`, `photo` or `coach`.
+  TextColumn get source => text()();
+
+  /// How much; null for a quick one.
+  RealColumn get grams => real().nullable()();
+
+  /// The values per 100 g when it was logged; null for a quick one.
+  RealColumn get kcal100g => real().named('kcal_100g').nullable()();
+  RealColumn get protein100g => real().named('protein_100g').nullable()();
+  RealColumn get carbs100g => real().named('carbs_100g').nullable()();
+  RealColumn get fat100g => real().named('fat_100g').nullable()();
+
+  /// What this entry adds up to; a null macro is not known.
+  RealColumn get kcal => real()();
+  RealColumn get protein => real().nullable()();
+  RealColumn get carbs => real().nullable()();
+  RealColumn get fat => real().nullable()();
   IntColumn get createdAt => integer().named('created_at')();
 
   @override

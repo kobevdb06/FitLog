@@ -110,6 +110,11 @@ void main() {
     await tester.scrollUntilVisible(more, 400, scrollable: list);
     expect(find.text('S0'), findsNothing, reason: 'the oldest is not read');
 
+    // scrollUntilVisible stops as soon as the button is built, which can
+    // leave it a few pixels below the screen: how far depends on how many
+    // weeks this month's calendar has.
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
     await tester.tap(more);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('S0'), 400, scrollable: list);

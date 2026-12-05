@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/security/key_manager.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -58,6 +59,14 @@ class SettingsScreen extends ConsumerWidget {
                 ? 'Verbonden. Slaap, HRV, gewicht en cardio van je horloge'
                 : 'Slaap, HRV, gewicht en cardio van je horloge ophalen',
             route: Routes.healthConnect,
+          ),
+          _Entry(
+            icon: Icons.restaurant_outlined,
+            title: 'Voeding',
+            subtitle: ref.watch(settingsProvider).value?.trackNutrition ?? false
+                ? 'Aan. Wat je eet, en je doelen per dag'
+                : 'Uit. Bijhouden wat je eet',
+            route: Routes.settingsNutrition,
           ),
           const SectionHeader('App'),
           _Entry(

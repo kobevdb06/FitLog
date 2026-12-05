@@ -7319,3 +7319,25 @@ oude regel kan nog altijd veranderen.
   zonder de feature te importeren. De migratiestap van v44, die elke index
   aanmaakte die het schema kent, slaat nu de indexen over van tabellen die
   een latere stap pas maakt.
+
+## 322. Voeding op het scherm, zonder internet
+
+Stap 2 van `docs/VOEDING-PLAN.md`.
+
+- **Geen zesde tabblad.** Voeding staat als tegel bij Profiel → Meer van
+  jou, met wat je vandaag at tegenover je doel, en alleen als ze aanstaat.
+  De schakelaar en de doelen staan in Instellingen onder *Herstel*. Een
+  link naar `/voeding` met voeding uit landt op Profiel.
+- **Het dagscherm** toont wat er over is van je kcal-doel, een balk per
+  macro, en de vier maaltijden. De pijltjes rekenen vanaf de dag die er
+  staat wanneer je tikt: twee snelle tikken zijn twee dagen.
+- **Toevoegen** begint bij je favorieten en wat je laatst at. Zoeken gaat
+  alleen door je eigen producten. Een scan die niets vindt, opent *Nieuw
+  product* met de barcode erin, en een nieuw product gaat meteen door naar
+  de hoeveelheid. De maaltijd wordt voorgesteld naar het uur.
+- **Een portie** is de standaard als een product er een heeft: "1 pot",
+  niet 250 g.
+- **"Zet terug"** in plaats van "Ongedaan maken" na het verwijderen van een
+  regel: met de tekst op 1,4 liep "Ongedaan maken" buiten een zwevende
+  snackbar. Hetzelfde gebeurt op het geschiedenisscherm en in een workout;
+  dat is hier niet aangepast.

@@ -20,6 +20,21 @@ abstract final class Routes {
   static String supplementDetail(String id) => '/supplementen/$id';
   static String supplementEdit(String id) => '/supplementen/$id/bewerken';
 
+  // Nutrition, over the tabs: from Profiel and Start, only with it on
+  // (DECISIONS 320). `?dag=yyyymmdd` opens another day.
+  static const nutrition = '/voeding';
+  static String nutritionDay(int day) => '/voeding?dag=$day';
+
+  /// Adding to [day] at [meal] (its wire name).
+  static String nutritionAdd(int day, String meal) =>
+      '/voeding/toevoegen?dag=$day&maaltijd=$meal';
+  static const nutritionFoodNew = '/voeding/product/nieuw';
+  static String nutritionFoodNewWith({String? barcode, String? name}) => Uri(
+    path: nutritionFoodNew,
+    queryParameters: {'barcode': ?barcode, 'naam': ?name},
+  ).toString();
+  static String nutritionFood(String id) => '/voeding/product/$id';
+
   // Tabs
   static const dashboard = '/start';
   static const train = '/trainen';
@@ -136,6 +151,7 @@ abstract final class Routes {
   static const settingsDeload = '/profiel/instellingen/training/deload';
   static const settingsNotifications = '/profiel/instellingen/meldingen';
   static const settingsRecovery = '/profiel/instellingen/herstel';
+  static const settingsNutrition = '/profiel/instellingen/voeding';
   static const settingsDisplay = '/profiel/instellingen/weergave';
   static const settingsSecurity = '/profiel/instellingen/beveiliging';
   static const settingsBackup = '/profiel/instellingen/backup';

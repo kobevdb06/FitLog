@@ -47,6 +47,7 @@ import '../features/settings/presentation/backup_screen.dart';
 import '../features/settings/presentation/catalogue_settings_screen.dart';
 import '../features/settings/presentation/display_settings_screen.dart';
 import '../features/settings/presentation/notification_settings_screen.dart';
+import '../features/settings/presentation/nutrition_settings_screen.dart';
 import '../features/settings/presentation/profile_screen.dart';
 import '../features/settings/presentation/recovery_settings_screen.dart';
 import '../features/settings/presentation/security_settings_screen.dart';
@@ -57,6 +58,11 @@ import '../features/workout/presentation/rest_timer_screen.dart';
 import '../features/workout/presentation/workout_summary_screen.dart';
 import '../features/review/presentation/week_review_screen.dart';
 import '../features/deload/presentation/deload_settings_screen.dart';
+import '../core/calc/nutrition.dart' show Meal, nutritionDay;
+import '../core/providers/core_providers.dart' show settingsProvider;
+import '../features/nutrition/presentation/add_food_screen.dart';
+import '../features/nutrition/presentation/food_edit_screen.dart';
+import '../features/nutrition/presentation/nutrition_screen.dart';
 import '../features/supplements/domain/supplement.dart' show SupplementDraft;
 import '../features/supplements/presentation/supplement_detail_screen.dart';
 import '../features/supplements/presentation/supplement_edit_screen.dart';
@@ -113,6 +119,12 @@ GoRouter router(Ref ref) {
               location.startsWith(Routes.lock) ||
               location.startsWith(Routes.onboarding)) {
             return Routes.dashboard;
+          }
+          // Nutrition switched off is nowhere, a link to it included
+          // (DECISIONS 320). While the settings load, nothing is decided.
+          if (location.startsWith(Routes.nutrition) &&
+              ref.read(settingsProvider).value?.trackNutrition == false) {
+            return Routes.profile;
           }
           return null;
       }
@@ -271,6 +283,53 @@ GoRouter router(Ref ref) {
           state,
           WeekReviewScreen(initial: _day(state.uri.queryParameters['start'])),
         ),
+      ),
+      GoRoute(
+        path: Routes.nutrition,
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => appPage(
+          state,
+          NutritionScreen(
+            day: int.tryParse(state.uri.queryParameters['dag'] ?? ''),
+          ),
+        ),
+        routes: [
+          GoRoute(
+            path: 'toevoegen',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (context, state) {
+              final query = state.uri.queryParameters;
+              return appPage(
+                state,
+                AddFoodScreen(
+                  day:
+                      int.tryParse(query['dag'] ?? '') ??
+                      nutritionDay(DateTime.now()),
+                  meal: Meal.fromWire(query['maaltijd'] ?? ''),
+                ),
+              );
+            },
+          ),
+          GoRoute(
+            path: 'product/nieuw',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (context, state) => appPage(
+              state,
+              FoodEditScreen(
+                barcode: state.uri.queryParameters['barcode'],
+                name: state.uri.queryParameters['naam'],
+              ),
+            ),
+          ),
+          GoRoute(
+            path: 'product/:id',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (context, state) => appPage(
+              state,
+              FoodEditScreen(foodId: state.pathParameters['id']),
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: Routes.supplements,
@@ -536,6 +595,11 @@ GoRouter router(Ref ref) {
                         path: 'herstel',
                         pageBuilder: (context, state) =>
                             appPage(state, const RecoverySettingsScreen()),
+                      ),
+                      GoRoute(
+                        path: 'voeding',
+                        pageBuilder: (context, state) =>
+                            appPage(state, const NutritionSettingsScreen()),
                       ),
                       GoRoute(
                         path: 'weergave',

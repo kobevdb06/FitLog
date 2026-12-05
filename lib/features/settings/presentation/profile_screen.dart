@@ -24,6 +24,8 @@ import '../../progress/presentation/progress_providers.dart';
 import '../../prompts/data/moment_facts.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import '../../prompts/presentation/prompt_providers.dart';
+import '../../nutrition/domain/nutrition_format.dart';
+import '../../nutrition/presentation/nutrition_providers.dart';
 import '../../supplements/presentation/supplement_providers.dart';
 import '../../supplements/domain/supplement.dart';
 
@@ -300,6 +302,7 @@ class ProfileScreen extends ConsumerWidget {
             onTap: () => context.push(Routes.records),
           ),
           const _SupplementsTile(),
+          if (ref.watch(nutritionEnabledProvider)) const _NutritionTile(),
         ],
       ),
     );
@@ -496,6 +499,35 @@ class _SupplementsTile extends ConsumerWidget {
       subtitle: Text(subtitle),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => context.push(Routes.supplements),
+    );
+  }
+}
+
+/// What you ate today against your targets; only with nutrition on
+/// (DECISIONS 320).
+class _NutritionTile extends ConsumerWidget {
+  const _NutritionTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(nutritionTodayProvider);
+    final totals = ref.watch(dayTotalsProvider(today));
+    final targets = ref.watch(nutritionTargetsProvider);
+    final String subtitle;
+    if (totals.entries == 0) {
+      subtitle = 'Houd bij wat je eet';
+    } else {
+      final kcal = targets.kcal == null
+          ? kcalLabel(totals.kcal)
+          : '${kcalNumber(totals.kcal)} / ${kcalLabel(targets.kcal!)}';
+      subtitle = '$kcal · ${macroLabel(totals.protein)} eiwit';
+    }
+    return ListTile(
+      leading: const Icon(Icons.restaurant_outlined),
+      title: const Text('Voeding'),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(Routes.nutrition),
     );
   }
 }

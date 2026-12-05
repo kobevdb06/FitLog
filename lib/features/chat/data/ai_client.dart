@@ -10,6 +10,9 @@
 /// Two services, because a key is a key: whoever has one from Google should
 /// not have to go and buy one from Anthropic to ask how their bench is going.
 /// Which service a key belongs to is read off the key itself.
+///
+/// And one without a key: looking up a food at Open Food Facts, which the
+/// user switches on in Voeding ([FoodLookup], DECISIONS 320).
 library;
 
 import 'dart:async';
@@ -944,8 +947,8 @@ class AiClient {
       );
     } on SocketException {
       throw const CoachException(
-        'Geen verbinding. De coach is het enige dat internet nodig heeft; de '
-        'rest van FitLog werkt gewoon verder.',
+        'Geen verbinding. De coach heeft internet nodig; de rest van '
+        'FitLog werkt gewoon verder.',
       );
     } on http.ClientException catch (error) {
       throw CoachException(
@@ -1030,8 +1033,8 @@ class AiClient {
       );
     } on SocketException {
       throw const CoachException(
-        'Geen verbinding. De coach is het enige dat internet nodig heeft; de '
-        'rest van FitLog werkt gewoon verder.',
+        'Geen verbinding. De coach heeft internet nodig; de rest van '
+        'FitLog werkt gewoon verder.',
       );
     } on http.ClientException catch (error) {
       throw CoachException(
@@ -1702,4 +1705,208 @@ class AiClient {
   Map<String, Object?> _args(Object? input) => input is Map
       ? input.map((key, value) => MapEntry('$key', value))
       : const {};
+}
+
+/// A product as Open Food Facts knows it: a name, and what it holds per
+/// 100 g. A value it does not have is null - not 0 (DECISIONS 321).
+class OffProduct {
+  const OffProduct({
+    required this.barcode,
+    required this.name,
+    this.brand,
+    this.kcal100g,
+    this.protein100g,
+    this.carbs100g,
+    this.fat100g,
+    this.fiber100g,
+  });
+
+  final String barcode;
+  final String name;
+  final String? brand;
+
+  /// Read from kcal, or worked out from kJ when only that is there.
+  final double? kcal100g;
+  final double? protein100g;
+  final double? carbs100g;
+  final double? fat100g;
+  final double? fiber100g;
+
+  /// Reads one product of an answer; null when it has no code or no name.
+  static OffProduct? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final code = json['code'];
+    final dutch = json['product_name_nl'];
+    final name = (dutch is String && dutch.trim().isNotEmpty)
+        ? dutch
+        : json['product_name'];
+    if (code is! String || code.isEmpty) return null;
+    if (name is! String || name.trim().isEmpty) return null;
+    final nutriments = json['nutriments'];
+    double? value(String key) {
+      if (nutriments is! Map) return null;
+      final raw = nutriments[key];
+      final number = raw is num
+          ? raw.toDouble()
+          : raw is String
+          ? double.tryParse(raw.replaceAll(',', '.'))
+          : null;
+      if (number == null || !number.isFinite || number < 0) return null;
+      return number;
+    }
+
+    final brands = json['brands'];
+    final kj = value('energy-kj_100g');
+    return OffProduct(
+      barcode: code,
+      name: name.trim(),
+      brand: brands is String && brands.trim().isNotEmpty
+          ? brands.split(',').first.trim()
+          : null,
+      kcal100g: value('energy-kcal_100g') ?? (kj == null ? null : kj / 4.184),
+      protein100g: value('proteins_100g'),
+      carbs100g: value('carbohydrates_100g'),
+      fat100g: value('fat_100g'),
+      fiber100g: value('fiber_100g'),
+    );
+  }
+}
+
+/// Why a lookup at Open Food Facts gave nothing: a sentence to show, and
+/// whether trying again shortly might work - busy or unreachable, which is
+/// not the same as a product it does not know.
+class FoodLookupException implements Exception {
+  const FoodLookupException(this.message, {this.later = false});
+
+  final String message;
+  final bool later;
+
+  @override
+  String toString() => message;
+}
+
+/// Looking up a food at Open Food Facts, when the user switched that on in
+/// Voeding (DECISIONS 320). The second thing this file may reach, and the
+/// first without a key: the switch is the key.
+///
+/// Two fixed addresses, HTTPS only, no redirects followed, no pictures, and
+/// no address out of an answer ever opened. What goes along is the barcode
+/// or the search term, and a User-Agent with the app's name, version and
+/// public page: no name, no e-mail, no device id.
+class FoodLookup {
+  FoodLookup({
+    required String appVersion,
+    http.Client? client,
+    this.timeout = const Duration(seconds: 10),
+  }) : _userAgent = 'FitLog/$appVersion (https://github.com/kobevdb06/FitLog)',
+       _client = client ?? http.Client();
+
+  final String _userAgent;
+  final http.Client _client;
+  final Duration timeout;
+
+  static const String _product =
+      'https://world.openfoodfacts.org/api/v3/product/';
+  static const String _search = 'https://world.openfoodfacts.org/cgi/search.pl';
+
+  /// The fields asked for, and the only ones read.
+  static const String _fields =
+      'code,product_name,product_name_nl,brands,nutriments';
+
+  /// An answer bigger than this is not one we asked for.
+  static const int _maxBytes = 512 * 1024;
+
+  /// The product with [barcode], or null when Open Food Facts does not know
+  /// it. [barcode] must be digits only: it becomes part of the path.
+  Future<OffProduct?> byBarcode(String barcode) async {
+    if (!RegExp(r'^\d{8,14}$').hasMatch(barcode)) return null;
+    final uri = Uri.parse('$_product$barcode')
+        .replace(queryParameters: {'fields': _fields});
+    final (status, body) = await _get(uri);
+    if (status == 404) return null;
+    _check(status);
+    final json = _decode(body);
+    if (json is! Map || json['status'] == 'failure') return null;
+    return OffProduct.fromJson(json['product']);
+  }
+
+  /// Up to 20 products matching [term]. One request per tap: Open Food
+  /// Facts allows ten searches a minute, so this is never search-as-you-type.
+  Future<List<OffProduct>> search(String term) async {
+    final query = term.trim();
+    if (query.isEmpty) return const [];
+    final uri = Uri.parse(_search).replace(
+      queryParameters: {
+        'search_terms': query,
+        'search_simple': '1',
+        'json': '1',
+        'page_size': '20',
+        'fields': _fields,
+      },
+    );
+    final (status, body) = await _get(uri);
+    _check(status);
+    final json = _decode(body);
+    final products = json is Map ? json['products'] : null;
+    if (products is! List) return const [];
+    return [for (final p in products) ?OffProduct.fromJson(p)];
+  }
+
+  void close() => _client.close();
+
+  Future<(int, String)> _get(Uri uri) async {
+    final request = http.Request('GET', uri)
+      ..followRedirects = false
+      ..headers['User-Agent'] = _userAgent
+      ..headers['Accept'] = 'application/json';
+    try {
+      final response = await _client.send(request).timeout(timeout);
+      final bytes = <int>[];
+      await for (final chunk in response.stream.timeout(timeout)) {
+        bytes.addAll(chunk);
+        if (bytes.length > _maxBytes) {
+          throw const FoodLookupException(
+            'Open Food Facts gaf een antwoord dat FitLog niet verwacht.',
+          );
+        }
+      }
+      return (response.statusCode, utf8.decode(bytes, allowMalformed: true));
+    } on TimeoutException {
+      throw const FoodLookupException(
+        'Open Food Facts antwoordt niet. Probeer het zo opnieuw.',
+        later: true,
+      );
+    } on SocketException {
+      throw const FoodLookupException(
+        'Geen verbinding. Zonder internet kan je het product zelf invullen.',
+        later: true,
+      );
+    } on http.ClientException {
+      throw const FoodLookupException(
+        'Geen verbinding. Zonder internet kan je het product zelf invullen.',
+        later: true,
+      );
+    }
+  }
+
+  static void _check(int status) {
+    if (status == 200) return;
+    if (status == 429 || status == 503 || status >= 500) {
+      throw const FoodLookupException(
+        'Open Food Facts is even niet bereikbaar. Probeer het zo opnieuw.',
+        later: true,
+      );
+    }
+    throw FoodLookupException('Open Food Facts gaf een fout ($status).');
+  }
+
+  static Object? _decode(String body) {
+    try {
+      return jsonDecode(body);
+    } on FormatException {
+      throw const FoodLookupException(
+        'Open Food Facts gaf een antwoord dat FitLog niet verwacht.',
+      );
+    }
+  }
 }

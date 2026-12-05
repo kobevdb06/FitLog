@@ -35,8 +35,10 @@ String entryLine(FoodEntryRow entry) => [
   kcalLabel(entry.kcal),
 ].join(' · ');
 
-/// A food's values per 100 g: "60 kcal · 10 g eiwit per 100 g".
+/// A food's values per 100 g: "60 kcal · 10 g eiwit per 100 g", and where
+/// it came from when that was Open Food Facts (its licence asks for it).
 String foodLine(FoodRow food) => [
+  if (food.source == FoodSource.openFoodFacts) 'Open Food Facts',
   if (food.brand case final brand? when brand.isNotEmpty) brand,
   '${kcalLabel(food.kcal100g)}'
       '${food.protein100g == null ? '' : ' · ${gramsNumber(food.protein100g!)} g eiwit'}'

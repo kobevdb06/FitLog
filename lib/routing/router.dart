@@ -59,6 +59,7 @@ import '../features/workout/presentation/workout_summary_screen.dart';
 import '../features/review/presentation/week_review_screen.dart';
 import '../features/deload/presentation/deload_settings_screen.dart';
 import '../core/calc/nutrition.dart' show Meal, nutritionDay;
+import '../core/db/database.dart' show FoodDraft;
 import '../core/providers/core_providers.dart' show settingsProvider;
 import '../features/nutrition/presentation/add_food_screen.dart';
 import '../features/nutrition/presentation/food_edit_screen.dart';
@@ -318,6 +319,10 @@ GoRouter router(Ref ref) {
               FoodEditScreen(
                 barcode: state.uri.queryParameters['barcode'],
                 name: state.uri.queryParameters['naam'],
+                draft: switch (state.extra) {
+                  final FoodDraft draft => draft,
+                  _ => null,
+                },
               ),
             ),
           ),

@@ -6,7 +6,7 @@ loggen, voortgang zien.
 **Alles blijft op het toestel.** Geen account, geen server, geen sync, geen
 analytics, geen crash reporting, geen advertenties.
 
-Één uitzondering, sinds 1.21: de AI-coach. Die werkt alleen met een
+Twee uitzonderingen. De eerste, sinds 1.21: de AI-coach. Die werkt alleen met een
 API-sleutel die de gebruiker zelf invult bij Google AI Studio, praat alleen met
 `generativelanguage.googleapis.com`, en zonder sleutel opent de app geen enkele
 verbinding. De Anthropic-kant is geschreven en getest maar staat uit als keuze
@@ -16,7 +16,10 @@ wordt bij het bouwen vastgelegd, niet wanneer iemand een coach wil. Wat de
 belofte overeind houdt is
 [`test/security/offline_test.dart`](test/security/offline_test.dart): precies
 één bestand in `lib/` mag een HTTP-client importeren of die host noemen, en de
-test faalt zodra er een tweede bijkomt. Verder komt er alleen netwerk aan te
+test faalt zodra er een tweede bijkomt. De tweede: producten opzoeken bij
+Open Food Facts (`world.openfoodfacts.org`), alleen met *Voeding bijhouden* én
+*Producten online opzoeken* aan, allebei standaard uit; het staat in hetzelfde
+ene bestand (DECISIONS 320). Verder komt er alleen netwerk aan te
 pas tijdens het bouwen: pakketten ophalen, de oefeningencatalogus genereren en
 de illustraties ophalen.
 

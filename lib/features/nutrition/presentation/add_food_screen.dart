@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../chat/data/ai_client.dart' show FoodLookupException, OffProduct;
 import '../../../core/calc/nutrition.dart';
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -12,11 +14,13 @@ import '../../../routing/routes.dart';
 import '../domain/nutrition_format.dart';
 import 'barcode_scan_screen.dart';
 import 'entry_sheet.dart';
+import 'nutrition_lookup.dart';
 import 'nutrition_providers.dart';
 
 /// Adding something to a day: your favourites and recent foods without
 /// typing, a search through your own foods, a scan, a quick entry, or a
-/// new food. Nothing here goes online (DECISIONS 320).
+/// new food. Online only with *Producten online opzoeken* on: a scan your
+/// own foods do not know, and *Zoek online* (DECISIONS 320).
 class AddFoodScreen extends ConsumerStatefulWidget {
   const AddFoodScreen({super.key, required this.day, required this.meal});
 
@@ -35,6 +39,15 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   /// The search that answered last; an older one coming in late is dropped.
   int _search = 0;
 
+  /// What Open Food Facts found for [_onlineTerm]; not stored until picked.
+  List<OffProduct>? _online;
+  String? _onlineTerm;
+  String? _onlineError;
+
+  /// A scan or a search on its way: one at a time, and nothing new is
+  /// started until it is back.
+  bool _busy = false;
+
   @override
   void dispose() {
     _query.dispose();
@@ -42,6 +55,10 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   }
 
   Future<void> _onQuery(String text) async {
+    if (text.trim() != _onlineTerm) {
+      _online = null;
+      _onlineError = null;
+    }
     final search = ++_search;
     final found = await ref
         .read(databaseProvider)
@@ -82,32 +99,111 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     if (mounted) _done(result.draft.name, result.meal);
   }
 
-  Future<void> _newFood({String? barcode, String? name}) async {
+  Future<void> _newFood({
+    String? barcode,
+    String? name,
+    FoodDraft? draft,
+  }) async {
     final food = await context.push<FoodRow>(
       Routes.nutritionFoodNewWith(barcode: barcode, name: name),
+      extra: draft,
     );
     if (food != null && mounted) await _pick(food);
   }
 
-  /// A scan looks in your own foods; one it does not find becomes a new
-  /// food with its barcode filled in.
-  Future<void> _scan() async {
-    final code = await BarcodeScanScreen.open(context);
-    if (code == null || !mounted) return;
-    final food = await _dao.foodByBarcode(code);
-    if (!mounted) return;
-    if (food != null) {
-      await _pick(food);
+  /// A product of Open Food Facts: shown with its amount first, and only
+  /// stored once you add it. Without kcal, you fill that in first.
+  Future<void> _pickOnline(OffProduct product) async {
+    final draft = draftOf(product);
+    if (draft == null) {
+      showSnack(context, 'Open Food Facts kent de kcal niet. Vul ze aan.');
+      await _newFood(draft: partialDraftOf(product));
       return;
     }
-    showSnack(context, 'Niet bij je producten. Vul het een keer in.');
-    await _newFood(barcode: code);
+    final amount = await showAmountSheet(
+      context,
+      food: unsavedRow(draft),
+      meal: _meal,
+    );
+    if (amount == null || !mounted) return;
+    final food = await keepFood(_dao, draft);
+    await _dao.logFood(
+      food: food,
+      grams: amount.grams,
+      day: widget.day,
+      meal: amount.meal,
+    );
+    if (mounted) _done(food.name, amount.meal);
+  }
+
+  /// A scan looks in your own foods first, then at Open Food Facts when
+  /// that is on; one found nowhere becomes a new food with its barcode.
+  Future<void> _scan() async {
+    if (_busy) return;
+    final code = await BarcodeScanScreen.open(context);
+    if (code == null || !mounted) return;
+    setState(() => _busy = true);
+    final BarcodeResult result;
+    try {
+      result = await ref.read(nutritionLookupProvider).barcode(code);
+    } on FoodLookupException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showSnack(context, e.message, isError: true);
+      await _newFood(barcode: code);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (result) {
+      case FoundLocally(:final food):
+        await _pick(food);
+      case FoundOnline(:final product):
+        await _pickOnline(product);
+      case NotFound(:final lookedUp):
+        showSnack(
+          context,
+          lookedUp
+              ? 'Open Food Facts kent deze barcode niet. Vul hem een keer in.'
+              : 'Niet bij je producten. Vul het een keer in.',
+        );
+        await _newFood(barcode: code);
+    }
+  }
+
+  /// One request per tap, never while typing: Open Food Facts allows ten
+  /// searches a minute.
+  Future<void> _searchOnline() async {
+    final term = _query.text.trim();
+    if (_busy || term.isEmpty || term == _onlineTerm && _online != null) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _onlineError = null;
+    });
+    try {
+      final found = await ref.read(nutritionLookupProvider).search(term);
+      if (!mounted) return;
+      setState(() {
+        _online = found;
+        _onlineTerm = term;
+      });
+    } on FoodLookupException catch (e) {
+      if (mounted) setState(() => _onlineError = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final searching = _query.text.trim().isNotEmpty;
+    final settings = ref.watch(settingsProvider).value;
+    final online =
+        (settings?.trackNutrition ?? false) &&
+        (settings?.nutritionOnline ?? false);
     final favorites = ref.watch(favoriteFoodsProvider).value ?? const [];
     final recent = ref.watch(recentFoodsProvider).value ?? const [];
 
@@ -154,7 +250,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
               runSpacing: AppSpacing.sm,
               children: [
                 OutlinedButton.icon(
-                  onPressed: _scan,
+                  onPressed: _busy ? null : _scan,
                   icon: const Icon(Icons.qr_code_scanner),
                   label: const Text('Scannen'),
                 ),
@@ -185,6 +281,78 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                 ),
               ),
             for (final food in _found) _FoodTile(food: food, onTap: _pick),
+            if (online) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  0,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : _searchOnline,
+                    icon: _busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.travel_explore),
+                    label: const Text('Zoek online'),
+                  ),
+                ),
+              ),
+              if (_onlineError case final error?)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Text(
+                    error,
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
+              if (_online case final products?) ...[
+                const SectionHeader('Open Food Facts'),
+                if (products.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: Text(
+                      'Open Food Facts vond niets.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                for (final product in products)
+                  ListTile(
+                    leading: const Icon(Icons.public),
+                    title: Text(product.name),
+                    subtitle: Text(
+                      [
+                        ?product.brand,
+                        if (product.kcal100g case final kcal?)
+                          '${kcalLabel(kcal)} per 100 g'
+                        else
+                          'kcal niet bekend',
+                      ].join(' · '),
+                    ),
+                    onTap: () => _pickOnline(product),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Text(
+                    'Gegevens van Open Food Facts, onder de Open Database '
+                    'License. Een product wordt pas bewaard als je het '
+                    'toevoegt.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ] else ...[
             if (favorites.isNotEmpty) ...[
               const SectionHeader('Favorieten'),

@@ -127,12 +127,12 @@ class _DailyBar extends ConsumerWidget {
 /// used to improve its products, and read by people doing that. A free coach
 /// that kept quiet about that would be a promise this app does not make.
 const String kCoachPrivacy =
-    'Dit is het enige deel van FitLog dat internet gebruikt, en het werkt '
-    'alleen met een sleutel van jezelf. Je vraag gaat naar Google, samen met '
+    'De coach gebruikt internet, en werkt alleen met een sleutel van '
+    'jezelf. Je vraag gaat naar Google, samen met '
     'wat de coach in je logboek opvraagt om te antwoorden; onder elk antwoord '
     'staat wat dat was. Met een gratis sleutel mag Google je vragen en de '
     'antwoorden gebruiken om zijn producten te verbeteren, en kunnen mensen '
-    'ze daarvoor lezen. Zonder sleutel maakt de app geen verbinding.';
+    'ze daarvoor lezen. Zonder sleutel maakt de coach geen verbinding.';
 
 class CoachSettingsScreen extends ConsumerStatefulWidget {
   const CoachSettingsScreen({super.key});
@@ -257,8 +257,8 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
       context,
       title: 'Sleutel verwijderen?',
       message:
-          'De coach gaat uit en FitLog maakt daarna geen enkele verbinding '
-          'meer. Je gesprekken blijven staan.',
+          'De coach gaat uit en maakt daarna geen verbinding meer. Je '
+          'gesprekken blijven staan.',
       confirmLabel: 'Verwijderen',
       destructive: true,
     );

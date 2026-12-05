@@ -1,11 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- The only reason this app can reach the network at all is the AI coach,
-         and that stays asleep until the user enters an API key of their own.
-         An Android permission is decided at build time, so it has to be here
-         even for someone who never switches the coach on; what keeps the
-         promise is that exactly one file in lib/ can open a connection, and a
-         test fails if a second one ever appears. -->
+    <!-- The app reaches the network for two things only: the AI coach, which
+         stays asleep until the user enters an API key of their own, and
+         looking up a food at Open Food Facts, which stays off until the user
+         switches it on in Voeding (DECISIONS 320). An Android permission is
+         decided at build time, so it has to be here even for someone who
+         never switches either on; what keeps the promise is that exactly one
+         file in lib/ can open a connection, and a test fails if a second one
+         ever appears. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>

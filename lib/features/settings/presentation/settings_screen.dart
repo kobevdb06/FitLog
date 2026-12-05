@@ -100,7 +100,7 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.smart_toy_outlined,
             title: 'AI-coach',
             subtitle: ref.watch(coachEnabledProvider)
-                ? 'Aan. Het enige deel van de app dat internet gebruikt'
+                ? 'Aan. Je vragen gaan naar Google, met je eigen sleutel'
                 : 'Uit. Werkt alleen met een API-sleutel van jezelf',
             route: Routes.settingsCoach,
           ),

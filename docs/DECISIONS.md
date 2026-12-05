@@ -7341,3 +7341,31 @@ Stap 2 van `docs/VOEDING-PLAN.md`.
   regel: met de tekst op 1,4 liep "Ongedaan maken" buiten een zwevende
   snackbar. Hetzelfde gebeurt op het geschiedenisscherm en in een workout;
   dat is hier niet aangepast.
+
+## 323. Producten opzoeken bij Open Food Facts
+
+Stap 3 van `docs/VOEDING-PLAN.md`. De teksten gingen eerst om, in dezelfde
+commit, zoals 124 vraagt: onboarding, *Over FitLog*, Instellingen, de
+coachbanner, de uitgezette coach, de foutmeldingen van de coach, het
+manifest, `pubspec.yaml`, de README, de site, de privacyverklaring en de
+handleiding zeggen niet langer dat de coach het enige is dat het internet
+op kan.
+
+- **De tweede schakelaar** vraagt bij het aanzetten wat er vertrekt: de
+  barcode of zoekterm, je IP-adres, en de naam en versie van de app.
+  Annuleren laat hem uit; uitzetten vraagt niets.
+- **Wanneer:** een scan die niets vindt in je eigen producten (gearchiveerde
+  meegeteld), en *Zoek online*, één verzoek per tik. Typen gaat nooit naar
+  buiten: Open Food Facts staat tien zoekopdrachten per minuut toe. Dezelfde
+  zoekterm wordt niet twee keer gevraagd.
+- **Wat er bewaard wordt:** pas wat je toevoegt. Een zoekresultaat dat je
+  niet kiest, blijft weg, en een gekozen product blijft `off`, ook na
+  aanpassen. Een product zonder kcal vul je eerst aan.
+- **Hoe:** `FoodLookup` in hetzelfde ene netwerkbestand, met twee vaste
+  adressen, alleen HTTPS, geen redirects, een antwoord van hoogstens 512 kB,
+  en een User-Agent zonder persoon erin. Druk of afwezig (429, 5xx,
+  time-out) zegt "probeer het zo opnieuw", wat iets anders is dan "niet
+  gevonden". De deurtest kent de twee adressen en de host, en laat geen
+  ander bestand `openfoodfacts.org` noemen.
+- **De bron** staat onder elk product en elk zoekresultaat van Open Food
+  Facts, en in *Over FitLog*: hun licentie (ODbL) vraagt het.

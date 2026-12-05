@@ -13,7 +13,13 @@ import 'entry_sheet.dart' show NumberField;
 /// A food of your own, new or changed: its values per 100 g, and a
 /// portion. Pops with the saved [FoodRow].
 class FoodEditScreen extends ConsumerStatefulWidget {
-  const FoodEditScreen({super.key, this.foodId, this.barcode, this.name});
+  const FoodEditScreen({
+    super.key,
+    this.foodId,
+    this.barcode,
+    this.name,
+    this.draft,
+  });
 
   /// Null for a new food.
   final String? foodId;
@@ -23,6 +29,9 @@ class FoodEditScreen extends ConsumerStatefulWidget {
 
   /// For a new food: what you searched for.
   final String? name;
+
+  /// For a new food: what Open Food Facts knew of it, to fill in the rest.
+  final FoodDraft? draft;
 
   @override
   ConsumerState<FoodEditScreen> createState() => _FoodEditScreenState();
@@ -41,6 +50,9 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
   final _servingGrams = TextEditingController();
 
   FoodRow? _food;
+
+  /// Stays `off` for a product of Open Food Facts, also after a change.
+  String get _source => _food?.source ?? widget.draft?.source ?? FoodSource.own;
   bool _loaded = false;
   bool _saving = false;
   String? _error;
@@ -66,7 +78,16 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
 
   Future<void> _load() async {
     final id = widget.foodId;
-    if (id == null) {
+    if (widget.draft case final draft? when id == null) {
+      _name.text = draft.name;
+      _brand.text = draft.brand ?? '';
+      _barcode.text = draft.barcode ?? '';
+      _kcal.text = draft.kcal100g > 0 ? fieldNumber(draft.kcal100g) : '';
+      _protein.text = fieldNumber(draft.protein100g);
+      _carbs.text = fieldNumber(draft.carbs100g);
+      _fat.text = fieldNumber(draft.fat100g);
+      _fiber.text = fieldNumber(draft.fiber100g);
+    } else if (id == null) {
       _barcode.text = widget.barcode ?? '';
       _name.text = widget.name ?? '';
     } else {
@@ -135,7 +156,7 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
           servingName: servingGrams == null || servingName.isEmpty
               ? null
               : servingName,
-          source: _food?.source ?? FoodSource.own,
+          source: _source,
         ),
         null,
       );
@@ -227,6 +248,17 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
                 AppSpacing.xl,
               ),
               children: [
+                if (_source == FoodSource.openFoodFacts)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(
+                      'Gegevens van Open Food Facts, onder de Open Database '
+                      'License. Door vrijwilligers ingevoerd: kijk ze na.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 TextField(
                   controller: _name,
                   autofocus: widget.foodId == null && _name.text.isEmpty,

@@ -35,6 +35,7 @@ void main() {
       1,
     );
     expect(manifest, contains('AI coach'));
+    expect(manifest, contains('Open Food Facts'));
   });
 
   test('the QR scanner sends Google nothing about its use', () {
@@ -101,6 +102,10 @@ void main() {
       // adressen - en het tweede draagt het account van de gebruiker in zich.
       "'https://router.huggingface.co/nscale/v1/images/generations'",
       "'https://api.cloudflare.com/client/v4/accounts/\$accountId/ai/run/'",
+      // Een product opzoeken bij Open Food Facts, als de gebruiker dat bij
+      // Voeding aanzette (DECISIONS 320): op barcode, en op naam.
+      "'https://world.openfoodfacts.org/api/v3/product/'",
+      "'https://world.openfoodfacts.org/cgi/search.pl'",
     });
 
     // And every one of them is a host this app is allowed to know.
@@ -109,7 +114,8 @@ void main() {
         url.contains('api.anthropic.com') ||
             url.contains('generativelanguage.googleapis.com') ||
             url.contains('router.huggingface.co') ||
-            url.contains('api.cloudflare.com'),
+            url.contains('api.cloudflare.com') ||
+            url.contains('world.openfoodfacts.org'),
         isTrue,
         reason: url,
       );
@@ -124,6 +130,7 @@ void main() {
         'googleapis.com',
         'huggingface.co',
         'api.cloudflare.com',
+        'openfoodfacts.org',
       ]) {
         expect(source, isNot(contains(host)), reason: path);
       }

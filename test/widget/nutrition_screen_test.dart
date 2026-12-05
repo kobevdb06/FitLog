@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/app.dart';
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/nutrition.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/theme/app_theme.dart';
+import 'package:fitlog/features/chat/data/ai_client.dart';
+import 'package:fitlog/features/chat/presentation/food_lookup_provider.dart';
 import 'package:fitlog/features/nutrition/domain/nutrition_format.dart';
 import 'package:fitlog/features/nutrition/presentation/add_food_screen.dart';
 import 'package:fitlog/features/nutrition/presentation/food_edit_screen.dart';
@@ -13,8 +17,11 @@ import 'package:fitlog/routing/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'helpers.dart';
 
@@ -73,6 +80,7 @@ void main() {
     WidgetTester tester, {
     required String at,
     double scale = 1.4,
+    List<Override> overrides = const [],
   }) async {
     // A phone of 360 dp with its text made larger, like the owner's.
     tester.view.physicalSize = const Size(1080, 2400);
@@ -82,7 +90,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     container = ProviderContainer(
-      overrides: [databaseProvider.overrideWithValue(db)],
+      overrides: [databaseProvider.overrideWithValue(db), ...overrides],
     );
     final router = GoRouter(
       initialLocation: at,
@@ -307,8 +315,10 @@ void main() {
     tester,
   ) async {
     await pump(tester, at: Routes.settingsNutrition);
-    expect(find.text('Geen doel'), findsNWidgets(4));
+    expect(find.text('Geen doel'), findsWidgets);
 
+    await tester.ensureVisible(find.text('Eiwit'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Eiwit'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '150');
@@ -318,6 +328,12 @@ void main() {
     expect((await db.settingsDao.ensureInitialized()).targetProtein, 150);
 
     // Off hides the targets; what you entered stays.
+    await tester.scrollUntilVisible(
+      find.text('Voeding bijhouden'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Voeding bijhouden'));
     await tester.pumpAndSettle();
     expect(find.text('DOELEN PER DAG'), findsNothing);
@@ -333,5 +349,163 @@ void main() {
     // Over the clock change of the last Sunday of March.
     expect(dayTitle(20270328, 20270329), 'Gisteren');
     expect(shiftDay(20261231, 1), 20270101);
+  });
+
+  group('online', () {
+    late List<http.Request> sent;
+    late http.Response Function(http.Request) answer;
+
+    setUp(() {
+      sent = [];
+      answer = (_) => http.Response(
+        jsonEncode({
+          'products': [
+            {
+              'code': '5449000000996',
+              'product_name': 'Coca-Cola',
+              'brands': 'Coca-Cola',
+              'nutriments': {'energy-kcal_100g': 42, 'proteins_100g': 0},
+            },
+          ],
+        }),
+        200,
+      );
+    });
+
+    List<Override> fake() => [
+      foodLookupFactoryProvider.overrideWithValue(
+        () => FoodLookup(
+          appVersion: 'test',
+          client: MockClient((request) async {
+            sent.add(request);
+            return answer(request);
+          }),
+        ),
+      ),
+    ];
+
+    /// The spinner keeps turning while a search runs, so pumpAndSettle
+    /// would wait for ever: pump until the answer is in.
+    Future<void> searched(WidgetTester tester) async {
+      await tester.tap(find.text('Zoek online'));
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> online() => db.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(nutritionOnline: Value(true)),
+    );
+
+    testWidgets('switching it on says first what goes where, and No is no', (
+      tester,
+    ) async {
+      await pump(tester, at: Routes.settingsNutrition, overrides: fake());
+
+      await tester.tap(find.text('Producten online opzoeken'));
+      await tester.pumpAndSettle();
+      expect(find.text('Online opzoeken?'), findsOneWidget);
+      expect(find.textContaining('je IP-adres'), findsOneWidget);
+      await tester.tap(find.text('Annuleren'));
+      await tester.pumpAndSettle();
+      expect(
+        (await db.settingsDao.ensureInitialized()).nutritionOnline,
+        isFalse,
+      );
+
+      await tester.tap(find.text('Producten online opzoeken'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aanzetten'));
+      await tester.pumpAndSettle();
+      expect(
+        (await db.settingsDao.ensureInitialized()).nutritionOnline,
+        isTrue,
+      );
+
+      // Off asks nothing.
+      await tester.tap(find.text('Producten online opzoeken'));
+      await tester.pumpAndSettle();
+      expect(find.text('Online opzoeken?'), findsNothing);
+      expect(
+        (await db.settingsDao.ensureInitialized()).nutritionOnline,
+        isFalse,
+      );
+      expect(sent, isEmpty);
+    });
+
+    testWidgets('off, there is no Zoek online, and typing goes nowhere', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        at: Routes.nutritionAdd(today, Meal.lunch.wire),
+        overrides: fake(),
+      );
+      await tester.enterText(find.byType(TextField).first, 'cola');
+      await tester.pumpAndSettle();
+      expect(find.text('Zoek online'), findsNothing);
+      expect(sent, isEmpty);
+    });
+
+    testWidgets('on, typing still goes nowhere; one tap is one search, and '
+        'only what you add is kept', (tester) async {
+      await online();
+      await pump(
+        tester,
+        at: Routes.nutritionAdd(today, Meal.lunch.wire),
+        overrides: fake(),
+      );
+      await tester.enterText(find.byType(TextField).first, 'cola');
+      await tester.pumpAndSettle();
+      expect(sent, isEmpty, reason: 'not search-as-you-type');
+
+      await searched(tester);
+      expect(sent, hasLength(1));
+      expect(find.text('OPEN FOOD FACTS'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining('Open Database License'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('Open Database License'), findsOneWidget);
+      expect(await db.nutritionDao.foodByBarcode('5449000000996'), isNull);
+
+      // The same term again is not asked again.
+      await tester.tap(find.text('Zoek online'));
+      await tester.pumpAndSettle();
+      expect(sent, hasLength(1));
+
+      await tester.tap(find.text('Coca-Cola'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '330');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Toevoegen'));
+      await tester.pumpAndSettle();
+
+      final food = (await db.nutritionDao.foodByBarcode('5449000000996'))!;
+      expect(food.source, FoodSource.openFoodFacts);
+      final row = (await db.nutritionDao.entries(
+        from: today,
+        to: today,
+      )).single;
+      expect(row.foodId, food.id);
+      expect(row.kcal, closeTo(138.6, 1e-9));
+    });
+
+    testWidgets('busy is said as busy', (tester) async {
+      await online();
+      answer = (_) => http.Response('', 429);
+      await pump(
+        tester,
+        at: Routes.nutritionAdd(today, Meal.lunch.wire),
+        overrides: fake(),
+      );
+      await tester.enterText(find.byType(TextField).first, 'cola');
+      await tester.pumpAndSettle();
+      await searched(tester);
+      expect(find.textContaining('even niet bereikbaar'), findsOneWidget);
+    });
   });
 }

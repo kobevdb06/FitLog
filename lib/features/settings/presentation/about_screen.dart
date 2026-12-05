@@ -45,13 +45,25 @@ class AboutScreen extends ConsumerWidget {
           const InfoBanner(
             icon: Icons.smart_toy_outlined,
             message:
-                'De enige uitzondering is de AI-coach, en die werkt pas als '
-                'je zelf een API-sleutel invult bij Google AI Studio. '
-                'Dan gaat je vraag naar Google, samen met wat de coach in '
-                'je logboek opvraagt om te antwoorden — de app toont per '
-                'antwoord wat dat was. '
-                'Zonder sleutel opent de app geen enkele verbinding, en er is '
-                'precies één bestand in de code dat dat überhaupt kan.',
+                'Er zijn twee uitzonderingen, en die staan allebei uit. De '
+                'AI-coach werkt pas als je zelf een API-sleutel invult bij '
+                'Google AI Studio. Dan gaat je vraag naar Google, samen met '
+                'wat de coach in je logboek opvraagt om te antwoorden — de '
+                'app toont per antwoord wat dat was. '
+                'Houd je je voeding bij en zet je Producten online opzoeken '
+                'aan, dan gaat een barcode of zoekterm naar Open Food Facts, '
+                'met de naam en versie van de app en niets over jou. '
+                'Zonder sleutel en zonder die schakelaar opent de app geen '
+                'enkele verbinding, en er is precies één bestand in de code '
+                'dat dat überhaupt kan.',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const InfoBanner(
+            icon: Icons.restaurant_outlined,
+            message:
+                'Productgegevens van Open Food Facts vallen onder de Open '
+                'Database License (ODbL). Ze zijn door vrijwilligers ingevoerd en niet altijd '
+                'juist.',
           ),
           const SizedBox(height: AppSpacing.md),
           const InfoBanner(

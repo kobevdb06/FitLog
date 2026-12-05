@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacyverklaring — FitLog</title>
-<meta name="description" content="Wat FitLog met je gegevens doet: alles blijft versleuteld op je toestel. Alleen de AI-coach, als je hem zelf aanzet, stuurt iets naar Google.">
+<meta name="description" content="Wat FitLog met je gegevens doet: alles blijft versleuteld op je toestel. Alleen de AI-coach en het opzoeken van producten, als je ze zelf aanzet, sturen iets weg.">
 <meta name="color-scheme" content="dark light">
 <style>
   :root {
@@ -101,8 +101,9 @@
     </p>
     <p>
       Er vertrekt alleen iets van je toestel als jij dat doet: als je de
-      AI-coach aanzet met je eigen sleutel van Google, als je zelf een e-mail
-      verstuurt, of als je een back-up ergens bewaart. Hieronder staat
+      AI-coach aanzet met je eigen sleutel van Google, als je bij Voeding
+      producten online laat opzoeken, als je zelf een e-mail verstuurt, of als
+      je een back-up ergens bewaart. Hieronder staat
       precies wat, en waarheen.
     </p>
   </div>
@@ -181,7 +182,7 @@
   <p>
     De coach staat uit. Hij werkt alleen met een API-sleutel die je zelf
     aanmaakt bij Google AI Studio en in de app plakt. Zonder sleutel maakt
-    FitLog geen enkele verbinding met het internet.
+    de coach geen enkele verbinding met het internet.
   </p>
   <p>Met een sleutel gaat bij elke vraag dit naar Google (de Gemini API):</p>
   <ul>
@@ -270,8 +271,33 @@
   </p>
   <p>
     Je sleutel staat versleuteld op je toestel en in je back-up. Haal je hem
-    weg onder <em>Instellingen → AI-coach</em>, dan maakt de app opnieuw geen
-    verbinding.
+    weg onder <em>Instellingen → AI-coach</em>, dan maakt de coach opnieuw
+    geen verbinding.
+  </p>
+
+  <h2>Voeding en Open Food Facts</h2>
+  <p>
+    Voeding staat uit. Zet je het aan onder <em>Instellingen → Voeding</em>,
+    dan blijft wat je eet op je toestel, net als de rest. Daarbinnen staat
+    <em>Producten online opzoeken</em>, ook uit. Pas als je dat aanzet en
+    toestemming geeft, gaat er iets naar
+    <a href="https://world.openfoodfacts.org" rel="noopener">Open Food Facts</a>,
+    een open databank van voedingsproducten:
+  </p>
+  <ul>
+    <li>de barcode die je scant, als die niet al bij je eigen producten staat,
+      of de zoekterm als je op <em>Zoek online</em> tikt;</li>
+    <li>je IP-adres, zoals bij elke verbinding;</li>
+    <li>de naam en versie van de app, als
+      <code>FitLog/&lt;versie&gt; (https://github.com/kobevdb06/FitLog)</code>.</li>
+  </ul>
+  <p>
+    Geen account, geen gewicht, niets van wat je at. Een product dat je kiest,
+    wordt op je toestel bewaard, zodat dezelfde barcode niet opnieuw opgezocht
+    wordt. Wat Open Food Facts met een opzoeking doet, staat in
+    <a href="https://world.openfoodfacts.org/privacy" rel="noopener">hun
+    privacybeleid</a>; wat eenmaal verstuurd is, valt onder hun voorwaarden.
+    De productgegevens vallen onder de Open Database License (ODbL).
   </p>
 
   <h2>Een antwoord melden</h2>
@@ -320,7 +346,7 @@
         <tr><th scope="col">Toestemming</th><th scope="col">Waarvoor</th></tr>
       </thead>
       <tbody>
-        <tr><td>Internet</td><td>Alleen de AI-coach, en alleen met je eigen sleutel.</td></tr>
+        <tr><td>Internet</td><td>Alleen de AI-coach, met je eigen sleutel, en het opzoeken van producten bij Voeding, als je dat aanzet.</td></tr>
         <tr><td>Meldingen</td><td>Het einde van je rust, nieuwe records, het ochtendrapport, het weekoverzicht en de geplande prompts die je met een melding aanzet.</td></tr>
         <tr><td>Live-meldingen</td><td>Je lopende workout in de statusbalk en, op een gsm die het heeft, in het eiland bovenaan: wat je moet tillen, je rust, en knoppen om af te vinken, aan te passen of de coach te vragen. Uit te zetten in de instellingen van Android.</td></tr>
         <tr><td>Wekkers en herinneringen</td><td>De melding dat je rust voorbij is op de seconde, als je dat toestaat.</td></tr>
@@ -328,8 +354,8 @@
         <tr><td>Na het opstarten</td><td>Het ochtendrapport, het weekoverzicht en de geplande prompts opnieuw plannen nadat je gsm herstartte.</td></tr>
         <tr><td>Wakker houden</td><td>Je gsm even wakker houden terwijl het ochtendrapport, het weekoverzicht of een geplande prompt gemaakt wordt.</td></tr>
         <tr><td>Vingerafdruk</td><td>De app ontgrendelen, als je dat wil.</td></tr>
-        <tr><td>Camera</td><td>Een routine scannen die iemand je als QR-code toont. Het herkennen gebeurt op je toestel. Foto's maken loopt via de camera-app van Android.</td></tr>
-        <tr><td>Netwerkstatus</td><td>Komt mee met de QR-scanner en zegt alleen óf er een verbinding is. FitLog doet er niets mee.</td></tr>
+        <tr><td>Camera</td><td>Een routine scannen die iemand je als QR-code toont, of de barcode van een product bij Voeding. Het herkennen gebeurt op je toestel. Foto's maken loopt via de camera-app van Android.</td></tr>
+        <tr><td>Netwerkstatus</td><td>Komt mee met de scanner en zegt alleen óf er een verbinding is. FitLog doet er niets mee.</td></tr>
         <tr><td>Health Connect</td><td>Zie hierboven.</td></tr>
       </tbody>
     </table>

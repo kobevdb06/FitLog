@@ -181,8 +181,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
       <div><strong>Alles blijft op je gsm</strong>
         <span>Versleuteld, achter je pincode. Geen account, geen server. De
-        AI-coach praat met het internet, maar alleen als je hem zelf aanzet
-        met je eigen sleutel. <a href="#privacy">Meer over privacy</a></span></div>
+        AI-coach en het opzoeken van producten bij Voeding gaan het internet
+        op, maar alleen als je ze zelf aanzet. <a href="#privacy">Meer over privacy</a></span></div>
     </li>
   </ul>
 
@@ -283,8 +283,8 @@
 
   <h2>De AI-coach aanzetten</h2>
   <p>
-    De coach is het enige deel van FitLog dat het internet gebruikt, en hij
-    staat uit tot jij er een sleutel in zet. Je betaalt per vraag rechtstreeks
+    De coach gebruikt het internet, en hij staat uit tot jij er een sleutel
+    in zet. Je betaalt per vraag rechtstreeks
     aan Google — ik zit daar niet tussen en heb er geen server voor. Bij <strong>Google AI Studio</strong> is er een gratis laag die voor
     een paar vragen per dag ruim volstaat.
   </p>
@@ -341,7 +341,7 @@
     Daarna staat er een tabblad <strong>Chat</strong> onderaan, tussen
     Voortgang en Profiel. Onder elk antwoord staat wat de coach in je logboek
     heeft opgezocht en wat de vraag aan tokens kostte. Je kan de sleutel er op
-    elk moment weer uit halen; dan maakt de app opnieuw geen enkele verbinding.
+    elk moment weer uit halen; dan maakt de coach opnieuw geen enkele verbinding.
   </p>
 
   <h2 id="privacy">Privacy</h2>
@@ -362,9 +362,16 @@
       opvraagt om te antwoorden. Dat gaat naar Google, niet naar mij. Met een
       gratis sleutel mag Google dat volgens zijn
       <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">voorwaarden</a>
-      gebruiken om zijn producten te verbeteren. Vul je geen sleutel in, dan
-      opent de app geen enkele verbinding. In de code kan precies één bestand
-      dat, en een test laat de build mislukken zodra er een tweede bijkomt.
+      gebruiken om zijn producten te verbeteren.
+    </p>
+    <p>
+      <strong>Producten opzoeken bij Voeding is de tweede uitzondering.</strong>
+      Voeding staat uit, en het opzoeken daarbinnen ook. Zet je het aan, dan
+      gaat een barcode of zoekterm naar Open Food Facts, met de naam en versie
+      van de app en verder niets over jou. Vul je geen sleutel in en zet je
+      dat niet aan, dan opent de app geen enkele verbinding. In de code kan
+      precies één bestand dat, en een test laat de build mislukken zodra er
+      een tweede bijkomt.
     </p>
     <p>
       <strong>Deze pagina zet geen cookies</strong> en laadt niets van

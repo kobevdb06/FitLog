@@ -69,6 +69,21 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 update(AppSettingsTableCompanion(trackNutrition: Value(value))),
           ),
           if (settings.trackNutrition) ...[
+            SwitchListTile(
+              title: const Text('Producten online opzoeken'),
+              subtitle: const Text(
+                'Een barcode die niet bij je producten staat, en Zoek '
+                'online, bij Open Food Facts. Uit gaat er niets naartoe.',
+              ),
+              value: settings.nutritionOnline,
+              onChanged: (value) async {
+                // Off asks nothing; on says first what goes where.
+                if (value && !await confirmOnline(context)) return;
+                await update(
+                  AppSettingsTableCompanion(nutritionOnline: Value(value)),
+                );
+              },
+            ),
             const SectionHeader('Doelen per dag'),
             ListTile(
               title: const Text('Energie'),
@@ -126,3 +141,18 @@ class NutritionSettingsScreen extends ConsumerWidget {
     );
   }
 }
+
+/// What goes to Open Food Facts, said before anything does (DECISIONS 320).
+Future<bool> confirmOnline(BuildContext context) => confirm(
+  context,
+  title: 'Online opzoeken?',
+  message:
+      'Open Food Facts is een open databank van voedingsproducten. Scan je '
+      'een barcode die niet bij je producten staat, dan zoekt FitLog hem '
+      'meteen daar op; met Zoek online zoek je er op naam.\n\n'
+      'Wat er vertrekt: de barcode of je zoekterm, je IP-adres, en de naam '
+      'en versie van FitLog. Geen account, geen gewicht, niets van wat je '
+      'at. Wat je kiest, wordt op je toestel bewaard en niet opnieuw '
+      'opgezocht.',
+  confirmLabel: 'Aanzetten',
+);

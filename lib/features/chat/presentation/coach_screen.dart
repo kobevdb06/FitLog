@@ -2268,7 +2268,7 @@ class CoachDisabledScreen extends StatelessWidget {
           title: 'De coach staat uit',
           message:
               'De coach praat met Gemini van Google, met een gratis sleutel '
-              'van jezelf. Zonder sleutel maakt FitLog geen enkele '
+              'van jezelf. Zonder sleutel maakt de coach geen enkele '
               'verbinding.',
           actionLabel: 'Coach aanzetten',
           onAction: () => context.push(Routes.coachKey),

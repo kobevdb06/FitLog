@@ -74,7 +74,14 @@ class CoachTools {
     this.sunday = false,
     this.numbers = false,
     this.nutrition = false,
+    this.foodInHistory = false,
   });
+
+  /// Whether the conversation so far already held what you eat.
+  final bool foodInHistory;
+
+  /// Whether a lookup of your food ran in this turn.
+  bool _foodSeen = false;
 
   /// Whether what you eat may be read and offered: nutrition on and your
   /// health data shared, both (DECISIONS 325).
@@ -774,7 +781,26 @@ class CoachTools {
         summary: 'je supplementen: niet gedeeld, niets bekeken',
       );
     }
-    if (!nutrition && _NutritionTools.names.contains(name)) {
+    // Checked again as it runs, not only as it was offered: the switch may
+    // have gone off while the question was on its way (DECISIONS 325).
+    var nutritionNow = nutrition;
+    if (nutrition && _NutritionTools.names.contains(name)) {
+      final settings = await db.settingsDao.getSettings();
+      nutritionNow = settings.trackNutrition && settings.coachSeesHealth;
+    }
+    // Nothing of what you eat goes into the notebook: it would go along
+    // with every later question, switches or not.
+    if (name == 'remember' && (foodInHistory || _foodSeen)) {
+      return CoachLookup(
+        json: jsonEncode({
+          'error':
+              'In een gesprek over wat de gebruiker eet, onthoud je niets: '
+              'je notities gaan mee met elke latere vraag.',
+        }),
+        summary: 'onthouden: niet in een gesprek over je voeding',
+      );
+    }
+    if (!nutritionNow && _NutritionTools.names.contains(name)) {
       return CoachLookup(
         json: jsonEncode({
           'error':
@@ -858,7 +884,10 @@ class CoachTools {
       'propose_supplement' => _proposeSupplement(input),
       'propose_supplement_change' => _proposeSupplementChange(input),
       'log_supplement' => _logSupplement(input),
-      'nutrition' => _nutrition(input),
+      'nutrition' => _nutrition(input).then((lookup) {
+        _foodSeen = true;
+        return lookup;
+      }),
       'propose_food_log' => _proposeFoodLog(input),
       'propose_nutrition_targets' => _proposeTargets(input),
       _ => CoachLookup(

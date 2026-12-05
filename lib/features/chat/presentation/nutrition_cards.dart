@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../routing/routes.dart';
 import '../domain/coach_proposal.dart';
 import 'chat_providers.dart';
 
@@ -151,9 +153,21 @@ class _NutritionProposalCardState extends ConsumerState<NutritionProposalCard> {
                 ],
               )
             else
-              FilledButton(
-                onPressed: _busy ? null : _accept,
-                child: Text(action),
+              Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  FilledButton(
+                    onPressed: _busy ? null : _accept,
+                    child: Text(action),
+                  ),
+                  // Your own numbers instead: the targets screen, where
+                  // what you save is what counts.
+                  if (card is TargetsProposal)
+                    OutlinedButton(
+                      onPressed: () => context.push(Routes.settingsNutrition),
+                      child: const Text('Aanpassen'),
+                    ),
+                ],
               ),
           ],
         ),

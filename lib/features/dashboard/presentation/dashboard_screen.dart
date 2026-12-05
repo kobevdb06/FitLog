@@ -97,6 +97,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     if (!mounted || ref.read(homeLayoutProvider).shows(HomeBlock.nutrition)) {
       return;
     }
+    // Asked again right before, and after: switched off meanwhile is no.
+    if (!(await db.settingsDao.getSettings()).trackNutrition || !mounted) {
+      return;
+    }
     final yes = await confirm(
       context,
       title: 'Ook op Start?',
@@ -107,6 +111,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       cancelLabel: 'Niet nu',
     );
     if (!yes || !mounted) return;
+    if (!(await db.settingsDao.getSettings()).trackNutrition) return;
     await _save(ref.read(homeLayoutProvider).withShown(HomeBlock.nutrition));
   }
 
@@ -143,7 +148,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     final profile = ref.watch(userProfileProvider).value;
     final streak = ref.watch(streakProvider).value;
-    final layout = ref.watch(homeLayoutProvider);
+    // With nutrition off its block is not on the grid at all, but its place
+    // is kept: saved back with whatever else changes (DECISIONS 325).
+    final stored = ref.watch(homeLayoutProvider);
+    final keptSpot = ref.watch(nutritionEnabledProvider)
+        ? null
+        : stored.spotOf(HomeBlock.nutrition);
+    final layout = keptSpot == null
+        ? stored
+        : stored.without(HomeBlock.nutrition);
+    Future<void> save(HomeLayout next) => _save(
+      keptSpot == null || next.shows(HomeBlock.nutrition)
+          ? next
+          : HomeLayout({...next.spots, HomeBlock.nutrition: keptSpot}),
+    );
 
     return Scaffold(
       body: SafeArea(
@@ -177,8 +195,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               block,
                         ],
                         onDone: () => setState(() => _editing = false),
-                        onShow: (block) => _save(layout.withShown(block)),
-                        onReset: () => _save(
+                        onShow: (block) => save(layout.withShown(block)),
+                        onReset: () => save(
                           defaultHomeLayout(
                             health: ref.read(healthConnectEnabledProvider),
                             coach: ref.read(coachEnabledProvider),
@@ -209,7 +227,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   editing: _editing,
                   blockBuilder: (block, spot) =>
                       _HomeBlockView(block: block, spot: spot),
-                  onChanged: _save,
+                  onChanged: save,
                   onStartEditing: () => setState(() => _editing = true),
                 ),
               ),

@@ -210,6 +210,15 @@ class ReportBody extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         Text(report.text, style: theme.textTheme.bodyMedium),
+        // The coach's words replace FitLog's own, and the coach may not have
+        // been told what you ate: the line stays, in FitLog's words
+        // (DECISIONS 325).
+        if (report.coachText != null)
+          if (report.facts.nutrition case final n?)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Text(n.sentence, style: theme.textTheme.bodyMedium),
+            ),
         const SizedBox(height: AppSpacing.xs),
         Text(
           report.coachText != null

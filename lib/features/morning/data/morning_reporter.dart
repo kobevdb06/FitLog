@@ -221,7 +221,7 @@ class MorningReporter {
         prompt: prompt,
         facts: facts.forCoach(
           supplements: settings.coachSeesHealth,
-          nutrition: settings.trackNutrition && settings.coachSeesHealth,
+          nutrition: await _nutritionShared(db),
         ),
         atLimit:
             'De coach zit aan je daglimiet, dus dit rapport staat er zonder '
@@ -253,4 +253,10 @@ class MorningReporter {
       importError: importError,
     );
   }
+}
+
+/// Whether what you eat may go to the coach, read right before it would.
+Future<bool> _nutritionShared(AppDatabase db) async {
+  final settings = await db.settingsDao.getSettings();
+  return settings.trackNutrition && settings.coachSeesHealth;
 }

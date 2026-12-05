@@ -160,7 +160,13 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
       });
       final estimate = await ref
           .read(photoEstimatorProvider)
-          .estimate(widget.photo, stillWanted: () => mounted);
+          .estimate(
+            widget.photo,
+            // Not only mounted: a screen on its way out is still mounted
+            // while its route is already gone.
+            stillWanted: () =>
+                mounted && (ModalRoute.of(context)?.isCurrent ?? false),
+          );
       if (!mounted) return;
       setState(() {
         _estimate = estimate;

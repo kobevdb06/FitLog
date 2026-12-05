@@ -499,19 +499,10 @@ class CoachController extends _$CoachController {
     // health data no longer shared, the conversation goes out up to where
     // it first held your food, and no further (DECISIONS 325).
     final current = await db.settingsDao.getSettings();
-    final earlier = current.trackNutrition && current.coachSeesHealth
-        ? all
-        : all.sublist(
-            0,
-            nutritionHistoryCut([
-              for (final row in all)
-                (
-                  role: row.role,
-                  lookups: row.lookups,
-                  proposals: row.proposals,
-                ),
-            ]),
-          );
+    final earlier = shareableHistory(
+      all,
+      nutrition: current.trackNutrition && current.coachSeesHealth,
+    );
 
     // Only the newest photos of a conversation ride along with a follow-up
     // question - those of the last message that had any. Sending every
@@ -547,6 +538,9 @@ class CoachController extends _$CoachController {
     );
     _answering = client;
     _stopped = false;
+    // What was looked up so far, kept with an answer that is stopped
+    // (DECISIONS 325).
+    final seen = <String>[];
     try {
       // From the database, not from the streams: on a cold start these can
       // still be on their way, and an unshared profile must not be shared,
@@ -577,6 +571,7 @@ class CoachController extends _$CoachController {
           memory: memory,
           planId: plan?.id,
           nutrition: settings.trackNutrition && settings.coachSeesHealth,
+          foodInHistory: foodCutOf(earlier) < earlier.length,
         ),
         model: ref.read(coachModelProvider),
         system: buildCoachPrompt(
@@ -621,8 +616,10 @@ class CoachController extends _$CoachController {
             state = CoachState(sending: true, answer: state.answer + piece),
         // A round that looks something up was not the answer: what it
         // wrote on the way goes, and what it is looking at shows instead.
-        onLookup: (lookup) =>
-            state = CoachState(sending: true, looking: lookup),
+        onLookup: (lookup) {
+          seen.add(lookup);
+          state = CoachState(sending: true, looking: lookup);
+        },
       );
 
       // The photos are part of what left the device, so they belong on the
@@ -665,6 +662,9 @@ class CoachController extends _$CoachController {
           threadId: threadId,
           role: 'assistant',
           content: '$partial\n\n(gestopt)',
+          // What it had looked up so far, so the numbers in it are marked
+          // as what they rest on (DECISIONS 325).
+          lookups: seen.isEmpty ? null : seen.join('\n'),
         );
       }
       state = const CoachState();
@@ -765,7 +765,13 @@ class CoachController extends _$CoachController {
   Future<String?> _summarize(String threadId) async {
     final db = ref.read(databaseProvider);
     final thread = await db.chatDao.thread(threadId);
-    final messages = await db.chatDao.messages(threadId);
+    final all = await db.chatDao.messages(threadId);
+    final settings = await db.settingsDao.getSettings();
+    final allowed = settings.trackNutrition && settings.coachSeesHealth;
+    // What you eat is summarized only while it may go; a summary that holds
+    // it is marked, so a later follow-up knows (DECISIONS 325).
+    final messages = shareableHistory(all, nutrition: allowed);
+    final heldFood = allowed && foodCutOf(all) < all.length;
     if (thread == null || messages.isEmpty) {
       state = const CoachState();
       return null;
@@ -802,7 +808,10 @@ class CoachController extends _$CoachController {
       threadId: id,
       role: 'assistant',
       content: text,
-      lookups: 'het gesprek "${thread.title}"',
+      lookups: [
+        'het gesprek "${thread.title}"',
+        if (heldFood) '$kNutritionLookupPrefix, uit dat gesprek',
+      ].join('\n'),
       requests: 1,
       inputTokens: answer!.usage?.inputTokens,
       outputTokens: answer.usage?.outputTokens,
@@ -873,6 +882,10 @@ class CoachController extends _$CoachController {
     if (index >= proposals.length) return null;
 
     final proposal = proposals[index];
+    if (proposal.kind == ProposalKind.foodLog ||
+        proposal.kind == ProposalKind.nutritionTargets) {
+      return _acceptNutrition(message.id, index);
+    }
     if (proposal.isApplied) return proposal.appliedId;
 
     final db = ref.read(databaseProvider);
@@ -947,44 +960,9 @@ class CoachController extends _$CoachController {
       // Ticked off by the coach itself, so done already.
       case ProposalKind.supplementLog:
         return proposal.appliedId;
-      // Only with nutrition on and your health data shared, as they are
-      // now: a card from before either went off does nothing (DECISIONS
-      // 325).
-      case ProposalKind.foodLog:
-        await _nutritionAllowed(db);
-        final card = proposal.nutrition! as FoodLogProposal;
-        id = (await db.nutritionDao.logEntries(
-          [
-            EntryDraft(
-              name: card.foodName,
-              grams: card.grams,
-              macros: card.macros,
-            ),
-          ],
-          day: card.day,
-          meal: card.meal,
-          source: EntrySource.coach,
-        )).single;
-      case ProposalKind.nutritionTargets:
-        await _nutritionAllowed(db);
-        final card = proposal.nutrition! as TargetsProposal;
-        await db.settingsDao.updateSettings(
-          AppSettingsTableCompanion(
-            targetKcal: card.kcal == null
-                ? const Value.absent()
-                : Value(card.kcal),
-            targetProtein: card.protein == null
-                ? const Value.absent()
-                : Value(card.protein),
-            targetCarbs: card.carbs == null
-                ? const Value.absent()
-                : Value(card.carbs),
-            targetFat: card.fat == null
-                ? const Value.absent()
-                : Value(card.fat),
-          ),
-        );
-        id = 'targets';
+      // Done above, in a transaction of their own.
+      case ProposalKind.foodLog || ProposalKind.nutritionTargets:
+        return proposal.appliedId;
       case ProposalKind.deload:
         final deload = proposal.deload!;
         final started = await db.deloadDao.start(
@@ -1015,20 +993,80 @@ class CoachController extends _$CoachController {
     }
   }
 
-  /// Ongedaan maken for a line the coach put in your food log: gone again.
+  /// A card about what you eat, taken up: the message read again, the
+  /// switches checked, the line or the targets written and the card marked,
+  /// all in one transaction - two cards tapped at once, or a tap and a
+  /// switch, cannot undo each other or write twice (DECISIONS 325).
+  Future<String?> _acceptNutrition(String messageId, int index) {
+    final db = ref.read(databaseProvider);
+    return db.transaction(() async {
+      final message = await db.chatDao.messageById(messageId);
+      final proposals = parseProposals(message?.proposals);
+      if (message == null || index >= proposals.length) return null;
+      final proposal = proposals[index];
+      if (proposal.isApplied) return proposal.appliedId;
+      await _nutritionAllowed(db);
+      final String id;
+      switch (proposal.nutrition) {
+        case final FoodLogProposal card:
+          id = (await db.nutritionDao.logEntries(
+            [
+              EntryDraft(
+                name: card.foodName,
+                grams: card.grams,
+                macros: card.macros,
+              ),
+            ],
+            day: card.day,
+            meal: card.meal,
+            source: EntrySource.coach,
+          )).single;
+        case final TargetsProposal card:
+          await db.settingsDao.updateSettings(
+            AppSettingsTableCompanion(
+              targetKcal: card.kcal == null
+                  ? const Value.absent()
+                  : Value(card.kcal),
+              targetProtein: card.protein == null
+                  ? const Value.absent()
+                  : Value(card.protein),
+              targetCarbs: card.carbs == null
+                  ? const Value.absent()
+                  : Value(card.carbs),
+              targetFat: card.fat == null
+                  ? const Value.absent()
+                  : Value(card.fat),
+            ),
+          );
+          id = 'targets';
+        case null:
+          return null;
+      }
+      proposals[index] = proposal.applied(id);
+      await db.chatDao.setProposals(messageId, encodeProposals(proposals));
+      return id;
+    });
+  }
+
+  /// Ongedaan maken for a line the coach put in your food log: gone again,
+  /// with the switches as they are now, in one transaction.
   Future<void> undoFoodLog({
     required ChatMessageRow message,
     required int index,
-  }) async {
+  }) {
     final db = ref.read(databaseProvider);
-    final proposals = parseProposals(message.proposals);
-    if (index >= proposals.length) return;
-    final proposal = proposals[index];
-    final id = proposal.appliedId;
-    if (proposal.kind != ProposalKind.foodLog || id == null) return;
-    await db.nutritionDao.deleteEntry(id);
-    proposals[index] = CoachProposal.ofNutrition(proposal.nutrition!);
-    await db.chatDao.setProposals(message.id, encodeProposals(proposals));
+    return db.transaction(() async {
+      final fresh = await db.chatDao.messageById(message.id);
+      final proposals = parseProposals(fresh?.proposals);
+      if (fresh == null || index >= proposals.length) return;
+      final proposal = proposals[index];
+      final id = proposal.appliedId;
+      if (proposal.kind != ProposalKind.foodLog || id == null) return;
+      await _nutritionAllowed(db);
+      await db.nutritionDao.deleteEntry(id);
+      proposals[index] = CoachProposal.ofNutrition(proposal.nutrition!);
+      await db.chatDao.setProposals(message.id, encodeProposals(proposals));
+    });
   }
 
   /// A supplement the coach proposed, added from the edit screen behind

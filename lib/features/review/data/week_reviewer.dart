@@ -74,8 +74,11 @@ class WeekReviewer {
     final answer = await askMoment(
       db,
       prompt: prompt,
+      // Read again right before it goes: the switch may have moved.
       facts: told.forCoach(
-        nutrition: settings.trackNutrition && settings.coachSeesHealth,
+        nutrition: await db.settingsDao.getSettings().then(
+          (now) => now.trackNutrition && now.coachSeesHealth,
+        ),
       ),
       atLimit:
           'De coach zit aan je daglimiet, dus over deze week schreef hij '

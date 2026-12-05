@@ -69,8 +69,10 @@ abstract final class _NutritionTools {
       'name': 'propose_nutrition_targets',
       'description':
           'Stel doelen per dag voor, alleen als de gebruiker erom vraagt: een '
-          'kaart met Overnemen. Bewaart zelf niets. Geen doel voor iemand '
-          'die tekenen van een eetstoornis laat zien; verwijs dan door.',
+          'kaart met Overnemen en Aanpassen. Bewaart zelf niets. Bij '
+          'zwangerschap, medicatie of klachten: eerst een arts of diëtist. '
+          'Geen doel voor iemand die tekenen van een eetstoornis laat zien; '
+          'verwijs dan door.',
       'input_schema': {
         'type': 'object',
         'properties': {
@@ -173,6 +175,17 @@ extension _NutritionLookups on CoachTools {
       }
     }
     final grams = _nutritionValue(input['grams']);
+    // The same bounds as a photo estimate: a gram to five kilo, at most
+    // 950 kcal per 100 g, no more of a macro than it weighs.
+    if (grams != null) {
+      if (grams < 1 || grams > 5000) return wrong('grams tussen 1 en 5000');
+      if (kcal / grams * 100 > 950) return wrong('meer dan 950 kcal per 100 g');
+      for (final m in [protein, carbs, fat]) {
+        if (m != null && m > grams) return wrong('meer gram macro dan gewicht');
+      }
+    } else if (kcal > 5000) {
+      return wrong('kcal hoogstens 5000');
+    }
     var day = nutritionDay(DateTime.now());
     if (_text(input['day']) case final text?) {
       final parsed = DateTime.tryParse(text);
@@ -183,7 +196,7 @@ extension _NutritionLookups on CoachTools {
       foodName: name.length > 60 ? name.substring(0, 60) : name,
       day: day,
       meal: Meal.fromWire(_text(input['meal']) ?? ''),
-      grams: grams != null && grams > 0 ? grams : null,
+      grams: grams,
       macros: Macros(kcal: kcal, protein: protein, carbs: carbs, fat: fat),
     );
     return CoachLookup(

@@ -7470,3 +7470,28 @@ Stap 5 van `docs/VOEDING-PLAN.md`.
   ook van een foto of de coach - vraagt Start één keer "Ook op Start?". Met
   voeding uit tekent het blok niets en staat het niet bij *Indelen*, maar
   het houdt zijn plek voor als je het weer aanzet.
+- **Na de codereview van Codex** (`.kantoor/reviews/voeding-stap5-codereview.md`):
+  ook `/samenvat` en de zondagavondcheck van een schema sturen een gesprek
+  alleen tot waar het je voeding raakte, en een samenvatting die ze bevat,
+  draagt die markering mee; een gestopt antwoord bewaart wat het al
+  opzocht; in een gesprek over je voeding onthoudt de coach niets, want
+  notities gaan mee met elke latere vraag; een voedingstool kijkt de
+  schakelaars na op het moment dat ze draait, en het ochtendrapport en het
+  weekoverzicht lezen ze opnieuw vlak voor het versturen; een kaart
+  toepassen of ongedaan maken leest het bericht opnieuw en schrijft de
+  regel en de kaart in één transactie, zodat twee kaarten tegelijk elk
+  één keer tellen; ongedaan maken doet niets meer met een schakelaar uit;
+  een coachkaart houdt zich aan dezelfde grenzen als een foto (1 tot 5000
+  g, hoogstens 950 kcal per 100 g); met voeding uit staat het blok niet op
+  Start, maar houdt het zijn plek, en "Ook op Start?" vraagt opnieuw na of
+  voeding nog aanstaat; een ochtendrapport in de woorden van de coach
+  houdt de regel over gisteren in die van FitLog; de doelkaart heeft
+  *Aanpassen*, en de tool verwijst bij zwangerschap, medicatie of klachten
+  eerst door; en de fotoschatting kijkt vlak voor het versturen nog eens of
+  het scherm er nog is.
+- **Bewust zo gelaten:** de chat telt een vraag pas bij het versturen, de
+  fotoschatting ervoor. Op de laatste vraag van de dag kunnen ze dus samen
+  één vraag over de daglimiet gaan. Dat is je eigen limiet in FitLog, niet
+  die van Google, en het verschil is hoogstens één vraag. Een schakelaar
+  die uitgaat terwijl een vraag al onderweg is, houdt die ene vraag niet
+  meer tegen; wel alles wat erna komt.

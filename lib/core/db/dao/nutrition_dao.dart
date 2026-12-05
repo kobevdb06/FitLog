@@ -324,6 +324,8 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
       carbs: row.carbs100g,
       fat: row.fat100g,
     ).forGrams(grams);
+    // Never a value that is not a number in the log.
+    if (!values.kcal.isFinite) return;
     await (update(foodEntriesTable)..where((t) => t.id.equals(id))).write(
       FoodEntriesTableCompanion(
         grams: Value(grams),

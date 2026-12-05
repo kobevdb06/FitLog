@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 
 import '../../../core/calc/nutrition.dart';
+import '../../../core/db/database.dart';
 
 /// The summary of a lookup of your food starts with this, so the chat can
 /// tell from what is stored with an answer that it rested on your food.
@@ -28,6 +29,24 @@ int nutritionHistoryCut(
   }
   return rows.length;
 }
+
+/// [rows] as they may go to the coach: all of them with [nutrition]
+/// allowed, otherwise up to where they first held your food. Used for
+/// every conversation that goes out: a follow-up, /samenvat, the Sunday
+/// evening check (DECISIONS 325).
+List<ChatMessageRow> shareableHistory(
+  List<ChatMessageRow> rows, {
+  required bool nutrition,
+}) {
+  if (nutrition) return rows;
+  return rows.sublist(0, foodCutOf(rows));
+}
+
+/// [nutritionHistoryCut] for stored messages.
+int foodCutOf(List<ChatMessageRow> rows) => nutritionHistoryCut([
+  for (final row in rows)
+    (role: row.role, lookups: row.lookups, proposals: row.proposals),
+]);
 
 bool _mentionsFood(String? lookups, String? proposals) {
   // What was looked up is stored one line each.

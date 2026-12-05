@@ -122,8 +122,12 @@ class PlanWeekCheck {
     final notes = settings.coachMemory
         ? await db.coachNotesDao.notes()
         : const <CoachNoteRow>[];
+    // What you eat only while it may go (DECISIONS 325).
     final history = [
-      for (final row in await db.chatDao.messages(threadId))
+      for (final row in shareableHistory(
+        await db.chatDao.messages(threadId),
+        nutrition: settings.trackNutrition && settings.coachSeesHealth,
+      ))
         CoachTurn(role: row.role, text: row.content),
     ];
     final client = _clientFactory(key, provider);

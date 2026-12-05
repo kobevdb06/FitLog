@@ -191,6 +191,11 @@ class ChatDao extends DatabaseAccessor<AppDatabase> with _$ChatDaoMixin {
 
   /// Rewrites the proposals of one message, which is how a card remembers
   /// that you already tapped it.
+  /// One message, as it is now.
+  Future<ChatMessageRow?> messageById(String id) => (select(
+    chatMessagesTable,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+
   Future<void> setProposals(String messageId, String json) async {
     await (update(chatMessagesTable)..where((t) => t.id.equals(messageId)))
         .write(ChatMessagesTableCompanion(proposals: Value(json)));

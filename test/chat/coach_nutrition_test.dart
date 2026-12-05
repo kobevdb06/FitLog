@@ -56,6 +56,7 @@ void main() {
     });
 
     test('read the days, with unknown left unknown, bounded', () async {
+      await allow(track: true, health: true);
       await db.nutritionDao.logEntries(
         const [
           EntryDraft(
@@ -90,6 +91,7 @@ void main() {
     });
 
     test('propose; they store nothing themselves', () async {
+      await allow(track: true, health: true);
       final tools = CoachTools(db, health: true, nutrition: true);
       final log = await tools.run('propose_food_log', const {
         'name': 'Magere kwark',
@@ -128,6 +130,60 @@ void main() {
       );
       expect(await db.nutritionDao.entries(from: 0, to: 99999999), isEmpty);
       expect((await db.settingsDao.getSettings()).targetKcal, isNull);
+    });
+
+    test('check the switches again as they run, not only as offered', () async {
+      await allow(track: false, health: true);
+      final tools = CoachTools(db, health: true, nutrition: true);
+      expect(decode(await tools.run('nutrition', const {})).keys, [
+        'error',
+      ], reason: 'switched off while the question was on its way');
+    });
+
+    test('put nothing in the notebook once your food is in the '
+        'conversation', () async {
+      await allow(track: true, health: true);
+      final fresh = CoachTools(db, health: true, memory: true, nutrition: true);
+      await fresh.run('nutrition', const {});
+      expect(
+        decode(await fresh.run('remember', const {'note': 'eet 150 g eiwit'}))
+            .keys,
+        ['error'],
+      );
+      final carried = CoachTools(
+        db,
+        health: true,
+        memory: true,
+        nutrition: true,
+        foodInHistory: true,
+      );
+      expect(decode(await carried.run('remember', const {'note': 'x'})).keys, [
+        'error',
+      ]);
+      expect(await db.coachNotesDao.notes(), isEmpty);
+    });
+
+    test('refuse an amount that cannot be food', () async {
+      await allow(track: true, health: true);
+      final tools = CoachTools(db, health: true, nutrition: true);
+      for (final input in [
+        {'name': 'Stof', 'grams': 1e-310, 'kcal': 100, 'meal': 'lunch'},
+        {'name': 'Vet', 'grams': 10, 'kcal': 200, 'meal': 'lunch'},
+        {
+          'name': 'Eiwit',
+          'grams': 50,
+          'kcal': 100,
+          'protein': 80,
+          'meal': 'lunch',
+        },
+        {'name': 'Zwaar', 'grams': 9000, 'kcal': 100, 'meal': 'lunch'},
+      ]) {
+        expect(
+          decode(await tools.run('propose_food_log', input))['ok'],
+          isFalse,
+          reason: '${input['name']}',
+        );
+      }
     });
 
     test('the cards come back as they were stored', () {
@@ -216,6 +272,64 @@ void main() {
         index: 0,
       );
       expect(await db.nutritionDao.entries(from: today, to: today), isEmpty);
+    });
+
+    test('two cards tapped at once each add their line once, and both stay '
+        'marked', () async {
+      await allow(track: true, health: true);
+      final coach = container.read(coachControllerProvider.notifier);
+      await db.chatDao.createThread('t-1', 'Voeding');
+      await db.chatDao.addMessage(
+        id: 'm-1',
+        threadId: 't-1',
+        role: 'assistant',
+        content: 'Zo.',
+        proposals: encodeProposals([
+          kwark,
+          CoachProposal.ofNutrition(
+            FoodLogProposal(
+              foodName: 'Banaan',
+              day: today,
+              meal: Meal.snack,
+              macros: const Macros(kcal: 105),
+            ),
+          ),
+        ]),
+      );
+      final stale = (await db.chatDao.messages('t-1')).single;
+      await Future.wait([
+        coach.accept(message: stale, index: 0),
+        coach.accept(message: stale, index: 1),
+      ]);
+      // The same old row once more: nothing new.
+      await coach.accept(message: stale, index: 0);
+      expect(
+        await db.nutritionDao.entries(from: today, to: today),
+        hasLength(2),
+      );
+      final marked = parseProposals(
+        (await db.chatDao.messages('t-1')).single.proposals,
+      );
+      expect(marked.every((p) => p.isApplied), isTrue);
+    });
+
+    test('Ongedaan maken does nothing once a switch went off', () async {
+      await allow(track: true, health: true);
+      final coach = container.read(coachControllerProvider.notifier);
+      final message = await answerWith(kwark);
+      await coach.accept(message: message, index: 0);
+      await allow(track: false, health: true);
+      await expectLater(
+        coach.undoFoodLog(
+          message: (await db.chatDao.messages('t-1')).single,
+          index: 0,
+        ),
+        throwsA(isA<CoachException>()),
+      );
+      expect(
+        await db.nutritionDao.entries(from: today, to: today),
+        hasLength(1),
+      );
     });
 
     test('an old card does nothing once either switch went off', () async {
@@ -372,6 +486,25 @@ void main() {
         expect(sent, contains('Hoeveel rust tussen sets'));
       });
     }
+
+    test('/samenvat leaves it out with a switch off, and marks the summary '
+        'when it may hold it', () async {
+      await allow(track: false, health: true);
+      await conversation();
+      await container.read(coachControllerProvider.notifier).summarize('t-1');
+      expect(bodies.single, contains('Tien tot twintig'));
+      expect(bodies.single, isNot(contains('EIWITGETAL')));
+      expect(bodies.single, isNot(contains('HERHAALD')));
+
+      await allow(track: true, health: true);
+      bodies.clear();
+      final id = await container
+          .read(coachControllerProvider.notifier)
+          .summarize('t-1');
+      expect(bodies.single, contains('EIWITGETAL'));
+      final summary = (await db.chatDao.messages(id!)).last;
+      expect(summary.lookups, contains(kNutritionLookupPrefix));
+    });
 
     test('with both on, it all goes along', () async {
       await allow(track: true, health: true);

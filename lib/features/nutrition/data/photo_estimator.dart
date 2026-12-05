@@ -80,6 +80,11 @@ class PhotoEstimator {
       return (key, provider);
     });
 
+    // And once more right before it goes: the screen may have closed while
+    // the request was being counted.
+    if (stillWanted != null && !stillWanted()) {
+      throw const PhotoEstimateException('Gestopt.');
+    }
     final client = newClient(key, provider);
     try {
       final reply = await client.send(

@@ -232,11 +232,15 @@ zegt waarom.
 - **Maar ze gaat niet opnieuw mee.** Een vervolgvraag stuurt de vorige
   beurten mee (`chat_providers.dart`, tot 20 beurten). Een antwoord dat
   steunde op de tool `nutrition`, of een voedingskaart droeg, is herkenbaar
-  aan wat er bij het bericht bewaard wordt (`lookups`, de kaart). Staat
+  aan wat er bij het bericht bewaard wordt (`lookups`, de kaart). Een
+  latere beurt kan die cijfers herhalen zonder zelf iets op te zoeken, dus
+  de markering werkt door: vanaf de eerste vraag waarop zo'n antwoord kwam,
+  telt **alles wat volgt in dat gesprek** als voedingsgeschiedenis. Staat
   voeding of gezondheid delen uit op het moment van een nieuwe vraag, dan
-  blijven zo'n antwoord en de vraag ervoor uit de uitgaande geschiedenis.
-  Een test zet een van beide uit en kijkt de eerstvolgende uitgaande
-  payload na.
+  gaan alleen de beurten vóór dat punt mee. Een test bouwt de keten
+  (antwoord met voedingslookup, dan een vervolgantwoord zonder lookup), zet
+  telkens één van beide schakelaars uit, en kijkt na dat geen van die
+  beurten in de eerstvolgende uitgaande payload zit.
 
 ## Waar de code staat
 

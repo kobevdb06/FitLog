@@ -8,8 +8,9 @@ analytics, geen crash reporting, geen advertenties.
 
 Twee uitzonderingen. De eerste, sinds 1.21: de AI-coach. Die werkt alleen met een
 API-sleutel die de gebruiker zelf invult bij Google AI Studio, praat alleen met
-`generativelanguage.googleapis.com`, en zonder sleutel opent de app geen enkele
-verbinding. De Anthropic-kant is geschreven en getest maar staat uit als keuze
+`generativelanguage.googleapis.com`, en zonder sleutel maakt de coach geen
+enkele verbinding. Met die sleutel kan je bij Voeding ook een foto van je bord
+laten schatten; ze gaat pas weg als je op *Schat met Gemini* tikt. De Anthropic-kant is geschreven en getest maar staat uit als keuze
 (`kOfferedProviders`), zodat één dienst goed werkt in plaats van twee half. De
 `INTERNET`-permissie staat daarom wel in het manifest — een Android-permissie
 wordt bij het bouwen vastgelegd, niet wanneer iemand een coach wil. Wat de

@@ -25,6 +25,12 @@ const int kPhotoAnswerMaxBytes = 8 * 1024;
 const int kPhotoMaxItems = 12;
 const double kPhotoMaxKcal = 5000;
 
+/// A part weighs between a gram and five kilo, holds at most 950 kcal per
+/// 100 g - pure fat is 900 - and no more grams of a macro than it weighs.
+const double kPhotoMinGrams = 1;
+const double kPhotoMaxGrams = 5000;
+const double kPhotoMaxKcalPer100g = 950;
+
 /// One part of the plate, as estimated, or as you changed it.
 class PhotoItem {
   const PhotoItem({
@@ -50,7 +56,11 @@ class PhotoEstimate {
     required this.items,
     required this.confidence,
     this.note,
+    this.cut = false,
   });
+
+  /// It named more parts than are shown: the screen says so.
+  final bool cut;
 
   final List<PhotoItem> items;
 
@@ -86,13 +96,15 @@ const _unreadable = PhotoEstimateException(
 /// [PhotoEstimateException]. An empty list means no food was seen.
 PhotoEstimate parsePhotoEstimate(String text) {
   if (utf8.encode(text).length > kPhotoAnswerMaxBytes) throw _unreadable;
-  // A code fence around it, against the instructions, is forgiven.
-  final start = text.indexOf('{');
-  final end = text.lastIndexOf('}');
-  if (start < 0 || end <= start) throw _unreadable;
+  // A code fence around it, against the instructions, is forgiven; words
+  // around it are not - that is an answer, not an estimate.
+  var body = text.trim();
+  final fence = RegExp(r'^```(?:json)?\s*([\s\S]*?)\s*```$').firstMatch(body);
+  if (fence != null) body = fence.group(1)!.trim();
+  if (!body.startsWith('{') || !body.endsWith('}')) throw _unreadable;
   final Object? json;
   try {
-    json = jsonDecode(text.substring(start, end + 1));
+    json = jsonDecode(body);
   } on FormatException {
     throw _unreadable;
   }
@@ -112,7 +124,12 @@ PhotoEstimate parsePhotoEstimate(String text) {
     final grams = number(entry['grams']);
     final kcal = number(entry['kcal']);
     if (name is! String || name.trim().isEmpty) continue;
-    if (grams == null || grams <= 0 || kcal == null || kcal > kPhotoMaxKcal) {
+    if (grams == null ||
+        grams < kPhotoMinGrams ||
+        grams > kPhotoMaxGrams ||
+        kcal == null ||
+        kcal > kPhotoMaxKcal ||
+        kcal / grams * 100 > kPhotoMaxKcalPer100g) {
       continue;
     }
     // A macro that is there but cannot be stored makes the part unsure as
@@ -126,7 +143,7 @@ PhotoEstimate parsePhotoEstimate(String text) {
         continue;
       }
       final n = number(value);
-      if (n == null) bad = true;
+      if (n == null || n > grams) bad = true;
       macros[key] = n;
     }
     if (bad) continue;
@@ -149,6 +166,7 @@ PhotoEstimate parsePhotoEstimate(String text) {
   final confidence = json['confidence'];
   final note = json['note'];
   return PhotoEstimate(
+    cut: raw.length > kPhotoMaxItems,
     items: items,
     confidence:
         confidence is String &&

@@ -281,9 +281,12 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
     for (final (i, draft) in drafts.indexed) {
       final id = _uuid.v4();
       final grams = draft.grams;
-      final per100 = grams != null && grams > 0
+      final scaled = grams != null && grams > 0
           ? draft.macros.rescaled(from: grams, to: 100)
           : null;
+      // Never a value that is not a number: then there is no amount to go
+      // by, and the entry keeps only what it adds up to.
+      final per100 = scaled != null && scaled.kcal.isFinite ? scaled : null;
       await into(foodEntriesTable).insert(
         FoodEntriesTableCompanion.insert(
           id: id,

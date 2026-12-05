@@ -604,6 +604,11 @@ void main() {
   group('a photo', () {
     late int asked;
 
+    Future<void> tapEstimate(WidgetTester tester) async {
+      await tester.tap(find.text('Schat met Gemini'));
+      await tester.pumpAndSettle();
+    }
+
     List<Override> fake(PhotoEstimate estimate) => [
       photoEstimatorProvider.overrideWithValue(
         _FakeEstimator(db, () {
@@ -641,15 +646,13 @@ void main() {
       expect(find.textContaining('gaat naar Google Gemini'), findsOneWidget);
 
       // The first time: the agreement. No is no, and nothing goes.
-      await tester.tap(find.text('Schat met Gemini'));
-      await tester.pumpAndSettle();
+      await tapEstimate(tester);
       expect(find.text('Foto naar Google?'), findsOneWidget);
       await tester.tap(find.text('Annuleren'));
       await tester.pumpAndSettle();
       expect(asked, 0);
 
-      await tester.tap(find.text('Schat met Gemini'));
-      await tester.pumpAndSettle();
+      await tapEstimate(tester);
       await tester.tap(find.text('Akkoord'));
       await tester.pumpAndSettle();
       expect(asked, 1);
@@ -670,7 +673,11 @@ void main() {
       await tester.pumpAndSettle();
 
       final add = find.text('Toevoegen aan Avond');
-      await tester.ensureVisible(add);
+      await tester.scrollUntilVisible(
+        add,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(add);
       await tester.pumpAndSettle();
@@ -702,8 +709,7 @@ void main() {
           ),
         ],
       );
-      await tester.tap(find.text('Schat met Gemini'));
-      await tester.pumpAndSettle();
+      await tapEstimate(tester);
       expect(find.text('Foto naar Google?'), findsNothing);
       expect(find.text('Kon niet.'), findsOneWidget);
       expect(await db.nutritionDao.entries(from: today, to: today), isEmpty);
@@ -718,5 +724,8 @@ class _FakeEstimator extends PhotoEstimator {
   final PhotoEstimate Function() _answer;
 
   @override
-  Future<PhotoEstimate> estimate(Uint8List jpeg) async => _answer();
+  Future<PhotoEstimate> estimate(
+    Uint8List jpeg, {
+    bool Function()? stillWanted,
+  }) async => _answer();
 }

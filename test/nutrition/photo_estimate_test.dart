@@ -17,8 +17,7 @@ import '../widget/helpers.dart';
 /// else, and only when everything allows it (DECISIONS 324).
 void main() {
   group('the answer', () {
-    test('is read as items, with a macro it could not guess left unknown',
-        () {
+    test('is read as items, with a macro it could not guess left unknown', () {
       final estimate = parsePhotoEstimate(
         jsonEncode({
           'items': [
@@ -42,6 +41,32 @@ void main() {
       expect(estimate.confidence, 'medium');
       expect(estimate.confidenceLabel, 'Redelijk zeker');
       expect(estimate.note, 'De saus is een gok.');
+    });
+
+    test('takes no words around it: that is an answer, not an estimate', () {
+      expect(
+        () => parsePhotoEstimate(
+          'Hier is mijn schatting: {"items":[{"name":"Appel","grams":150,'
+          '"kcal":78}]} Smakelijk!',
+        ),
+        throwsA(isA<PhotoEstimateException>()),
+      );
+    });
+
+    test('takes no part that cannot be food: a speck, a brick of fat, more '
+        'protein than it weighs', () {
+      final estimate = parsePhotoEstimate(
+        jsonEncode({
+          'items': [
+            {'name': 'Goed', 'grams': 100, 'kcal': 150, 'protein': 20},
+            {'name': 'Stofje', 'grams': 1e-310, 'kcal': 100},
+            {'name': 'Te vet', 'grams': 10, 'kcal': 200},
+            {'name': 'Te veel eiwit', 'grams': 50, 'kcal': 100, 'protein': 80},
+            {'name': 'Te zwaar', 'grams': 6000, 'kcal': 100},
+          ],
+        }),
+      );
+      expect(estimate.items.map((i) => i.name), ['Goed']);
     });
 
     test('forgives a code fence around it', () {
@@ -110,6 +135,12 @@ void main() {
         }),
       );
       expect(estimate.items, hasLength(12));
+      expect(estimate.cut, isTrue, reason: 'the screen says so');
+      expect(
+        parsePhotoEstimate('{"items":[{"name":"Appel","grams":150,"kcal":78}]}')
+            .cut,
+        isFalse,
+      );
     });
 
     test('another weight takes the values along in proportion', () {
@@ -134,7 +165,8 @@ void main() {
       db = createTestDatabase();
       await db.settingsDao.ensureInitialized();
       sent = [];
-      reply = '{"items":[{"name":"Banaan","grams":120,"kcal":105}],'
+      reply =
+          '{"items":[{"name":"Banaan","grams":120,"kcal":105}],'
           '"confidence":"high"}';
     });
     tearDown(() => db.close());
@@ -145,7 +177,6 @@ void main() {
       newClient: (key, provider) => AiClient(
         apiKey: key,
         provider: provider,
-        onRequest: () => db.chatDao.noteRequest(DateTime.now()),
         client: MockClient((request) async {
           sent.add(request);
           return http.Response(
@@ -208,6 +239,30 @@ void main() {
       ];
       expect(images, hasLength(1));
       expect((images.single as Map)['data'], base64Encode(photo));
+    });
+
+    test(
+      'a screen gone before it goes sends nothing, and counts nothing',
+      () async {
+        await allow();
+        await expectLater(
+          estimator().estimate(photo, stillWanted: () => false),
+          throwsA(isA<PhotoEstimateException>()),
+        );
+        expect(sent, isEmpty);
+        expect((await db.chatDao.usageSince(DateTime(2000))).requests, 0);
+      },
+    );
+
+    test('two at once cannot both take the last request of the day', () async {
+      await allow(limit: 1);
+      final results = await Future.wait([
+        estimator().estimate(photo).then((_) => true, onError: (_) => false),
+        estimator().estimate(photo).then((_) => true, onError: (_) => false),
+      ]);
+      expect(results.where((ok) => ok), hasLength(1));
+      expect(sent, hasLength(1));
+      expect((await db.chatDao.usageSince(DateTime(2000))).requests, 1);
     });
 
     test('counts in the coach day limit, and stops at it', () async {

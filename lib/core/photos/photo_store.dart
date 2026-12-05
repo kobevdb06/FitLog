@@ -232,8 +232,9 @@ class PhotoCleanupResult {
 /// out at the import, as they leave the phone (DECISIONS 247).
 ///
 /// Anything that is not a JPEG it can read to the image comes back as it
-/// was.
-Uint8List stripJpegMetadata(Uint8List jpeg) {
+/// was. With [colourProfile], the APP2 segments go as well: the ICC profile,
+/// which can name the camera or the software it came from.
+Uint8List stripJpegMetadata(Uint8List jpeg, {bool colourProfile = false}) {
   if (jpeg.length < 4 || jpeg[0] != 0xFF || jpeg[1] != 0xD8) return jpeg;
   final out = BytesBuilder(copy: false)..add(const [0xFF, 0xD8]);
   var at = 2;
@@ -249,7 +250,9 @@ Uint8List stripJpegMetadata(Uint8List jpeg) {
     if (length < 2 || at + 2 + length > jpeg.length) return jpeg;
     final end = at + 2 + length;
     // APP1 holds EXIF and XMP; COM a free comment.
-    if (marker != 0xE1 && marker != 0xFE) {
+    if (marker != 0xE1 &&
+        marker != 0xFE &&
+        !(colourProfile && marker == 0xE2)) {
       out.add(Uint8List.sublistView(jpeg, at, end));
     }
     at = end;

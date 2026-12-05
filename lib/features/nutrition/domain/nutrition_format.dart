@@ -12,14 +12,18 @@ final NumberFormat _whole = NumberFormat('#,##0', 'nl');
 final NumberFormat _one = NumberFormat('#,##0.#', 'nl');
 
 /// "1.640".
-String kcalNumber(double kcal) => _whole.format(kcal.round());
+String kcalNumber(double kcal) =>
+    kcal.isFinite ? _whole.format(kcal.round()) : '?';
 
 /// "1.640 kcal".
 String kcalLabel(double kcal) => '${kcalNumber(kcal)} kcal';
 
 /// "84" or "2,5": a decimal only where it says something.
-String gramsNumber(double grams) =>
-    grams < 10 ? _one.format(grams) : _whole.format(grams.round());
+String gramsNumber(double grams) => !grams.isFinite
+    ? '?'
+    : grams < 10
+    ? _one.format(grams)
+    : _whole.format(grams.round());
 
 /// "84 g", or "≥ 84 g" when entries did not say.
 String macroLabel(MacroSum sum) =>

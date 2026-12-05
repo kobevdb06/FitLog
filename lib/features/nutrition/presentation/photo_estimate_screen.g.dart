@@ -48,7 +48,7 @@ final class PhotoEstimatorProvider
   }
 }
 
-String _$photoEstimatorHash() => r'571f7340848b56f83e5fc16b3e03713ce2ede52a';
+String _$photoEstimatorHash() => r'688e781daac5588fa806b4e03051a15f2c8ac540';
 
 /// Whether the photo button is there: nutrition on and a key for the coach.
 

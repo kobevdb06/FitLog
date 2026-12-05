@@ -95,7 +95,7 @@ class NutritionSettingsScreen extends ConsumerWidget {
               ),
               value: settings.nutritionPhotoOk,
               onChanged: (value) async {
-                if (value && !await confirmPhoto(context)) return;
+                if (value && !await confirmPhoto(context, ref)) return;
                 await update(
                   AppSettingsTableCompanion(nutritionPhotoOk: Value(value)),
                 );

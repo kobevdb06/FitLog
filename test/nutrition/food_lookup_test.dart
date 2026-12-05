@@ -148,6 +148,30 @@ void main() {
       );
     });
 
+    test(
+      'a product or a list it cannot read is not "not found" either',
+      () async {
+        await expectLater(
+          lookup((_) => json({'status': 'success', 'product': {}}))
+              .byBarcode('5449000000996'),
+          throwsA(isA<FoodLookupException>()),
+        );
+        await expectLater(
+          lookup(
+            (_) => json({
+              'products': [{}],
+            }),
+          ).search('cola'),
+          throwsA(isA<FoodLookupException>()),
+        );
+        expect(
+          await lookup((_) => json({'products': []})).search('cola'),
+          isEmpty,
+          reason: 'an empty list is nothing found',
+        );
+      },
+    );
+
     test('the time limit holds for the whole answer, not each piece', () async {
       final slow = FoodLookup(
         appVersion: 'test',

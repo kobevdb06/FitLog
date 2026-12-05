@@ -7411,3 +7411,23 @@ Stap 4 van `docs/VOEDING-PLAN.md`, gevraagd door de eigenaar.
   de gratis sleutel (open beslissing 6 in het plan). Dat geldt al voor de
   coach. De eerste echte foto en een release met deze functie wachten op
   het antwoord van de eigenaar.
+- **Na de codereview van Codex** (`.kantoor/reviews/voeding-stap4-codereview.md`):
+  de daglimiet nakijken en de vraag tellen gebeurt in één transactie, vóór
+  het versturen, zodat twee tikken - of de chat op hetzelfde moment - niet
+  allebei de laatste vraag van de dag nemen; de knop werkt maar één keer
+  tegelijk, en een scherm dat intussen dicht ging, verstuurt niets; de
+  kiezer verkleint niet meer zelf (dat liet een tweede kopie in de cache),
+  en een kopie die na een onderbroken opname terugkomt zonder dat iemand
+  erom vroeg, wordt gewist; ook het kleurprofiel gaat eruit; het
+  controlescherm toont de hele foto die vertrekt; een kiezer zonder
+  camera-app zegt dat; een antwoord met woorden rond de JSON, een
+  onderdeel lichter dan een gram, zwaarder dan vijf kilo, met meer dan 950
+  kcal per 100 g of meer gram eiwit dan het weegt, valt weg, en meer dan
+  twaalf onderdelen zegt het scherm; **Schat met Gemini** staat vast
+  onderaan, met een fout erboven, want op 360 dp met grote tekst viel hij
+  onder de rand; de toestemming heeft de voorwaardenlinks en zegt dat in de
+  EER, Zwitserland en het VK andere voorwaarden gelden; en de
+  privacyverklaring, de site, de handleiding, de README en *Over FitLog*
+  beschrijven de fotoschatting, ook dat Google de foto heeft als je daarna
+  niets toevoegt. Open Food Facts: een product of lijst die niet te lezen
+  is, heet niet langer "niet gevonden".

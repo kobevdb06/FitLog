@@ -47,6 +47,32 @@ void main() {
     expect(sent.length, lessThan(before.length));
   });
 
+  test('a plate photo goes without its colour profile too (DECISIONS 324)', () {
+    // An APP2 segment, as an ICC profile is stored, put in after SOI.
+    final plain = withLocation();
+    final icc = [0xFF, 0xE2, 0x00, 0x08, ...'ICC_P'.codeUnits, 0x00];
+    final withProfile = Uint8List.fromList([
+      ...plain.sublist(0, 2),
+      ...icc,
+      ...plain.sublist(2),
+    ]);
+    bool hasApp2(Uint8List jpeg) {
+      for (var i = 0; i + 1 < jpeg.length; i++) {
+        if (jpeg[i] == 0xFF && jpeg[i + 1] == 0xE2) return true;
+      }
+      return false;
+    }
+
+    expect(
+      hasApp2(stripJpegMetadata(withProfile)),
+      isTrue,
+      reason: 'kept unless asked: progress photos keep their colours',
+    );
+    final plate = stripJpegMetadata(withProfile, colourProfile: true);
+    expect(hasApp2(plate), isFalse);
+    expect(img.decodeJpg(plate)!.width, 64);
+  });
+
   test('what is not a JPEG is sent as it is', () {
     final png = img.encodePng(img.Image(width: 4, height: 4));
     expect(stripJpegMetadata(png), png);

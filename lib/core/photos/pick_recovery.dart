@@ -75,7 +75,12 @@ class PickRecovery {
       if (pick != null) await forget();
       return PickRecoveryOutcome.nothing;
     }
-    if (pick == null) return PickRecoveryOutcome.orphaned;
+    // A copy nobody asked to keep - a plate photo for an estimate, say,
+    // whose screen was gone - is not left in the cache (DECISIONS 324).
+    if (pick == null) {
+      await forgetPickedCopy(file.path);
+      return PickRecoveryOutcome.orphaned;
+    }
 
     final outcome = await _complete(pick, file);
     await forget();

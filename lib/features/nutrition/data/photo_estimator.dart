@@ -23,45 +23,62 @@ class PhotoEstimator {
 
   final AppDatabase db;
 
-  /// A counted client: the request goes into the coach's day limit.
+  /// A client that does not count by itself: [estimate] counts the one
+  /// request, together with the check of the limit.
   final AiClient Function(String apiKey, CoachProvider provider) newClient;
   final String model;
   final DateTime Function() now;
 
-  /// [jpeg] must already be scaled down and without metadata.
-  Future<PhotoEstimate> estimate(Uint8List jpeg) async {
-    final settings = await db.settingsDao.getSettings();
-    if (!settings.trackNutrition) {
-      throw const PhotoEstimateException('Voeding staat uit.');
-    }
-    if (!settings.nutritionPhotoOk) {
-      throw const PhotoEstimateException(
-        'Je gaf nog geen toestemming om een foto te laten schatten.',
-      );
-    }
-    final key = settings.anthropicApiKey;
-    if (key == null || key.isEmpty) {
-      throw const PhotoEstimateException(
-        'Een schatting vraagt een sleutel van de coach.',
-      );
-    }
-    // The service as the coach picks it (coachProvider in chat_providers).
-    final chosen = CoachProvider.fromWire(settings.chatProvider);
-    final provider = chosen != null && kOfferedProviders.contains(chosen)
-        ? chosen
-        : kOfferedProviders.first;
-    if (provider != CoachProvider.gemini) {
-      throw const PhotoEstimateException(
-        'Een schatting werkt alleen met een sleutel van Google.',
-      );
-    }
-    final limit = settings.coachDailyLimit ?? kDefaultDailyLimit;
-    final spent = await db.chatDao.usageSince(coachDayStart(now(), provider));
-    if (limit > 0 && spent.requests >= limit) {
-      throw const PhotoEstimateException(
-        'De daglimiet van de coach is op. Morgen kan het weer.',
-      );
-    }
+  /// [jpeg] must already be scaled down and without metadata. [stillWanted]
+  /// is asked right before the photo goes: a screen that was closed in the
+  /// meantime sends nothing.
+  Future<PhotoEstimate> estimate(
+    Uint8List jpeg, {
+    bool Function()? stillWanted,
+  }) async {
+    // What allows it, read and counted in one go: two taps, or the chat
+    // asking at the same moment, cannot both take the last request of the
+    // day (DECISIONS 324).
+    final (key, provider) = await db.transaction(() async {
+      final settings = await db.settingsDao.getSettings();
+      if (!settings.trackNutrition) {
+        throw const PhotoEstimateException('Voeding staat uit.');
+      }
+      if (!settings.nutritionPhotoOk) {
+        throw const PhotoEstimateException(
+          'Je gaf nog geen toestemming om een foto te laten schatten.',
+        );
+      }
+      final key = settings.anthropicApiKey;
+      if (key == null || key.isEmpty) {
+        throw const PhotoEstimateException(
+          'Een schatting vraagt een sleutel van de coach.',
+        );
+      }
+      // The service as the coach picks it (coachProvider in chat_providers).
+      final chosen = CoachProvider.fromWire(settings.chatProvider);
+      final provider = chosen != null && kOfferedProviders.contains(chosen)
+          ? chosen
+          : kOfferedProviders.first;
+      if (provider != CoachProvider.gemini) {
+        throw const PhotoEstimateException(
+          'Een schatting werkt alleen met een sleutel van Google.',
+        );
+      }
+      final limit = settings.coachDailyLimit ?? kDefaultDailyLimit;
+      final spent = await db.chatDao.usageSince(coachDayStart(now(), provider));
+      if (limit > 0 && spent.requests >= limit) {
+        throw const PhotoEstimateException(
+          'De daglimiet van de coach is op. Morgen kan het weer.',
+        );
+      }
+      if (stillWanted != null && !stillWanted()) {
+        throw const PhotoEstimateException('Gestopt.');
+      }
+      // Counted before it goes: one that then fails, still counts.
+      await db.chatDao.noteRequest(now());
+      return (key, provider);
+    });
 
     final client = newClient(key, provider);
     try {

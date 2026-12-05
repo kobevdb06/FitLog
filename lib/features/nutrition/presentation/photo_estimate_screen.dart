@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -16,7 +17,8 @@ import '../../../core/photos/photo_store.dart';
 import '../../../core/photos/picked_copy.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
-import '../../chat/data/ai_client.dart' show CoachProvider;
+import '../../chat/data/ai_client.dart' show AiClient, CoachProvider;
+import '../../chat/data/links.dart' show kGeminiTermsUrl, kPrivacyUrl;
 import '../../chat/presentation/chat_providers.dart';
 import '../data/photo_estimator.dart';
 import '../domain/nutrition_format.dart';
@@ -31,7 +33,9 @@ const int kPlateLongEdge = 768;
 @riverpod
 PhotoEstimator photoEstimator(Ref ref) => PhotoEstimator(
   db: ref.watch(databaseProvider),
-  newClient: ref.watch(coachClientFactoryProvider),
+  // Not the counted client: the estimator counts the request itself, in
+  // the same transaction as the check of the limit.
+  newClient: (key, provider) => AiClient(apiKey: key, provider: provider),
   model: ref.watch(coachModelProvider),
 );
 
@@ -64,16 +68,36 @@ Future<Uint8List?> pickPlate(BuildContext context) async {
       ],
     ),
   );
-  if (source == null) return null;
-  final picked = await ImagePicker().pickImage(source: source, maxWidth: 2400);
+  if (source == null || !context.mounted) return null;
+  final XFile? picked;
+  try {
+    // No maxWidth: scaling in the picker leaves a second copy in the cache.
+    picked = await ImagePicker().pickImage(source: source);
+  } on PlatformException catch (e) {
+    if (context.mounted) {
+      showSnack(
+        context,
+        e.code == 'no_available_camera'
+            ? 'Er is geen camera-app om een foto mee te maken.'
+            : 'De foto kon niet gekozen worden.',
+        isError: true,
+      );
+    }
+    return null;
+  }
   if (picked == null) return null;
   try {
     final bytes = await File(picked.path).readAsBytes();
-    return await compute(
+    final scaled = await compute(
       (Uint8List b) => PhotoStore.processBytes(b, maxLongEdge: kPlateLongEdge),
       bytes,
     );
+    // The colour profile too: it can name the camera or the app.
+    return stripJpegMetadata(scaled, colourProfile: true);
   } on Object {
+    if (context.mounted) {
+      showSnack(context, 'Die foto kon niet gelezen worden.', isError: true);
+    }
     return null;
   } finally {
     await forgetPickedCopy(picked.path);
@@ -102,6 +126,10 @@ class PhotoEstimateScreen extends ConsumerStatefulWidget {
 
 class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
   late Meal _meal = widget.meal;
+
+  /// Set on the tap itself, before anything is awaited: a second tap
+  /// starts nothing.
+  bool _working = false;
   bool _busy = false;
   bool _saving = false;
   String? _error;
@@ -112,7 +140,7 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
     final db = ref.read(databaseProvider);
     if ((await db.settingsDao.getSettings()).nutritionPhotoOk) return true;
     if (!mounted) return false;
-    final ok = await confirmPhoto(context);
+    final ok = await confirmPhoto(context, ref);
     if (!ok) return false;
     await db.settingsDao.updateSettings(
       const AppSettingsTableCompanion(nutritionPhotoOk: Value(true)),
@@ -121,17 +149,18 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
   }
 
   Future<void> _estimateIt() async {
-    if (_busy) return;
-    // The agreement first, then the spinner: not one turning behind it.
-    if (!await _agreed() || !mounted) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    if (_working) return;
+    _working = true;
     try {
+      // The agreement first, then the spinner: not one turning behind it.
+      if (!await _agreed() || !mounted) return;
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
       final estimate = await ref
           .read(photoEstimatorProvider)
-          .estimate(widget.photo);
+          .estimate(widget.photo, stillWanted: () => mounted);
       if (!mounted) return;
       setState(() {
         _estimate = estimate;
@@ -143,6 +172,7 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
     } on PhotoEstimateException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
+      _working = false;
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -156,7 +186,10 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
     );
     if (text == null) return;
     final grams = parseNutritionNumber(text, above0: true);
-    if (grams == null) return;
+    if (grams == null || grams < kPhotoMinGrams || grams > kPhotoMaxGrams) {
+      if (mounted) showSnack(context, 'Tussen 1 en 5000 g.', isError: true);
+      return;
+    }
     setState(() {
       _items = [..._items]..[index] = item.withGrams(grams);
     });
@@ -212,6 +245,39 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Schatting van je foto')),
+      // The one thing to do, always in reach: at 360 dp and large text the
+      // photo and the words fill the screen.
+      bottomNavigationBar: estimate != null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_error case final error?)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Text(
+                          error,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      ),
+                    FilledButton.icon(
+                      onPressed: _busy ? null : _estimateIt,
+                      icon: _busy
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.auto_awesome_outlined),
+                      label: const Text('Schat met Gemini'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
@@ -219,8 +285,9 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             child: Image.memory(
               widget.photo,
-              height: 200,
-              fit: BoxFit.cover,
+              height: 240,
+              // Contain, not cover: what is sent is shown whole.
+              fit: BoxFit.contain,
               gaplessPlayback: true,
               errorBuilder: (context, _, _) => const SizedBox(
                 height: 200,
@@ -232,21 +299,8 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
           if (estimate == null) ...[
             Text(
               'Deze foto gaat naar Google Gemini, met jouw sleutel, en telt '
-              'als een vraag aan de coach. Met een gratis sleutel mag Google '
-              'ze gebruiken om zijn diensten te verbeteren. FitLog bewaart '
-              'de foto niet.',
+              'als een vraag aan de coach. $kPhotoTerms',
               style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton.icon(
-              onPressed: _busy ? null : _estimateIt,
-              icon: _busy
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_awesome_outlined),
-              label: const Text('Schat met Gemini'),
             ),
           ] else ...[
             Text(
@@ -254,6 +308,15 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
               '${estimate.confidenceLabel}',
               style: theme.textTheme.titleSmall,
             ),
+            if (estimate.cut)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(
+                  'Gemini noemde meer dan $kPhotoMaxItems onderdelen; de '
+                  'eerste $kPhotoMaxItems staan hier. Voeg toe wat ontbreekt.',
+                  style: muted,
+                ),
+              ),
             if (estimate.note case final note?)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -297,7 +360,7 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
               child: Text('Toevoegen aan ${_meal.label}'),
             ),
           ],
-          if (_error case final error?)
+          if (_error case final error? when estimate != null)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.md),
               child: Text(
@@ -311,15 +374,61 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
   }
 }
 
-/// The agreement for a photo, the first time (DECISIONS 324).
-Future<bool> confirmPhoto(BuildContext context) => confirm(
-  context,
-  title: 'Foto naar Google?',
-  message:
-      'Voor een schatting gaat je foto naar Google Gemini, met je eigen '
-      'sleutel; verder niets, geen gesprek en niets uit je logboek. Met een '
-      'gratis sleutel mag Google ze gebruiken om zijn diensten te '
-      'verbeteren. FitLog bewaart de foto niet.\n\n'
-      'Je kan dit intrekken onder Instellingen → Voeding.',
-  confirmLabel: 'Akkoord',
-);
+/// What Google may do with a photo: the same words in the agreement and
+/// on the screen before sending.
+const String kPhotoTerms =
+    'Wat Google ermee mag, hangt af van je sleutel en waar je woont: met een '
+    'gratis sleutel mag Google ze volgens zijn voorwaarden gebruiken om zijn '
+    'diensten te verbeteren; in de EER, Zwitserland en het VK gelden andere '
+    'voorwaarden. FitLog bewaart de foto niet, ook niet als je daarna niets '
+    'toevoegt - maar Google heeft ze dan wel gekregen.';
+
+/// The agreement for a photo, the first time (DECISIONS 324), with Google's
+/// terms and FitLog's policy a tap away.
+Future<bool> confirmPhoto(BuildContext context, WidgetRef ref) async {
+  final opener = ref.read(linkOpenerProvider);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Foto naar Google?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Voor een schatting gaat je foto naar Google Gemini, met je '
+              'eigen sleutel; verder niets: geen gesprek, niets uit je '
+              'logboek. $kPhotoTerms\n\n'
+              'Je kan dit intrekken onder Instellingen → Voeding.',
+            ),
+            if (opener != null)
+              Wrap(
+                children: [
+                  TextButton(
+                    onPressed: () => opener.open(kGeminiTermsUrl),
+                    child: const Text('Voorwaarden van Google'),
+                  ),
+                  TextButton(
+                    onPressed: () => opener.openOver(kPrivacyUrl),
+                    child: const Text('Privacyverklaring'),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Annuleren'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Akkoord'),
+        ),
+      ],
+    ),
+  );
+  return ok ?? false;
+}

@@ -1830,7 +1830,8 @@ class FoodLookup {
     // product is an answer we did not ask for, not "it does not know it".
     if (json is Map && json['status'] == 'failure') return null;
     if (json is! Map || json['product'] is! Map) throw _unexpected;
-    return OffProduct.fromJson(json['product']);
+    // A product it cannot read - no code, no name - is no answer either.
+    return OffProduct.fromJson(json['product']) ?? (throw _unexpected);
   }
 
   /// Up to 20 products matching [term]. One request per tap: Open Food
@@ -1852,7 +1853,10 @@ class FoodLookup {
     final json = _decode(body);
     final products = json is Map ? json['products'] : null;
     if (products is! List) throw _unexpected;
-    return [for (final p in products) ?OffProduct.fromJson(p)];
+    final found = [for (final p in products) ?OffProduct.fromJson(p)];
+    // Products none of which can be read are not "nothing found".
+    if (products.isNotEmpty && found.isEmpty) throw _unexpected;
+    return found;
   }
 
   void close() => _client.close();

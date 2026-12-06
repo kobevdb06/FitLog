@@ -36,6 +36,7 @@ enum Meal {
 abstract final class FoodSource {
   static const own = 'own';
   static const openFoodFacts = 'off';
+  static const base = 'base';
 }
 
 /// How an entry was made.

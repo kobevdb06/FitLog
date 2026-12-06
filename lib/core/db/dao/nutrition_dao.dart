@@ -80,24 +80,52 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
             ..orderBy([(t) => OrderingTerm.asc(t.name.lower())]))
           .watch();
 
-  /// Your foods whose name or brand holds [query], favourites first. Never
-  /// anything but the database on this phone.
-  Future<List<FoodRow>> searchFoods(String query, {int limit = 30}) {
+  /// Unarchived catalogue foods, by name.
+  Stream<List<FoodRow>> watchBaseFoods() =>
+      (select(foodsTable)
+            ..where(
+              (t) =>
+                  t.source.equals(FoodSource.base) & t.archived.equals(false),
+            )
+            ..orderBy([(t) => OrderingTerm.asc(t.name.lower())]))
+          .watch();
+
+  /// Local foods whose name or brand holds [query]. Personal foods come
+  /// first, then the catalogue, with favourites first and [limit] results
+  /// at most within each group. [sources] selects which sources to include.
+  Future<List<FoodRow>> searchFoods(
+    String query, {
+    Set<String>? sources,
+    int limit = 30,
+  }) async {
     final q = query.trim().toLowerCase();
-    if (q.isEmpty) return Future.value(const []);
+    if (q.isEmpty || limit <= 0 || sources?.isEmpty == true) return const [];
     final like = '%${q.replaceAll('%', '').replaceAll('_', '')}%';
-    return (select(foodsTable)
-          ..where(
-            (t) =>
-                t.archived.equals(false) &
-                (t.name.lower().like(like) | t.brand.lower().like(like)),
-          )
-          ..orderBy([
-            (t) => OrderingTerm.desc(t.favorite),
-            (t) => OrderingTerm.asc(t.name.lower()),
-          ])
-          ..limit(limit))
-        .get();
+
+    Future<List<FoodRow>> searchGroup({required bool base}) {
+      final group = select(foodsTable)
+        ..where((t) {
+          final isBase = t.source.equals(FoodSource.base);
+          return (base ? isBase : isBase.not()) &
+              t.archived.equals(false) &
+              (t.name.lower().like(like) | t.brand.lower().like(like));
+        })
+        ..orderBy([
+          (t) => OrderingTerm.desc(t.favorite),
+          (t) => OrderingTerm.asc(t.name.lower()),
+          (t) => OrderingTerm.asc(t.id),
+        ])
+        ..limit(limit);
+      if (sources != null) group.where((t) => t.source.isIn(sources));
+      return group.get();
+    }
+
+    return [
+      if (sources == null || sources.any((source) => source != FoodSource.base))
+        ...await searchGroup(base: false),
+      if (sources == null || sources.contains(FoodSource.base))
+        ...await searchGroup(base: true),
+    ];
   }
 
   Stream<List<FoodRow>> watchFavorites() =>
@@ -127,8 +155,8 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
-  /// Adds a food, or changes one: [id] null for a new one. A food from
-  /// Open Food Facts stays one after you change it.
+  /// Adds a food, or changes one: [id] null for a new one. An existing food
+  /// keeps its source, including foods from the catalogue or Open Food Facts.
   Future<String> saveFood(FoodDraft draft, {String? id, DateTime? now}) {
     final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
     if (id == null) {

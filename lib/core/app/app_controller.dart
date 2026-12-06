@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../db/connection.dart';
 import '../db/database.dart';
+import '../db/food_seeder.dart';
 import '../db/restore_files.dart';
 import '../db/seeder.dart';
 import '../security/biometric_service.dart';
@@ -300,6 +301,7 @@ class AppController extends _$AppController {
       // A database seeded before a catalogue correction has to be brought up
       // to it; the import itself only ever runs once.
       await seeder.refreshIfNeeded();
+      await FoodSeeder(db).seedIfNeeded();
 
       // Files and rows can drift apart across a restore or a crash mid-import.
       // Reconciling here keeps the photo grid honest and stops dead files from

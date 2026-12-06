@@ -65,7 +65,7 @@ class AboutScreen extends ConsumerWidget {
             message:
                 'Productgegevens van Open Food Facts vallen onder de Open '
                 'Database License (ODbL). Ze zijn door vrijwilligers ingevoerd en niet altijd '
-                'juist.',
+                'juist.\nBasisproducten: USDA FoodData Central (publiek domein)',
           ),
           const SizedBox(height: AppSpacing.md),
           const InfoBanner(

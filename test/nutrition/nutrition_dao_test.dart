@@ -45,6 +45,46 @@ void main() {
     expect(settings.targetKcal, isNull);
   });
 
+  test('food search limits each group and keeps favourites first', () async {
+    final dao = db.nutritionDao;
+    final local = await food('Yoghurt A');
+    final online = await food('Yoghurt Z', source: FoodSource.openFoodFacts);
+    final baseA = await food('Yoghurt Basis A', source: FoodSource.base);
+    final baseZ = await food('Yoghurt Basis Z', source: FoodSource.base);
+    final archived = await food('Yoghurt Basis B', source: FoodSource.base);
+    await dao.setFavorite(online.id, favorite: true);
+    await dao.setFavorite(baseZ.id, favorite: true);
+    await dao.setArchived(archived.id, archived: true);
+    final byBrand = await dao.saveFood(
+      const FoodDraft(name: 'Naturel', brand: 'Yoghurt Merk', kcal100g: 100),
+    );
+
+    Future<List<String>> search({Set<String>? sources, int limit = 30}) async {
+      final matches = await dao.searchFoods(
+        ' YOGHURT ',
+        sources: sources,
+        limit: limit,
+      );
+      return matches.map((row) => row.id).toList();
+    }
+
+    expect(await search(), [online.id, byBrand, local.id, baseZ.id, baseA.id]);
+    expect(await search(limit: 1), [online.id, baseZ.id]);
+    expect(await search(sources: {FoodSource.own, FoodSource.openFoodFacts}), [
+      online.id,
+      byBrand,
+      local.id,
+    ]);
+    expect(await search(sources: {FoodSource.openFoodFacts}), [online.id]);
+    expect(await search(sources: {FoodSource.base}), [baseZ.id, baseA.id]);
+    expect(await search(sources: {}), isEmpty);
+    expect(await dao.searchFoods(' '), isEmpty);
+    expect((await dao.watchBaseFoods().first).map((row) => row.id), [
+      baseA.id,
+      baseZ.id,
+    ]);
+  });
+
   test('an entry carries the food as it was, so a later change to the food '
       'leaves it be, and its amount can still change', () async {
     final kwark = await food('Kwark', kcal: 60, protein: 10);

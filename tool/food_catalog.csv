@@ -1,0 +1,331 @@
+key,name,fdc_id,bereiding,serving_name,serving_grams
+ei,"Ei, rauw",171287,rauw,1 stuk,50
+ei-hardgekookt,"Ei, hardgekookt",173424,hardgekookt,1 stuk,50
+ei-gebakken,"Ei, gebakken",173423,gebakken,1 stuk,46
+eiwit,"Eiwit van ei, rauw",172183,rauw,1 eiwit,33
+eidooier,"Eidooier, rauw",172184,rauw,1 dooier,17
+roerei,Roerei,172187,gebakken,,
+omelet,"Omelet, naturel",172185,gebakken,,
+kwartel-ei,"Kwartelei, rauw",172191,rauw,1 stuk,9
+kipfilet-rauw,"Kipfilet, rauw",2646170,rauw,,
+kipfilet-gebraden,"Kipfilet, gebraden",171477,gebraden,,
+kipdij-rauw,"Kippendij, zonder vel, rauw",2646171,rauw,,
+kipdij-gebraden,"Kippendij, zonder vel, gebraden",172388,gebraden,,
+kippenbout,"Kippenbout, met vel, gebraden",173617,gebraden,,
+kippenvleugel,"Kippenvleugel, gebraden",173630,gebraden,,
+kippenlever,"Kippenlever, gebakken",174491,gebakken,,
+kipnuggets,"Kipnuggets, voorgegaard",172112,voorgegaard uit de diepvries,,
+kalkoenfilet-rauw,"Kalkoenfilet, rauw",171098,rauw,,
+kalkoenfilet-gebraden,"Kalkoenfilet, gebraden",171496,gebraden,,
+eendenborst,"Eendenborst zonder vel, gegrild",171511,gegrild,,
+ham,"Ham, gekookt, minder zout",168110,gekookt,,
+bacon,"Bacon, gebakken",168322,gebakken,,
+salami,Salami,174582,gedroogd,,
+chorizo,"Verse chorizo, gebakken",746781,gebakken,,
+rookworst,Gerookte varkensworst,174584,gerookt,,
+knakworst,"Knakworst, varkensvlees",172964,bereid,,
+varkenshaas-rauw,"Varkenshaas, rauw",168249,rauw,,
+varkenshaas-gebraden,"Varkenshaas, gebraden",168250,gebraden,,
+varkenskotelet,"Varkenskotelet, gegrild",168240,gegrild,,
+varkensgehakt,"Varkensgehakt, rauw",2514745,rauw,,
+rundergehakt-mager,"Rundergehakt (5% vet), rauw",171790,rauw,,
+rundergehakt,"Rundergehakt (15% vet), rauw",171796,rauw,,
+rundergehakt-gebakken,"Rundergehakt (15% vet), gebakken",174034,gebakken,,
+biefstuk,"Biefstuk, gegrild",174693,gegrild,,
+entrecote,"Entrecote, gegrild",174714,gegrild,,
+rosbief,"Rosbief, gebraden",171809,gebraden,,
+runderlever,"Runderlever, gebakken",168627,gebakken,,
+kalfsbiefstuk,"Kalfsbiefstuk, gebakken",175272,gebakken,,
+lamsbout,"Lamsbout, gebraden",174314,gebraden,,
+lamsgehakt,"Lamsgehakt, rauw",174370,rauw,,
+zalm-rauw,"Atlantische zalm, rauw",175167,rauw,,
+zalm-gegaard,"Atlantische zalm, gegaard",175168,gegaard met droge hitte,,
+zalm-gerookt,"Zalm, gerookt",173687,gerookt,,
+tonijn-rauw,"Geelvintonijn, rauw",175159,rauw,,
+tonijn-water,"Tonijn in water, uitgelekt",334194,uitgelekt uit blik,,
+tonijn-olie,"Tonijn in olie, uitgelekt",173708,uitgelekt uit blik,,
+kabeljauw-rauw,"Kabeljauw, rauw",171955,rauw,,
+kabeljauw-gegaard,"Kabeljauw, gegaard",171956,gegaard met droge hitte,,
+schelvis,"Schelvis, gegaard",174198,gegaard met droge hitte,,
+heilbot,"Heilbot, gegaard",174201,gegaard met droge hitte,,
+forel,"Regenboogforel, gegaard",173718,gegaard met droge hitte,,
+makreel,"Atlantische makreel, gegaard",175120,gegaard met droge hitte,,
+haring,"Haring, gepekeld",175118,gepekeld,,
+sardines,"Sardines in olie, uitgelekt",175139,uitgelekt uit blik,,
+ansjovis,"Ansjovis in olie, uitgelekt",174183,uitgelekt uit blik,,
+garnalen,"Garnalen, gekookt",175180,gekookt,,
+mosselen,"Mosselen, gekookt, zonder schelp",174217,gekookt,,
+inktvis,"Inktvis, rauw",174223,rauw,,
+krab,"Krab, gekookt",174205,gekookt,,
+oesters,"Oesters, rauw",171978,rauw,,
+coquilles,"Sint-jakobsschelpen, gestoomd",167742,gestoomd,,
+surimi,Surimi,173702,bereid,,
+melk-vol,"Volle melk (3,25% vet)",746782,gepasteuriseerd,1 glas,250
+melk-halfvol,Halfvolle melk (2% vet),746778,gepasteuriseerd,1 glas,250
+melk-mager,Magere melk,746776,gepasteuriseerd,1 glas,250
+karnemelk,Karnemelk,170874,gefermenteerd,1 glas,250
+chocolademelk,"Chocolademelk, vol",170879,bereid,1 glas,250
+yoghurt-vol,"Volle yoghurt, naturel",2259793,gefermenteerd,1 kommetje,150
+yoghurt-mager,"Magere yoghurt, naturel",170887,gefermenteerd,1 kommetje,150
+yoghurt-halfvol,"Halfvolle yoghurt, naturel",170886,gefermenteerd,1 kommetje,150
+yoghurt-grieks-vol,"Griekse yoghurt, vol, naturel",2259794,gefermenteerd,1 kommetje,150
+yoghurt-grieks-mager,"Griekse yoghurt, 0% vet, naturel",330137,gefermenteerd,1 kommetje,150
+yoghurt-grieks-halfvol,"Griekse yoghurt, vetarm, naturel",170903,gefermenteerd,1 kommetje,150
+kefir,"Kefir, vetarm, naturel",170904,gefermenteerd,1 glas,250
+slagroom,"Slagroom, vloeibaar",170859,ongeklopt,,
+zure-room,Zure room,171257,gefermenteerd,,
+roomkaas,"Roomkaas, naturel",173418,bereid,1 eetlepel,15
+zuivelspread-light,"Roomkaas, light",169079,bereid,1 eetlepel,15
+huttenkase,Hüttenkäse (cottage cheese),172179,bereid,,
+cottage-cheese-light,Cottage cheese (1% vet),173417,bereid,,
+gouda,Goudse kaas,171241,gerijpt,1 plak,20
+edam,Edammer kaas,173419,gerijpt,1 plak,20
+emmentaler,Zwitserse kaas (type emmentaler),171251,gerijpt,1 plak,20
+gruyere,Gruyère,171242,gerijpt,1 plak,20
+cheddar,Cheddar,328637,gerijpt,1 plak,20
+brie,Brie,172177,gerijpt,,
+camembert,Camembert,172178,gerijpt,,
+feta,Feta,173420,gepekeld,,
+mozzarella,"Mozzarella, volle melk",170845,bereid,1 bol,125
+parmezaan,"Parmezaan, geraspt",171247,geraspt,1 eetlepel,5
+ricotta,"Ricotta, volle melk",170851,bereid,,
+geitenkaas,"Geitenkaas, zacht",173435,bereid,,
+blauwe-kaas,Blauwe kaas,172175,gerijpt,,
+roquefort,Roquefort,171250,gerijpt,,
+kaasspread,"Smeerkaas, minder zout",168121,bereid,,
+roomijs-vanille,Vanilleroomijs,167575,bevroren,1 bol,60
+roomijs-chocolade,Chocoladeroomijs,168809,bevroren,1 bol,60
+brood-wit,Wit brood,174924,gebakken,1 boterham,35
+brood-volkoren,Volkorenbrood,172688,gebakken,1 boterham,35
+brood-meergranen,Meergranenbrood,168013,gebakken,1 boterham,35
+roggebrood,Roggebrood,172684,gebakken,1 sneetje,40
+stokbrood,Stokbrood,172675,gebakken,1 stuk,50
+pistolet,Wit broodje (pistolet),172793,gebakken,1 stuk,50
+hamburgerbroodje,Hamburgerbroodje,172796,gebakken,1 stuk,45
+pitabroodje,"Pitabroodje, wit",174915,gebakken,1 stuk,60
+pitabroodje-volkoren,"Pitabroodje, volkoren",174916,gebakken,1 stuk,60
+tortilla-tarwe,"Wrap van tarwebloem, kant-en-klaar",167535,bereid,,
+tortilla-mais,"Wrap van maïs, kant-en-klaar",175036,bereid,,
+croissant,"Croissant, met boter",174987,gebakken,1 stuk,55
+rozijnenbrood,Rozijnenbrood,172680,gebakken,,
+bagel,"Bagel, naturel",175049,gebakken,1 stuk,100
+beschuit,Beschuit,174981,gebakken,,
+knackebrod,"Knäckebröd, rogge",172744,gebakken,,
+rijstwafel,"Rijstwafel, naturel",170250,gepofte rijst,1 stuk,9
+crackers,"Crackers, naturel",172746,gebakken,,
+paneermeel,"Paneermeel, naturel",174928,droog,,
+havermout,"Havermout, droog",173904,droog,,
+havermoutpap,Havermoutpap met water,173905,gekookt,,
+cornflakes,"Cornflakes, naturel",174648,geroosterd,1 kommetje,30
+granola,"Granola, huisgemaakt",171646,geroosterd,,
+rijst-droog,"Witte langkorrelrijst, droog",169756,droog,,
+rijst-gekookt,"Witte langkorrelrijst, gekookt",169757,gekookt,,
+zilvervliesrijst-droog,"Zilvervliesrijst, droog",169703,droog,,
+zilvervliesrijst-gekookt,"Zilvervliesrijst, gekookt",169704,gekookt,,
+pasta-droog,"Pasta, droog",168927,droog,,
+pasta-gekookt,"Pasta, gekookt",168928,gekookt,,
+pasta-volkoren-droog,"Volkorenpasta, droog",169738,droog,,
+pasta-volkoren-gekookt,"Volkorenpasta, gekookt",168910,gekookt,,
+eiernoedels,"Eiernoedels, gekookt",168926,gekookt,,
+rijstnoedels,"Rijstnoedels, gekookt",168914,gekookt,,
+couscous-droog,"Couscous, droog",169699,droog,,
+couscous-gekookt,"Couscous, bereid",169700,gekookt,,
+bulgur,"Bulgur, gekookt",170287,gekookt,,
+quinoa-droog,"Quinoa, droog",168874,droog,,
+quinoa-gekookt,"Quinoa, gekookt",168917,gekookt,,
+boekweit,"Boekweit, geroosterd en gekookt",170686,gekookt,,
+tarwebloem,"Tarwebloem, wit",169761,droog,,
+volkorenmeel,"Tarwemeel, volkoren",168893,droog,,
+maismeel,"Maïsmeel, geel, volkoren",169697,droog,,
+aardappel-rauw,"Aardappel, rauw, met schil",170026,rauw,,
+aardappel-gekookt,"Aardappel, gekookt, zonder schil",170440,gekookt,,
+aardappel-oven,"Aardappel, uit de oven, met schil",170093,gebakken,,
+aardappelpuree,Aardappelpuree met melk en boter,168555,gepureerd,,
+frieten-oven,"Frieten, uit de oven",170118,gebakken,,
+frieten,"Frieten, gefrituurd in olie",170698,gefrituurd,,
+zoete-aardappel-rauw,"Zoete aardappel, rauw",168482,rauw,,
+zoete-aardappel-oven,"Zoete aardappel, uit de oven, zonder schil",168483,gebakken,,
+wortel,"Wortel, rauw",170393,rauw,1 stuk,60
+wortel-gekookt,"Wortel, gekookt",170394,gekookt,,
+tomaat,"Tomaat, rauw",170457,rauw,1 stuk,120
+druiftomaten,"Druiftomaatjes, rauw",321360,rauw,,
+tomaat-blik,"Tomaat, uit blik",170051,ingeblikt,,
+tomatenpuree,"Tomatenpuree, geconcentreerd",170459,geconcentreerd,1 eetlepel,16
+komkommer,"Komkommer, rauw, met schil",2346406,rauw,,
+augurk,"Augurk, dille",168558,ingelegd,,
+paprika-rood,"Rode paprika, rauw",170108,rauw,,
+paprika-geel,"Gele paprika, rauw",169383,rauw,,
+paprika-groen,"Groene paprika, rauw",170427,rauw,,
+rode-peper,"Rode chilipeper, rauw",170106,rauw,,
+courgette,"Courgette, rauw",169291,rauw,,
+courgette-gekookt,"Courgette, gekookt",169292,gekookt,,
+aubergine,"Aubergine, rauw",2685577,rauw,,
+aubergine-gekookt,"Aubergine, gekookt",169229,gekookt,,
+broccoli,"Broccoli, rauw",747447,rauw,,
+broccoli-gekookt,"Broccoli, gekookt",169967,gekookt,,
+bloemkool,"Bloemkool, rauw",2685573,rauw,,
+bloemkool-gekookt,"Bloemkool, gekookt",170397,gekookt,,
+spruitjes,"Spruitjes, gekookt",169971,gekookt,,
+witte-kool,"Witte kool, rauw",169975,rauw,,
+rode-kool,"Rodekool, rauw",2346408,rauw,,
+rode-kool-gekookt,"Rodekool, gekookt",169978,gekookt,,
+savooikool,"Savooikool, gekookt",170389,gekookt,,
+chinese-kool,"Chinese kool, rauw",169979,rauw,,
+paksoi,"Paksoi, gekookt",170391,gekookt,,
+boerenkool,"Boerenkool, gekookt",169238,gekookt,,
+spinazie,"Spinazie, rauw",168462,rauw,,
+spinazie-gekookt,"Spinazie, gekookt",168463,gekookt,,
+ijsbergsla,"IJsbergsla, rauw",169248,rauw,,
+romeinse-sla,"Romeinse sla, rauw",169247,rauw,,
+kropsla,"Kropsla, rauw",168429,rauw,,
+rucola,"Rucola, rauw",169387,rauw,,
+veldsla,"Veldsla, rauw",169219,rauw,,
+witloof,"Witloof (witlof), rauw",170404,rauw,,
+andijvie,"Andijvie, rauw",168412,rauw,,
+prei,"Prei, gekookt",168426,gekookt,,
+ajuin,"Ui (ajuin), rauw",170000,rauw,,
+rode-ui,"Rode ui, rauw",790577,rauw,,
+lente-ui,"Lente-ui, rauw",170005,rauw,,
+sjalot,"Sjalot, rauw",170499,rauw,,
+knoflook,"Knoflook, rauw",1104647,rauw,1 teentje,3
+champignons,"Champignons, rauw",169251,rauw,,
+champignons-gekookt,"Champignons, gekookt",169252,gekookt,,
+oesterzwammen,"Oesterzwammen, rauw",168580,rauw,,
+portobello,"Portobello, gegrild",169243,gegrild,,
+shiitake,"Shiitake, gegaard",168437,gegaard,,
+asperges,"Asperges, gekookt",168390,gekookt,,
+venkel,"Venkel, rauw",2747655,rauw,,
+bleekselderij,"Bleekselderij, rauw",2346405,rauw,,
+knolselderij,"Knolselderij, gekookt",169987,gekookt,,
+pastinaak,"Pastinaak, gekookt",170009,gekookt,,
+rode-biet,"Rode biet, gekookt",169146,gekookt,,
+radijs,"Radijs, rauw",169276,rauw,,
+raap,"Raap, gekookt",170058,gekookt,,
+pompoen,"Pompoen, gekookt",168449,gekookt,,
+flespompoen,"Flespompoen, uit de oven",169296,gebakken,,
+sperziebonen,"Sperziebonen (prinsessenbonen), gekookt",169141,gekookt,,
+erwten,"Doperwten, gekookt",170420,gekookt,,
+mais,"Suikermaïs, gekookt",169999,gekookt,,
+mais-blik,"Suikermaïs, uit blik, uitgelekt",169214,uitgelekt uit blik,,
+zuurkool,Zuurkool,169279,gefermenteerd,,
+artisjok,"Artisjok, gekookt",168386,gekookt,,
+appel,"Appel, met schil",171688,rauw,1 stuk,180
+peer,"Peer, met schil",169118,rauw,1 stuk,175
+banaan,"Banaan, zonder schil",173944,rauw,1 stuk,120
+sinaasappel,"Sinaasappel, zonder schil",169097,rauw,1 stuk,130
+mandarijn,"Mandarijn, zonder schil",169105,rauw,1 stuk,85
+clementine,"Clementine, zonder schil",168195,rauw,1 stuk,75
+grapefruit,Roze pompelmoes (grapefruit),174673,rauw,,
+citroen,"Citroen, zonder schil",167746,rauw,,
+limoen,"Limoen, zonder schil",168155,rauw,,
+kiwi,"Groene kiwi, zonder schil",168153,rauw,1 stuk,75
+aardbei,Aardbeien,2346409,rauw,,
+blauwe-bessen,Blauwe bessen,2346411,rauw,,
+frambozen,Frambozen,2346410,rauw,,
+bramen,Bramen,173946,rauw,,
+aalbessen,Rode of witte aalbessen,173964,rauw,,
+veenbessen,Veenbessen (cranberries),171722,rauw,,
+druiven,Druiven,174683,rauw,,
+kersen,"Kersen, zoet",171719,rauw,,
+pruim,Pruim,169949,rauw,1 stuk,65
+perzik,Perzik,169928,rauw,1 stuk,150
+nectarine,Nectarine,169914,rauw,1 stuk,140
+abrikoos,Abrikoos,171697,rauw,,
+watermeloen,"Watermeloen, zonder schil",167765,rauw,,
+cantaloupemeloen,"Cantaloupemeloen, zonder schil",169092,rauw,,
+honingmeloen,"Honingmeloen, zonder schil",2710816,rauw,,
+mango,"Mango, zonder schil",169910,rauw,,
+ananas,"Ananas, zonder schil",169124,rauw,,
+papaja,Papaja,169926,rauw,,
+passievrucht,Passievrucht,169108,rauw,,
+granaatappel,Granaatappelpitjes,169134,rauw,,
+avocado,"Avocado, vruchtvlees",171705,rauw,,
+vijg,"Vijg, vers",173021,rauw,,
+dadels,"Dadel (Medjoul), gedroogd",168191,gedroogd,1 stuk,24
+rozijnen,"Rozijnen, pitloos",168165,gedroogd,,
+abrikoos-gedroogd,"Abrikozen, gedroogd",173941,gedroogd,,
+pruimen-gedroogd,"Pruimen, gedroogd",168162,gedroogd,,
+appelmoes,"Appelmoes, ongezoet",171695,gepureerd,,
+kikkererwten,"Kikkererwten, gekookt",173757,gekookt,,
+kikkererwten-blik,"Kikkererwten, uit blik, uitgelekt",173800,uitgelekt uit blik,,
+linzen,"Linzen, gekookt",172421,gekookt,,
+linzen-droog,"Linzen, droog",172420,droog,,
+kidneybonen,"Rode kidneybonen, gekookt",175194,gekookt,,
+witte-bonen,"Witte bonen, gekookt",175203,gekookt,,
+zwarte-bonen,"Zwarte bonen, gekookt",173735,gekookt,,
+tuinbonen,"Tuinbonen, gekookt",170378,gekookt,,
+sojabonen,"Sojabonen, rijp, gekookt met zout",174299,gekookt,,
+edamame,"Edamame, zonder peul, bereid",168411,bereid,,
+tofu,"Tofu, stevig, ongegaard",172475,ongegaard,,
+tempeh,"Tempeh, gegaard",172467,gegaard,,
+hummus,"Hummus, naturel",174289,gepureerd,,
+falafel,Falafel,172455,bereid,,
+pindas,"Pinda’s, geroosterd, ongezouten",173806,geroosterd,,
+amandelen,"Amandelen, ongebrand",170567,rauw,,
+cashewnoten,"Cashewnoten, ongebrand",170162,rauw,,
+walnoten,Walnoten,170187,rauw,,
+hazelnoten,Hazelnoten,170581,rauw,,
+pistachenoten,"Pistachenoten, ongebrand",170184,rauw,,
+pecannoten,Pecannoten,170182,rauw,,
+paranoten,Paranoten,170569,gedroogd,,
+pijnboompitten,Pijnboompitten,170591,gedroogd,,
+zonnebloempitten,Zonnebloempitten,170562,gedroogd,,
+pompoenpitten,"Pompoenpitten, zonder dop",170556,gedroogd,,
+lijnzaad,Lijnzaad,169414,droog,,
+chiazaad,Chiazaad,170554,gedroogd,,
+sesamzaad,"Sesamzaad, ongepeld",170150,gedroogd,,
+pindakaas,"Pindakaas, glad, ongezouten",172470,gemalen,1 eetlepel,16
+olijfolie,Olijfolie,171413,geperst,1 eetlepel,14
+zonnebloemolie,Zonnebloemolie,171017,geperst,1 eetlepel,14
+koolzaadolie,Koolzaadolie,172336,geperst,1 eetlepel,14
+kokosolie,Kokosolie,171412,geperst,1 eetlepel,14
+sesamolie,Sesamolie,171016,geperst,1 eetlepel,14
+boter,"Boter, ongezouten",173430,gekarnd,1 klontje,10
+boter-gezouten,"Boter, gezouten",173410,gekarnd,1 klontje,10
+margarine,"Margarine, smeerbaar (80% vet)",172347,bereid,,
+mayonaise,Mayonaise,171009,bereid,1 eetlepel,15
+ketchup,Tomatenketchup,168556,bereid,1 eetlepel,17
+mosterd,Gele mosterd,172234,bereid,1 theelepel,5
+sojasaus,Sojasaus (shoyu),174277,gefermenteerd,1 eetlepel,16
+pesto,"Pesto, kant-en-klaar",171579,bereid,,
+bbq-saus,Barbecuesaus,174523,bereid,1 eetlepel,17
+tartaarsaus,Tartaarsaus,171826,bereid,,
+balsamico,Balsamicoazijn,172241,gefermenteerd,1 eetlepel,16
+azijn,Natuurazijn,172237,gefermenteerd,1 eetlepel,15
+honing,Honing,169640,vloeibaar,1 eetlepel,21
+confituur,Confituur (jam),169641,ingekookt,1 eetlepel,20
+chocopasta,"Choco, met hazelnoten",168000,bereid,1 eetlepel,19
+water,Kraanwater,173647,drinkklaar,1 glas,250
+plat-mineraalwater,"Mineraalwater, plat",173657,drinkklaar,,
+koffie,"Koffie, zwart",171890,gezet,1 kop,150
+thee,"Zwarte thee, ongezoet",173227,gezet,1 kop,200
+thee-groen,"Groene thee, ongezoet",171917,gezet,1 kop,200
+sinaasappelsap,"Sinaasappelsap, vers",169098,geperst,1 glas,200
+appelsap,"Appelsap, ongezoet",173933,geperst,1 glas,200
+tomatensap,"Tomatensap, ongezouten",170545,geperst,1 glas,200
+cola,"Cola, met suiker",174852,drinkklaar,1 glas,250
+cola-light,"Cola, light, met cafeïne",175099,drinkklaar,1 glas,250
+sojadrink,"Sojadrink, ongezoet",1999630,drinkklaar,,
+amandeldrink,"Amandeldrink, ongezoet",174832,drinkklaar,,
+haverdrink,"Haverdrink, ongezoet",2257046,drinkklaar,1 glas,250
+bier,"Bier, gewoon",168746,gebrouwen,1 glas,250
+rode-wijn,Rode wijn,173190,gefermenteerd,1 glas,125
+witte-wijn,Witte wijn,174837,gefermenteerd,1 glas,125
+suiker,Kristalsuiker,169655,droog,1 theelepel,4
+bruine-suiker,Bruine suiker,168833,droog,1 theelepel,4
+cacaopoeder,"Cacaopoeder, ongezoet",169593,droog,,
+chocolade-melk,Melkchocolade,167587,bereid,,
+chocolade-puur,Pure chocolade (70-85% cacao),170273,bereid,,
+chocolade-wit,Witte chocolade,167571,bereid,,
+chips,"Aardappelchips, naturel",169677,gefrituurd,,
+tortillachips,"Tortillachips, naturel, gezouten",167558,bereid,,
+popcorn,"Popcorn, zonder olie",167959,gepopt,,
+pretzels,Zoute pretzels,167555,gebakken,,
+fruitgums,Gumsnoep (fruitgums),167989,bereid,,
+marshmallow,Marshmallow,167995,bereid,,
+karamel,Karamelsnoepjes,167974,bereid,,
+wafel,"Wafel, naturel",175039,gebakken,,
+pannenkoek,"Pannenkoek, naturel",175009,gebakken,,
+koek-boter,Boterkoekje,172819,gebakken,,
+brownie,Brownie,174949,gebakken,,
+appeltaart,Appeltaart,175012,gebakken,,

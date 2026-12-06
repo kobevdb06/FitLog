@@ -22,10 +22,11 @@ int nutritionHistoryCut(
 ) {
   for (var i = 0; i < rows.length; i++) {
     final row = rows[i];
-    if (row.role != 'assistant') continue;
-    if (_mentionsFood(row.lookups, row.proposals)) {
-      return i > 0 && rows[i - 1].role == 'user' ? i - 1 : i;
-    }
+    if (!_mentionsFood(row.lookups, row.proposals)) continue;
+    // A question marked itself - the intake sent to the coach - is cut
+    // from itself, even when no answer came.
+    if (row.role != 'assistant') return i;
+    return i > 0 && rows[i - 1].role == 'user' ? i - 1 : i;
   }
   return rows.length;
 }

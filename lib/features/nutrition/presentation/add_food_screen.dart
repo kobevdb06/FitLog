@@ -212,8 +212,8 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
         showSnack(
           context,
           lookedUp
-              ? 'Open Food Facts kent deze barcode niet. Vul hem een keer in.'
-              : 'Niet bij je producten. Vul het een keer in.',
+              ? 'Open Food Facts kent deze barcode niet. ${ref.read(photoEstimateAvailableProvider) ? 'Fotografeer het etiket, of vul hem in.' : 'Vul hem een keer in.'}'
+              : 'Niet bij je producten. ${ref.read(photoEstimateAvailableProvider) ? 'Fotografeer het etiket, of vul het in.' : 'Vul het een keer in.'}',
         );
         await _newFood(barcode: code);
     }

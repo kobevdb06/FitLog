@@ -30,6 +30,9 @@ part 'photo_estimate_screen.g.dart';
 /// The long edge a plate is sent at: the coach's own (DECISIONS 324).
 const int kPlateLongEdge = 768;
 
+/// A label is small print: sent sharper (DECISIONS 329).
+const int kLabelLongEdge = 1280;
+
 @riverpod
 PhotoEstimator photoEstimator(Ref ref) => PhotoEstimator(
   db: ref.watch(databaseProvider),
@@ -48,7 +51,11 @@ bool photoEstimateAvailable(Ref ref) =>
 /// Takes a photo or picks one, and gives it back scaled down, upright and
 /// without the camera's metadata. The picker's own copy is gone by then,
 /// whatever happened. Null when you backed out or it could not be read.
-Future<Uint8List?> pickPlate(BuildContext context, {ImageSource? from}) async {
+Future<Uint8List?> pickPlate(
+  BuildContext context, {
+  ImageSource? from,
+  int longEdge = kPlateLongEdge,
+}) async {
   final source =
       from ??
       await showAppSheet<ImageSource>(
@@ -91,7 +98,7 @@ Future<Uint8List?> pickPlate(BuildContext context, {ImageSource? from}) async {
   try {
     final bytes = await File(picked.path).readAsBytes();
     final scaled = await compute(
-      (Uint8List b) => PhotoStore.processBytes(b, maxLongEdge: kPlateLongEdge),
+      (Uint8List b) => PhotoStore.processBytes(b, maxLongEdge: longEdge),
       bytes,
     );
     // The colour profile too: it can name the camera or the app.

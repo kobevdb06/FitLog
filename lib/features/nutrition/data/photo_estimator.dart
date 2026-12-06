@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../../../core/db/database.dart';
 import '../../chat/data/ai_client.dart';
 import '../../chat/domain/coach_budget.dart';
+import '../domain/label_reading.dart';
 import '../domain/photo_estimate.dart';
 
 /// Asks Gemini to estimate a photo of a plate: one counted request with a
@@ -35,10 +36,38 @@ class PhotoEstimator {
   Future<PhotoEstimate> estimate(
     Uint8List jpeg, {
     bool Function()? stillWanted,
+  }) async => parsePhotoEstimate(
+    await _ask(
+      jpeg,
+      system: kPhotoEstimatePrompt,
+      question: 'Schat wat er op deze foto gegeten wordt.',
+      stillWanted: stillWanted,
+    ),
+  );
+
+  /// The nutrition table of a package, read: for a product Open Food Facts
+  /// does not know (DECISIONS 329). The same checks and the same one
+  /// counted request as an estimate.
+  Future<LabelReading> readLabel(
+    Uint8List jpeg, {
+    bool Function()? stillWanted,
+  }) async => parseLabel(
+    await _ask(
+      jpeg,
+      system: kLabelPrompt,
+      question: 'Lees de voedingswaarden op deze verpakking.',
+      stillWanted: stillWanted,
+    ),
+  );
+
+  /// One counted request with a fixed question and the photo; the answer's
+  /// text.
+  Future<String> _ask(
+    Uint8List jpeg, {
+    required String system,
+    required String question,
+    bool Function()? stillWanted,
   }) async {
-    // What allows it, read and counted in one go: two taps, or the chat
-    // asking at the same moment, cannot both take the last request of the
-    // day (DECISIONS 324).
     final (key, provider) = await db.transaction(() async {
       final settings = await db.settingsDao.getSettings();
       if (!settings.trackNutrition) {
@@ -88,10 +117,10 @@ class PhotoEstimator {
     final client = newClient(key, provider);
     try {
       final reply = await client.send(
-        system: kPhotoEstimatePrompt,
+        system: system,
         messages: [
           CoachMessage.user(
-            'Schat wat er op deze foto gegeten wordt.',
+            question,
             images: [CoachImage(base64: base64Encode(jpeg))],
           ),
         ],
@@ -105,7 +134,7 @@ class PhotoEstimator {
           'foto, of voeg het zelf toe.',
         );
       }
-      return parsePhotoEstimate(reply.text);
+      return reply.text;
     } on CoachException catch (e) {
       throw PhotoEstimateException(e.message);
     } finally {

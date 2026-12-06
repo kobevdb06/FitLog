@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +9,9 @@ import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../domain/nutrition_format.dart';
+import '../domain/photo_estimate.dart' show PhotoEstimateException;
 import 'entry_sheet.dart' show NumberField;
+import 'photo_estimate_screen.dart';
 
 /// A food of your own, new or changed: its values per 100 g, and a
 /// portion. Pops with the saved [FoodRow].
@@ -50,6 +53,12 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
   final _servingGrams = TextEditingController();
 
   FoodRow? _food;
+
+  /// A photo of the label on its way to Gemini.
+  bool _reading = false;
+
+  /// Filled in from a label: the screen says to check it.
+  bool _fromLabel = false;
 
   /// Stays `off` for a product of Open Food Facts, also after a change.
   String get _source => _food?.source ?? widget.draft?.source ?? FoodSource.own;
@@ -192,6 +201,59 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
     if (mounted) context.pop(saved);
   }
 
+  /// A photo of the nutrition table, read by Gemini, into the fields: for a
+  /// product Open Food Facts does not know (DECISIONS 329). Nothing is
+  /// saved; you check and tap Opslaan.
+  Future<void> _readLabel() async {
+    if (_reading) return;
+    final db = ref.read(databaseProvider);
+    if (!(await db.settingsDao.getSettings()).nutritionPhotoOk) {
+      if (!mounted || !await confirmPhoto(context, ref)) return;
+      await db.settingsDao.updateSettings(
+        const AppSettingsTableCompanion(nutritionPhotoOk: Value(true)),
+      );
+    }
+    if (!mounted) return;
+    final photo = await pickPlate(context, longEdge: kLabelLongEdge);
+    if (photo == null || !mounted) return;
+    setState(() {
+      _reading = true;
+      _error = null;
+    });
+    try {
+      final label = await ref
+          .read(photoEstimatorProvider)
+          .readLabel(
+            photo,
+            stillWanted: () =>
+                mounted && (ModalRoute.of(context)?.isCurrent ?? false),
+          );
+      if (!mounted) return;
+      setState(() {
+        if (_name.text.trim().isEmpty && label.name != null) {
+          _name.text = label.name!;
+        }
+        if (_brand.text.trim().isEmpty && label.brand != null) {
+          _brand.text = label.brand!;
+        }
+        _kcal.text = fieldNumber(label.kcal100g);
+        _protein.text = fieldNumber(label.protein100g);
+        _carbs.text = fieldNumber(label.carbs100g);
+        _fat.text = fieldNumber(label.fat100g);
+        _fiber.text = fieldNumber(label.fiber100g);
+        if (label.servingGrams case final g?) {
+          _servingGrams.text = fieldNumber(g);
+          if (_servingName.text.trim().isEmpty) _servingName.text = '1 portie';
+        }
+        _fromLabel = true;
+      });
+    } on PhotoEstimateException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
   Future<void> _archive() async {
     final food = _food;
     if (food == null) return;
@@ -248,6 +310,31 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
                 AppSpacing.xl,
               ),
               children: [
+                if (ref.watch(photoEstimateAvailableProvider))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: OutlinedButton.icon(
+                      onPressed: _reading ? null : _readLabel,
+                      icon: _reading
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.document_scanner_outlined),
+                      label: const Text('Foto van het etiket'),
+                    ),
+                  ),
+                if (_fromLabel)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(
+                      'Gelezen door Gemini van je foto: kijk de waarden na '
+                      'voor je bewaart.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 if (_source == FoodSource.openFoodFacts)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -259,24 +346,33 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
                       ),
                     ),
                   ),
-                TextField(
-                  controller: _name,
-                  autofocus: widget.foodId == null && _name.text.isEmpty,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Naam'),
-                ),
-                TextField(
-                  controller: _brand,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Merk (mag leeg)',
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: TextField(
+                    controller: _name,
+                    autofocus: widget.foodId == null && _name.text.isEmpty,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(labelText: 'Naam'),
                   ),
                 ),
-                TextField(
-                  controller: _barcode,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Barcode (mag leeg)',
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: TextField(
+                    controller: _brand,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Merk (mag leeg)',
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: TextField(
+                    controller: _barcode,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Barcode (mag leeg)',
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -311,11 +407,14 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
                   'Een portie (mag leeg)',
                   style: theme.textTheme.titleSmall,
                 ),
-                TextField(
-                  controller: _servingName,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Naam, bv. 1 boterham',
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: TextField(
+                    controller: _servingName,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Naam, bv. 1 boterham',
+                    ),
                   ),
                 ),
                 NumberField(

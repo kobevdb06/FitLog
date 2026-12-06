@@ -56,13 +56,18 @@ class NumberField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      autofocus: autofocus,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: _numberInput,
-      decoration: InputDecoration(labelText: label, suffixText: suffix),
-      onChanged: onChanged,
+    return Padding(
+      // Room between fields: the floating label of the next one ran into
+      // the border of this one.
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: TextField(
+        controller: controller,
+        autofocus: autofocus,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: _numberInput,
+        decoration: InputDecoration(labelText: label, suffixText: suffix),
+        onChanged: onChanged,
+      ),
     );
   }
 }
@@ -273,10 +278,13 @@ class _QuickFormState extends State<_QuickForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            controller: _name,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Naam (mag leeg)'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: TextField(
+              controller: _name,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Naam (mag leeg)'),
+            ),
           ),
           NumberField(
             controller: _kcal,

@@ -63,7 +63,12 @@ void main() {
   /// Scrolls [finder] into view first: the long forms run past the screen
   /// at large text.
   Future<void> tapVisible(WidgetTester tester, Finder finder) async {
-    await tester.ensureVisible(finder);
+    // Not built yet below the fold: scrolled to first.
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(finder);
     await tester.pumpAndSettle();

@@ -7582,3 +7582,31 @@ stijl van FitLog.
   online resultaten alleen bij *Alles*, en na *Product aanpassen* worden de
   resultaten opnieuw gelezen; en een product van Open Food Facts met een
   portie noemt zijn bron.
+
+## 329. Een foto van het etiket, voor wat Open Food Facts niet kent
+
+Na de test van 1.73.0 vond de eigenaar zijn Belgische producten niet terug.
+FitLog vroeg ze wel correct op, maar ze staan niet in Open Food Facts: van
+Belgische winkelmerken staat er maar een deel in (op 6 december ongeveer 770
+van Colruyt, 590 van Lidl en Jumbo, 350 van Aldi, 2250 van Albert Heijn).
+Colruyt, Delhaize, Lidl, Aldi, AH en Jumbo hebben geen openbare koppeling
+voor voedingswaarden; hun interne apps aftappen mag niet en breekt bij elke
+wijziging. Van de voorgestelde routes koos de eigenaar de etiketfoto.
+
+- **Bij Nieuw product** staat met de coach aan *Foto van het etiket*.
+  Gemini leest de voedingswaardetabel per 100 g, de naam, het merk en een
+  portie, en vult de velden in; naam en merk alleen als ze leeg zijn. Niets
+  wordt bewaard tot *Opslaan*, en het scherm zegt dat het nagekeken moet
+  worden.
+- **Dezelfde weg als de fotoschatting** (324): dezelfde toestemming, één
+  getelde vraag met een vaste opdracht, alles nagekeken op het moment van
+  versturen. De foto is scherper (1280 pixels): een etiket is kleine druk.
+- **Streng gelezen:** alleen JSON; geen kcal, meer dan 950 kcal of 100 g
+  van een macro per 100 g, of macro's samen boven 100 g, en er is geen
+  lezing.
+- Een scan die niets vindt, zegt nu ook dat je het etiket kunt fotograferen.
+- **Ook na de test:** de voortgangsbalk van de intake had in het lichte
+  thema een spoor in bijna dezelfde blauwe kleur en leek vol; ze heeft nu
+  een grijs spoor en *Stap 2 van 6*. De invulvelden staan niet langer tegen
+  elkaar: het zwevende label van het volgende veld liep in de rand van het
+  vorige.

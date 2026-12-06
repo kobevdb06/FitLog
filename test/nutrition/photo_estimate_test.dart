@@ -6,6 +6,7 @@ import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/features/chat/data/ai_client.dart';
 import 'package:fitlog/features/chat/data/counted_client.dart';
 import 'package:fitlog/features/nutrition/data/photo_estimator.dart';
+import 'package:fitlog/features/nutrition/domain/label_reading.dart';
 import 'package:fitlog/features/nutrition/domain/photo_estimate.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -155,6 +156,41 @@ void main() {
     });
   });
 
+  group('a label', () {
+    test('is read per 100 g, with what it does not say left unknown', () {
+      final label = parseLabel(
+        '{"found":true,"name":"Volle yoghurt","brand":"Boni",'
+        '"kcal_100g":62,"protein_100g":3.4,"carbs_100g":4.5,'
+        '"fat_100g":3.3,"serving_grams":125}',
+      );
+      expect(label.name, 'Volle yoghurt');
+      expect(label.brand, 'Boni');
+      expect(label.kcal100g, 62);
+      expect(label.fiber100g, isNull);
+      expect(label.servingGrams, 125);
+    });
+
+    test(
+      'is refused when no table was seen, or with values no label holds',
+      () {
+        for (final text in [
+          '{"found":false}',
+          '{"found":true,"protein_100g":3}',
+          '{"found":true,"kcal_100g":2000}',
+          '{"found":true,"kcal_100g":300,"fat_100g":140}',
+          '{"found":true,"kcal_100g":300,"protein_100g":60,"carbs_100g":60}',
+          'Dit is yoghurt.',
+        ]) {
+          expect(
+            () => parseLabel(text),
+            throwsA(isA<PhotoEstimateException>()),
+            reason: text,
+          );
+        }
+      },
+    );
+  });
+
   group('the request', () {
     late AppDatabase db;
     late List<http.Request> sent;
@@ -264,6 +300,24 @@ void main() {
       expect(sent, hasLength(1));
       expect((await db.chatDao.usageSince(DateTime(2000))).requests, 1);
     });
+
+    test(
+      'a label goes the same way: once, the fixed question and the photo',
+      () async {
+        await allow();
+        reply = '{"found":true,"name":"Choco","kcal_100g":540,"fat_100g":31}';
+        final label = await estimator().readLabel(photo);
+        expect(label.kcal100g, 540);
+        expect(sent, hasLength(1));
+        final body = jsonDecode(sent.single.body) as Map<String, Object?>;
+        expect(body.containsKey('tools'), isFalse);
+        expect(
+          jsonEncode(body['systemInstruction'] ?? body['system']),
+          contains('voedingswaardetabel'),
+        );
+        expect((await db.chatDao.usageSince(DateTime(2000))).requests, 1);
+      },
+    );
 
     test('counts in the coach day limit, and stops at it', () async {
       await allow(limit: 1);

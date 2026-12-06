@@ -205,7 +205,37 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
-                LinearProgressIndicator(value: (_page + 1) / _count),
+                // A track that differs from the fill: in the light theme
+                // both were blue, and the bar looked full from the start.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      LinearProgressIndicator(
+                        value: (_page + 1) / _count,
+                        minHeight: 6,
+                        borderRadius: BorderRadius.circular(3),
+                        color: Theme.of(context).colorScheme.primary,
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Stap ${_page + 1} van $_count',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 Expanded(
                   child: PageView(
                     controller: _pages,

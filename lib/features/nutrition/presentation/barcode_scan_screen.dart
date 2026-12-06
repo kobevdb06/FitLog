@@ -149,6 +149,13 @@ class _BarcodeScanViewState extends State<BarcodeScanView> {
   String? _last;
 
   @override
+  void didUpdateWidget(BarcodeScanView old) {
+    super.didUpdateWidget(old);
+    // Done with the last code: the same one may be scanned again.
+    if (old.paused && !widget.paused) _last = null;
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -180,64 +187,72 @@ class _BarcodeScanViewState extends State<BarcodeScanView> {
     final theme = Theme.of(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-            errorBuilder: (context, error) => ColoredBox(
-              color: theme.colorScheme.surfaceContainerHighest,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: Text(
-                    'De camera is niet beschikbaar: ${error.errorCode.name}',
-                    textAlign: TextAlign.center,
+      child: LayoutBuilder(
+        builder: (context, box) => Stack(
+          fit: StackFit.expand,
+          children: [
+            MobileScanner(
+              controller: _controller,
+              onDetect: _onDetect,
+              // Only what is inside the frame: the same rectangle as drawn.
+              scanWindow: Rect.fromCenter(
+                center: box.biggest.center(Offset.zero),
+                width: box.maxWidth * 0.85,
+                height: box.maxHeight * 0.4,
+              ),
+              errorBuilder: (context, error) => ColoredBox(
+                color: theme.colorScheme.surfaceContainerHighest,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    child: Text(
+                      'De camera is niet beschikbaar: ${error.errorCode.name}',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          // The frame: the barcode goes in here.
-          Center(
-            child: FractionallySizedBox(
-              widthFactor: 0.85,
-              heightFactor: 0.4,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  border: Border.all(color: Colors.white, width: 2),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+            // The frame: the barcode goes in here.
+            Center(
+              child: FractionallySizedBox(
+                widthFactor: 0.85,
+                heightFactor: 0.4,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    border: Border.all(color: Colors.white, width: 2),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                  ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            left: AppSpacing.lg,
-            right: AppSpacing.lg,
-            bottom: AppSpacing.lg,
-            child: Text(
-              _misread
-                  ? 'Die barcode las niet goed. Houd hem recht en dichterbij.'
-                  : 'Scan de barcode binnen het kader',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: _misread ? Colors.amber : Colors.white,
-                shadows: const [Shadow(blurRadius: 4)],
+            Positioned(
+              left: AppSpacing.lg,
+              right: AppSpacing.lg,
+              bottom: AppSpacing.lg,
+              child: Text(
+                _misread
+                    ? 'Die barcode las niet goed. Houd hem recht en dichterbij.'
+                    : 'Scan de barcode binnen het kader',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: _misread ? Colors.amber : Colors.white,
+                  shadows: const [Shadow(blurRadius: 4)],
+                ),
               ),
             ),
-          ),
-          Positioned(
-            top: AppSpacing.sm,
-            right: AppSpacing.sm,
-            child: IconButton.filledTonal(
-              icon: const Icon(Icons.flashlight_on_outlined),
-              tooltip: 'Zaklamp',
-              onPressed: () => _controller.toggleTorch(),
+            Positioned(
+              top: AppSpacing.sm,
+              right: AppSpacing.sm,
+              child: IconButton.filledTonal(
+                icon: const Icon(Icons.flashlight_on_outlined),
+                tooltip: 'Zaklamp',
+                onPressed: () => _controller.toggleTorch(),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

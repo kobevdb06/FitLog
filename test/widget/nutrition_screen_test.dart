@@ -202,7 +202,8 @@ void main() {
     expect(find.text('500 kcal gegeten'), findsOneWidget);
     expect(find.text('Doel: 2.400'), findsOneWidget);
     // Protein: 25 g known of 150, one entry without: bounds.
-    expect(find.text('≥17%'), findsOneWidget);
+    // 16.7 % known: a lower bound, rounded down.
+    expect(find.text('≥16%'), findsOneWidget);
     expect(find.text('≤ 125 g over'), findsOneWidget);
     // No target for carbs: grams only, no percentage.
     expect(find.text('geen doel'), findsNWidgets(2));

@@ -26,8 +26,10 @@ String gramsNumber(double grams) => !grams.isFinite
     : _whole.format(grams.round());
 
 /// "84 g", or "≥ 84 g" when entries did not say.
-String macroLabel(MacroSum sum) =>
-    '${sum.complete ? '' : '≥ '}${gramsNumber(sum.known)} g';
+String macroLabel(MacroSum sum) => sum.complete
+    ? '${gramsNumber(sum.known)} g'
+    // A lower bound, rounded down so it stays one.
+    : '≥ ${gramsNumber(sum.known.floorToDouble())} g';
 
 /// One value of a single entry: "12 g", or "?" when it is not known.
 String entryMacro(double? grams) =>

@@ -15,8 +15,8 @@ class IntakeAnswers {
     required this.training,
     required this.activity,
     required this.goal,
-    this.expecting = false,
-    this.worry = false,
+    this.expecting,
+    this.worry,
     required this.perWeek,
   });
 
@@ -28,11 +28,13 @@ class IntakeAnswers {
   DailyActivity activity;
   NutritionGoal goal;
 
-  /// Pregnant or breastfeeding.
-  bool expecting;
+  /// Pregnant or breastfeeding; null until answered - the intake goes on
+  /// only once both are (DECISIONS 327).
+  bool? expecting;
 
-  /// An eating disorder now or before, or worries about eating.
-  bool worry;
+  /// An eating disorder now or before, or worries about eating; null until
+  /// answered.
+  bool? worry;
 
   /// Workouts per week over the 28 days before today, for the suggestion.
   final double perWeek;
@@ -51,7 +53,7 @@ class IntakeAnswers {
 
   /// Why no target is worked out, or null when one is.
   String? noTarget(DateTime now) {
-    if (worry) {
+    if (worry ?? true) {
       return 'Dan rekent FitLog geen doel uit: een getal om naar te '
           'streven helpt dan niet. Je kan alles bijhouden zonder doel. '
           'Praat erover met je arts, een diëtist of iemand die je '
@@ -61,8 +63,18 @@ class IntakeAnswers {
       weightKg: weightKg,
       heightCm: heightCm,
       age: ageAt(now),
-      expecting: expecting,
+      expecting: expecting ?? true,
     );
+  }
+
+  /// Whether the coach may look along: a target, and none of the safety
+  /// rules changed what you asked for - losing turned to keeping, losing
+  /// not offered, or the floor (DECISIONS 327).
+  bool coachMay(DateTime now) {
+    final t = targets(now);
+    if (t == null) return false;
+    if (t.floored || t.goal != goal) return false;
+    return true;
   }
 
   /// The targets, or null when [noTarget] says why not.
@@ -158,6 +170,19 @@ Future<void> saveIntake(
   TargetResult? targets,
   required DateTime now,
 }) => db.transaction(() async {
+  // Values that gave no target are not written: only the choices and that
+  // it is done (DECISIONS 327).
+  if (answers.noTarget(now) != null) {
+    await db.settingsDao.updateSettings(
+      AppSettingsTableCompanion(
+        nutritionIntakeDone: const Value(true),
+        nutritionGoal: Value(answers.goal.wire),
+        nutritionTraining: Value(answers.training.wire),
+        nutritionDailyActivity: Value(answers.activity.wire),
+      ),
+    );
+    return;
+  }
   final profile = await db.settingsDao.getProfile();
   final birth = answers.birthDate?.millisecondsSinceEpoch;
   await db.settingsDao.upsertProfile(

@@ -44,6 +44,11 @@ Stream<bool> nutritionHasEntries(Ref ref) =>
 Stream<List<FoodRow>> recentFoods(Ref ref) =>
     ref.watch(databaseProvider).nutritionDao.watchRecentFoods();
 
+/// Every food that is not archived, by name.
+@riverpod
+Stream<List<FoodRow>> ownFoods(Ref ref) =>
+    ref.watch(databaseProvider).nutritionDao.watchFoods();
+
 /// The base list, by name.
 @riverpod
 Stream<List<FoodRow>> baseFoods(Ref ref) =>
@@ -85,7 +90,24 @@ class DayBurn {
     required this.workouts,
     required this.stepsKcal,
     required this.steps,
-  });
+  }) : state = BurnState.known;
+
+  const DayBurn._(this.state)
+    : workoutKcal = 0,
+      workouts = 0,
+      stepsKcal = null,
+      steps = null;
+
+  /// No weighing yet: nothing to estimate with.
+  static const needsWeight = DayBurn._(BurnState.needsWeight);
+
+  /// A day still to come.
+  static const future = DayBurn._(BurnState.future);
+
+  /// Neither workouts nor a step count that day.
+  static const nothing = DayBurn._(BurnState.nothing);
+
+  final BurnState state;
 
   final double workoutKcal;
   final int workouts;
@@ -98,16 +120,37 @@ class DayBurn {
   double get kcal => workoutKcal + (stepsKcal ?? 0);
 }
 
-/// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
-/// come, or with neither workouts nor steps.
+enum BurnState { known, needsWeight, future, nothing }
+
+/// Changes whenever a workout, a weighing or a step count does, so the
+/// burn follows them while Vandaag is open.
 @riverpod
-Future<DayBurn?> dayBurn(Ref ref, int day) async {
+Stream<int> burnInputs(Ref ref) {
+  final db = ref.watch(databaseProvider);
+  return db
+      .customSelect(
+        'SELECT (SELECT COUNT(*) FROM workouts WHERE ended_at IS NOT NULL) '
+        "+ (SELECT COUNT(*) FROM body_measurements WHERE type = 'weight') "
+        '+ (SELECT COALESCE(SUM(steps), 0) FROM daily_vitals) AS n',
+        readsFrom: {
+          db.workoutsTable,
+          db.bodyMeasurementsTable,
+          db.dailyVitalsTable,
+        },
+      )
+      .watch()
+      .map((rows) => rows.single.read<int>('n'));
+}
+
+/// The burn of [day], `yyyymmdd`, or why there is none (DECISIONS 326).
+@riverpod
+Future<DayBurn> dayBurn(Ref ref, int day) async {
   final db = ref.watch(databaseProvider);
   final today = ref.watch(nutritionTodayProvider);
-  if (day > today) return null;
-  ref.watch(dayEntriesProvider(day));
+  if (day > today) return DayBurn.future;
+  ref.watch(burnInputsProvider);
   final weight = await latestWeight(db);
-  if (weight == null) return null;
+  if (weight == null) return DayBurn.needsWeight;
   final date = DateTime(day ~/ 10000, day ~/ 100 % 100, day % 100);
   // Workouts that began within the training day, 04:00 to 04:00.
   final from = DateTime(date.year, date.month, date.day, 4);
@@ -145,7 +188,7 @@ Future<DayBurn?> dayBurn(Ref ref, int day) async {
       )
       .get();
   final steps = vitals.isEmpty ? null : vitals.single.read<int?>('steps');
-  if (workouts.isEmpty && steps == null) return null;
+  if (workouts.isEmpty && steps == null) return DayBurn.nothing;
   return DayBurn(
     workoutKcal: fromWorkouts,
     workouts: workouts.length,

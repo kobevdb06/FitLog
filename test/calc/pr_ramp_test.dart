@@ -19,10 +19,13 @@ void main() {
     });
 
     test('runs from 40% to 90% and then the target', () {
-      expect(
-        ramp.sets.map((s) => (s.percentage * 100).round()),
-        [40, 57, 73, 90, 100],
-      );
+      expect(ramp.sets.map((s) => (s.percentage * 100).round()), [
+        40,
+        57,
+        73,
+        90,
+        100,
+      ]);
     });
 
     test('matches the rep scheme from the brief', () {
@@ -66,10 +69,7 @@ void main() {
       final ramp = buildPrRamp(targetKg: 100, warmupSets: 2)!;
 
       expect(ramp.sets, hasLength(3));
-      expect(
-        ramp.sets.map((s) => (s.percentage * 100).round()),
-        [50, 80, 100],
-      );
+      expect(ramp.sets.map((s) => (s.percentage * 100).round()), [50, 80, 100]);
       expect(ramp.sets.map((s) => s.reps), [4, 1, 1]);
       expect(ramp.warmups.first.weightKg, 50);
       expect(ramp.warmups.last.weightKg, 80);
@@ -118,10 +118,7 @@ void main() {
     });
 
     test('a coarse plate set still produces a loadable ladder', () {
-      final ramp = buildPrRamp(
-        targetKg: 100,
-        platesKg: const [20, 10],
-      );
+      final ramp = buildPrRamp(targetKg: 100, platesKg: const [20, 10]);
       expect(ramp, isNotNull);
       for (final set in ramp!.sets) {
         expect(set.plates.isExact, isTrue, reason: '${set.weightKg}');

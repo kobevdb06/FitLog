@@ -106,7 +106,17 @@ void main() {
     expect(find.text('180'), findsOneWidget);
     expect(find.text('80'), findsOneWidget);
     await next(tester);
-    await next(tester); // two questions: no, no
+    // Two questions, answered before going on.
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Volgende'))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.text('Nee').first);
+    await tester.tap(find.text('Nee').last);
+    await tester.pumpAndSettle();
+    await next(tester);
     await next(tester); // training
     await next(tester); // goal: keep
     expect(find.text('Je doelen per dag'), findsOneWidget);
@@ -124,12 +134,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('with a worry about eating, no target - and no coach',
-      (tester) async {
+  testWidgets('with a worry about eating, no target - and no coach', (
+    tester,
+  ) async {
     await pump(tester);
     await tester.tap(find.text('Beginnen'));
     await tester.pumpAndSettle();
     await next(tester);
+    await tester.tap(find.text('Nee').first);
     await tester.tap(find.text('Ja').last);
     await tester.pumpAndSettle();
     await next(tester);

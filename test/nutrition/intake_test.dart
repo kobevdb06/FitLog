@@ -55,6 +55,12 @@ void main() {
     await workout(DateTime(2026, 12, 6, 9));
 
     final a = await loadIntake(db, now);
+    expect(a.expecting, isNull, reason: 'asked, not assumed');
+    expect(a.worry, isNull);
+    expect(a.noTarget(now), isNotNull, reason: 'until both are answered');
+    a
+      ..expecting = false
+      ..worry = false;
     expect(a.sex, Sex.male);
     expect(a.heightCm, 180);
     expect(a.weightKg, 80);
@@ -66,6 +72,7 @@ void main() {
 
   test('says no target when it should, and works one out otherwise', () {
     IntakeAnswers answers({int age = 30, bool worry = false}) => IntakeAnswers(
+      expecting: false,
       birthDate: DateTime(now.year - age, 1, 1),
       sex: Sex.female,
       heightCm: 165,
@@ -98,6 +105,8 @@ void main() {
     );
     final a = await loadIntake(db, now);
     a
+      ..expecting = false
+      ..worry = false
       ..sex = Sex.male
       ..birthDate = DateTime(1996, 3, 1)
       ..heightCm = 180
@@ -132,6 +141,8 @@ void main() {
     );
     final a = await loadIntake(db, now);
     a
+      ..expecting = false
+      ..worry = false
       ..sex = Sex.female
       ..birthDate = DateTime(1990, 1, 1)
       ..heightCm = 170
@@ -147,6 +158,55 @@ void main() {
     expect(s.nutritionGoal, isNull);
     expect(await fresh.settingsDao.getProfile(), isNull);
     await fresh.close();
+  });
+
+  test(
+    'values that give no target are not written, only the choices',
+    () async {
+      final a = await loadIntake(db, now);
+      a
+        ..expecting = false
+        ..worry = false
+        ..sex = Sex.male
+        ..birthDate = DateTime(1996, 3, 1)
+        ..heightCm = 119
+        ..weightKg = 301;
+      await saveIntake(db, a, now: now);
+      expect(await db.settingsDao.getProfile(), isNull);
+      final weights = await db
+          .customSelect("SELECT * FROM body_measurements WHERE type = 'weight'")
+          .get();
+      expect(weights, isEmpty);
+      expect((await db.settingsDao.getSettings()).nutritionIntakeDone, isTrue);
+    },
+  );
+
+  test('the coach is no way round a safety rule', () {
+    IntakeAnswers who({required double kg, required double cm, int age = 40}) =>
+        IntakeAnswers(
+          birthDate: DateTime(now.year - age, 1, 1),
+          sex: Sex.female,
+          heightCm: cm,
+          weightKg: kg,
+          training: TrainingBand.low,
+          activity: DailyActivity.sitting,
+          goal: NutritionGoal.lose,
+          expecting: false,
+          worry: false,
+          perWeek: 1,
+        );
+    expect(who(kg: 70, cm: 170).coachMay(now), isTrue);
+    expect(who(kg: 52, cm: 170).coachMay(now), isFalse, reason: 'BMI 18');
+    expect(
+      who(kg: 42, cm: 150, age: 65).coachMay(now),
+      isFalse,
+      reason: 'losing turned to keeping',
+    );
+    expect(
+      who(kg: 53.5, cm: 150).coachMay(now),
+      isFalse,
+      reason: 'on the floor after rounding',
+    );
   });
 
   group('whether it opens by itself', () {
@@ -185,7 +245,14 @@ void main() {
     );
     addTearDown(container.dispose);
     final day = nutritionDayKey(now);
-    expect(await container.read(dayBurnProvider(day).future), isNull);
+    expect(
+      (await container.read(dayBurnProvider(day).future)).state,
+      BurnState.needsWeight,
+    );
+    expect(
+      (await container.read(dayBurnProvider(day + 1).future)).state,
+      BurnState.future,
+    );
 
     await db.recordsDao.addMeasurement(
       type: MeasurementType.weight,
@@ -196,14 +263,14 @@ void main() {
     // Before 04:00 belongs to the day before.
     await workout(DateTime(2026, 12, 6, 2));
     container.invalidate(dayBurnProvider(day));
-    final burn = (await container.read(dayBurnProvider(day).future))!;
+    final burn = await container.read(dayBurnProvider(day).future);
     expect(burn.workouts, 1);
     expect(burn.workoutKcal, 320);
     expect(burn.steps, isNull, reason: 'no count is not zero steps');
 
     await db.healthDao.setSteps(DateTime(2026, 12, 6), 10000);
     container.invalidate(dayBurnProvider(day));
-    final withSteps = (await container.read(dayBurnProvider(day).future))!;
+    final withSteps = await container.read(dayBurnProvider(day).future);
     expect(withSteps.stepsKcal, 400);
     expect(withSteps.kcal, 720);
   });

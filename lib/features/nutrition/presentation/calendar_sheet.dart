@@ -48,7 +48,8 @@ class _CalendarSheetState extends ConsumerState<_CalendarSheet> {
     final lead = _month.weekday - 1;
     const names = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
 
-    return Padding(
+    // Scrolls on a short screen, so Bevestigen is always in reach.
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
         0,
@@ -152,42 +153,44 @@ class _DayCell extends StatelessWidget {
     final accent = AppColors.successOf(context);
     return InkResponse(
       onTap: () => onTap(dayKey),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isPicked ? accent : null,
-              border: isToday && !isPicked ? Border.all(color: accent) : null,
-            ),
-            child: FittedBox(
-              child: Text(
-                '$number',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isPicked ? Colors.black : null,
-                  fontWeight: isToday ? FontWeight.w700 : null,
+      child: FittedBox(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isPicked ? accent : null,
+                border: isToday && !isPicked ? Border.all(color: accent) : null,
+              ),
+              child: FittedBox(
+                child: Text(
+                  '$number',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: isPicked ? Colors.black : null,
+                    fontWeight: isToday ? FontWeight.w700 : null,
+                  ),
                 ),
               ),
             ),
-          ),
-          SizedBox(
-            height: 6,
-            child: logged.contains(dayKey)
-                ? Container(
-                    width: 4,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: accent,
-                    ),
-                  )
-                : null,
-          ),
-        ],
+            SizedBox(
+              height: 6,
+              child: logged.contains(dayKey)
+                  ? Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: accent,
+                      ),
+                    )
+                  : null,
+            ),
+          ],
+        ),
       ),
     );
   }

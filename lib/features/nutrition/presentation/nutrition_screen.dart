@@ -241,10 +241,12 @@ class _DayHeader extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: _BurnPill(burn: burn),
-        ),
+        // No flame for a day still to come.
+        if (burn != null && burn.state != BurnState.future)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _BurnPill(burn: burn),
+          ),
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: [
@@ -285,12 +287,13 @@ class _DayHeader extends ConsumerWidget {
 class _BurnPill extends StatelessWidget {
   const _BurnPill({required this.burn});
 
-  final DayBurn? burn;
+  final DayBurn burn;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final b = burn;
+    final known = b.state == BurnState.known;
     return OutlinedButton.icon(
       style: OutlinedButton.styleFrom(
         foregroundColor: theme.colorScheme.onSurface,
@@ -299,7 +302,11 @@ class _BurnPill extends StatelessWidget {
         Icons.local_fire_department_outlined,
         color: AppColors.recordOf(context),
       ),
-      label: Text(b == null ? 'Geen verbranding' : '≈ ${kcalLabel(b.kcal)}'),
+      label: Text(switch (b.state) {
+        BurnState.known => '≈ ${kcalLabel(b.kcal)}',
+        BurnState.needsWeight => 'Gewicht nodig',
+        _ => 'Geen verbranding',
+      }),
       onPressed: () => showAppSheet<void>(
         context: context,
         title: 'Wat je verbrandde',
@@ -307,9 +314,11 @@ class _BurnPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           child: Text(
             [
-              if (b == null)
-                'Zonder gewicht, workouts of stappen valt er niets te '
-                    'schatten.'
+              if (b.state == BurnState.needsWeight)
+                'Zonder weging valt er niets te schatten. Vul je gewicht in '
+                    'bij Profiel.'
+              else if (!known)
+                'Geen workouts en geen stappen die dag.'
               else ...[
                 if (b.workouts > 0)
                   'Workouts: ≈ ${kcalLabel(b.workoutKcal)} (${b.workouts}, '
@@ -353,18 +362,26 @@ class _MacroRing extends StatelessWidget {
     final goal = target;
     final hasGoal = goal != null && goal > 0;
     final share = hasGoal ? sum.known / goal : 0.0;
+    // With an unknown part, a lower bound is rounded down and an upper
+    // bound up: what is said stays true (DECISIONS 328).
+    final exact = sum.complete;
+    final pct = share * 100;
     final centre = hasGoal
-        ? '${sum.complete ? '' : '≥'}${(share * 100).round()}%'
+        ? exact
+              ? '${pct.round()}%'
+              : '≥${pct.floor()}%'
         : macroLabel(sum);
     final String below;
     if (!hasGoal) {
       below = 'geen doel';
     } else if (sum.known > goal) {
-      below =
-          '${sum.complete ? '' : '≥ '}${gramsNumber(sum.known - goal)} g te veel';
+      final over = sum.known - goal;
+      below = exact
+          ? '${gramsNumber(over)} g te veel'
+          : '≥ ${over.floor()} g te veel';
     } else {
-      below =
-          '${sum.complete ? '' : '≤ '}${gramsNumber(goal - sum.known)} g over';
+      final left = goal - sum.known;
+      below = exact ? '${gramsNumber(left)} g over' : '≤ ${left.ceil()} g over';
     }
     return Column(
       children: [

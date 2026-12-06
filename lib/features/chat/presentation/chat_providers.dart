@@ -312,9 +312,9 @@ class CoachController extends _$CoachController {
   /// again once either is off - also when no answer came (DECISIONS 327).
   /// The id of the conversation, or null when it may not.
   Future<String?> askIntake(String question) async {
+    if (await intakeBlocker() != null || state.sending) return null;
     final db = ref.read(databaseProvider);
-    final settings = await db.settingsDao.getSettings();
-    if (!settings.trackNutrition || !settings.coachSeesHealth) return null;
+    state = const CoachState(sending: true);
     final threadId = _uuid.v4();
     await db.chatDao.createThread(threadId, 'Je voedingsdoelen');
     final asked = _uuid.v4();
@@ -325,17 +325,40 @@ class CoachController extends _$CoachController {
       content: question,
       lookups: '$kNutritionLookupPrefix: je intake',
     );
-    unawaited(
-      _ask(
-        threadId: threadId,
-        text: question,
-        photos: const [],
-        situation: null,
-        sent: const ['je intake van Voeding'],
-        storedId: asked,
-      ),
-    );
+    unawaited(() async {
+      try {
+        await _ask(
+          threadId: threadId,
+          text: question,
+          photos: const [],
+          situation: null,
+          sent: const ['je intake van Voeding'],
+          storedId: asked,
+        );
+      } on Object catch (error) {
+        if (state.sending) state = _failed(error);
+      }
+    }());
     return threadId;
+  }
+
+  /// Why the intake cannot go to the coach now, or null when it can: asked
+  /// before anything is saved or a conversation made (DECISIONS 327).
+  Future<String?> intakeBlocker() async {
+    final db = ref.read(databaseProvider);
+    final settings = await db.settingsDao.getSettings();
+    if (!settings.trackNutrition || !settings.coachSeesHealth) {
+      return 'De coach ziet je voeding pas als je gezondheidsgegevens deelt.';
+    }
+    final key = settings.anthropicApiKey;
+    if (key == null || key.isEmpty) return 'Er staat geen coachsleutel in.';
+    if (state.sending) return 'De coach is nog met een andere vraag bezig.';
+    final limit = settings.coachDailyLimit ?? kDefaultDailyLimit;
+    final spent = await db.chatDao.usageSince(
+      coachDayStart(DateTime.now(), ref.read(coachProviderProvider)),
+    );
+    if (limit > 0 && spent.requests >= limit) return _atLimit;
+    return null;
   }
 
   /// Starts a conversation named after the question that begins it.
@@ -548,10 +571,9 @@ class CoachController extends _$CoachController {
     // health data no longer shared, the conversation goes out up to where
     // it first held your food, and no further (DECISIONS 325).
     final current = await db.settingsDao.getSettings();
-    final earlier = shareableHistory(
-      all,
-      nutrition: current.trackNutrition && current.coachSeesHealth,
-    );
+    final foodAllowed = current.trackNutrition && current.coachSeesHealth;
+    final earlier = shareableHistory(all, nutrition: foodAllowed);
+    final everything = await db.chatDao.messages(threadId);
 
     // Only the newest photos of a conversation ride along with a follow-up
     // question - those of the last message that had any. Sending every
@@ -620,7 +642,8 @@ class CoachController extends _$CoachController {
           memory: memory,
           planId: plan?.id,
           nutrition: settings.trackNutrition && settings.coachSeesHealth,
-          foodInHistory: foodCutOf(earlier) < earlier.length,
+          // The question itself counts: the intake is marked.
+          foodInHistory: foodCutOf(everything) < everything.length,
         ),
         model: ref.read(coachModelProvider),
         system: buildCoachPrompt(
@@ -656,6 +679,22 @@ class CoachController extends _$CoachController {
               : null,
         ),
       );
+
+      // Once more right before it goes: a switch turned off while the
+      // context was gathered stops the question, rather than the next one
+      // (DECISIONS 327).
+      if (foodAllowed) {
+        final again = await db.settingsDao.getSettings();
+        if (!(again.trackNutrition && again.coachSeesHealth) &&
+            foodCutOf(everything) < everything.length) {
+          state = const CoachState(
+            error:
+                'Je zette voeding of het delen van je gezondheid uit; deze '
+                'vraag ging niet weg.',
+          );
+          return;
+        }
+      }
 
       final answer = await coach.ask(
         history: history,

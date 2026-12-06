@@ -48,6 +48,10 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   late LogTab _tab = widget.tab;
   LogFilter _filter = LogFilter.all;
   bool _favourites = false;
+
+  /// A scanned code being handled, a sheet for it included: the camera
+  /// rests meanwhile.
+  bool _handling = false;
   List<FoodRow> _found = const [];
 
   /// The search that answered last; an older one coming in late is dropped.
@@ -171,8 +175,19 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
 
   /// A scanned barcode: your own foods first, then Open Food Facts when
   /// that is on; one found nowhere becomes a new food with its barcode.
+  /// The camera rests until all that is done, and an answer that comes in
+  /// after you went to another tab opens nothing.
   Future<void> _onCode(String code) async {
-    if (_busy) return;
+    if (_busy || _handling) return;
+    setState(() => _handling = true);
+    try {
+      await _handleCode(code);
+    } finally {
+      if (mounted) setState(() => _handling = false);
+    }
+  }
+
+  Future<void> _handleCode(String code) async {
     setState(() => _busy = true);
     final BarcodeResult result;
     try {
@@ -180,14 +195,14 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     } on FoodLookupException catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      if (!_onTop) return;
+      if (!_onTop || _tab != LogTab.barcode) return;
       showSnack(context, e.message, isError: true);
       await _newFood(barcode: code);
       return;
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    if (!_onTop) return;
+    if (!_onTop || _tab != LogTab.barcode) return;
     switch (result) {
       case FoundLocally(:final food):
         await _pick(food);
@@ -298,7 +313,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
               AppSpacing.lg,
               AppSpacing.lg,
             ),
-            child: BarcodeScanView(onCode: _onCode, paused: _busy),
+            child: BarcodeScanView(onCode: _onCode, paused: _busy || _handling),
           ),
         },
       ),
@@ -399,12 +414,23 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     final favorites = ref.watch(favoriteFoodsProvider).value ?? const [];
     final recent = ref.watch(recentFoodsProvider).value ?? const [];
     final base = ref.watch(baseFoodsProvider).value ?? const [];
+    final mine = [
+      for (final f in ref.watch(ownFoodsProvider).value ?? const <FoodRow>[])
+        if (f.source != FoodSource.base) f,
+    ];
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
 
     List<Widget> foods(List<FoodRow> list) => [
-      for (final food in list) _FoodTile(food: food, onTap: _pick),
+      for (final food in list)
+        _FoodTile(
+          food: food,
+          onTap: _pick,
+          // Changed: the results are read again, so what is logged is what
+          // is shown.
+          onEdited: () => _onQuery(_query.text),
+        ),
     ];
 
     final List<Widget> results;
@@ -442,7 +468,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             ),
           ),
         ...foods(shown),
-        if (online) ..._onlinePart(context),
+        if (online && _filter == LogFilter.all) ..._onlinePart(context),
       ];
     } else {
       results = switch (_filter) {
@@ -456,10 +482,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                 ]
               : foods(recent),
         LogFilter.mine =>
-          [
-                for (final f in favorites.followedBy(recent))
-                  if (f.source != FoodSource.base) f,
-              ].isEmpty
+          mine.isEmpty
               ? [
                   Padding(
                     padding: const EdgeInsets.all(AppSpacing.lg),
@@ -469,12 +492,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                     ),
                   ),
                 ]
-              : foods(
-                  {
-                    for (final f in favorites.followedBy(recent))
-                      if (f.source != FoodSource.base) f.id: f,
-                  }.values.toList(),
-                ),
+              : foods(mine),
         LogFilter.all => [
           if (recent.isNotEmpty) ...[
             const SectionHeader('Recent'),
@@ -671,10 +689,11 @@ enum LogFilter {
 }
 
 class _FoodTile extends StatelessWidget {
-  const _FoodTile({required this.food, required this.onTap});
+  const _FoodTile({required this.food, required this.onTap, this.onEdited});
 
   final FoodRow food;
   final ValueChanged<FoodRow> onTap;
+  final VoidCallback? onEdited;
 
   @override
   Widget build(BuildContext context) {
@@ -685,13 +704,20 @@ class _FoodTile extends StatelessWidget {
       subtitle: Text(
         serving == null
             ? foodLine(food)
-            : '${kcalLabel(food.kcal100g * serving / 100)} · '
-                  '${food.servingName ?? 'portie'} (${gramsNumber(serving)} g)',
+            : [
+                // Its licence asks for the source under each product.
+                if (food.source == FoodSource.openFoodFacts) 'Open Food Facts',
+                kcalLabel(food.kcal100g * serving / 100),
+                '${food.servingName ?? 'portie'} (${gramsNumber(serving)} g)',
+              ].join(' · '),
       ),
       trailing: IconButton(
         icon: const Icon(Icons.edit_outlined),
         tooltip: 'Product aanpassen',
-        onPressed: () => context.push(Routes.nutritionFood(food.id)),
+        onPressed: () async {
+          await context.push(Routes.nutritionFood(food.id));
+          onEdited?.call();
+        },
       ),
       onTap: () => onTap(food),
     );

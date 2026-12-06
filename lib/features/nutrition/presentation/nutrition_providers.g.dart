@@ -353,6 +353,50 @@ final class RecentFoodsProvider
 
 String _$recentFoodsHash() => r'46f543863a8c999f96aa652c7d3cd3bdd71d47f8';
 
+/// Every food that is not archived, by name.
+
+@ProviderFor(ownFoods)
+final ownFoodsProvider = OwnFoodsProvider._();
+
+/// Every food that is not archived, by name.
+
+final class OwnFoodsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<FoodRow>>,
+          List<FoodRow>,
+          Stream<List<FoodRow>>
+        >
+    with $FutureModifier<List<FoodRow>>, $StreamProvider<List<FoodRow>> {
+  /// Every food that is not archived, by name.
+  OwnFoodsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'ownFoodsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$ownFoodsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<FoodRow>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<FoodRow>> create(Ref ref) {
+    return ownFoods(ref);
+  }
+}
+
+String _$ownFoodsHash() => r'413feca760ab874c205d9121e306d3ab91dde21f';
+
 /// The base list, by name.
 
 @ProviderFor(baseFoods)
@@ -482,21 +526,58 @@ final class NutritionTargetsProvider
 
 String _$nutritionTargetsHash() => r'40fba05ebc78092ed4c4a0b2d60a8786532c8d99';
 
-/// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
-/// come, or with neither workouts nor steps.
+/// Changes whenever a workout, a weighing or a step count does, so the
+/// burn follows them while Vandaag is open.
+
+@ProviderFor(burnInputs)
+final burnInputsProvider = BurnInputsProvider._();
+
+/// Changes whenever a workout, a weighing or a step count does, so the
+/// burn follows them while Vandaag is open.
+
+final class BurnInputsProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+    with $FutureModifier<int>, $StreamProvider<int> {
+  /// Changes whenever a workout, a weighing or a step count does, so the
+  /// burn follows them while Vandaag is open.
+  BurnInputsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'burnInputsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$burnInputsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int> create(Ref ref) {
+    return burnInputs(ref);
+  }
+}
+
+String _$burnInputsHash() => r'ad2623469dd4e930d8a17e78c109458167de8116';
+
+/// The burn of [day], `yyyymmdd`, or why there is none (DECISIONS 326).
 
 @ProviderFor(dayBurn)
 final dayBurnProvider = DayBurnFamily._();
 
-/// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
-/// come, or with neither workouts nor steps.
+/// The burn of [day], `yyyymmdd`, or why there is none (DECISIONS 326).
 
 final class DayBurnProvider
-    extends
-        $FunctionalProvider<AsyncValue<DayBurn?>, DayBurn?, FutureOr<DayBurn?>>
-    with $FutureModifier<DayBurn?>, $FutureProvider<DayBurn?> {
-  /// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
-  /// come, or with neither workouts nor steps.
+    extends $FunctionalProvider<AsyncValue<DayBurn>, DayBurn, FutureOr<DayBurn>>
+    with $FutureModifier<DayBurn>, $FutureProvider<DayBurn> {
+  /// The burn of [day], `yyyymmdd`, or why there is none (DECISIONS 326).
   DayBurnProvider._({
     required DayBurnFamily super.from,
     required int super.argument,
@@ -520,11 +601,11 @@ final class DayBurnProvider
 
   @$internal
   @override
-  $FutureProviderElement<DayBurn?> $createElement($ProviderPointer pointer) =>
+  $FutureProviderElement<DayBurn> $createElement($ProviderPointer pointer) =>
       $FutureProviderElement(pointer);
 
   @override
-  FutureOr<DayBurn?> create(Ref ref) {
+  FutureOr<DayBurn> create(Ref ref) {
     final argument = this.argument as int;
     return dayBurn(ref, argument);
   }
@@ -540,13 +621,12 @@ final class DayBurnProvider
   }
 }
 
-String _$dayBurnHash() => r'f0dd384b16f013504a5f1eeb5f89cdda3ff64d56';
+String _$dayBurnHash() => r'a6e0e2044e183f7ea947c52ade2e3d60013689f0';
 
-/// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
-/// come, or with neither workouts nor steps.
+/// The burn of [day], `yyyymmdd`, or why there is none (DECISIONS 326).
 
 final class DayBurnFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<DayBurn?>, int> {
+    with $FunctionalFamilyOverride<FutureOr<DayBurn>, int> {
   DayBurnFamily._()
     : super(
         retry: null,
@@ -556,8 +636,7 @@ final class DayBurnFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
-  /// come, or with neither workouts nor steps.
+  /// The burn of [day], `yyyymmdd`, or why there is none (DECISIONS 326).
 
   DayBurnProvider call(int day) => DayBurnProvider._(argument: day, from: this);
 

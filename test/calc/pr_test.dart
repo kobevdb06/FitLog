@@ -27,10 +27,7 @@ void main() {
       expect(_valueOf(candidates, PrType.maxWeight), 100);
       expect(_valueOf(candidates, PrType.maxReps), 5);
       expect(_valueOf(candidates, PrType.maxSetVolume), 500);
-      expect(
-        _valueOf(candidates, PrType.est1rm),
-        closeTo(116.6667, 0.0001),
-      );
+      expect(_valueOf(candidates, PrType.est1rm), closeTo(116.6667, 0.0001));
     });
 
     test('no estimated max from more than 12 reps (DECISIONS 244)', () {

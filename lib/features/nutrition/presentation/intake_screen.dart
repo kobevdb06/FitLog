@@ -37,6 +37,11 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
   final _height = TextEditingController();
   final _weight = TextEditingController();
 
+  /// The fields as filled in: untouched, the metric value stays exact -
+  /// 120 cm shown as 47.2 inch is not read back as 119.9 cm.
+  String _heightShown = '';
+  String _weightShown = '';
+
   static const _count = 6;
 
   @override
@@ -58,6 +63,8 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     _weight.text = answers.weightKg == null
         ? ''
         : fieldNumber(f.toDisplayWeight(answers.weightKg!));
+    _heightShown = _height.text;
+    _weightShown = _weight.text;
     setState(() => _a = answers);
   }
 
@@ -72,11 +79,17 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
   /// Reads the fields back in metric.
   void _readFields() {
     final f = ref.read(formattersProvider);
-    final h = parseNutritionNumber(_height.text, above0: true);
-    final w = parseNutritionNumber(_weight.text, above0: true);
-    _a!
-      ..heightCm = h == null ? null : f.fromDisplayLength(h)
-      ..weightKg = w == null ? null : f.fromDisplayWeight(w);
+    final a = _a!;
+    if (_height.text != _heightShown) {
+      final h = parseNutritionNumber(_height.text, above0: true);
+      a.heightCm = h == null ? null : f.fromDisplayLength(h);
+      _heightShown = _height.text;
+    }
+    if (_weight.text != _weightShown) {
+      final w = parseNutritionNumber(_weight.text, above0: true);
+      a.weightKg = w == null ? null : f.fromDisplayWeight(w);
+      _weightShown = _weight.text;
+    }
   }
 
   bool get _pageValid {
@@ -87,6 +100,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
             a.birthDate != null &&
             parseNutritionNumber(_height.text, above0: true) != null &&
             parseNutritionNumber(_weight.text, above0: true) != null,
+      2 => a.expecting != null && a.worry != null,
       _ => true,
     };
   }
@@ -130,6 +144,14 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
 
   Future<void> _askCoach() async {
     if (_saving) return;
+    final coach = ref.read(coachControllerProvider.notifier);
+    // Checked before anything is saved or a conversation made.
+    final blocked = await coach.intakeBlocker();
+    if (!mounted) return;
+    if (blocked != null) {
+      showSnack(context, blocked, isError: true);
+      return;
+    }
     setState(() => _saving = true);
     final now = DateTime.now();
     final a = _a!;
@@ -321,7 +343,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     ]);
   }
 
-  Widget _yesNo(String question, bool value, ValueChanged<bool> onChanged) =>
+  Widget _yesNo(String question, bool? value, ValueChanged<bool> onChanged) =>
       Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.md),
         child: Column(
@@ -334,12 +356,12 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
               children: [
                 ChoiceChip(
                   label: const Text('Nee'),
-                  selected: !value,
+                  selected: value == false,
                   onSelected: (_) => onChanged(false),
                 ),
                 ChoiceChip(
                   label: const Text('Ja'),
-                  selected: value,
+                  selected: value == true,
                   onSelected: (_) => onChanged(true),
                 ),
               ],
@@ -470,7 +492,10 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     }
     final t = a.targets(now)!;
     final settings = ref.watch(settingsProvider).value;
+    // Not as a way round a safety rule: only when nothing was changed for
+    // your safety (DECISIONS 327).
     final coach =
+        a.coachMay(now) &&
         ref.watch(coachEnabledProvider) &&
         (settings?.trackNutrition ?? false) &&
         (settings?.coachSeesHealth ?? false);

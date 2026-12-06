@@ -11,10 +11,11 @@ List<int?> workingOf(List<SetType> types) =>
 void main() {
   group('labelSets', () {
     test('numbers plain working sets from one', () {
-      expect(
-        labelsOf([SetType.normal, SetType.normal, SetType.normal]),
-        ['1', '2', '3'],
-      );
+      expect(labelsOf([SetType.normal, SetType.normal, SetType.normal]), [
+        '1',
+        '2',
+        '3',
+      ]);
     });
 
     test('warm-ups show W and are skipped in the numbering', () {
@@ -39,10 +40,11 @@ void main() {
         ]),
         ['1', '2', 'D', '4'],
       );
-      expect(
-        labelsOf([SetType.normal, SetType.failure, SetType.normal]),
-        ['1', 'F', '3'],
-      );
+      expect(labelsOf([SetType.normal, SetType.failure, SetType.normal]), [
+        '1',
+        'F',
+        '3',
+      ]);
     });
 
     test('a warm-up in the middle does not consume a number', () {

@@ -69,7 +69,9 @@ List<SetLabel> labelSetsWithSides(Iterable<(SetType, SetSide?)> sets) {
 
   for (final (type, side) in sets) {
     if (type == SetType.warmup) {
-      labels.add(SetLabel(text: 'W', type: type, workingIndex: null, side: side));
+      labels.add(
+        SetLabel(text: 'W', type: type, workingIndex: null, side: side),
+      );
       continue;
     }
 

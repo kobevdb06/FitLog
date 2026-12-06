@@ -203,8 +203,10 @@ TargetResult workOutTargets(TargetInput input) {
   };
   // The floor holds for losing only: keeping is what you burn, and gaining
   // is more.
-  final floored = goal == NutritionGoal.lose && aimed < floor;
-  final kcal = ((floored ? floor : aimed) / 10).round() * 10.0;
+  final belowFloor = goal == NutritionGoal.lose && aimed < floor;
+  final kcal = ((belowFloor ? floor : aimed) / 10).round() * 10.0;
+  // On the floor after rounding is on the floor too.
+  final floored = goal == NutritionGoal.lose && kcal <= floor;
 
   final heightM = input.heightCm / 100;
   final basis = bmi(input.weightKg, input.heightCm) > 30
@@ -216,7 +218,7 @@ TargetResult workOutTargets(TargetInput input) {
     kcal * 0.35 / 4,
   ].reduce((a, b) => a < b ? a : b).floorToDouble();
   var fat = (kcal * 0.25 / 9).roundToDouble();
-  final minFat = (basis * 0.6).roundToDouble();
+  final minFat = (basis * 0.6).ceilToDouble();
   if (fat < minFat) fat = minFat;
   final carbs = ((kcal - protein * 4 - fat * 9) / 4)
       .clamp(0, double.infinity)
@@ -240,7 +242,7 @@ TargetResult workOutTargets(TargetInput input) {
 /// Compendium's vigorous resistance training is 6; the rests bring it
 /// down). Net: the resting part is already in your resting energy.
 double workoutKcal({required double weightKg, required Duration duration}) =>
-    (5.0 - 1) * weightKg * duration.inMinutes / 60;
+    (5.0 - 1) * weightKg * duration.inSeconds / 3600;
 
 /// What walking [steps] burns above resting: about 0.0005 kcal per step per
 /// kg - 0.04 kcal a step at 80 kg.

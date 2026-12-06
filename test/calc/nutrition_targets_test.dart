@@ -146,6 +146,22 @@ void main() {
     expect(canAimToLose(60, 160), isTrue);
   });
 
+  test('on the floor after rounding is on the floor', () {
+    final r = workOutTargets(
+      const TargetInput(
+        weightKg: 53.5,
+        heightCm: 150,
+        age: 40,
+        male: false,
+        training: TrainingBand.low,
+        activity: DailyActivity.sitting,
+        goal: NutritionGoal.lose,
+      ),
+    );
+    expect(r.kcal, 1200);
+    expect(r.floored, isTrue);
+  });
+
   test('without a sex, halfway between, with the higher floor', () {
     final none = workOutTargets(
       const TargetInput(

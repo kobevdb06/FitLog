@@ -7561,3 +7561,24 @@ stijl van FitLog.
   zijn die zonder vezels, zoals op een Europees etiket; ontbreekt er een van
   beide, dan blijven ze leeg. Gebouwd door Codex in een eigen worktree.
 - Bewust niet: boodschappen, en de slogan van die app.
+- **Na de codereview van Codex** (`.kantoor/reviews/voeding-2-codereview.md`,
+  veertien punten): een vraag over je voeding vertrekt niet als een
+  schakelaar uitging terwijl de vraag werd voorbereid, en de intakevraag
+  telt zelf mee voor het geheugen, zodat de coach er niets van onthoudt;
+  *Vraag de coach* kijkt eerst na of het mag (schakelaars, sleutel, bezig,
+  daglimiet) voor er iets bewaard wordt, en loopt via de gewone bezetstatus
+  en foutafhandeling; de knop is er niet als FitLog het afvallen tegenhield
+  of de ondergrens raakte; de twee vragen over zwangerschap en eten moeten
+  beantwoord zijn, niet vooraf op *Nee*; waarden zonder doel worden nooit
+  bewaard, alleen de keuzes; een onaangeroerd veld in inch of lb wordt niet
+  afgerond teruggelezen; de ondergrens geldt ook na afronden, het minimum
+  aan vet wordt naar boven afgerond, en workouts tellen per seconde; het
+  vlammetje zegt *Gewicht nodig*, staat er niet voor een dag in de
+  toekomst, en rekent opnieuw bij een nieuwe workout, weging of stappen;
+  een grens bij een onbekende waarde wordt naar de veilige kant afgerond;
+  de kalender scrolt op een laag scherm; de barcode scant alleen binnen het
+  kader, rust terwijl een code afgehandeld wordt, en een laat antwoord
+  opent niets op een ander tabblad; *Mijn producten* toont al je producten,
+  online resultaten alleen bij *Alles*, en na *Product aanpassen* worden de
+  resultaten opnieuw gelezen; en een product van Open Food Facts met een
+  portie noemt zijn bron.

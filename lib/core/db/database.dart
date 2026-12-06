@@ -103,7 +103,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 68;
+  static const int currentSchemaVersion = 69;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -696,6 +696,18 @@ class AppDatabase extends _$AppDatabase {
         appSettingsTable.targetProtein,
         appSettingsTable.targetCarbs,
         appSettingsTable.targetFat,
+      ]) {
+        await m.addColumn(appSettingsTable, column);
+      }
+    }
+
+    if (from < 69) {
+      // The intake of Voeding: not done, nothing told yet (DECISIONS 327).
+      for (final column in [
+        appSettingsTable.nutritionIntakeDone,
+        appSettingsTable.nutritionGoal,
+        appSettingsTable.nutritionTraining,
+        appSettingsTable.nutritionDailyActivity,
       ]) {
         await m.addColumn(appSettingsTable, column);
       }

@@ -65,6 +65,7 @@ import '../core/db/database.dart' show FoodDraft;
 import '../core/providers/core_providers.dart' show settingsProvider;
 import '../features/nutrition/presentation/add_food_screen.dart';
 import '../features/nutrition/presentation/food_edit_screen.dart';
+import '../features/nutrition/presentation/intake_screen.dart';
 import '../features/nutrition/presentation/nutrition_screen.dart';
 import '../features/nutrition/presentation/photo_estimate_screen.dart';
 import '../features/supplements/domain/supplement.dart' show SupplementDraft;
@@ -310,9 +311,16 @@ GoRouter router(Ref ref) {
                       int.tryParse(query['dag'] ?? '') ??
                       nutritionDay(DateTime.now()),
                   meal: Meal.fromWire(query['maaltijd'] ?? ''),
+                  tab: LogTab.fromWire(query['tab']),
                 ),
               );
             },
+          ),
+          GoRoute(
+            path: 'intake',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (context, state) =>
+                appPage(state, const IntakeScreen()),
           ),
           GoRoute(
             path: 'foto',

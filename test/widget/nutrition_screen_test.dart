@@ -45,7 +45,11 @@ void main() {
     db = createTestDatabase();
     await db.settingsDao.ensureInitialized();
     await db.settingsDao.updateSettings(
-      const AppSettingsTableCompanion(trackNutrition: Value(true)),
+      const AppSettingsTableCompanion(
+        trackNutrition: Value(true),
+        // The intake has its own tests; here it is done.
+        nutritionIntakeDone: Value(true),
+      ),
     );
     today = nutritionDay(DateTime.now());
   });
@@ -111,6 +115,7 @@ void main() {
               builder: (context, state) => AddFoodScreen(
                 day: int.parse(state.uri.queryParameters['dag']!),
                 meal: Meal.fromWire(state.uri.queryParameters['maaltijd']!),
+                tab: LogTab.fromWire(state.uri.queryParameters['tab']),
               ),
             ),
             GoRoute(
@@ -189,10 +194,18 @@ void main() {
     await pump(tester, at: Routes.nutrition);
 
     expect(find.text('Vandaag'), findsOneWidget);
-    expect(find.text('1.900'), findsOneWidget, reason: '2400 - 150 - 350');
-    expect(find.text('kcal over van 2.400'), findsOneWidget);
-    expect(find.text('≥ 25 g / 150 g'), findsOneWidget);
-    expect(find.textContaining('1 regel zonder'), findsOneWidget);
+    expect(
+      find.textContaining('1.900 kcal', findRichText: true),
+      findsOneWidget,
+      reason: 'Je mag nog eten: 2400 - 150 - 350',
+    );
+    expect(find.text('500 kcal gegeten'), findsOneWidget);
+    expect(find.text('Doel: 2.400'), findsOneWidget);
+    // Protein: 25 g known of 150, one entry without: bounds.
+    expect(find.text('≥17%'), findsOneWidget);
+    expect(find.text('≤ 125 g over'), findsOneWidget);
+    // No target for carbs: grams only, no percentage.
+    expect(find.text('geen doel'), findsNWidgets(2));
     expect(find.text('Magere kwark'), findsOneWidget);
     expect(find.text('250 g · 150 kcal'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -202,15 +215,16 @@ void main() {
     await kwark(favorite: true);
     await pump(tester, at: Routes.nutritionAdd(today, Meal.lunch.wire));
 
-    expect(find.text('FAVORIETEN'), findsOneWidget);
+    await tester.tap(find.byTooltip('Favorieten'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Magere kwark'));
     await tester.pumpAndSettle();
 
     // A portion by default: one pot of 250 g.
-    expect(find.textContaining('150 kcal'), findsOneWidget);
+    expect(find.textContaining('150 kcal · eiwit'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, '2');
     await tester.pumpAndSettle();
-    expect(find.textContaining('300 kcal'), findsOneWidget);
+    expect(find.textContaining('300 kcal · eiwit'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Toevoegen'));
     await tester.pumpAndSettle();
 
@@ -317,15 +331,51 @@ void main() {
     expect(find.text('100 g · 60 kcal'), findsOneWidget);
   });
 
-  testWidgets('the arrows go to another day', (tester) async {
+  testWidgets('Log voeding: the base list under Alles, your own under Mijn '
+      'producten, and the AI-scan tab without a coach', (tester) async {
+    await db.nutritionDao.saveFood(
+      const FoodDraft(
+        name: 'Ei',
+        kcal100g: 143,
+        protein100g: 12.6,
+        servingGrams: 50,
+        servingName: '1 stuk',
+        source: FoodSource.base,
+      ),
+    );
+    await kwark();
+    await pump(tester, at: Routes.nutritionLog(today, Meal.lunch.wire));
+
+    expect(find.text('Ei'), findsOneWidget, reason: 'the base list');
+    expect(find.text('72 kcal · 1 stuk (50 g)'), findsOneWidget);
+    // The chips scroll sideways on a narrow phone.
+    await tester.ensureVisible(find.text('Mijn producten'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mijn producten'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'e');
+    await tester.pumpAndSettle();
+    expect(find.text('Magere kwark'), findsOneWidget);
+    expect(find.text('Ei'), findsNothing);
+
+    await tester.tap(find.text('AI-scan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Coach aanzetten'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the calendar opens another day', (tester) async {
     await pump(tester, at: Routes.nutrition);
-    await tester.tap(find.byTooltip('Vorige dag'));
+    expect(find.text('Vandaag'), findsOneWidget);
+    await tester.tap(find.byTooltip('Kalender'));
     await tester.pumpAndSettle();
-    expect(find.text('Gisteren'), findsOneWidget);
-    await tester.tap(find.byTooltip('Volgende dag'));
-    await tester.tap(find.byTooltip('Volgende dag'));
+    await tester.tap(find.byTooltip('Vorige maand'));
     await tester.pumpAndSettle();
-    expect(find.text('Morgen'), findsOneWidget);
+    await tester.tap(find.text('15'));
+    await tester.tap(find.text('Bevestigen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vandaag'), findsNothing);
+    expect(find.text('Niets ingevoerd op deze dag'), findsOneWidget);
   });
 
   testWidgets('targets are yours to fill in, and empty is none', (

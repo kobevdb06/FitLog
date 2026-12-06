@@ -353,6 +353,50 @@ final class RecentFoodsProvider
 
 String _$recentFoodsHash() => r'46f543863a8c999f96aa652c7d3cd3bdd71d47f8';
 
+/// The base list, by name.
+
+@ProviderFor(baseFoods)
+final baseFoodsProvider = BaseFoodsProvider._();
+
+/// The base list, by name.
+
+final class BaseFoodsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<FoodRow>>,
+          List<FoodRow>,
+          Stream<List<FoodRow>>
+        >
+    with $FutureModifier<List<FoodRow>>, $StreamProvider<List<FoodRow>> {
+  /// The base list, by name.
+  BaseFoodsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'baseFoodsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$baseFoodsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<FoodRow>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<FoodRow>> create(Ref ref) {
+    return baseFoods(ref);
+  }
+}
+
+String _$baseFoodsHash() => r'e0e3324a9a2190bd38e6bab9191898f42f2a6ede';
+
 @ProviderFor(favoriteFoods)
 final favoriteFoodsProvider = FavoriteFoodsProvider._();
 
@@ -437,3 +481,218 @@ final class NutritionTargetsProvider
 }
 
 String _$nutritionTargetsHash() => r'40fba05ebc78092ed4c4a0b2d60a8786532c8d99';
+
+/// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
+/// come, or with neither workouts nor steps.
+
+@ProviderFor(dayBurn)
+final dayBurnProvider = DayBurnFamily._();
+
+/// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
+/// come, or with neither workouts nor steps.
+
+final class DayBurnProvider
+    extends
+        $FunctionalProvider<AsyncValue<DayBurn?>, DayBurn?, FutureOr<DayBurn?>>
+    with $FutureModifier<DayBurn?>, $FutureProvider<DayBurn?> {
+  /// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
+  /// come, or with neither workouts nor steps.
+  DayBurnProvider._({
+    required DayBurnFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'dayBurnProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$dayBurnHash();
+
+  @override
+  String toString() {
+    return r'dayBurnProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<DayBurn?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<DayBurn?> create(Ref ref) {
+    final argument = this.argument as int;
+    return dayBurn(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is DayBurnProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$dayBurnHash() => r'f0dd384b16f013504a5f1eeb5f89cdda3ff64d56';
+
+/// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
+/// come, or with neither workouts nor steps.
+
+final class DayBurnFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<DayBurn?>, int> {
+  DayBurnFamily._()
+    : super(
+        retry: null,
+        name: r'dayBurnProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The burn of [day], `yyyymmdd`; null without a weight, for a day still to
+  /// come, or with neither workouts nor steps.
+
+  DayBurnProvider call(int day) => DayBurnProvider._(argument: day, from: this);
+
+  @override
+  String toString() => r'dayBurnProvider';
+}
+
+/// The days of the month of [month] (any day in it) that have an entry, for
+/// the dots in the calendar.
+
+@ProviderFor(loggedDays)
+final loggedDaysProvider = LoggedDaysFamily._();
+
+/// The days of the month of [month] (any day in it) that have an entry, for
+/// the dots in the calendar.
+
+final class LoggedDaysProvider
+    extends
+        $FunctionalProvider<AsyncValue<Set<int>>, Set<int>, FutureOr<Set<int>>>
+    with $FutureModifier<Set<int>>, $FutureProvider<Set<int>> {
+  /// The days of the month of [month] (any day in it) that have an entry, for
+  /// the dots in the calendar.
+  LoggedDaysProvider._({
+    required LoggedDaysFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'loggedDaysProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$loggedDaysHash();
+
+  @override
+  String toString() {
+    return r'loggedDaysProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<Set<int>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Set<int>> create(Ref ref) {
+    final argument = this.argument as int;
+    return loggedDays(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is LoggedDaysProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$loggedDaysHash() => r'7cf354b4a7b89100ea9c775b018e3ad85c188948';
+
+/// The days of the month of [month] (any day in it) that have an entry, for
+/// the dots in the calendar.
+
+final class LoggedDaysFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<Set<int>>, int> {
+  LoggedDaysFamily._()
+    : super(
+        retry: null,
+        name: r'loggedDaysProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The days of the month of [month] (any day in it) that have an entry, for
+  /// the dots in the calendar.
+
+  LoggedDaysProvider call(int month) =>
+      LoggedDaysProvider._(argument: month, from: this);
+
+  @override
+  String toString() => r'loggedDaysProvider';
+}
+
+/// Whether the intake should open by itself: nutrition on, not done, and no
+/// target yet (DECISIONS 327).
+
+@ProviderFor(intakeDue)
+final intakeDueProvider = IntakeDueProvider._();
+
+/// Whether the intake should open by itself: nutrition on, not done, and no
+/// target yet (DECISIONS 327).
+
+final class IntakeDueProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the intake should open by itself: nutrition on, not done, and no
+  /// target yet (DECISIONS 327).
+  IntakeDueProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'intakeDueProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$intakeDueHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return intakeDue(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$intakeDueHash() => r'96fbd92f1a61a7b4a44e84e7f995c9a374c7ea81';

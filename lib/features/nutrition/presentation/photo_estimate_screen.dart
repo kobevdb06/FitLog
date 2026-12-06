@@ -48,26 +48,28 @@ bool photoEstimateAvailable(Ref ref) =>
 /// Takes a photo or picks one, and gives it back scaled down, upright and
 /// without the camera's metadata. The picker's own copy is gone by then,
 /// whatever happened. Null when you backed out or it could not be read.
-Future<Uint8List?> pickPlate(BuildContext context) async {
-  final source = await showAppSheet<ImageSource>(
-    context: context,
-    title: 'Foto van je eten',
-    builder: (context) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ListTile(
-          leading: const Icon(Icons.photo_camera_outlined),
-          title: const Text('Nu een foto maken'),
-          onTap: () => Navigator.of(context).pop(ImageSource.camera),
+Future<Uint8List?> pickPlate(BuildContext context, {ImageSource? from}) async {
+  final source =
+      from ??
+      await showAppSheet<ImageSource>(
+        context: context,
+        title: 'Foto van je eten',
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Nu een foto maken'),
+              onTap: () => Navigator.of(context).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Uit je galerij'),
+              onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+            ),
+          ],
         ),
-        ListTile(
-          leading: const Icon(Icons.photo_library_outlined),
-          title: const Text('Uit je galerij'),
-          onTap: () => Navigator.of(context).pop(ImageSource.gallery),
-        ),
-      ],
-    ),
-  );
+      );
   if (source == null || !context.mounted) return null;
   final XFile? picked;
   try {

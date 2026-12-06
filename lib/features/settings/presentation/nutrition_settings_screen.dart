@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
@@ -8,6 +9,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../routing/routes.dart';
 import '../../nutrition/domain/nutrition_format.dart';
 import '../../nutrition/presentation/photo_estimate_screen.dart'
     show confirmPhoto;
@@ -102,6 +104,16 @@ class NutritionSettingsScreen extends ConsumerWidget {
               },
             ),
             const SectionHeader('Doelen per dag'),
+            ListTile(
+              leading: const Icon(Icons.calculate_outlined),
+              title: const Text('Doelen berekenen'),
+              subtitle: const Text(
+                'Uit je gegevens en je training. Je doelen blijven tot je '
+                'Overnemen tikt.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.nutritionIntake),
+            ),
             ListTile(
               title: const Text('Energie'),
               subtitle: Text(shown(settings.targetKcal, 'kcal')),

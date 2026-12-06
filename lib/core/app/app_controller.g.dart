@@ -253,7 +253,7 @@ final class AppControllerProvider
   }
 }
 
-String _$appControllerHash() => r'76a9863e2dafb1cdd989e118dca85f7528deb4ba';
+String _$appControllerHash() => r'de9132432f251911bd5042e588e60b39dd578ed7';
 
 /// Owns the database handle and decides what the app is allowed to show.
 

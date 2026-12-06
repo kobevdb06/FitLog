@@ -306,6 +306,38 @@ class CoachController extends _$CoachController {
   @override
   CoachState build() => const CoachState();
 
+  /// The intake of Voeding, asked of the coach in a conversation of its
+  /// own: only with nutrition on and the health data shared, and the
+  /// question stored with the mark of your food, so it never goes along
+  /// again once either is off - also when no answer came (DECISIONS 327).
+  /// The id of the conversation, or null when it may not.
+  Future<String?> askIntake(String question) async {
+    final db = ref.read(databaseProvider);
+    final settings = await db.settingsDao.getSettings();
+    if (!settings.trackNutrition || !settings.coachSeesHealth) return null;
+    final threadId = _uuid.v4();
+    await db.chatDao.createThread(threadId, 'Je voedingsdoelen');
+    final asked = _uuid.v4();
+    await db.chatDao.addMessage(
+      id: asked,
+      threadId: threadId,
+      role: 'user',
+      content: question,
+      lookups: '$kNutritionLookupPrefix: je intake',
+    );
+    unawaited(
+      _ask(
+        threadId: threadId,
+        text: question,
+        photos: const [],
+        situation: null,
+        sent: const ['je intake van Voeding'],
+        storedId: asked,
+      ),
+    );
+    return threadId;
+  }
+
   /// Starts a conversation named after the question that begins it.
   Future<String> startThread(String firstQuestion) async {
     final id = _uuid.v4();
@@ -461,6 +493,23 @@ class CoachController extends _$CoachController {
         keyRejected: true,
       );
       return;
+    }
+
+    // A question that is itself about your food - the intake - goes again
+    // only while it may (DECISIONS 327).
+    if (storedId != null) {
+      final settings = await db.settingsDao.getSettings();
+      final row = await db.chatDao.messageById(storedId);
+      if (row != null &&
+          foodCutOf([row]) == 0 &&
+          !(settings.trackNutrition && settings.coachSeesHealth)) {
+        state = const CoachState(
+          error:
+              'Deze vraag gaat over je voeding, en die deel je nu niet met de '
+              'coach.',
+        );
+        return;
+      }
     }
 
     final asked = storedId ?? _uuid.v4();

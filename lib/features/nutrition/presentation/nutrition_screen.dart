@@ -9,11 +9,25 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../routing/routes.dart';
 import '../domain/nutrition_format.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/dialogs.dart';
+import 'calendar_sheet.dart';
 import 'entry_sheet.dart';
 import 'nutrition_providers.dart';
 
-/// One day of what you eat: what is left of your targets, and the four
-/// meals with what is in them (DECISIONS 320, 321).
+/// The colour of each macro, in both themes: the bright one on dark, a
+/// darker one on light, for 3:1 as a line (DECISIONS 328).
+Color macroColour(BuildContext context, String macro) {
+  final light = Theme.of(context).brightness == Brightness.light;
+  return switch (macro) {
+    'carbs' => light ? const Color(0xFFC2185B) : const Color(0xFFFF5C8A),
+    'protein' => light ? const Color(0xFF1565C0) : const Color(0xFF4FA3FF),
+    _ => light ? const Color(0xFFC75000) : const Color(0xFFFF8A3D),
+  };
+}
+
+/// One day of what you eat: what you may still eat, what you burned, a
+/// ring per macro, and the four meals (DECISIONS 320, 321, 328).
 class NutritionScreen extends ConsumerStatefulWidget {
   const NutritionScreen({super.key, this.day});
 
@@ -26,6 +40,7 @@ class NutritionScreen extends ConsumerStatefulWidget {
 
 class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   int? _day;
+  bool _intakeOpened = false;
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +48,38 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
     final day = _day ?? widget.day ?? today;
     final entries = ref.watch(dayEntriesProvider(day));
 
+    // The first time, the intake comes by itself - once, and not for
+    // whoever already has targets (DECISIONS 327).
+    if (ref.watch(intakeDueProvider) && !_intakeOpened) {
+      _intakeOpened = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.push(Routes.nutritionIntake);
+      });
+    }
+
+    final meal = (day == today ? Meal.at(DateTime.now()) : Meal.snack).wire;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Voeding'),
+        title: Text(dayTitle(day, today)),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.qr_code_scanner),
+            tooltip: 'Barcode scannen',
+            onPressed: () =>
+                context.push(Routes.nutritionLog(day, meal, tab: 'barcode')),
+          ),
+          IconButton(
+            icon: const Icon(Icons.calendar_month_outlined),
+            tooltip: 'Kalender',
+            onPressed: () async {
+              final picked = await showDayCalendar(
+                context,
+                day: day,
+                today: today,
+              );
+              if (picked != null && mounted) setState(() => _day = picked);
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: 'Doelen en instellingen',
@@ -44,15 +87,10 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(
-          Routes.nutritionAdd(
-            day,
-            (day == today ? Meal.at(DateTime.now()) : Meal.snack).wire,
-          ),
-        ),
-        icon: const Icon(Icons.add),
-        label: const Text('Toevoegen'),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Voeding toevoegen',
+        onPressed: () => context.push(Routes.nutritionLog(day, meal)),
+        child: const Icon(Icons.add),
       ),
       body: entries.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -63,28 +101,48 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
         data: (rows) => ListView(
           padding: const EdgeInsets.only(bottom: 96),
           children: [
-            _DayPicker(
-              day: day,
-              today: today,
-              // From the day shown when the tap lands, not when the arrow
-              // was built: two quick taps are two days.
-              onShift: (count) => setState(
-                () => _day = shiftDay(_day ?? widget.day ?? today, count),
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: _DaySummary(day: day),
-            ),
-            for (final meal in Meal.values)
-              _MealSection(
-                day: day,
-                meal: meal,
-                entries: [
-                  for (final row in rows)
-                    if (Meal.fromWire(row.meal) == meal) row,
-                ],
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                0,
               ),
+              child: _DayHeader(day: day),
+            ),
+            if (rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.apple,
+                      size: 56,
+                      color: AppColors.successOf(context),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      day == today
+                          ? 'Je hebt niets ingevoerd vandaag'
+                          : 'Niets ingevoerd op deze dag',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              for (final m in Meal.values)
+                if (rows.any((r) => Meal.fromWire(r.meal) == m))
+                  _MealSection(
+                    day: day,
+                    meal: m,
+                    entries: [
+                      for (final row in rows)
+                        if (Meal.fromWire(row.meal) == m) row,
+                    ],
+                  ),
           ],
         ),
       ),
@@ -92,53 +150,10 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   }
 }
 
-class _DayPicker extends StatelessWidget {
-  const _DayPicker({
-    required this.day,
-    required this.today,
-    required this.onShift,
-  });
-
-  final int day;
-  final int today;
-  final ValueChanged<int> onShift;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            icon: const Icon(Icons.chevron_left),
-            tooltip: 'Vorige dag',
-            onPressed: () => onShift(-1),
-          ),
-          Expanded(
-            child: Text(
-              dayTitle(day, today),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.chevron_right),
-            tooltip: 'Volgende dag',
-            onPressed: () => onShift(1),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The ring of what is left, and a bar per macro. Without a target, only
-/// what you ate.
-class _DaySummary extends ConsumerWidget {
-  const _DaySummary({required this.day});
+/// What you may still eat, a bar, what you ate and the target, what you
+/// burned, and a ring per macro.
+class _DayHeader extends ConsumerWidget {
+  const _DayHeader({required this.day});
 
   final int day;
 
@@ -147,99 +162,188 @@ class _DaySummary extends ConsumerWidget {
     final theme = Theme.of(context);
     final totals = ref.watch(dayTotalsProvider(day));
     final targets = ref.watch(nutritionTargetsProvider);
-    final kcalTarget = targets.kcal;
+    final goal = targets.kcal;
+    final burn = ref.watch(dayBurnProvider(day)).value;
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
 
-    final String big;
-    final String small;
-    if (kcalTarget == null) {
-      big = kcalNumber(totals.kcal);
-      small = 'kcal gegeten';
-    } else if (totals.kcal <= kcalTarget) {
-      big = kcalNumber(kcalTarget - totals.kcal);
-      small = 'kcal over van ${kcalNumber(kcalTarget)}';
+    final Widget headline;
+    if (goal == null || goal <= 0) {
+      headline = Text.rich(
+        TextSpan(
+          children: [
+            const TextSpan(text: 'Gegeten: '),
+            TextSpan(
+              text: kcalLabel(totals.kcal),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+        style: theme.textTheme.titleMedium,
+      );
+    } else if (totals.kcal <= goal) {
+      headline = Text.rich(
+        TextSpan(
+          children: [
+            const TextSpan(text: 'Je mag nog eten: '),
+            TextSpan(
+              text: kcalLabel(goal - totals.kcal),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+        style: theme.textTheme.titleMedium,
+      );
     } else {
-      big = kcalNumber(totals.kcal - kcalTarget);
-      small = 'kcal boven ${kcalNumber(kcalTarget)}';
+      headline = Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: kcalLabel(totals.kcal - goal),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const TextSpan(text: ' boven je doel'),
+          ],
+        ),
+        style: theme.textTheme.titleMedium,
+      );
     }
 
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        headline,
+        if (goal != null && goal > 0) ...[
+          const SizedBox(height: AppSpacing.sm),
+          LinearProgressIndicator(
+            value: (totals.kcal / goal).clamp(0.0, 1.0),
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(4),
+            color: totals.kcal > goal
+                ? AppColors.dangerOf(context)
+                : AppColors.successOf(context),
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+          ),
+          const SizedBox(height: AppSpacing.xs),
           Row(
             children: [
-              SizedBox.square(
-                dimension: 64,
-                child: CircularProgressIndicator(
-                  value: kcalTarget == null || kcalTarget <= 0
-                      ? 0
-                      : (totals.kcal / kcalTarget).clamp(0.0, 1.0),
-                  strokeWidth: 7,
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.lg),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(big, style: theme.textTheme.headlineSmall),
-                    Text(
-                      small,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  '${kcalLabel(totals.kcal)} gegeten',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.successOf(context),
+                  ),
                 ),
               ),
+              Text('Doel: ${kcalNumber(goal)}', style: muted),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          _MacroBar(
-            label: 'Eiwit',
-            sum: totals.protein,
-            target: targets.protein,
-          ),
-          _MacroBar(
-            label: 'Koolhydraten',
-            sum: totals.carbs,
-            target: targets.carbs,
-          ),
-          _MacroBar(label: 'Vet', sum: totals.fat, target: targets.fat),
-          if (_missingNote(totals) case final note?)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: Text(
-                note,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: _BurnPill(burn: burn),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Row(
+          children: [
+            Expanded(
+              child: _MacroRing(
+                label: 'Koolhydraten',
+                colour: macroColour(context, 'carbs'),
+                sum: totals.carbs,
+                target: targets.carbs,
               ),
             ),
-        ],
-      ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _MacroRing(
+                label: 'Eiwit',
+                colour: macroColour(context, 'protein'),
+                sum: totals.protein,
+                target: targets.protein,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _MacroRing(
+                label: 'Vet',
+                colour: macroColour(context, 'fat'),
+                sum: totals.fat,
+                target: targets.fat,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
-  }
-
-  /// "2 regels zonder eiwit": why a value has a ≥ in front.
-  static String? _missingNote(NutritionTotals totals) {
-    final parts = [
-      if (!totals.protein.complete) (totals.protein.missing, 'eiwit'),
-      if (!totals.carbs.complete) (totals.carbs.missing, 'koolhydraten'),
-      if (!totals.fat.complete) (totals.fat.missing, 'vet'),
-    ];
-    if (parts.isEmpty) return null;
-    final most = parts.map((p) => p.$1).reduce((a, b) => a > b ? a : b);
-    final what = parts.map((p) => p.$2).join(', ');
-    return '≥: $most ${most == 1 ? 'regel' : 'regels'} zonder $what';
   }
 }
 
-class _MacroBar extends StatelessWidget {
-  const _MacroBar({required this.label, required this.sum, this.target});
+/// What the day burned, roughly; a tap says how it is worked out.
+class _BurnPill extends StatelessWidget {
+  const _BurnPill({required this.burn});
+
+  final DayBurn? burn;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final b = burn;
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: theme.colorScheme.onSurface,
+      ),
+      icon: Icon(
+        Icons.local_fire_department_outlined,
+        color: AppColors.recordOf(context),
+      ),
+      label: Text(b == null ? 'Geen verbranding' : '≈ ${kcalLabel(b.kcal)}'),
+      onPressed: () => showAppSheet<void>(
+        context: context,
+        title: 'Wat je verbrandde',
+        builder: (context) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Text(
+            [
+              if (b == null)
+                'Zonder gewicht, workouts of stappen valt er niets te '
+                    'schatten.'
+              else ...[
+                if (b.workouts > 0)
+                  'Workouts: ≈ ${kcalLabel(b.workoutKcal)} (${b.workouts}, '
+                      'vanaf 04.00 die dag).',
+                if (b.steps case final steps?)
+                  'Stappen: ≈ ${kcalLabel(b.stepsKcal!)} ($steps, voor die '
+                      'kalenderdag).'
+                else
+                  'Stappen niet beschikbaar.',
+              ],
+              'Een schatting van wat je bovenop je rust verbrandt, uit je '
+                  'gewicht. Stappen tijdens een workout kunnen dubbel '
+                  'tellen. Het telt niet bij je doel: je training zit daar '
+                  'al in.',
+            ].join('\n\n'),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One macro: a ring with how much of the target, and how much is left.
+/// An unknown part makes both a bound (DECISIONS 321, 328).
+class _MacroRing extends StatelessWidget {
+  const _MacroRing({
+    required this.label,
+    required this.colour,
+    required this.sum,
+    this.target,
+  });
 
   final String label;
+  final Color colour;
   final MacroSum sum;
   final double? target;
 
@@ -247,33 +351,70 @@ class _MacroBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final goal = target;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    final hasGoal = goal != null && goal > 0;
+    final share = hasGoal ? sum.known / goal : 0.0;
+    final centre = hasGoal
+        ? '${sum.complete ? '' : '≥'}${(share * 100).round()}%'
+        : macroLabel(sum);
+    final String below;
+    if (!hasGoal) {
+      below = 'geen doel';
+    } else if (sum.known > goal) {
+      below =
+          '${sum.complete ? '' : '≥ '}${gramsNumber(sum.known - goal)} g te veel';
+    } else {
+      below =
+          '${sum.complete ? '' : '≤ '}${gramsNumber(goal - sum.known)} g over';
+    }
+    return Column(
+      children: [
+        AspectRatio(
+          aspectRatio: 1,
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-              Text(
-                goal == null
-                    ? macroLabel(sum)
-                    : '${macroLabel(sum)} / ${gramsNumber(goal)} g',
-                style: theme.textTheme.bodyMedium,
+              CircularProgressIndicator(
+                value: hasGoal ? share.clamp(0.0, 1.0) : 0,
+                strokeWidth: 8,
+                color: colour,
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              ),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          centre,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: colour,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          label,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colour,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
-          if (goal != null && goal > 0) ...[
-            const SizedBox(height: 4),
-            LinearProgressIndicator(
-              value: (sum.known / goal).clamp(0.0, 1.0),
-              minHeight: 6,
-              borderRadius: BorderRadius.circular(3),
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            ),
-          ],
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          below,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(color: colour),
+        ),
+      ],
     );
   }
 }

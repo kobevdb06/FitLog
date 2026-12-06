@@ -28,7 +28,15 @@ abstract final class Routes {
   /// Adding to [day] at [meal] (its wire name).
   static String nutritionAdd(int day, String meal) =>
       '/voeding/toevoegen?dag=$day&maaltijd=$meal';
+
+  /// Log voeding, on a tab: `zoek` (the default), `barcode` or `foto`
+  /// (DECISIONS 328).
+  static String nutritionLog(int day, String meal, {String tab = 'zoek'}) =>
+      '/voeding/toevoegen?dag=$day&maaltijd=$meal&tab=$tab';
   static const nutritionFoodNew = '/voeding/product/nieuw';
+
+  /// The intake: your details, and your targets worked out (DECISIONS 327).
+  static const nutritionIntake = '/voeding/intake';
 
   /// A photo of a plate, handed over as `extra` (scaled bytes).
   static String nutritionPhoto(int day, String meal) =>

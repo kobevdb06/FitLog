@@ -153,6 +153,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -230,6 +234,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -305,6 +313,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -377,6 +389,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -447,6 +463,10 @@ void main() {
         ..execute('DROP TABLE coach_requests')
         ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
         ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
         ..execute('DROP TABLE food_entries')
         ..execute('DROP TABLE foods')
         ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -530,6 +550,10 @@ void main() {
         ..execute('DROP TABLE coach_requests')
         ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
         ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
         ..execute('DROP TABLE food_entries')
         ..execute('DROP TABLE foods')
         ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -613,6 +637,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -677,6 +705,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -727,6 +759,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -780,6 +816,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -823,6 +863,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -866,6 +910,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -918,6 +966,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -964,6 +1016,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1008,6 +1064,10 @@ void main() {
         ..execute('DROP TABLE coach_requests')
         ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
         ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
         ..execute('DROP TABLE food_entries')
         ..execute('DROP TABLE foods')
         ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1073,6 +1133,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1156,6 +1220,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1194,6 +1262,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1264,6 +1336,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1342,6 +1418,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1394,6 +1474,10 @@ void main() {
         ..execute('DROP TABLE coach_requests')
         ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
         ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+        ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
         ..execute('DROP TABLE food_entries')
         ..execute('DROP TABLE foods')
         ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1469,6 +1553,10 @@ void main() {
       ..execute('DROP TABLE coach_requests')
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1553,7 +1641,7 @@ void main() {
     await db.close();
 
     final raw = sqlite3.open(file.path);
-    expect(raw.select('PRAGMA user_version').first.values.first, 68);
+    expect(raw.select('PRAGMA user_version').first.values.first, 69);
     raw.close();
   });
 
@@ -1769,7 +1857,7 @@ void main() {
   test('a fresh database is created at the current version', () async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.settingsDao.ensureInitialized();
-    expect(db.schemaVersion, 68);
+    expect(db.schemaVersion, 69);
 
     final keys = await db
         .customSelect('PRAGMA foreign_key_list(personal_records)')
@@ -1794,6 +1882,10 @@ void main() {
     sqlite3.open(path)
       ..execute('ALTER TABLE app_settings DROP COLUMN lock_during_workout')
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1847,6 +1939,10 @@ void main() {
         "('ws-3', 'we-1', 3, 'normal', 100.0, 5, 0)",
       )
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1887,6 +1983,10 @@ void main() {
     await fresh.close();
     sqlite3.open(path)
       ..execute('ALTER TABLE app_settings DROP COLUMN large_text')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1918,6 +2018,10 @@ void main() {
     await fresh.settingsDao.ensureInitialized();
     await fresh.close();
     sqlite3.open(path)
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods')
       ..execute('ALTER TABLE app_settings DROP COLUMN track_nutrition')
@@ -1966,6 +2070,10 @@ void main() {
     );
     await fresh.close();
     final raw = sqlite3.open(path)
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_intake_done')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_goal')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_training')
+      ..execute('ALTER TABLE app_settings DROP COLUMN nutrition_daily_activity')
       ..execute('DROP TABLE food_entries')
       ..execute('DROP TABLE foods');
     for (final column in [
@@ -2028,6 +2136,42 @@ void main() {
     expect(kept.foodId, isNull);
     expect(kept.kcal, 150);
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    await db.close();
+  });
+
+  test('a database from v68 gets the intake of Voeding: not done, nothing '
+      'told, and its targets kept (DECISIONS 327)', () async {
+    final path = '${dir.path}/v68.db';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    await fresh.settingsDao.ensureInitialized();
+    await fresh.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(
+        trackNutrition: Value(true),
+        targetKcal: Value(2400),
+      ),
+    );
+    await fresh.close();
+    final raw = sqlite3.open(path);
+    for (final column in [
+      'nutrition_intake_done',
+      'nutrition_goal',
+      'nutrition_training',
+      'nutrition_daily_activity',
+    ]) {
+      raw.execute('ALTER TABLE app_settings DROP COLUMN $column');
+    }
+    raw
+      ..execute('PRAGMA user_version = 68')
+      ..close();
+
+    final db = AppDatabase(NativeDatabase(File(path)));
+    final settings = await db.settingsDao.ensureInitialized();
+    expect(settings.nutritionIntakeDone, isFalse);
+    expect(settings.nutritionGoal, isNull);
+    expect(settings.nutritionTraining, isNull);
+    expect(settings.nutritionDailyActivity, isNull);
+    expect(settings.targetKcal, 2400, reason: 'what was there stays');
+    expect(settings.trackNutrition, isTrue);
     await db.close();
   });
 }

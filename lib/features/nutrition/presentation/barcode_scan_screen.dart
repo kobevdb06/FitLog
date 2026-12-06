@@ -121,3 +121,124 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
     );
   }
 }
+
+/// The camera inside a screen, with a frame in the middle to hold the
+/// barcode in: the Barcode tab of Log voeding (DECISIONS 328). [onCode]
+/// gets each barcode once, normalized; while [paused], frames are ignored.
+class BarcodeScanView extends StatefulWidget {
+  const BarcodeScanView({super.key, required this.onCode, this.paused = false});
+
+  final ValueChanged<String> onCode;
+  final bool paused;
+
+  @override
+  State<BarcodeScanView> createState() => _BarcodeScanViewState();
+}
+
+class _BarcodeScanViewState extends State<BarcodeScanView> {
+  final _controller = MobileScannerController(
+    formats: const [
+      BarcodeFormat.ean13,
+      BarcodeFormat.ean8,
+      BarcodeFormat.upcA,
+      BarcodeFormat.upcE,
+    ],
+    detectionSpeed: DetectionSpeed.noDuplicates,
+  );
+  bool _misread = false;
+  String? _last;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onDetect(BarcodeCapture capture) {
+    if (widget.paused) return;
+    for (final barcode in capture.barcodes) {
+      final raw = barcode.rawValue;
+      if (raw == null || raw.isEmpty) continue;
+      final code = normalizeBarcode(
+        raw,
+        upcE: barcode.format == BarcodeFormat.upcE,
+      );
+      if (code == null) {
+        if (!_misread && mounted) setState(() => _misread = true);
+        continue;
+      }
+      // The same code held in view is one scan, not one per frame.
+      if (code == _last) return;
+      _last = code;
+      widget.onCode(code);
+      return;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          MobileScanner(
+            controller: _controller,
+            onDetect: _onDetect,
+            errorBuilder: (context, error) => ColoredBox(
+              color: theme.colorScheme.surfaceContainerHighest,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Text(
+                    'De camera is niet beschikbaar: ${error.errorCode.name}',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // The frame: the barcode goes in here.
+          Center(
+            child: FractionallySizedBox(
+              widthFactor: 0.85,
+              heightFactor: 0.4,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  border: Border.all(color: Colors.white, width: 2),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
+            bottom: AppSpacing.lg,
+            child: Text(
+              _misread
+                  ? 'Die barcode las niet goed. Houd hem recht en dichterbij.'
+                  : 'Scan de barcode binnen het kader',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: _misread ? Colors.amber : Colors.white,
+                shadows: const [Shadow(blurRadius: 4)],
+              ),
+            ),
+          ),
+          Positioned(
+            top: AppSpacing.sm,
+            right: AppSpacing.sm,
+            child: IconButton.filledTonal(
+              icon: const Icon(Icons.flashlight_on_outlined),
+              tooltip: 'Zaklamp',
+              onPressed: () => _controller.toggleTorch(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

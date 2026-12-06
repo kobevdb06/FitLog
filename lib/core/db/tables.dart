@@ -376,6 +376,21 @@ class AppSettingsTable extends Table {
   RealColumn get targetCarbs => real().named('target_carbs').nullable()();
   RealColumn get targetFat => real().named('target_fat').nullable()();
 
+  /// Whether the intake of Voeding was done or skipped; it comes once, and
+  /// not at all for whoever already has targets (DECISIONS 327).
+  BoolColumn get nutritionIntakeDone => boolean()
+      .named('nutrition_intake_done')
+      .withDefault(const Constant(false))();
+
+  /// What the intake was told: `lose`, `keep` or `gain`; `low`, `mid` or
+  /// `high` training; `sitting`, `light` or `active` outside the gym. Null
+  /// until told.
+  TextColumn get nutritionGoal => text().named('nutrition_goal').nullable()();
+  TextColumn get nutritionTraining =>
+      text().named('nutrition_training').nullable()();
+  TextColumn get nutritionDailyActivity =>
+      text().named('nutrition_daily_activity').nullable()();
+
   IntColumn get updatedAt => integer().named('updated_at')();
 
   @override

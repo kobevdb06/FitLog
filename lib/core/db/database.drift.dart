@@ -1351,6 +1351,54 @@ class $AppSettingsTableTable extends AppSettingsTable
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _nutritionIntakeDoneMeta =
+      const VerificationMeta('nutritionIntakeDone');
+  @override
+  late final GeneratedColumn<bool> nutritionIntakeDone = GeneratedColumn<bool>(
+    'nutrition_intake_done',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("nutrition_intake_done" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _nutritionGoalMeta = const VerificationMeta(
+    'nutritionGoal',
+  );
+  @override
+  late final GeneratedColumn<String> nutritionGoal = GeneratedColumn<String>(
+    'nutrition_goal',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nutritionTrainingMeta = const VerificationMeta(
+    'nutritionTraining',
+  );
+  @override
+  late final GeneratedColumn<String> nutritionTraining =
+      GeneratedColumn<String>(
+        'nutrition_training',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _nutritionDailyActivityMeta =
+      const VerificationMeta('nutritionDailyActivity');
+  @override
+  late final GeneratedColumn<String> nutritionDailyActivity =
+      GeneratedColumn<String>(
+        'nutrition_daily_activity',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -1433,6 +1481,10 @@ class $AppSettingsTableTable extends AppSettingsTable
     targetProtein,
     targetCarbs,
     targetFat,
+    nutritionIntakeDone,
+    nutritionGoal,
+    nutritionTraining,
+    nutritionDailyActivity,
     updatedAt,
   ];
   @override
@@ -2028,6 +2080,42 @@ class $AppSettingsTableTable extends AppSettingsTable
         targetFat.isAcceptableOrUnknown(data['target_fat']!, _targetFatMeta),
       );
     }
+    if (data.containsKey('nutrition_intake_done')) {
+      context.handle(
+        _nutritionIntakeDoneMeta,
+        nutritionIntakeDone.isAcceptableOrUnknown(
+          data['nutrition_intake_done']!,
+          _nutritionIntakeDoneMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nutrition_goal')) {
+      context.handle(
+        _nutritionGoalMeta,
+        nutritionGoal.isAcceptableOrUnknown(
+          data['nutrition_goal']!,
+          _nutritionGoalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nutrition_training')) {
+      context.handle(
+        _nutritionTrainingMeta,
+        nutritionTraining.isAcceptableOrUnknown(
+          data['nutrition_training']!,
+          _nutritionTrainingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nutrition_daily_activity')) {
+      context.handle(
+        _nutritionDailyActivityMeta,
+        nutritionDailyActivity.isAcceptableOrUnknown(
+          data['nutrition_daily_activity']!,
+          _nutritionDailyActivityMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -2321,6 +2409,22 @@ class $AppSettingsTableTable extends AppSettingsTable
         DriftSqlType.double,
         data['${effectivePrefix}target_fat'],
       ),
+      nutritionIntakeDone: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}nutrition_intake_done'],
+      )!,
+      nutritionGoal: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nutrition_goal'],
+      ),
+      nutritionTraining: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nutrition_training'],
+      ),
+      nutritionDailyActivity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nutrition_daily_activity'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -2605,6 +2709,17 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   final double? targetProtein;
   final double? targetCarbs;
   final double? targetFat;
+
+  /// Whether the intake of Voeding was done or skipped; it comes once, and
+  /// not at all for whoever already has targets (DECISIONS 327).
+  final bool nutritionIntakeDone;
+
+  /// What the intake was told: `lose`, `keep` or `gain`; `low`, `mid` or
+  /// `high` training; `sitting`, `light` or `active` outside the gym. Null
+  /// until told.
+  final String? nutritionGoal;
+  final String? nutritionTraining;
+  final String? nutritionDailyActivity;
   final int updatedAt;
   const AppSettingsRow({
     required this.id,
@@ -2676,6 +2791,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     this.targetProtein,
     this.targetCarbs,
     this.targetFat,
+    required this.nutritionIntakeDone,
+    this.nutritionGoal,
+    this.nutritionTraining,
+    this.nutritionDailyActivity,
     required this.updatedAt,
   });
   @override
@@ -2792,6 +2911,18 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     if (!nullToAbsent || targetFat != null) {
       map['target_fat'] = Variable<double>(targetFat);
     }
+    map['nutrition_intake_done'] = Variable<bool>(nutritionIntakeDone);
+    if (!nullToAbsent || nutritionGoal != null) {
+      map['nutrition_goal'] = Variable<String>(nutritionGoal);
+    }
+    if (!nullToAbsent || nutritionTraining != null) {
+      map['nutrition_training'] = Variable<String>(nutritionTraining);
+    }
+    if (!nullToAbsent || nutritionDailyActivity != null) {
+      map['nutrition_daily_activity'] = Variable<String>(
+        nutritionDailyActivity,
+      );
+    }
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
@@ -2907,6 +3038,16 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       targetFat: targetFat == null && nullToAbsent
           ? const Value.absent()
           : Value(targetFat),
+      nutritionIntakeDone: Value(nutritionIntakeDone),
+      nutritionGoal: nutritionGoal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nutritionGoal),
+      nutritionTraining: nutritionTraining == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nutritionTraining),
+      nutritionDailyActivity: nutritionDailyActivity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nutritionDailyActivity),
       updatedAt: Value(updatedAt),
     );
   }
@@ -3010,6 +3151,16 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       targetProtein: serializer.fromJson<double?>(json['targetProtein']),
       targetCarbs: serializer.fromJson<double?>(json['targetCarbs']),
       targetFat: serializer.fromJson<double?>(json['targetFat']),
+      nutritionIntakeDone: serializer.fromJson<bool>(
+        json['nutritionIntakeDone'],
+      ),
+      nutritionGoal: serializer.fromJson<String?>(json['nutritionGoal']),
+      nutritionTraining: serializer.fromJson<String?>(
+        json['nutritionTraining'],
+      ),
+      nutritionDailyActivity: serializer.fromJson<String?>(
+        json['nutritionDailyActivity'],
+      ),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
@@ -3088,6 +3239,12 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'targetProtein': serializer.toJson<double?>(targetProtein),
       'targetCarbs': serializer.toJson<double?>(targetCarbs),
       'targetFat': serializer.toJson<double?>(targetFat),
+      'nutritionIntakeDone': serializer.toJson<bool>(nutritionIntakeDone),
+      'nutritionGoal': serializer.toJson<String?>(nutritionGoal),
+      'nutritionTraining': serializer.toJson<String?>(nutritionTraining),
+      'nutritionDailyActivity': serializer.toJson<String?>(
+        nutritionDailyActivity,
+      ),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
@@ -3162,6 +3319,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     Value<double?> targetProtein = const Value.absent(),
     Value<double?> targetCarbs = const Value.absent(),
     Value<double?> targetFat = const Value.absent(),
+    bool? nutritionIntakeDone,
+    Value<String?> nutritionGoal = const Value.absent(),
+    Value<String?> nutritionTraining = const Value.absent(),
+    Value<String?> nutritionDailyActivity = const Value.absent(),
     int? updatedAt,
   }) => AppSettingsRow(
     id: id ?? this.id,
@@ -3257,6 +3418,16 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
         : this.targetProtein,
     targetCarbs: targetCarbs.present ? targetCarbs.value : this.targetCarbs,
     targetFat: targetFat.present ? targetFat.value : this.targetFat,
+    nutritionIntakeDone: nutritionIntakeDone ?? this.nutritionIntakeDone,
+    nutritionGoal: nutritionGoal.present
+        ? nutritionGoal.value
+        : this.nutritionGoal,
+    nutritionTraining: nutritionTraining.present
+        ? nutritionTraining.value
+        : this.nutritionTraining,
+    nutritionDailyActivity: nutritionDailyActivity.present
+        ? nutritionDailyActivity.value
+        : this.nutritionDailyActivity,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   AppSettingsRow copyWithCompanion(AppSettingsTableCompanion data) {
@@ -3452,6 +3623,18 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ? data.targetCarbs.value
           : this.targetCarbs,
       targetFat: data.targetFat.present ? data.targetFat.value : this.targetFat,
+      nutritionIntakeDone: data.nutritionIntakeDone.present
+          ? data.nutritionIntakeDone.value
+          : this.nutritionIntakeDone,
+      nutritionGoal: data.nutritionGoal.present
+          ? data.nutritionGoal.value
+          : this.nutritionGoal,
+      nutritionTraining: data.nutritionTraining.present
+          ? data.nutritionTraining.value
+          : this.nutritionTraining,
+      nutritionDailyActivity: data.nutritionDailyActivity.present
+          ? data.nutritionDailyActivity.value
+          : this.nutritionDailyActivity,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -3528,6 +3711,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('targetProtein: $targetProtein, ')
           ..write('targetCarbs: $targetCarbs, ')
           ..write('targetFat: $targetFat, ')
+          ..write('nutritionIntakeDone: $nutritionIntakeDone, ')
+          ..write('nutritionGoal: $nutritionGoal, ')
+          ..write('nutritionTraining: $nutritionTraining, ')
+          ..write('nutritionDailyActivity: $nutritionDailyActivity, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -3604,6 +3791,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     targetProtein,
     targetCarbs,
     targetFat,
+    nutritionIntakeDone,
+    nutritionGoal,
+    nutritionTraining,
+    nutritionDailyActivity,
     updatedAt,
   ]);
   @override
@@ -3679,6 +3870,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.targetProtein == this.targetProtein &&
           other.targetCarbs == this.targetCarbs &&
           other.targetFat == this.targetFat &&
+          other.nutritionIntakeDone == this.nutritionIntakeDone &&
+          other.nutritionGoal == this.nutritionGoal &&
+          other.nutritionTraining == this.nutritionTraining &&
+          other.nutritionDailyActivity == this.nutritionDailyActivity &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -3752,6 +3947,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<double?> targetProtein;
   final Value<double?> targetCarbs;
   final Value<double?> targetFat;
+  final Value<bool> nutritionIntakeDone;
+  final Value<String?> nutritionGoal;
+  final Value<String?> nutritionTraining;
+  final Value<String?> nutritionDailyActivity;
   final Value<int> updatedAt;
   final Value<int> rowid;
   const AppSettingsTableCompanion({
@@ -3824,6 +4023,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.targetProtein = const Value.absent(),
     this.targetCarbs = const Value.absent(),
     this.targetFat = const Value.absent(),
+    this.nutritionIntakeDone = const Value.absent(),
+    this.nutritionGoal = const Value.absent(),
+    this.nutritionTraining = const Value.absent(),
+    this.nutritionDailyActivity = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3897,6 +4100,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.targetProtein = const Value.absent(),
     this.targetCarbs = const Value.absent(),
     this.targetFat = const Value.absent(),
+    this.nutritionIntakeDone = const Value.absent(),
+    this.nutritionGoal = const Value.absent(),
+    this.nutritionTraining = const Value.absent(),
+    this.nutritionDailyActivity = const Value.absent(),
     required int updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -3971,6 +4178,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<double>? targetProtein,
     Expression<double>? targetCarbs,
     Expression<double>? targetFat,
+    Expression<bool>? nutritionIntakeDone,
+    Expression<String>? nutritionGoal,
+    Expression<String>? nutritionTraining,
+    Expression<String>? nutritionDailyActivity,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -4060,6 +4271,12 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       if (targetProtein != null) 'target_protein': targetProtein,
       if (targetCarbs != null) 'target_carbs': targetCarbs,
       if (targetFat != null) 'target_fat': targetFat,
+      if (nutritionIntakeDone != null)
+        'nutrition_intake_done': nutritionIntakeDone,
+      if (nutritionGoal != null) 'nutrition_goal': nutritionGoal,
+      if (nutritionTraining != null) 'nutrition_training': nutritionTraining,
+      if (nutritionDailyActivity != null)
+        'nutrition_daily_activity': nutritionDailyActivity,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4135,6 +4352,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<double?>? targetProtein,
     Value<double?>? targetCarbs,
     Value<double?>? targetFat,
+    Value<bool>? nutritionIntakeDone,
+    Value<String?>? nutritionGoal,
+    Value<String?>? nutritionTraining,
+    Value<String?>? nutritionDailyActivity,
     Value<int>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -4211,6 +4432,11 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       targetProtein: targetProtein ?? this.targetProtein,
       targetCarbs: targetCarbs ?? this.targetCarbs,
       targetFat: targetFat ?? this.targetFat,
+      nutritionIntakeDone: nutritionIntakeDone ?? this.nutritionIntakeDone,
+      nutritionGoal: nutritionGoal ?? this.nutritionGoal,
+      nutritionTraining: nutritionTraining ?? this.nutritionTraining,
+      nutritionDailyActivity:
+          nutritionDailyActivity ?? this.nutritionDailyActivity,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -4440,6 +4666,20 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     if (targetFat.present) {
       map['target_fat'] = Variable<double>(targetFat.value);
     }
+    if (nutritionIntakeDone.present) {
+      map['nutrition_intake_done'] = Variable<bool>(nutritionIntakeDone.value);
+    }
+    if (nutritionGoal.present) {
+      map['nutrition_goal'] = Variable<String>(nutritionGoal.value);
+    }
+    if (nutritionTraining.present) {
+      map['nutrition_training'] = Variable<String>(nutritionTraining.value);
+    }
+    if (nutritionDailyActivity.present) {
+      map['nutrition_daily_activity'] = Variable<String>(
+        nutritionDailyActivity.value,
+      );
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -4521,6 +4761,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('targetProtein: $targetProtein, ')
           ..write('targetCarbs: $targetCarbs, ')
           ..write('targetFat: $targetFat, ')
+          ..write('nutritionIntakeDone: $nutritionIntakeDone, ')
+          ..write('nutritionGoal: $nutritionGoal, ')
+          ..write('nutritionTraining: $nutritionTraining, ')
+          ..write('nutritionDailyActivity: $nutritionDailyActivity, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -25969,6 +26213,10 @@ typedef $$AppSettingsTableTableCreateCompanionBuilder =
       Value<double?> targetProtein,
       Value<double?> targetCarbs,
       Value<double?> targetFat,
+      Value<bool> nutritionIntakeDone,
+      Value<String?> nutritionGoal,
+      Value<String?> nutritionTraining,
+      Value<String?> nutritionDailyActivity,
       required int updatedAt,
       Value<int> rowid,
     });
@@ -26043,6 +26291,10 @@ typedef $$AppSettingsTableTableUpdateCompanionBuilder =
       Value<double?> targetProtein,
       Value<double?> targetCarbs,
       Value<double?> targetFat,
+      Value<bool> nutritionIntakeDone,
+      Value<String?> nutritionGoal,
+      Value<String?> nutritionTraining,
+      Value<String?> nutritionDailyActivity,
       Value<int> updatedAt,
       Value<int> rowid,
     });
@@ -26398,6 +26650,26 @@ class $$AppSettingsTableTableFilterComposer
 
   ColumnFilters<double> get targetFat => $composableBuilder(
     column: $table.targetFat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get nutritionIntakeDone => $composableBuilder(
+    column: $table.nutritionIntakeDone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nutritionGoal => $composableBuilder(
+    column: $table.nutritionGoal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nutritionTraining => $composableBuilder(
+    column: $table.nutritionTraining,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nutritionDailyActivity => $composableBuilder(
+    column: $table.nutritionDailyActivity,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -26761,6 +27033,26 @@ class $$AppSettingsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get nutritionIntakeDone => $composableBuilder(
+    column: $table.nutritionIntakeDone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nutritionGoal => $composableBuilder(
+    column: $table.nutritionGoal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nutritionTraining => $composableBuilder(
+    column: $table.nutritionTraining,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nutritionDailyActivity => $composableBuilder(
+    column: $table.nutritionDailyActivity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -27105,6 +27397,26 @@ class $$AppSettingsTableTableAnnotationComposer
   GeneratedColumn<double> get targetFat =>
       $composableBuilder(column: $table.targetFat, builder: (column) => column);
 
+  GeneratedColumn<bool> get nutritionIntakeDone => $composableBuilder(
+    column: $table.nutritionIntakeDone,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nutritionGoal => $composableBuilder(
+    column: $table.nutritionGoal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nutritionTraining => $composableBuilder(
+    column: $table.nutritionTraining,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nutritionDailyActivity => $composableBuilder(
+    column: $table.nutritionDailyActivity,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
@@ -27215,6 +27527,10 @@ class $$AppSettingsTableTableTableManager
                 Value<double?> targetProtein = const Value.absent(),
                 Value<double?> targetCarbs = const Value.absent(),
                 Value<double?> targetFat = const Value.absent(),
+                Value<bool> nutritionIntakeDone = const Value.absent(),
+                Value<String?> nutritionGoal = const Value.absent(),
+                Value<String?> nutritionTraining = const Value.absent(),
+                Value<String?> nutritionDailyActivity = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsTableCompanion(
@@ -27287,6 +27603,10 @@ class $$AppSettingsTableTableTableManager
                 targetProtein: targetProtein,
                 targetCarbs: targetCarbs,
                 targetFat: targetFat,
+                nutritionIntakeDone: nutritionIntakeDone,
+                nutritionGoal: nutritionGoal,
+                nutritionTraining: nutritionTraining,
+                nutritionDailyActivity: nutritionDailyActivity,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -27361,6 +27681,10 @@ class $$AppSettingsTableTableTableManager
                 Value<double?> targetProtein = const Value.absent(),
                 Value<double?> targetCarbs = const Value.absent(),
                 Value<double?> targetFat = const Value.absent(),
+                Value<bool> nutritionIntakeDone = const Value.absent(),
+                Value<String?> nutritionGoal = const Value.absent(),
+                Value<String?> nutritionTraining = const Value.absent(),
+                Value<String?> nutritionDailyActivity = const Value.absent(),
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsTableCompanion.insert(
@@ -27433,6 +27757,10 @@ class $$AppSettingsTableTableTableManager
                 targetProtein: targetProtein,
                 targetCarbs: targetCarbs,
                 targetFat: targetFat,
+                nutritionIntakeDone: nutritionIntakeDone,
+                nutritionGoal: nutritionGoal,
+                nutritionTraining: nutritionTraining,
+                nutritionDailyActivity: nutritionDailyActivity,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

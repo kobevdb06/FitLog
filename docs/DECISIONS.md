@@ -7495,3 +7495,69 @@ Stap 5 van `docs/VOEDING-PLAN.md`.
   die van Google, en het verschil is hoogstens één vraag. Een schakelaar
   die uitgaat terwijl een vraag al onderweg is, houdt die ene vraag niet
   meer tegen; wel alles wat erna komt.
+
+## 326. FitLog rekent je doelen wel uit
+
+Gevraagd door de eigenaar na zijn test van 1.72.0 ("dit mag door een
+wiskundige formule bepaald worden maar mag ook met de ai coach. dit moet jij
+bepalen"). Dat herziet 320, waar FitLog zelf geen doel uitrekende. Het plan
+is `docs/VOEDING-2-PLAN.md`, twee keer nagekeken door Codex.
+
+- **De formule, op het toestel:** rust met Mifflin-St Jeor; maal een factor
+  van 1,30 tot 1,90 uit je training (1-3, 3-5 of 5+ per week) en je dag
+  (zittend, licht, actief); min 20 % om af te vallen, plus 10 % om aan te
+  komen; een ondergrens van 1200 kcal (vrouw) of 1500 (man of onbekend),
+  alleen bij afvallen; eiwit 1,8 g/kg (2,0 bij afvallen), boven een BMI van
+  30 van het gewicht bij BMI 27 en nooit boven 35 % van de kcal; vet een
+  kwart; koolhydraten de rest.
+- **Geen doel** onder de 18, zwanger of tijdens borstvoeding, bij zorgen over
+  eten of een eetstoornis, of met waarden die niet kunnen. Afvallen wordt
+  niet aangeboden onder een BMI van 18,5, en is op gewicht blijven als de
+  ondergrens het ongedaan maakt. Een afvaldoel op de ondergrens krijgt de
+  zin dat het laag is. De coach is daar geen omweg.
+- **De coach** kijkt mee als je dat vraagt, met dezelfde doelkaart als
+  altijd: jij beslist.
+- **Het vlammetje** schat wat je bovenop je rust verbrandde: workouts vanaf
+  04.00 netto ((5 − 1) MET × kg × uur), stappen van de kalenderdag × 0,0005 ×
+  kg. Het telt nergens bij.
+
+## 327. De intake van Voeding
+
+- Ze komt **één keer vanzelf**: met Voeding aan, niet gedaan, en zonder
+  enig doel. Wie al doelen heeft, ziet *Doelen berekenen* in de
+  instellingen.
+- **Ingevuld met wat FitLog weet:** je profiel, je laatste weging, en je
+  trainingsband uit de 28 dagen voor vandaag.
+- **Pas Overnemen schrijft**, in één transactie: wat veranderde aan je
+  profiel, een weging alleen als je gewicht meer dan 0,05 kg verschilt, je
+  keuzes, je doelen en *gedaan*. Overslaan schrijft alleen *gedaan*;
+  terugkeren niets.
+- **Vraag de coach** bewaart je keuzes zonder doelen en stuurt één vraag
+  in een nieuw gesprek, gemarkeerd als iets over je voeding: de filter
+  knipt nu ook vanaf een gemarkeerde vraag, en opnieuw versturen kijkt de
+  schakelaars na.
+- Schema 69: `nutrition_intake_done`, `nutrition_goal`, `nutrition_training`,
+  `nutrition_daily_activity`.
+
+## 328. Vandaag, de kalender, Log voeding en de basislijst
+
+Naar de opbouw van een voedingsapp die de eigenaar vroeger gebruikte, in de
+stijl van FitLog.
+
+- **Vandaag:** wat je nog mag eten, een balk, wat je at en je doel, het
+  vlammetje, en een ring per macro (roze, blauw, oranje, met een donkerder
+  tint op licht) met het percentage en wat er over is - een grens (≥, ≤) als
+  een waarde onbekend is, alleen grammen zonder doel. Rechtsboven scannen en
+  de kalender.
+- **De kalender** is een maand in een blad, met een stipje onder elke dag
+  waarop je iets invulde.
+- **Log voeding** heeft onderaan drie tabbladen: AI-scan, Zoek en Barcode.
+  De barcode scant in het scherm, binnen een kader. Snel en Nieuw product
+  staan altijd bij Zoek.
+- **De basislijst:** 330 gewone voedingsmiddelen met Nederlandse namen, uit
+  USDA FoodData Central (SR Legacy april 2018, Foundation Foods april 2026;
+  publiek domein), gegenereerd door `tool/build_food_seed.dart` en bij het
+  ontgrendelen in `foods` gezet met vaste id's en bron `base`. Koolhydraten
+  zijn die zonder vezels, zoals op een Europees etiket; ontbreekt er een van
+  beide, dan blijven ze leeg. Gebouwd door Codex in een eigen worktree.
+- Bewust niet: boodschappen, en de slogan van die app.

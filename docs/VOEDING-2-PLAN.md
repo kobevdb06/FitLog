@@ -261,3 +261,46 @@ hogere ondergrens van 1500 kcal.
 1. Basislijst (Codex, eigen worktree). 2. Rekenregels doelen en vlammetje
 (gedeeltelijk gebouwd). 3. Intake en schema 69. 4. Vandaag, kalender en
 Log voeding. 5. Coach bij de intake, teksten, DECISIONS 326 e.v.
+
+### Tweede ronde (6 december 2026)
+
+Na de tweede review (AANPASSEN, zeven kleinere punten):
+
+1. **Veiligheid.** De intake vraagt iedereen (ook bij *man*): *zwanger of
+   borstvoeding?* en *heb je nu of vroeger een eetstoornis, of maak je je
+   zorgen over wat je eet?*. Ja op een van beide: geen doel en geen
+   *Vraag de coach*, wel het logboek en de raad om met een arts of diëtist
+   te praten. **Volgende** werkt pas met een geldig antwoord; overslaan kan
+   altijd. Een afvaldoel dat op de ondergrens (1200/1500) uitkomt, wordt
+   voorgesteld met de zin *Dat is laag: houd het niet langer dan een paar
+   weken vol zonder begeleiding.* De ondergrens geldt **alleen bij
+   afvallen**; komt ze op of boven het onderhoud, dan is het voorstel *op
+   gewicht blijven* met het onderhoud zelf.
+2. **Voorbeeld voor de grens op eiwit:** vrouw 55 kg, 150 cm, 60 j, 1-3,
+   zittend, afvallen → 1200 kcal, eiwit 105 g in plaats van 110. Eiwit
+   wordt naar beneden afgerond op hele grammen, zodat ook het opgeslagen
+   getal onder de 35 % blijft; koolhydraten worden berekend uit de
+   afgeronde eiwit en vet.
+3. **Het vlammetje** maakt onderscheid tussen 0 stappen en geen stappen: zonder
+   stapgegevens alleen de workouts met *Stappen niet beschikbaar*; zonder
+   workouts en stappen geen schatting. De uitleg noemt beide vensters
+   (workouts vanaf 04.00, stappen per kalenderdag).
+4. **De intake en de coach.** *Vraag de coach* bewaart eerst je keuzes en
+   correcties zoals *Overnemen* (zonder doelen) en zet de intake op gedaan;
+   de doelkaart verandert daarna alleen de doelen die ze noemt. *Opnieuw
+   berekenen* opent de intake opnieuw, ingevuld, en houdt je doelen tot je
+   *Overnemen* tikt.
+5. **Privacy van de coachintake.** De vraag gaat naar de dienst van de coach
+   (nu alleen Gemini), met deze velden: leeftijd, geslacht, lengte, gewicht,
+   trainingsband, activiteit, doel en de berekende waarden. Ze wordt
+   bewaard met de voedingsmarkering op de vraag zelf, en de filter knipt
+   vanaf een gemarkeerde vraag van de gebruiker even goed als vanaf een
+   antwoord; opnieuw versturen kijkt beide schakelaars na. Voor een
+   uitrol in Play blijven de voorwaarden van Google in de EER een open
+   punt; voor eigen gebruik heeft de eigenaar beslist (antwoord 4).
+6. **USDA:** koolhydraten blijven leeg als de koolhydraatwaarde of de vezels
+   ontbreken. De Foundation-release staat vast in de tool, en elk item in
+   de catalogus noemt zijn bereiding (rauw, gekookt, droog...) en het
+   gekozen bronrecord.
+7. **Ringen:** ligt het bekende deel al boven het doel, dan staat er *≥ X g
+   te veel*; anders bij een onbekend deel *≤ Y g over*.

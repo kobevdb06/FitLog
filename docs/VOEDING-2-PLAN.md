@@ -139,3 +139,125 @@ Elke stap een commit, met de volledige suite groen.
 
 Boodschappen (het karretje en het tabblad), maaltijden of recepten, en
 foto's bij producten.
+
+## Na de review (6 december 2026)
+
+Codex (`.kantoor/reviews/voeding-2-plan-review.md`, AANPASSEN, zeven
+punten). Wat hieronder staat, gaat voor op wat erboven staat.
+
+### A. Wanneer FitLog géén doel uitrekent
+
+Het logboek blijft altijd bruikbaar; alleen het automatische doel blijft
+weg, met de zin waarom en de raad om met een arts of diëtist te praten:
+
+- jonger dan 18 (de intake vraagt je geboortedatum als die ontbreekt);
+- zwanger of borstvoeding (de intake vraagt het, behalve bij *man*);
+- gewicht buiten 30-300 kg, lengte buiten 120-230 cm, leeftijd boven 100;
+- *afvallen* met een BMI onder 18,5: dan wordt *afvallen* niet
+  aangeboden, en zegt de intake waarom;
+- *afvallen* waarbij de ondergrens op of boven het onderhoud uitkomt: dan
+  is het doel *op gewicht blijven*, en zegt het scherm dat.
+
+In die gevallen is ook **Vraag de coach** er niet: de coach is geen omweg.
+*Anders* of *liever niet zeggen* als geslacht: het gemiddelde (−78), met de
+hogere ondergrens van 1500 kcal.
+
+### B. Het rekencontract
+
+1. **Training:** afgewerkte workouts met een starttijd in de 28 volledige
+   trainingsdagen vóór vandaag (vandaag telt niet), gedeeld door 4. Vanaf 5
+   per week *5+*, vanaf 3 *3-5*, anders *1-3*; zonder geschiedenis *1-3*,
+   als voorstel. Jij kiest.
+2. **Factor** (een schatting van FitLog, naar de PAL-niveaus van de
+   NIDDK): buiten de gym 1,30 / 1,45 / 1,60 (zittend, licht, actief), plus
+   0,05 / 0,15 / 0,30 voor 1-3 / 3-5 / 5+, begrensd op 1,30-1,90. De negen
+   waarden: 1,35 1,45 1,60 / 1,50 1,60 1,75 / 1,65 1,75 1,90.
+3. **Volgorde:** onderhoud = rust × factor → doelpercentage (−20 / 0 / +10)
+   → ondergrens (1500 man of onbekend, 1200 vrouw) → afronden op 10 kcal →
+   eiwit → vet → koolhydraten.
+4. **Eiwit:** 1,8 g/kg (2,0 bij afvallen), met bij een BMI boven 30 het
+   gewicht bij BMI 27 als basis, en nooit meer dan 35 % van de kcal.
+5. **Vet:** 25 % van de kcal, minstens 0,6 g/kg (ook dan het aangepaste
+   gewicht).
+6. **Koolhydraten:** de rest, à 4 kcal/g (eiwit 4, vet 9); nooit onder nul
+   door de grens op eiwit.
+7. **Voorbeelden**, met een tolerantie van 10 kcal en 1 g: man 80 kg,
+   180 cm, 30 j, 3-5, zittend, op gewicht → 2580 kcal, 144 g eiwit, 72 g
+   vet, 339 g koolhydraten; vrouw 45 kg, 150 cm, 60 j, afvallen, zittend,
+   1-3 → BMI 20, ondergrens 1200 kcal; vrouw 100 kg, 160 cm, 60 j,
+   afvallen, zittend → eiwit begrensd op 35 %.
+
+### C. Het vlammetje
+
+- **Wat het is:** actief verbruik bovenop rust, een schatting, nooit in een
+  doel, rapport of op Start.
+- **Workouts:** afgewerkte workouts die binnen de trainingsdag (04.00-04.00)
+  begonnen, (5 − 1) MET × kg × uren - netto, zonder de rust die al in je
+  rustverbruik zit.
+- **Stappen:** het dagtotaal van Health Connect voor de kalenderdag van die
+  trainingsdag (een 04.00-totaal bestaat niet), × 0,0005 × kg. Stappen
+  tijdens een workout kunnen dubbel tellen; de uitleg zegt het.
+- Zonder gewicht: geen vlammetje, maar *Gewicht nodig*. Voor een dag in de
+  toekomst: niets.
+
+### D. De intake bij een upgrade, overslaan en opslaan
+
+- Ze verschijnt bij het openen van Voeding als ze nog niet gedaan is **en**
+  er nog geen enkel doel staat. Wie al doelen heeft (handmatig of van de
+  coach), krijgt ze niet opgedrongen, maar ziet in Instellingen → Voeding
+  *Doelen berekenen*.
+- **Overslaan** zet ze op gedaan, zonder iets anders te schrijven.
+  Terugkeren of afbreken schrijft niets.
+- Pas **Overnemen** schrijft, in één transactie: geslacht, lengte en
+  geboortedatum naar het profiel (alleen wat veranderde); een weging alleen
+  als het gewicht meer dan 0,05 kg verschilt van je laatste; de keuzes; de
+  vier doelen; en *gedaan*. De knop werkt één keer. Lengte en gewicht
+  volgen je eenheden (cm/inch, kg/lb) met de bestaande omrekening.
+- Een teruggezette back-up neemt alles mee zoals het was.
+
+### E. Vraag de coach, bij de intake
+
+- Alleen met voeding én gezondheid delen aan, een sleutel, en de daglimiet
+  niet bereikt, alles nagekeken op het moment van versturen.
+- Het maakt een nieuw gesprek *Je voedingsdoelen* met één vraag: de
+  intakewaarden en de berekening, als tekst. Die vraag wordt bewaard met de
+  markering van voeding (`je voeding: je intake`), zodat ze nooit meer
+  meegaat met een schakelaar uit, ook als het antwoord mislukt.
+- De coach antwoordt met de bestaande doelkaart (DECISIONS 325): jij
+  beslist, de kaart neemt over wat ze noemt.
+
+### F. De basislijst, reproduceerbaar
+
+- **Bron:** USDA FoodData Central, SR Legacy (april 2018) en Foundation
+  Foods (de release die de tool gebruikt, met datum in `foods.json`).
+- **Sleutel:** een eigen catalogussleutel per product (`ei`, `kipfilet`),
+  het id is UUID v5 van `fitlog-food:<sleutel>` in een vaste namespace; het
+  `fdcId` staat apart als herkomst. Geen barcode.
+- **Waarden:** kcal uit nutriënt 1008, anders 2047, anders 2048, anders
+  kJ (1062) / 4,184; zonder kcal valt het product weg. Eiwit 1003, vet
+  1004, vezels 1079, koolhydraten 1005 *min* vezels (zoals op een Europees
+  etiket), niet onder nul. Een ontbrekende macro blijft leeg.
+- **Portie:** een vaste FitLog-portie in de lijst (*1 stuk (50 g)*), anders
+  geen portie (dan per 100 g).
+- **Zetten:** bij het ontgrendelen, in één transactie, alleen wat er nog niet
+  staat (`insertOrIgnore` op het vaste id): een gearchiveerd of aangepast
+  basisproduct blijft zoals het is. Aangepast blijft het bron `base`.
+
+### G. Loggen, filters en onvolledige cijfers
+
+- **Snel** en **Nieuw product** staan bovenaan het tabblad Zoek, altijd,
+  ook zonder zoekterm, resultaten of internet.
+- **Alles:** zonder zoekterm eerst *Recent*, dan de basislijst op naam; met
+  zoekterm je producten, dan de basislijst, elk hoogstens 30, favorieten
+  eerst. **Mijn producten:** bron `own` en `off`. **Recent:** wat je laatst
+  at. **Hartje:** je favorieten.
+- **Ringen:** het percentage is van het doel; met een onbekende waarde staat
+  er *≥ 42 %* en *≤ 120 g over*. Zonder doel, of een doel van 0: alleen
+  de grammen, geen percentage, geen deling.
+- De kalenderstipjes en elke ingave gebruiken de dagsleutel van 04.00.
+
+### H. Stappen, herzien
+
+1. Basislijst (Codex, eigen worktree). 2. Rekenregels doelen en vlammetje
+(gedeeltelijk gebouwd). 3. Intake en schema 69. 4. Vandaag, kalender en
+Log voeding. 5. Coach bij de intake, teksten, DECISIONS 326 e.v.

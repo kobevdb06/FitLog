@@ -136,3 +136,90 @@ handleiding bijgewerkt.
 
 Micronutriënten, boodschappen, voeding inlezen uit Health Connect, en
 recepten met bereiding.
+
+## Na de review (7 december 2026)
+
+Codex (`.kantoor/reviews/voeding-3-plan-review.md`, AANPASSEN, zeven
+punten). Wat hieronder staat, gaat voor.
+
+### A. Bijsturende doelen, precies
+
+1. **Venster:** de 21 trainingsdagen (04.00-04.00) tot en met gisteren;
+   vandaag telt niet.
+2. **Een dag telt** als er minstens 50 % van het huidige kcal-doel gelogd
+   is (een dag met één snack is geen meting). Minstens 14 zulke dagen.
+3. **Gewicht:** per dag de laatste weging; minstens drie dagen met een
+   weging, de eerste en de laatste minstens 14 dagen uit elkaar.
+   Regressie van kg op het dagnummer: de helling is kg per dag. Verandert
+   ze meer dan 1 kg per week, geen voorstel.
+4. **Verbruik** = gemiddelde inname over de dagen die tellen − helling ×
+   7700. (Voorbeeld: 2840 kcal en +0,3 kg per week geeft ongeveer 2510.)
+5. **Volgorde:** doelpercentage van de intake (−20 / 0 / +10 %) → afronden
+   op 10 → hoogstens 200 kcal verschil met het huidige doel → de
+   veiligheid van 326 (ondergrens alleen bij afvallen, met de zin dat het
+   laag is; afvallen onder een BMI van 18,5 wordt op gewicht blijven) →
+   minder dan 100 kcal verschil: geen voorstel. Eiwit blijft, maar nooit
+   boven 35 % van de kcal; vet en koolhydraten volgen 326.
+6. **Alleen** met `nutrition_intake_safe` (de intake werd met doelen
+   afgerond: beide veiligheidsvragen nee, alle waarden geldig) en met
+   geldige actuele gegevens (`noTargetReason` geeft niets).
+7. **Week:** ISO-week met het ISO-weekjaar, als `jjjjww`. *Overnemen*
+   rekent opnieuw en kijkt alles opnieuw na voor het schrijft.
+
+### B. Trainingsdagen, precies
+
+- **Week** maandag tot zondag. `T` = het aantal unieke dagen met een
+  afgewerkte workout (voor vandaag en eerder) of een geplande sessie (voor
+  vandaag en later); een dag telt één keer.
+- Op een trainingsdag `+extra`, op een rustdag `−extra × T / (7 − T)`,
+  afgerond op 10. Bij `T = 0` of `T = 7` geen verschuiving.
+- Zou een rustdag onder de ondergrens of onder 0 g koolhydraten zakken,
+  dan geldt die week geen verschuiving, en Vandaag zegt het niet.
+
+### C. Health Connect, precies
+
+- Het id van de regel is de `clientRecordId`; de versie telt op bij elke
+  wijziging. Verwijderen met `deleteByClientRecordId`.
+- Een wijziging of verwijdering gaat eerst in `nutrition_health_queue`, in
+  dezelfde transactie als de regel zelf; een synchronisatie werkt de
+  wachtrij één voor één af, met een nieuwe poging bij de volgende keer.
+- **Aanzetten** vraagt `WRITE_NUTRITION`; dan gaan de regels van de laatste
+  30 dagen mee, en daarna alles wat verandert. **Uitzetten**, intrekken of
+  Health Connect loskoppelen stopt het schrijven; wat er al staat, blijft
+  in Health Connect (dat zegt de schakelaar).
+- Tijd: het tijdstip waarop de regel gemaakt werd, of 12.00 als die dag
+  later ingevuld werd. Een onbekende macro gaat niet mee.
+- Manifest, `docs/privacy.html` en `test/security/privacy_policy_test.dart`
+  gaan mee.
+
+### D. De herinnering, precies
+
+- Zeven dagen vooruit, één melding per dag. Vandaag alleen als er nog niets
+  gelogd is. Een uur voor 04.00 hoort bij de dag ervoor.
+- Opnieuw ingepland bij openen en hervatten, bij de dagwissel, bij een
+  andere instelling of voeding uit, en bij elke wijziging aan vandaag
+  (ook kopiëren, verwijderen en *Zet terug*).
+- Staan meldingen uit in Android, dan zegt de instelling dat. Zonder de app
+  te openen stopt het na zeven dagen; ook dat staat erbij.
+
+### E. QR, precies
+
+- Eén uitkomst voor beide scanners: een routine (de bestaande `FL`
+  v1-codes blijven werken) of een product (een eigen soort, versie 1).
+- Begrensd en nagekeken: hoogstens 2 kB, geldige barcode of geen,
+  eindige waarden, kcal verplicht.
+- Een gescand product opent het formulier met de waarden ingevuld; pas
+  *Opslaan* bewaart. Bestaat de barcode al, dan zegt het formulier bij welk
+  product.
+
+### F. Schema en eigenaarschap
+
+- Erbij in 70: `nutrition_intake_safe` (uit) en de tabel
+  `nutrition_health_queue` (`entry_id` sleutel, `op`, `created_at`).
+  `health_id` komt alleen bij een database vanaf 68: een oudere krijgt de
+  tabel al met de kolom.
+- **Wie raakt wat:** gedeelde bestanden (`nutrition_dao.dart`,
+  `nutrition_screen.dart`, `nutrition_settings_screen.dart`, `router.dart`,
+  `routes.dart`, `docs/DECISIONS.md`, `docs/handleiding.html`) mogen de
+  workers aanraken, maar kort en op een eigen plek; DECISIONS en handleiding
+  schrijft alleen de developer bij het samenvoegen, uit hun verslag.

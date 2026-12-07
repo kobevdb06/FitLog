@@ -399,6 +399,34 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
     await into(foodEntriesTable)
         .insertOnConflictUpdate(row.copyWith(foodId: Value(food?.id)));
   }
+
+  /// Totals for logged training days in an inclusive range. SQL sums only
+  /// known protein values and returns null when none of them are known.
+  Stream<
+    List<({int day, double kcal, double? protein, bool proteinIncomplete})>
+  >
+  watchDailyIntake({required int from, required int to}) {
+    final t = foodEntriesTable;
+    final kcal = t.kcal.sum();
+    final protein = t.protein.sum();
+    final knownProtein = t.protein.count();
+    final entries = t.day.count();
+    final query = selectOnly(t)
+      ..addColumns([t.day, kcal, protein, knownProtein, entries])
+      ..where(t.day.isBetweenValues(from, to))
+      ..groupBy([t.day]);
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          (
+            day: row.read(t.day)!,
+            kcal: row.read(kcal)!,
+            protein: row.read(protein),
+            proteinIncomplete: row.read(knownProtein)! < row.read(entries)!,
+          ),
+      ],
+    );
+  }
 }
 
 /// The values an entry adds up to.

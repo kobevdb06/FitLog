@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../db/models.dart';
 import '../formatting/formatters.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 
 /// A line over time. Used for estimated 1RM, volume and body weight.
@@ -18,11 +19,15 @@ class TrendLineChart extends StatelessWidget {
     this.valueLabel,
     this.emptyMessage = 'Nog geen gegevens',
     this.displayScale = 1,
+    this.dateRange,
   });
 
   final List<ChartPoint> points;
   final double height;
   final Color color;
+
+  /// Optional fixed axis range that also lets a single point be shown.
+  final ({DateTime start, DateTime end})? dateRange;
 
   /// Formats the value shown in the tooltip and on the left axis.
   final String Function(double value)? valueLabel;
@@ -37,8 +42,14 @@ class TrendLineChart extends StatelessWidget {
   final String emptyMessage;
 
   String _said() {
-    if (points.length < 2) return 'Grafiek: nog te weinig gegevens';
     final say = valueLabel ?? Formatters.number;
+    if (points.length < 2) {
+      if (points.isEmpty || dateRange == null) {
+        return 'Grafiek: nog te weinig gegevens';
+      }
+      final point = points.single;
+      return 'Grafiek: ${Formatters.dayMonth(point.at)}, ${say(point.value)}';
+    }
     final highest = points.map((p) => p.value).reduce((a, b) => a > b ? a : b);
     return 'Grafiek van ${Formatters.dayMonth(points.first.at)} tot '
         '${Formatters.dayMonth(points.last.at)}: van '
@@ -54,7 +65,7 @@ class TrendLineChart extends StatelessWidget {
 
   Widget _chart(BuildContext context) {
     final theme = Theme.of(context);
-    if (points.length < 2) {
+    if (points.isEmpty || (points.length < 2 && dateRange == null)) {
       return SizedBox(
         height: height,
         child: Center(
@@ -70,8 +81,10 @@ class TrendLineChart extends StatelessWidget {
       );
     }
 
-    final first = points.first.at.millisecondsSinceEpoch.toDouble();
-    final last = points.last.at.millisecondsSinceEpoch.toDouble();
+    final first = (dateRange?.start ?? points.first.at).millisecondsSinceEpoch
+        .toDouble();
+    final last = (dateRange?.end ?? points.last.at).millisecondsSinceEpoch
+        .toDouble();
     final values = points.map((p) => p.value).toList();
     final minValue = values.reduce((a, b) => a < b ? a : b);
     final maxValue = values.reduce((a, b) => a > b ? a : b);
@@ -193,6 +206,7 @@ class TrendLineChart extends StatelessWidget {
             ),
           ],
         ),
+        duration: AppMotion.of(context, AppMotion.fast),
       ),
     );
   }
@@ -209,13 +223,21 @@ class SimpleBarChart extends StatelessWidget {
     this.valueLabel,
     this.labelEvery = 1,
     this.lastUnfinished = false,
+    this.barWidth = 14,
+    this.target,
+    this.barLabel,
   });
 
-  final List<double> values;
+  final List<double?> values;
   final List<String> labels;
   final double height;
   final Color color;
   final String Function(double value)? valueLabel;
+  final double barWidth;
+  final double? target;
+
+  /// Formats a particular bar when its label depends on more than its value.
+  final String Function(int index, double value)? barLabel;
 
   /// Whether the newest bar is a week or month still going. Drawn lighter,
   /// so half a week does not read as a dip.
@@ -227,8 +249,17 @@ class SimpleBarChart extends StatelessWidget {
 
   String _said() {
     if (values.isEmpty) return 'Staafdiagram: nog geen gegevens';
-    final say = valueLabel ?? Formatters.number;
-    return 'Staafdiagram: ${[for (var i = 0; i < values.length; i++) '${i < labels.length ? labels[i] : ''} ${say(values[i])}'.trim()].join(', ')}';
+    final items = [
+      for (final (i, value) in values.indexed)
+        if (value != null)
+          '${i < labels.length ? labels[i] : ''} '
+                  '${barLabel?.call(i, value) ?? valueLabel?.call(value) ?? Formatters.number(value)}'
+              .trim(),
+      if (target case final goal?)
+        'Doel ${valueLabel?.call(goal) ?? Formatters.number(goal)}',
+    ];
+    if (items.isEmpty) return 'Staafdiagram: nog geen gegevens';
+    return 'Staafdiagram: ${items.join(', ')}';
   }
 
   // What TalkBack says: a chart was a picture without words
@@ -239,7 +270,7 @@ class SimpleBarChart extends StatelessWidget {
 
   Widget _chart(BuildContext context) {
     final theme = Theme.of(context);
-    if (values.isEmpty) {
+    if (values.isEmpty || (target == null && values.every((v) => v == null))) {
       return SizedBox(
         height: height,
         child: Center(
@@ -253,7 +284,7 @@ class SimpleBarChart extends StatelessWidget {
       );
     }
 
-    final maxValue = values.reduce((a, b) => a > b ? a : b);
+    final maxValue = values.nonNulls.fold(target ?? 0.0, math.max);
 
     return SizedBox(
       height: height,
@@ -262,6 +293,17 @@ class SimpleBarChart extends StatelessWidget {
           alignment: BarChartAlignment.spaceAround,
           maxY: maxValue <= 0 ? 1 : maxValue * 1.2,
           gridData: const FlGridData(show: false),
+          extraLinesData: ExtraLinesData(
+            horizontalLines: [
+              if (target case final goal?)
+                HorizontalLine(
+                  y: goal,
+                  strokeWidth: 1.5,
+                  dashArray: [4, 3],
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+            ],
+          ),
           borderData: FlBorderData(show: false),
           titlesData: FlTitlesData(
             topTitles: const AxisTitles(),
@@ -295,32 +337,42 @@ class SimpleBarChart extends StatelessWidget {
           barTouchData: BarTouchData(
             touchTooltipData: BarTouchTooltipData(
               getTooltipColor: (_) => theme.colorScheme.surfaceContainerHighest,
-              getTooltipItem: (group, groupIndex, rod, rodIndex) =>
-                  BarTooltipItem(
-                    valueLabel?.call(rod.toY) ?? rod.toY.round().toString(),
-                    theme.textTheme.bodySmall ?? const TextStyle(),
-                  ),
+              getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                if (group.x >= values.length || values[group.x] == null) {
+                  return null;
+                }
+                return BarTooltipItem(
+                  barLabel?.call(group.x, rod.toY) ??
+                      valueLabel?.call(rod.toY) ??
+                      rod.toY.round().toString(),
+                  theme.textTheme.bodySmall ?? const TextStyle(),
+                );
+              },
             ),
           ),
           barGroups: [
-            for (var i = 0; i < values.length; i++)
+            for (final (i, value) in values.indexed)
               BarChartGroupData(
                 x: i,
                 barRods: [
                   BarChartRodData(
-                    toY: values[i],
-                    color: values[i] <= 0
+                    // A spacer keeps empty days the same width as logged days.
+                    toY: value ?? 0,
+                    color: value == null
+                        ? Colors.transparent
+                        : value <= 0
                         ? theme.colorScheme.surfaceContainerHighest
                         : lastUnfinished && i == values.length - 1
                         ? color.withValues(alpha: 0.4)
                         : color,
-                    width: 14,
+                    width: barWidth,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ],
               ),
           ],
         ),
+        duration: AppMotion.of(context, AppMotion.fast),
       ),
     );
   }

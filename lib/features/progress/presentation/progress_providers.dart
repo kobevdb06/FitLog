@@ -1,10 +1,14 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show Provider, StreamProvider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/main_lifts.dart';
 import '../../../core/calc/muscle_sets.dart';
+import '../../../core/calc/nutrition.dart';
 import '../../../core/calc/plateau.dart';
 import '../../../core/calc/progress_period.dart';
+import '../../../core/calc/schedule.dart';
 import '../../../core/calc/streak.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
@@ -219,6 +223,68 @@ Stream<List<ChartPoint>> bodyWeightSeries(Ref ref) {
             .toList(),
       );
 }
+
+/// One chart slot per training day, including days with no food logged.
+typedef NutritionProgressDay = ({
+  DateTime date,
+  double? kcal,
+  double? protein,
+  bool proteinIncomplete,
+});
+
+const nutritionProgressDays = 28;
+
+final nutritionProgressIntakeProvider =
+    StreamProvider.autoDispose<List<NutritionProgressDay>>((ref) {
+      final today = ref.watch(currentDayProvider);
+      final dates = [
+        for (var offset = nutritionProgressDays - 1; offset >= 0; offset--)
+          DateTime(today.year, today.month, today.day - offset),
+      ];
+      // At noon the calendar date and training date always agree.
+      final keys = [
+        for (final date in dates)
+          nutritionDay(DateTime(date.year, date.month, date.day, 12)),
+      ];
+      return ref
+          .watch(databaseProvider)
+          .nutritionDao
+          .watchDailyIntake(from: keys.first, to: keys.last)
+          .map((rows) {
+            final byDay = {for (final row in rows) row.day: row};
+            return [
+              for (final (index, key) in keys.indexed)
+                (
+                  date: dates[index],
+                  kcal: byDay[key]?.kcal,
+                  protein: byDay[key]?.protein,
+                  proteinIncomplete: byDay[key]?.proteinIncomplete ?? false,
+                ),
+            ];
+          });
+    });
+
+/// The latest weighing on each training day of the same four-week window.
+final nutritionProgressWeightsProvider = Provider.autoDispose<List<ChartPoint>>(
+  (ref) {
+    final today = ref.watch(currentDayProvider);
+    final start = DateTime(
+      today.year,
+      today.month,
+      today.day - (nutritionProgressDays - 1),
+    );
+    final weights = <DateTime, double>{};
+    // The source is ordered oldest first, so a newer weighing replaces its day.
+    for (final point in ref.watch(bodyWeightSeriesProvider).value ?? const []) {
+      final date = trainingDay(point.at);
+      if (date.isBefore(start) || date.isAfter(today)) continue;
+      weights[date] = point.value;
+    }
+    return [
+      for (final entry in weights.entries) ChartPoint(entry.key, entry.value),
+    ];
+  },
+);
 
 @riverpod
 Stream<List<RecordWithExercise>> allRecords(Ref ref, {PrType? type}) =>

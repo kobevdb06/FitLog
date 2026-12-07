@@ -1,13 +1,16 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
+import 'package:fitlog/core/calc/nutrition.dart';
 import 'package:fitlog/core/calc/streak.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/formatting/formatters.dart';
+import 'package:fitlog/core/providers/core_providers.dart';
 import 'package:fitlog/core/security/secret_store.dart';
 import 'package:fitlog/core/widgets/charts.dart';
 import 'package:fitlog/core/widgets/common.dart';
 import 'package:fitlog/core/widgets/muscle_bars.dart';
 import 'package:fitlog/features/progress/presentation/progress_screen.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +146,72 @@ void main() {
       )
       .value;
 
+  testWidgets('nutrition is hidden when tracking is off', (tester) async {
+    await tester.runAsync(() {
+      return db.settingsDao.updateSettings(
+        const AppSettingsTableCompanion(targetKcal: Value(2450)),
+      );
+    });
+    await pump(tester);
+    expect(find.text('VOEDING'), findsNothing);
+    expect(find.text('Energie'), findsNothing);
+  });
+
+  testWidgets('nutrition charts fit at 360 dp with 1.4 text scale', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    container.read(currentDayProvider.notifier).refresh(now);
+    await tester.runAsync(() async {
+      await db.settingsDao.updateSettings(
+        const AppSettingsTableCompanion(
+          trackNutrition: Value(true),
+          targetKcal: Value(2450),
+        ),
+      );
+      await db.nutritionDao.logEntries(
+        [
+          const EntryDraft(
+            name: 'Test',
+            macros: Macros(kcal: 250, protein: 20),
+          ),
+          const EntryDraft(name: 'Test', macros: Macros(kcal: 50)),
+        ],
+        day: nutritionDay(now),
+        meal: Meal.snack,
+        source: EntrySource.quick,
+      );
+      await db.recordsDao.addMeasurement(
+        type: MeasurementType.weight,
+        value: 80.5,
+        measuredAt: now,
+      );
+    });
+    await pump(tester, size: const Size(360, 800));
+    final title = find.text('VOEDING');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    expect(title, findsOneWidget);
+    expect(MediaQuery.textScalerOf(tester.element(title)).scale(10), 14);
+    expect(find.text('Energie'), findsOneWidget);
+    expect(find.text('Eiwit'), findsOneWidget);
+
+    final bars = tester.widgetList<SimpleBarChart>(find.byType(SimpleBarChart));
+    expect(bars.map((bar) => bar.target), [2450, null]);
+    expect(bars.map((bar) => bar.values.last), [300, 20]);
+    expect(bars.first.values.first, isNull);
+    expect(bars.last.barLabel!(27, 20), '≥ 20 g');
+    final charts = tester.widgetList<BarChart>(find.byType(BarChart)).toList();
+    expect(charts.first.data.extraLinesData.horizontalLines.single.y, 2450);
+    expect(charts.last.data.extraLinesData.horizontalLines, isEmpty);
+    final weight = tester.widget<TrendLineChart>(find.byType(TrendLineChart));
+    expect(weight.points.single.value, 80.5);
+    final line = tester.widget<LineChart>(find.byType(LineChart));
+    expect(line.data.lineBarsData.single.spots.single.y, 80.5);
+    expect(tester.takeException(), isNull);
+  });
+
   group('een periode voor alle grafieken', () {
     testWidgets('drie maanden tot je iets anders kiest', (tester) async {
       await tester.runAsync(() => workout(daysAgo(3)));
@@ -223,8 +292,10 @@ void main() {
 
   group('training', () {
     Finder chip(String label) => find.widgetWithText(ChoiceChip, label);
-    List<double> bars(WidgetTester tester) =>
-        tester.widget<SimpleBarChart>(find.byType(SimpleBarChart)).values;
+    List<double> bars(WidgetTester tester) => tester
+        .widget<SimpleBarChart>(find.byType(SimpleBarChart))
+        .values
+        .cast<double>();
 
     testWidgets('één grafiek, met wat je kiest', (tester) async {
       // Two on the Wednesday of last week: one bar.

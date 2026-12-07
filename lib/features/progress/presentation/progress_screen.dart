@@ -35,7 +35,7 @@ class ProgressScreen extends ConsumerWidget {
       // A column that is always built, not a list that builds what is in
       // view: scrolled out of sight, a section let go of its numbers, came
       // back empty while they loaded again, and the page jumped to the top
-      // on the way back up. Six sections are no list to save work on.
+      // on the way back up.
       body: SingleChildScrollView(
         // Clear of the system's bar at the bottom (DECISIONS 293).
         padding: EdgeInsets.only(
@@ -53,6 +53,7 @@ class ProgressScreen extends ConsumerWidget {
             _MainLifts(period: period),
             _Training(period: period),
             _MuscleSets(period: period),
+            const _NutritionProgress(),
             _More(period: period),
           ],
         ),
@@ -61,7 +62,7 @@ class ProgressScreen extends ConsumerWidget {
   }
 }
 
-/// The one choice every chart below it follows.
+/// The period for the training charts.
 class _PeriodPicker extends ConsumerWidget {
   const _PeriodPicker();
 
@@ -526,6 +527,122 @@ Future<void> _explainMuscleSets(BuildContext context) => showAppSheet<void>(
     ),
   ),
 );
+
+class _NutritionProgress extends ConsumerWidget {
+  const _NutritionProgress();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value;
+    if (settings == null || !settings.trackNutrition) {
+      return const SizedBox.shrink();
+    }
+
+    final intake = ref.watch(nutritionProgressIntakeProvider);
+    final weights = ref.watch(nutritionProgressWeightsProvider);
+    final formatters = ref.watch(formattersProvider);
+    final theme = Theme.of(context);
+    final hasTarget =
+        settings.targetKcal != null || settings.targetProtein != null;
+    final description = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    String kcal(double value) => '${formatters.count(value.round())} kcal';
+    String protein(double value) => '${Formatters.number(value)} g';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Voeding'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'De laatste 28 trainingsdagen, van 4 uur tot 4 uur.'
+                  '${hasTarget ? ' De stippellijn toont je huidige doel.' : ''}',
+                  style: description,
+                ),
+                ...intake.when(
+                  data: (days) {
+                    final labels = [
+                      for (final day in days) Formatters.dayMonth(day.date),
+                    ];
+                    return [
+                      const SizedBox(height: AppSpacing.lg),
+                      Text('Energie', style: theme.textTheme.titleSmall),
+                      if (settings.targetKcal case final goal?)
+                        Text('Doel ${kcal(goal)}', style: description),
+                      SimpleBarChart(
+                        values: [for (final day in days) day.kcal],
+                        labels: labels,
+                        valueLabel: kcal,
+                        labelEvery: 7,
+                        barWidth: 5,
+                        target: settings.targetKcal,
+                        color: AppColors.accentOf(context),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text('Eiwit', style: theme.textTheme.titleSmall),
+                      if (settings.targetProtein case final goal?)
+                        Text('Doel ${protein(goal)}', style: description),
+                      if (days.any(
+                        (day) => day.protein != null && day.proteinIncomplete,
+                      ))
+                        Text(
+                          '≥ betekent dat er eiwitwaarden ontbreken.',
+                          style: description,
+                        ),
+                      SimpleBarChart(
+                        values: [for (final day in days) day.protein],
+                        labels: labels,
+                        valueLabel: protein,
+                        barLabel: (index, value) =>
+                            days[index].proteinIncomplete
+                            ? '≥ ${protein((value * 10).floor() / 10)}'
+                            : protein(value),
+                        labelEvery: 7,
+                        barWidth: 5,
+                        target: settings.targetProtein,
+                        color: AppColors.accentOf(context),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'Gewicht (${formatters.weightUnitLabel})',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      TrendLineChart(
+                        points: weights,
+                        dateRange: (
+                          start: days.first.date,
+                          end: days.last.date,
+                        ),
+                        valueLabel: formatters.weightValue,
+                        displayScale: formatters.toDisplayWeight(1),
+                        height: 160,
+                        color: AppColors.accentOf(context),
+                        emptyMessage: 'Nog geen wegingen in deze periode.',
+                      ),
+                    ];
+                  },
+                  loading: () => [Text('Voeding laden…', style: description)],
+                  error: (_, _) => [
+                    Text(
+                      'Voeding kon niet geladen worden.',
+                      style: description,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// The way in to everything else that tracks progress, each saying in
 /// passing how it stands, the way Herstel always did.

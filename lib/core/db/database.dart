@@ -79,6 +79,10 @@ part 'database.drift.dart';
     SupplementIntakesTable,
     FoodsTable,
     FoodEntriesTable,
+    FoodMealsTable,
+    FoodMealItemsTable,
+    WaterDaysTable,
+    NutritionHealthQueueTable,
   ],
   daos: [
     SettingsDao,
@@ -103,7 +107,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 69;
+  static const int currentSchemaVersion = 70;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -708,6 +712,31 @@ class AppDatabase extends _$AppDatabase {
         appSettingsTable.nutritionGoal,
         appSettingsTable.nutritionTraining,
         appSettingsTable.nutritionDailyActivity,
+      ]) {
+        await m.addColumn(appSettingsTable, column);
+      }
+    }
+
+    if (from < 70) {
+      // Meals, water, and the settings of part three of nutrition: none, and
+      // all of it off (DECISIONS 330).
+      await m.createTable(foodMealsTable);
+      await m.createTable(foodMealItemsTable);
+      await m.createIndex(idxFoodMealItemsMeal);
+      await m.createTable(waterDaysTable);
+      await m.createTable(nutritionHealthQueueTable);
+      // A table made by the step for 68 already has the column.
+      if (from >= 68) {
+        await m.addColumn(foodEntriesTable, foodEntriesTable.healthId);
+      }
+      for (final column in [
+        appSettingsTable.nutritionAdaptWeek,
+        appSettingsTable.nutritionTrainExtra,
+        appSettingsTable.waterTargetMl,
+        appSettingsTable.nutritionReminder,
+        appSettingsTable.nutritionReminderMinute,
+        appSettingsTable.nutritionHealthWrite,
+        appSettingsTable.nutritionIntakeSafe,
       ]) {
         await m.addColumn(appSettingsTable, column);
       }

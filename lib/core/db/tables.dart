@@ -391,6 +391,41 @@ class AppSettingsTable extends Table {
   TextColumn get nutritionDailyActivity =>
       text().named('nutrition_daily_activity').nullable()();
 
+  /// The ISO week (`yyyyww`) whose adjusted target was offered last: once a
+  /// week, taken or not (DECISIONS 330).
+  IntColumn get nutritionAdaptWeek =>
+      integer().named('nutrition_adapt_week').nullable()();
+
+  /// Extra kcal on a training day, taken off the rest days so the week
+  /// stays the same; 0 for none.
+  IntColumn get nutritionTrainExtra =>
+      integer().named('nutrition_train_extra').withDefault(const Constant(0))();
+
+  /// Water to drink a day, in ml; null for no target.
+  IntColumn get waterTargetMl =>
+      integer().named('water_target_ml').nullable()();
+
+  /// A reminder at [nutritionReminderMinute] when nothing was logged that
+  /// day. Off.
+  BoolColumn get nutritionReminder => boolean()
+      .named('nutrition_reminder')
+      .withDefault(const Constant(false))();
+  IntColumn get nutritionReminderMinute => integer()
+      .named('nutrition_reminder_minute')
+      .withDefault(const Constant(1260))();
+
+  /// Whether the intake was last finished with targets: both safety
+  /// questions answered no and every value valid. Targets set any other way
+  /// prove nothing, so adjusting them needs this (DECISIONS 330).
+  BoolColumn get nutritionIntakeSafe => boolean()
+      .named('nutrition_intake_safe')
+      .withDefault(const Constant(false))();
+
+  /// Whether what you log is written to Health Connect too. Off.
+  BoolColumn get nutritionHealthWrite => boolean()
+      .named('nutrition_health_write')
+      .withDefault(const Constant(false))();
+
   IntColumn get updatedAt => integer().named('updated_at')();
 
   @override
@@ -1710,6 +1745,89 @@ class FoodEntriesTable extends Table {
   RealColumn get fat => real().nullable()();
   IntColumn get createdAt => integer().named('created_at')();
 
+  /// The id Health Connect gave this entry when FitLog wrote it there.
+  TextColumn get healthId => text().named('health_id').nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// A combination you eat often, logged in one go (DECISIONS 330).
+@DataClassName('FoodMealRow')
+class FoodMealsTable extends Table {
+  @override
+  String get tableName => 'food_meals';
+
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get createdAt => integer().named('created_at')();
+  IntColumn get updatedAt => integer().named('updated_at')();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One part of a meal, carrying its values as an entry does.
+@DataClassName('FoodMealItemRow')
+@TableIndex(name: 'idx_food_meal_items_meal', columns: {#mealId})
+class FoodMealItemsTable extends Table {
+  @override
+  String get tableName => 'food_meal_items';
+
+  TextColumn get id => text()();
+  TextColumn get mealId => text()
+      .named('meal_id')
+      .references(FoodMealsTable, #id, onDelete: KeyAction.cascade)();
+  TextColumn get foodId => text()
+      .named('food_id')
+      .nullable()
+      .references(FoodsTable, #id, onDelete: KeyAction.setNull)();
+  TextColumn get name => text()();
+  RealColumn get grams => real().nullable()();
+  RealColumn get kcal100g => real().named('kcal_100g').nullable()();
+  RealColumn get protein100g => real().named('protein_100g').nullable()();
+  RealColumn get carbs100g => real().named('carbs_100g').nullable()();
+  RealColumn get fat100g => real().named('fat_100g').nullable()();
+  RealColumn get kcal => real()();
+  RealColumn get protein => real().nullable()();
+  RealColumn get carbs => real().nullable()();
+  RealColumn get fat => real().nullable()();
+  IntColumn get sortOrder => integer().named('sort_order')();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Water drunk on one training day, in ml.
+@DataClassName('WaterDayRow')
+class WaterDaysTable extends Table {
+  @override
+  String get tableName => 'water_days';
+
+  /// The training day, `yyyymmdd`.
+  IntColumn get day => integer()();
+  IntColumn get ml => integer()();
+  IntColumn get updatedAt => integer().named('updated_at')();
+
+  @override
+  Set<Column> get primaryKey => {day};
+}
+
+/// An entry still to be written to or taken out of Health Connect: kept
+/// before the entry itself changes, so a failure or a closed app loses
+/// nothing (DECISIONS 330).
+@DataClassName('NutritionHealthQueueRow')
+class NutritionHealthQueueTable extends Table {
+  @override
+  String get tableName => 'nutrition_health_queue';
+
+  /// The entry's id, which is also its client record id in Health Connect.
+  TextColumn get entryId => text().named('entry_id')();
+
+  /// `upsert` or `delete`.
+  TextColumn get op => text()();
+  IntColumn get createdAt => integer().named('created_at')();
+
+  @override
+  Set<Column> get primaryKey => {entryId};
 }

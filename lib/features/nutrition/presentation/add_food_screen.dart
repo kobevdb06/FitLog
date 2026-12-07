@@ -13,6 +13,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../routing/routes.dart';
+import '../../share/domain/scanned_qr.dart';
 import '../domain/nutrition_format.dart';
 import 'barcode_scan_screen.dart';
 import 'entry_sheet.dart';
@@ -187,6 +188,30 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     }
   }
 
+  Future<void> _onProduct(ScannedProduct scan) async {
+    if (_busy || _handling || !_onTop || _tab != LogTab.barcode) return;
+    final product = scan.product;
+    setState(() => _handling = true);
+    try {
+      await _newFood(
+        draft: FoodDraft(
+          name: product.name,
+          brand: product.brand,
+          barcode: product.barcode,
+          kcal100g: product.kcal100g,
+          protein100g: product.protein100g,
+          carbs100g: product.carbs100g,
+          fat100g: product.fat100g,
+          fiber100g: product.fiber100g,
+          servingName: product.servingName,
+          servingGrams: product.servingGrams,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _handling = false);
+    }
+  }
+
   Future<void> _handleCode(String code) async {
     setState(() => _busy = true);
     final BarcodeResult result;
@@ -313,7 +338,11 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
               AppSpacing.lg,
               AppSpacing.lg,
             ),
-            child: BarcodeScanView(onCode: _onCode, paused: _busy || _handling),
+            child: BarcodeScanView(
+              onCode: _onCode,
+              onProduct: _onProduct,
+              paused: _busy || _handling,
+            ),
           ),
         },
       ),

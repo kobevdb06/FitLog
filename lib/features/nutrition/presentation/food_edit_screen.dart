@@ -8,6 +8,8 @@ import '../../../core/calc/nutrition.dart';
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../share/domain/product_code.dart';
+import '../../share/presentation/qr_view.dart';
 import '../domain/nutrition_format.dart';
 import '../domain/photo_estimate.dart' show PhotoEstimateException;
 import 'entry_sheet.dart' show NumberField;
@@ -33,7 +35,7 @@ class FoodEditScreen extends ConsumerStatefulWidget {
   /// For a new food: what you searched for.
   final String? name;
 
-  /// For a new food: what Open Food Facts knew of it, to fill in the rest.
+  /// For a new food: the fields from Open Food Facts or a shared product.
   final FoodDraft? draft;
 
   @override
@@ -91,16 +93,21 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
       _name.text = draft.name;
       _brand.text = draft.brand ?? '';
       _barcode.text = draft.barcode ?? '';
-      _kcal.text = draft.kcal100g > 0 ? fieldNumber(draft.kcal100g) : '';
-      _protein.text = fieldNumber(draft.protein100g);
-      _carbs.text = fieldNumber(draft.carbs100g);
-      _fat.text = fieldNumber(draft.fat100g);
-      _fiber.text = fieldNumber(draft.fiber100g);
+      final fromQr = draft.source == FoodSource.own;
+      final format = fromQr ? _qrNumber : fieldNumber;
+      _kcal.text = fromQr || draft.kcal100g > 0 ? format(draft.kcal100g) : '';
+      _protein.text = format(draft.protein100g);
+      _carbs.text = format(draft.carbs100g);
+      _fat.text = format(draft.fat100g);
+      _fiber.text = format(draft.fiber100g);
+      _servingGrams.text = format(draft.servingGrams);
+      _servingName.text = draft.servingName ?? '';
     } else if (id == null) {
       _barcode.text = widget.barcode ?? '';
       _name.text = widget.name ?? '';
     } else {
       final food = await ref.read(databaseProvider).nutritionDao.foodById(id);
+      if (!mounted) return;
       if (food != null) {
         _food = food;
         _name.text = food.name;
@@ -116,6 +123,15 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
       }
     }
     if (mounted) setState(() => _loaded = true);
+  }
+
+  /// Keep the QR code's precision when the fields are saved as received.
+  String _qrNumber(double? value) {
+    if (value == null) return '';
+    return value
+        .toString()
+        .replaceFirst(RegExp(r'\.0$'), '')
+        .replaceAll('.', ',');
   }
 
   @override
@@ -175,6 +191,7 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final (draft, error) = _draft();
     if (draft == null) {
       setState(() => _error = error);
@@ -184,21 +201,84 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
       _saving = true;
       _error = null;
     });
-    final dao = ref.read(databaseProvider).nutritionDao;
-    final barcode = draft.barcode;
-    if (barcode != null) {
-      final other = await dao.foodByBarcode(barcode);
-      if (other != null && other.id != _food?.id) {
-        setState(() {
-          _saving = false;
-          _error = 'Die barcode hoort al bij "${other.name}".';
-        });
-        return;
+    final db = ref.read(databaseProvider);
+    final dao = db.nutritionDao;
+    final (saved, conflict) = await db.transaction(() async {
+      if (draft.barcode case final barcode?) {
+        final other = await dao.foodByBarcode(barcode);
+        if (other != null && other.id != _food?.id) return (null, other.name);
       }
+      final id = await dao.saveFood(draft, id: _food?.id);
+      return (await dao.foodById(id), null);
+    });
+    if (!mounted) return;
+    if (conflict != null) {
+      setState(() {
+        _saving = false;
+        _error = 'Die barcode hoort al bij "$conflict".';
+      });
+      return;
     }
-    final id = await dao.saveFood(draft, id: _food?.id);
-    final saved = await dao.foodById(id);
-    if (mounted) context.pop(saved);
+    context.pop(saved);
+  }
+
+  void _share(FoodRow food) {
+    if (_saving) return;
+    final String code;
+    try {
+      code = encodeProductQr(
+        SharedProduct(
+          name: food.name,
+          brand: food.brand,
+          barcode: food.barcode,
+          kcal100g: food.kcal100g,
+          protein100g: food.protein100g,
+          carbs100g: food.carbs100g,
+          fat100g: food.fat100g,
+          fiber100g: food.fiber100g,
+          servingName: food.servingName,
+          servingGrams: food.servingGrams,
+        ),
+      );
+    } on FormatException catch (error) {
+      showSnack(context, error.message, isError: true);
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.xl,
+        ),
+        title: const Text('Product delen'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ColoredBox(
+              color: Colors.white,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: QrView(
+                  data: code,
+                  size: 240,
+                  semanticLabel: 'QR-code met het product',
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const Text('Scan deze code bij Log voeding → Barcode.'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Sluiten'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// A photo of the nutrition table, read by Gemini, into the fields: for a
@@ -281,6 +361,12 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
       appBar: AppBar(
         title: Text(widget.foodId == null ? 'Nieuw product' : 'Product'),
         actions: [
+          if (food != null && food.source == FoodSource.own)
+            IconButton(
+              icon: const Icon(Icons.qr_code),
+              tooltip: 'Delen',
+              onPressed: _saving ? null : () => _share(food),
+            ),
           if (food != null)
             IconButton(
               icon: Icon(food.favorite ? Icons.star : Icons.star_border),
@@ -310,6 +396,13 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
                 AppSpacing.xl,
               ),
               children: [
+                if (widget.draft?.source == FoodSource.own)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(
+                      'Gescand via QR. Kijk de waarden na voor je bewaart.',
+                    ),
+                  ),
                 if (ref.watch(photoEstimateAvailableProvider))
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),

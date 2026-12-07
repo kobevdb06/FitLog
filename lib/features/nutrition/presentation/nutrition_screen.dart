@@ -14,6 +14,7 @@ import '../../../core/widgets/dialogs.dart';
 import 'calendar_sheet.dart';
 import 'entry_sheet.dart';
 import 'nutrition_providers.dart';
+import 'saved_meals.dart';
 
 /// The colour of each macro, in both themes: the bright one on dark, a
 /// darker one on light, for 3:1 as a line (DECISIONS 328).
@@ -41,12 +42,53 @@ class NutritionScreen extends ConsumerStatefulWidget {
 class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   int? _day;
   bool _intakeOpened = false;
+  bool _copyingDay = false;
+
+  Future<void> _copyDay(int day, int today) async {
+    if (_copyingDay) return;
+    _copyingDay = true;
+    try {
+      final source = await showDayCalendar(
+        context,
+        day: shiftDay(day, -1),
+        today: today,
+      );
+      if (source == null || !mounted) return;
+      final approved = await confirm(
+        context,
+        title: 'Dag kopiëren?',
+        message:
+            'Voeg alles van ${dayTitle(source, today).toLowerCase()} toe '
+            'aan ${dayTitle(day, today).toLowerCase()}.',
+        confirmLabel: 'Kopiëren',
+      );
+      if (!approved || !mounted) return;
+      final dao = ref.read(databaseProvider).nutritionDao;
+      final messenger = ScaffoldMessenger.of(context);
+      final ids = await dao.copyEntries(from: source, to: day);
+      if (ids.isNotEmpty) {
+        showLoggedEntriesUndo(messenger, dao, ids, 'Dag gekopieerd');
+      } else if (mounted) {
+        showSnack(context, 'Niets ingevoerd op die dag.');
+      }
+    } finally {
+      _copyingDay = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final today = ref.watch(nutritionTodayProvider);
     final day = _day ?? widget.day ?? today;
     final entries = ref.watch(dayEntriesProvider(day));
+    final yesterday = shiftDay(today, -1);
+    final yesterdayRows = day == today
+        ? ref.watch(dayEntriesProvider(yesterday)).value ??
+              const <FoodEntryRow>[]
+        : const <FoodEntryRow>[];
+    final yesterdayMeals = {
+      for (final row in yesterdayRows) Meal.fromWire(row.meal),
+    };
 
     // The first time, the intake comes by itself - once, and not for
     // whoever already has targets (DECISIONS 327).
@@ -85,6 +127,13 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
             tooltip: 'Doelen en instellingen',
             onPressed: () => context.push(Routes.settingsNutrition),
           ),
+          PopupMenuButton<String>(
+            tooltip: 'Dagopties',
+            onSelected: (_) => _copyDay(day, today),
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'copy', child: Text('Dag kopiëren')),
+            ],
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -110,7 +159,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
               ),
               child: _DayHeader(day: day),
             ),
-            if (rows.isEmpty)
+            if (rows.isEmpty && yesterdayMeals.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
                 child: Column(
@@ -131,18 +180,19 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                     ),
                   ],
                 ),
-              )
-            else
-              for (final m in Meal.values)
-                if (rows.any((r) => Meal.fromWire(r.meal) == m))
-                  _MealSection(
-                    day: day,
-                    meal: m,
-                    entries: [
-                      for (final row in rows)
-                        if (Meal.fromWire(row.meal) == m) row,
-                    ],
-                  ),
+              ),
+            for (final m in Meal.values)
+              if (rows.any((r) => Meal.fromWire(r.meal) == m) ||
+                  yesterdayMeals.contains(m))
+                _MealSection(
+                  day: day,
+                  meal: m,
+                  yesterday: yesterdayMeals.contains(m) ? yesterday : null,
+                  entries: [
+                    for (final row in rows)
+                      if (Meal.fromWire(row.meal) == m) row,
+                  ],
+                ),
           ],
         ),
       ),
@@ -442,15 +492,42 @@ class _MealSection extends ConsumerWidget {
     required this.day,
     required this.meal,
     required this.entries,
+    this.yesterday,
   });
 
   final int day;
   final Meal meal;
   final List<FoodEntryRow> entries;
+  final int? yesterday;
+
+  Future<void> _saveMeal(BuildContext context, NutritionDao dao) async {
+    final name = await promptForText(
+      context,
+      title: 'Bewaar als maaltijd',
+      hintText: 'Naam van de maaltijd',
+    );
+    if (name == null || name.trim().isEmpty || !context.mounted) return;
+    await dao.saveMeal(name, from: (day: day, meal: meal));
+    if (context.mounted) showSnack(context, 'Maaltijd bewaard');
+  }
+
+  Future<void> _copyYesterday(BuildContext context, NutritionDao dao) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ids = await dao.copyEntries(
+      from: yesterday!,
+      to: day,
+      meal: meal,
+      onlyIfEmpty: true,
+    );
+    if (ids.isNotEmpty) {
+      showLoggedEntriesUndo(messenger, dao, ids, '${meal.label} gekopieerd');
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final dao = ref.watch(databaseProvider).nutritionDao;
     final kcal = entries.fold(0.0, (sum, e) => sum + e.kcal);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -479,9 +556,32 @@ class _MealSection extends ConsumerWidget {
                     onPressed: () =>
                         context.push(Routes.nutritionAdd(day, meal.wire)),
                   ),
+                  if (entries.isNotEmpty)
+                    PopupMenuButton<String>(
+                      tooltip: '${meal.label}: opties',
+                      onSelected: (_) => _saveMeal(context, dao),
+                      itemBuilder: (context) => const [
+                        PopupMenuItem(
+                          value: 'save',
+                          child: Text('Bewaar als maaltijd'),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
+            if (entries.isEmpty && yesterday != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => _copyYesterday(context, dao),
+                    icon: const Icon(Icons.copy_outlined),
+                    label: const Text('Zelfde als gisteren'),
+                  ),
+                ),
+              ),
             for (final entry in entries) ...[
               const Divider(height: 1),
               _EntryTile(entry: entry),

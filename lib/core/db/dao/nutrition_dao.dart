@@ -49,12 +49,29 @@ class FoodDraft {
 /// One line of a photo estimate or a coach proposal, as it is to be
 /// stored: a name, an amount if known, and its values.
 class EntryDraft {
-  const EntryDraft({required this.name, this.grams, required this.macros});
+  const EntryDraft({required this.name, this.grams, required this.macros})
+    : _snapshot = null;
+
+  const EntryDraft._saved({
+    required this.name,
+    required this.grams,
+    required this.macros,
+    required _FoodSnapshot snapshot,
+  }) : _snapshot = snapshot;
 
   final String name;
   final double? grams;
   final Macros macros;
+  final _FoodSnapshot? _snapshot;
 }
+
+typedef _FoodSnapshot = ({
+  String? foodId,
+  double? kcal100g,
+  double? protein100g,
+  double? carbs100g,
+  double? fat100g,
+});
 
 /// What you eat, and the foods you eat it from (DECISIONS 320, 321).
 @DriftAccessor(tables: [FoodsTable, FoodEntriesTable])
@@ -295,8 +312,7 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
     return id;
   }
 
-  /// Entries without a food: a quick one, the lines of a photo estimate, or
-  /// what the coach proposed. All of them or none.
+  /// Writes a group of entries, preserving saved snapshots where supplied.
   Future<List<String>> logEntries(
     List<EntryDraft> drafts, {
     required int day,
@@ -309,7 +325,8 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
     for (final (i, draft) in drafts.indexed) {
       final id = _uuid.v4();
       final grams = draft.grams;
-      final scaled = grams != null && grams > 0
+      final snapshot = draft._snapshot;
+      final scaled = snapshot == null && grams != null && grams > 0
           ? draft.macros.rescaled(from: grams, to: 100)
           : null;
       // Never a value that is not a number: then there is no amount to go
@@ -320,13 +337,14 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
           id: id,
           day: day,
           meal: meal.wire,
+          foodId: Value(snapshot?.foodId),
           name: draft.name,
           source: source,
           grams: Value(grams),
-          kcal100g: Value(per100?.kcal),
-          protein100g: Value(per100?.protein),
-          carbs100g: Value(per100?.carbs),
-          fat100g: Value(per100?.fat),
+          kcal100g: Value(snapshot?.kcal100g ?? per100?.kcal),
+          protein100g: Value(snapshot?.protein100g ?? per100?.protein),
+          carbs100g: Value(snapshot?.carbs100g ?? per100?.carbs),
+          fat100g: Value(snapshot?.fat100g ?? per100?.fat),
           kcal: draft.macros.kcal,
           protein: Value(draft.macros.protein),
           carbs: Value(draft.macros.carbs),
@@ -399,6 +417,283 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
     await into(foodEntriesTable)
         .insertOnConflictUpdate(row.copyWith(foodId: Value(food?.id)));
   }
+
+  // Saved meals and copying.
+
+  $FoodMealsTableTable get _foodMealsTable => attachedDatabase.foodMealsTable;
+  $FoodMealItemsTableTable get _foodMealItemsTable =>
+      attachedDatabase.foodMealItemsTable;
+
+  Stream<List<FoodMealRow>> watchMeals() =>
+      (select(_foodMealsTable)..orderBy([
+            (t) => OrderingTerm.asc(t.name.lower()),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+          .watch();
+
+  Selectable<FoodMealItemRow> _mealItems(String mealId) =>
+      select(_foodMealItemsTable)
+        ..where((t) => t.mealId.equals(mealId))
+        ..orderBy([
+          (t) => OrderingTerm.asc(t.sortOrder),
+          (t) => OrderingTerm.asc(t.id),
+        ]);
+
+  Stream<List<FoodMealItemRow>> watchMealItems(String mealId) =>
+      _mealItems(mealId).watch();
+
+  Future<String> saveMeal(
+    String name, {
+    ({int day, Meal meal})? from,
+    DateTime? now,
+  }) => transaction(() async {
+    final id = _uuid.v4();
+    final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    await into(_foodMealsTable).insert(
+      FoodMealsTableCompanion.insert(
+        id: id,
+        name: _mealName(name),
+        createdAt: at,
+        updatedAt: at,
+      ),
+    );
+    if (from != null) {
+      final rows = await _entriesToCopy(from.day, from.meal);
+      await batch((batch) {
+        batch.insertAll(_foodMealItemsTable, [
+          for (final (index, row) in rows.indexed)
+            FoodMealItemRow(
+              id: _uuid.v4(),
+              mealId: id,
+              foodId: row.foodId,
+              name: row.name,
+              grams: row.grams,
+              kcal100g: row.kcal100g,
+              protein100g: row.protein100g,
+              carbs100g: row.carbs100g,
+              fat100g: row.fat100g,
+              kcal: row.kcal,
+              protein: row.protein,
+              carbs: row.carbs,
+              fat: row.fat,
+              sortOrder: index,
+            ),
+        ]);
+      });
+    }
+    return id;
+  });
+
+  static String _mealName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError.value(name, 'name');
+    return trimmed;
+  }
+
+  Future<void> renameMeal(String id, String name) =>
+      (update(_foodMealsTable)..where((t) => t.id.equals(id))).write(
+        FoodMealsTableCompanion(
+          name: Value(_mealName(name)),
+          updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+        ),
+      );
+
+  Future<void> deleteMeal(String id) =>
+      (delete(_foodMealsTable)..where((t) => t.id.equals(id))).go();
+
+  Future<void> _touchMeal(String id) =>
+      (update(_foodMealsTable)..where((t) => t.id.equals(id))).write(
+        FoodMealsTableCompanion(
+          updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+        ),
+      );
+
+  Future<bool> addMealFood(String mealId, String foodId, double grams) =>
+      transaction(() async {
+        final food = await foodById(foodId);
+        if (food == null || food.archived || !_validMealGrams(grams)) {
+          return false;
+        }
+        final meal = await (select(
+          _foodMealsTable,
+        )..where((t) => t.id.equals(mealId))).getSingleOrNull();
+        if (meal == null) return false;
+        final values = Macros(
+          kcal: food.kcal100g,
+          protein: food.protein100g,
+          carbs: food.carbs100g,
+          fat: food.fat100g,
+        ).forGrams(grams);
+        if (!_finiteMacros(values)) return false;
+        final items = await _mealItems(mealId).get();
+        await into(_foodMealItemsTable).insert(
+          FoodMealItemRow(
+            id: _uuid.v4(),
+            mealId: mealId,
+            foodId: foodId,
+            name: food.name,
+            grams: grams,
+            kcal100g: food.kcal100g,
+            protein100g: food.protein100g,
+            carbs100g: food.carbs100g,
+            fat100g: food.fat100g,
+            kcal: values.kcal,
+            protein: values.protein,
+            carbs: values.carbs,
+            fat: values.fat,
+            sortOrder: items.isEmpty ? 0 : items.last.sortOrder + 1,
+          ),
+        );
+        await _touchMeal(mealId);
+        return true;
+      });
+
+  Future<void> deleteMealItem(String mealId, String itemId) =>
+      transaction(() async {
+        final deleted = await (delete(
+          _foodMealItemsTable,
+        )..where((t) => t.id.equals(itemId) & t.mealId.equals(mealId))).go();
+        if (deleted > 0) await _touchMeal(mealId);
+      });
+
+  Future<bool> setMealItemGrams(String mealId, String itemId, double grams) =>
+      transaction(() async {
+        if (!_validMealGrams(grams)) return false;
+        final item =
+            await (select(_foodMealItemsTable)
+                  ..where((t) => t.id.equals(itemId) & t.mealId.equals(mealId)))
+                .getSingleOrNull();
+        if (item == null) return false;
+        final factor = grams / 100;
+        final values = Macros(
+          kcal: item.kcal100g == null ? item.kcal : item.kcal100g! * factor,
+          protein: item.protein100g == null
+              ? item.protein
+              : item.protein100g! * factor,
+          carbs: item.carbs100g == null ? item.carbs : item.carbs100g! * factor,
+          fat: item.fat100g == null ? item.fat : item.fat100g! * factor,
+        );
+        if (!_finiteMacros(values)) return false;
+        await (update(
+          _foodMealItemsTable,
+        )..where((t) => t.id.equals(itemId))).write(
+          FoodMealItemsTableCompanion(
+            grams: Value(grams),
+            kcal: Value(values.kcal),
+            protein: Value(values.protein),
+            carbs: Value(values.carbs),
+            fat: Value(values.fat),
+          ),
+        );
+        await _touchMeal(mealId);
+        return true;
+      });
+
+  static bool _validMealGrams(double grams) => grams.isFinite && grams > 0;
+
+  static bool _finiteMacros(Macros values) => [
+    values.kcal,
+    values.protein,
+    values.carbs,
+    values.fat,
+  ].whereType<double>().every((value) => value.isFinite);
+
+  Future<List<String>> logMeal(
+    String id, {
+    required int day,
+    required Meal meal,
+    DateTime? now,
+  }) => transaction(() async {
+    final items = await _mealItems(id).get();
+    return logEntries(
+      [
+        for (final item in items)
+          EntryDraft._saved(
+            name: item.name,
+            grams: item.grams,
+            macros: Macros(
+              kcal: item.kcal,
+              protein: item.protein,
+              carbs: item.carbs,
+              fat: item.fat,
+            ),
+            snapshot: (
+              foodId: item.foodId,
+              kcal100g: item.kcal100g,
+              protein100g: item.protein100g,
+              carbs100g: item.carbs100g,
+              fat100g: item.fat100g,
+            ),
+          ),
+      ],
+      day: day,
+      meal: meal,
+      source: EntrySource.meal,
+      now: now,
+    );
+  });
+
+  Future<List<FoodEntryRow>> _entriesToCopy(int day, Meal? meal) =>
+      (select(foodEntriesTable)
+            ..where(
+              (t) =>
+                  t.day.equals(day) &
+                  (meal == null
+                      ? const Constant(true)
+                      : t.meal.equals(meal.wire)),
+            )
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.createdAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+  /// Copies a day's entries, or just one meal. The yesterday shortcut
+  /// also checks that the target meal is still empty inside the transaction.
+  Future<List<String>> copyEntries({
+    required int from,
+    required int to,
+    Meal? meal,
+    bool onlyIfEmpty = false,
+    DateTime? now,
+  }) => transaction(() async {
+    if (onlyIfEmpty && (await _entriesToCopy(to, meal)).isNotEmpty) return [];
+    final rows = await _entriesToCopy(from, meal);
+    final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final ids = <String>[];
+    for (final (index, row) in rows.indexed) {
+      ids.addAll(
+        await logEntries(
+          [
+            EntryDraft._saved(
+              name: row.name,
+              grams: row.grams,
+              macros: row.macros,
+              snapshot: (
+                foodId: row.foodId,
+                kcal100g: row.kcal100g,
+                protein100g: row.protein100g,
+                carbs100g: row.carbs100g,
+                fat100g: row.fat100g,
+              ),
+            ),
+          ],
+          day: to,
+          meal: Meal.fromWire(row.meal),
+          source: row.source,
+          now: DateTime.fromMillisecondsSinceEpoch(at + index),
+        ),
+      );
+    }
+    return ids;
+  });
+
+  /// Removes just the entries created by one log or copy operation.
+  Future<void> undoLoggedEntries(List<String> ids) => transaction(() async {
+    for (final id in ids) {
+      await deleteEntry(id);
+    }
+  });
 }
 
 /// The values an entry adds up to.

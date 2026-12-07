@@ -45,6 +45,7 @@ abstract final class EntrySource {
   static const quick = 'quick';
   static const photo = 'photo';
   static const coach = 'coach';
+  static const meal = 'meal';
 }
 
 /// The training day [at] belongs to, as `yyyymmdd`: a snack at one in the

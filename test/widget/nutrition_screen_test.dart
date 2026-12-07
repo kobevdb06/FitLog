@@ -17,6 +17,7 @@ import 'package:fitlog/features/nutrition/data/photo_estimator.dart';
 import 'package:fitlog/features/nutrition/domain/photo_estimate.dart';
 import 'package:fitlog/features/nutrition/presentation/nutrition_screen.dart';
 import 'package:fitlog/features/nutrition/presentation/photo_estimate_screen.dart';
+import 'package:fitlog/features/nutrition/presentation/plate_camera.dart';
 import 'package:fitlog/features/settings/presentation/nutrition_settings_screen.dart';
 import 'package:fitlog/routing/routes.dart';
 import 'package:flutter/material.dart';
@@ -126,13 +127,12 @@ void main() {
             GoRoute(
               path: 'foto',
               builder: (context, state) => PhotoEstimateScreen(
-                // One transparent pixel: a real image, so it can be shown.
-                photo: base64Decode(
-                  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk'
-                  'YAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-                ),
+                photo: state.extra is Uint8List
+                    ? state.extra! as Uint8List
+                    : _pixel,
                 day: int.parse(state.uri.queryParameters['dag']!),
                 meal: Meal.fromWire(state.uri.queryParameters['maaltijd']!),
+                scan: state.uri.queryParameters['scan'] == '1',
               ),
             ),
             GoRoute(
@@ -835,6 +835,66 @@ void main() {
 
     setUp(() => asked = 0);
 
+    testWidgets(
+      'the camera of FitLog is open on AI-scan: a shot, Scan, and the '
+      'estimate starts by itself',
+      (tester) async {
+        final camera = _FakeCamera();
+        await db.settingsDao.updateSettings(
+          const AppSettingsTableCompanion(nutritionPhotoOk: Value(true)),
+        );
+        await pump(
+          tester,
+          at: Routes.nutritionLog(today, Meal.dinner.wire, tab: 'foto'),
+          overrides: [
+            ...fake(plate),
+            photoEstimateAvailableProvider.overrideWithValue(true),
+            plateCameraProvider.overrideWithValue(() => camera),
+          ],
+        );
+        expect(camera.opened, isTrue, reason: 'open without a tap');
+        expect(find.text('Zet je bord in het kader'), findsOneWidget);
+        expect(find.text('Scan'), findsNothing);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.bySemanticsLabel('Foto maken'));
+        await tester.pumpAndSettle();
+        expect(camera.shots, 1);
+        expect(camera.closed, isTrue, reason: 'the shot is what is looked at');
+        expect(asked, 0, reason: 'nothing goes before Scan');
+        expect(find.text('Opnieuw'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Scan'));
+        await tester.pumpAndSettle();
+        expect(asked, 1);
+        expect(find.textContaining('Schatting door AI'), findsOneWidget);
+        expect(await db.nutritionDao.entries(from: today, to: today), isEmpty);
+      },
+    );
+
+    testWidgets('a camera that may not open says so, with the gallery', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        at: Routes.nutritionLog(today, Meal.dinner.wire, tab: 'foto'),
+        overrides: [
+          ...fake(plate),
+          photoEstimateAvailableProvider.overrideWithValue(true),
+          plateCameraProvider.overrideWithValue(
+            () => _FakeCamera(problem: PlateCameraProblem.denied),
+          ),
+        ],
+      );
+      expect(
+        find.textContaining('mag de camera niet gebruiken'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Uit je galerij'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('asks first, then estimates; nothing is kept until you add '
         'it, and what you change is what is kept', (tester) async {
       await pump(
@@ -927,4 +987,47 @@ class _FakeEstimator extends PhotoEstimator {
     Uint8List jpeg, {
     bool Function()? stillWanted,
   }) async => _answer();
+}
+
+/// One transparent pixel: a real image, so it can be shown.
+final Uint8List _pixel = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk'
+  'YAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+);
+
+/// A camera without a camera: a grey preview, and a pixel for a photo.
+class _FakeCamera implements PlateCamera {
+  _FakeCamera({this.problem});
+
+  final PlateCameraProblem? problem;
+  bool opened = false;
+  bool closed = false;
+  int shots = 0;
+
+  @override
+  Future<void> open() async {
+    if (problem case final p?) throw PlateCameraException(p);
+    opened = true;
+  }
+
+  @override
+  double get aspectRatio => 3 / 4;
+
+  @override
+  Widget preview() => const ColoredBox(color: Colors.grey);
+
+  @override
+  bool get hasTorch => true;
+
+  @override
+  Future<void> setTorch(bool on) async {}
+
+  @override
+  Future<Uint8List> capture() async {
+    shots++;
+    return _pixel;
+  }
+
+  @override
+  Future<void> close() async => closed = true;
 }

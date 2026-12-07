@@ -43,6 +43,12 @@
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"/>
 
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- FitLog's own camera (DECISIONS 340) takes photos only: the camera
+         plugin's microphone and storage are not asked for, and a phone
+         without a camera can still install FitLog. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" tools:replace="android:required"/>
     <application
         android:label="FitLog"
         android:name="${applicationName}"

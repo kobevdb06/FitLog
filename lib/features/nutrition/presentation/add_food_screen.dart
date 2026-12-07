@@ -1,7 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart' show ImageSource;
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/providers/core_providers.dart';
@@ -20,6 +21,7 @@ import 'entry_sheet.dart';
 import 'nutrition_lookup.dart';
 import 'nutrition_providers.dart';
 import 'photo_estimate_screen.dart';
+import 'plate_camera.dart';
 import 'saved_meals.dart';
 
 /// Log voeding: three tabs at the bottom - AI-scan, Zoek and Barcode. Zoek
@@ -325,13 +327,11 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     }
   }
 
-  /// A photo of the plate: taken, scaled down, and handed to the estimate
-  /// screen, which sends nothing until you tap there.
-  Future<void> _photo(ImageSource from) async {
-    final photo = await pickPlate(context, from: from);
-    if (photo == null || !mounted) return;
+  /// *Scan* under FitLog's camera: the estimate starts at once, and what it
+  /// finds is checked there before anything is added (DECISIONS 340).
+  Future<void> _scan(Uint8List photo) async {
     final added = await context.push<bool>(
-      Routes.nutritionPhoto(widget.day, _meal.wire),
+      Routes.nutritionPhoto(widget.day, _meal.wire, scan: true),
       extra: photo,
     );
     if (added == true && mounted) context.pop();
@@ -465,6 +465,8 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   Widget _photoTab(BuildContext context) {
     final theme = Theme.of(context);
     final available = ref.watch(photoEstimateAvailableProvider);
+    // With the coach on, the camera is open straight away (DECISIONS 340).
+    if (available) return PlateCameraView(onScan: _scan);
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
@@ -481,35 +483,18 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          available
-              ? 'Een foto van je bord, en Gemini schat wat erop ligt: de '
-                    'grammen, kcal, eiwit, koolhydraten en vet. Je kijkt het '
-                    'na, past aan, en voegt pas toe als het klopt.'
-              : 'Een foto van je bord, geschat door Gemini. Daarvoor zet je '
-                    'eerst de AI-coach aan met een sleutel van Google.',
+          'Een foto van je bord, geschat door Gemini. Daarvoor zet je '
+          'eerst de AI-coach aan met een sleutel van Google.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        if (available) ...[
-          FilledButton.icon(
-            onPressed: () => _photo(ImageSource.camera),
-            icon: const Icon(Icons.photo_camera_outlined),
-            label: const Text('Foto maken'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
-            onPressed: () => _photo(ImageSource.gallery),
-            icon: const Icon(Icons.photo_library_outlined),
-            label: const Text('Uit je galerij'),
-          ),
-        ] else
-          FilledButton(
-            onPressed: () => context.push(Routes.coachKey),
-            child: const Text('Coach aanzetten'),
-          ),
+        FilledButton(
+          onPressed: () => context.push(Routes.coachKey),
+          child: const Text('Coach aanzetten'),
+        ),
       ],
     );
   }

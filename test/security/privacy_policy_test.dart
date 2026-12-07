@@ -90,8 +90,10 @@ void main() {
       'RECEIVE_BOOT_COMPLETED': 'Na het opstarten',
     };
     final policy = read(page);
+    // A permission a plugin brings and FitLog takes out is not declared.
     final declared = RegExp(
-      r'uses-permission android:name="android\.permission\.([A-Z_]+)"',
+      r'uses-permission android:name="android\.permission\.([A-Z_]+)"'
+      r'(?![^>]*tools:node="remove")',
     ).allMatches(read(manifest)).map((m) => m.group(1)!).toSet();
 
     for (final permission in declared) {

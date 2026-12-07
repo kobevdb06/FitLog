@@ -96,20 +96,32 @@ Future<Uint8List?> pickPlate(
   }
   if (picked == null) return null;
   try {
-    final bytes = await File(picked.path).readAsBytes();
+    return await preparePhoto(picked.path, longEdge: longEdge);
+  } on Object {
+    if (context.mounted) {
+      showSnack(context, 'Die foto kon niet gelezen worden.', isError: true);
+    }
+    return null;
+  }
+}
+
+/// The photo at [path], scaled down, upright and without the camera's
+/// metadata; the file itself is gone afterwards, whatever happened. For a
+/// photo from the picker and from FitLog's own camera alike.
+Future<Uint8List> preparePhoto(
+  String path, {
+  int longEdge = kPlateLongEdge,
+}) async {
+  try {
+    final bytes = await File(path).readAsBytes();
     final scaled = await compute(
       (Uint8List b) => PhotoStore.processBytes(b, maxLongEdge: longEdge),
       bytes,
     );
     // The colour profile too: it can name the camera or the app.
     return stripJpegMetadata(scaled, colourProfile: true);
-  } on Object {
-    if (context.mounted) {
-      showSnack(context, 'Die foto kon niet gelezen worden.', isError: true);
-    }
-    return null;
   } finally {
-    await forgetPickedCopy(picked.path);
+    await forgetPickedCopy(path);
   }
 }
 
@@ -121,12 +133,17 @@ class PhotoEstimateScreen extends ConsumerStatefulWidget {
     required this.photo,
     required this.day,
     required this.meal,
+    this.scan = false,
   });
 
   /// Scaled down and without metadata; kept in memory only.
   final Uint8List photo;
   final int day;
   final Meal meal;
+
+  /// *Scan* was tapped under FitLog's camera already: the estimate starts
+  /// at once, after the agreement the first time (DECISIONS 340).
+  final bool scan;
 
   @override
   ConsumerState<PhotoEstimateScreen> createState() =>
@@ -144,6 +161,16 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
   String? _error;
   PhotoEstimate? _estimate;
   List<PhotoItem> _items = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.scan) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _estimateIt();
+      });
+    }
+  }
 
   Future<bool> _agreed() async {
     final db = ref.read(databaseProvider);

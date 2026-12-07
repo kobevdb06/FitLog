@@ -344,6 +344,7 @@ GoRouter router(Ref ref) {
                       int.tryParse(query['dag'] ?? '') ??
                       nutritionDay(DateTime.now()),
                   meal: Meal.fromWire(query['maaltijd'] ?? ''),
+                  scan: query['scan'] == '1',
                 ),
               );
             },

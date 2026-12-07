@@ -44,8 +44,9 @@ abstract final class Routes {
   static const nutritionSettings = '/voeding/instellingen';
 
   /// A photo of a plate, handed over as `extra` (scaled bytes).
-  static String nutritionPhoto(int day, String meal) =>
-      '/voeding/foto?dag=$day&maaltijd=$meal';
+  /// With [scan] the estimate starts by itself: *Scan* was tapped already.
+  static String nutritionPhoto(int day, String meal, {bool scan = false}) =>
+      '/voeding/foto?dag=$day&maaltijd=$meal${scan ? '&scan=1' : ''}';
   static String nutritionFoodNewWith({String? barcode, String? name}) => Uri(
     path: nutritionFoodNew,
     queryParameters: {'barcode': ?barcode, 'naam': ?name},

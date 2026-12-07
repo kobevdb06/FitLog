@@ -7756,3 +7756,30 @@ blaadje: de kom en het blad in het groen van FitLog (`successOf`), twee
 sliertjes damp in de grijze randkleur van het thema, zodat ze in licht en
 donker werkt. Getekend met een `CustomPainter` (`EmptyBowl`), want het
 project heeft geen SVG; voor een schermlezer zegt de tekst eronder het al.
+
+## 340. Een eigen camera voor de AI-scan
+
+De eigenaar vond dat een maaltijd met AI te veel stappen vroeg: het tabblad
+AI-scan, *Foto maken*, de camera-app van Android, de foto, bevestigen in die
+app, *Schat met Gemini*, nakijken en toevoegen. Hij wilde een camera die van
+FitLog zelf is, die al openstaat, en daarna alleen nog *Scan*.
+
+- **Het tabblad AI-scan is de camera** (`PlateCameraView`), met de coach aan:
+  een voorbeeld in een afgeronde kaart, vier hoeken om het bord in te zetten,
+  een ontspanknop in het blauw van FitLog, links de galerij en rechts de lamp.
+  Na de foto staat ze stil in beeld met *Opnieuw* en *Scan*; de camera rust
+  dan. *Scan* opent de schatting, die vanzelf begint (`scan=1`), de eerste
+  keer na de toestemming van 324. Nakijken en *Toevoegen* blijven: zonder dat
+  je het zag, komt er niets in je logboek.
+- **Het pakket `camera`** (CameraX op Android), zonder geluid. Het brengt de
+  microfoon en schrijven op de opslag mee; het manifest haalt die eruit
+  (`tools:node="remove"`), en een toestel zonder camera kan FitLog nog
+  installeren. Het gaat niet op het internet: netwerk blijft in één bestand.
+- **De foto** gaat langs dezelfde weg als uit de kiezer (`preparePhoto`):
+  verkleind tot 768 pixels, zonder metadata, en het bestand van de camera
+  meteen gewist. Niets vertrekt vóór *Scan*.
+- **Achter een interface** (`PlateCamera`), zodat de tests een nepcamera
+  gebruiken; buiten beeld laat FitLog de camera los en bij terugkomen opent
+  ze opnieuw. Mag de camera niet, dan zegt het tabblad dat, met de galerij
+  ernaast. Het privacybeleid zegt nu dat de foto van je bord met de camera
+  van FitLog zelf gemaakt wordt.

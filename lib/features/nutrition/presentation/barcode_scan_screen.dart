@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/calc/nutrition.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../share/domain/scanned_qr.dart';
 
 /// The camera, pointed at the barcode on a package. It reads on the phone
 /// (the model is in the app, and ML Kit's logging is cut off in the
@@ -123,12 +124,18 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
 }
 
 /// The camera inside a screen, with a frame in the middle to hold the
-/// barcode in: the Barcode tab of Log voeding (DECISIONS 328). [onCode]
-/// gets each barcode once, normalized; while [paused], frames are ignored.
+/// barcode or QR in: the Barcode tab of Log voeding (DECISIONS 328).
+/// While [paused], frames are ignored.
 class BarcodeScanView extends StatefulWidget {
-  const BarcodeScanView({super.key, required this.onCode, this.paused = false});
+  const BarcodeScanView({
+    super.key,
+    required this.onCode,
+    required this.onProduct,
+    this.paused = false,
+  });
 
   final ValueChanged<String> onCode;
+  final ValueChanged<ScannedProduct> onProduct;
   final bool paused;
 
   @override
@@ -138,6 +145,7 @@ class BarcodeScanView extends StatefulWidget {
 class _BarcodeScanViewState extends State<BarcodeScanView> {
   final _controller = MobileScannerController(
     formats: const [
+      BarcodeFormat.qrCode,
       BarcodeFormat.ean13,
       BarcodeFormat.ean8,
       BarcodeFormat.upcA,
@@ -145,7 +153,7 @@ class _BarcodeScanViewState extends State<BarcodeScanView> {
     ],
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
-  bool _misread = false;
+  String? _message;
   String? _last;
 
   @override
@@ -166,20 +174,40 @@ class _BarcodeScanViewState extends State<BarcodeScanView> {
     for (final barcode in capture.barcodes) {
       final raw = barcode.rawValue;
       if (raw == null || raw.isEmpty) continue;
+      if (barcode.format == BarcodeFormat.qrCode) {
+        switch (decodeScannedQr(raw)) {
+          case final ScannedProduct product:
+            if (raw == _last) continue;
+            _last = raw;
+            _show(null);
+            widget.onProduct(product);
+            return;
+          case ScannedRoutine():
+            _show('Dit is een routine. Gebruik Routine scannen.');
+          case UnknownQr(:final message):
+            _show(message);
+        }
+        continue;
+      }
       final code = normalizeBarcode(
         raw,
         upcE: barcode.format == BarcodeFormat.upcE,
       );
       if (code == null) {
-        if (!_misread && mounted) setState(() => _misread = true);
+        _show('Die barcode las niet goed. Houd hem recht en dichterbij.');
         continue;
       }
       // The same code held in view is one scan, not one per frame.
       if (code == _last) return;
       _last = code;
+      _show(null);
       widget.onCode(code);
       return;
     }
+  }
+
+  void _show(String? message) {
+    if (mounted && _message != message) setState(() => _message = message);
   }
 
   @override
@@ -198,7 +226,7 @@ class _BarcodeScanViewState extends State<BarcodeScanView> {
               scanWindow: Rect.fromCenter(
                 center: box.biggest.center(Offset.zero),
                 width: box.maxWidth * 0.85,
-                height: box.maxHeight * 0.4,
+                height: box.maxHeight * 0.65,
               ),
               errorBuilder: (context, error) => ColoredBox(
                 color: theme.colorScheme.surfaceContainerHighest,
@@ -213,11 +241,11 @@ class _BarcodeScanViewState extends State<BarcodeScanView> {
                 ),
               ),
             ),
-            // The frame: the barcode goes in here.
+            // The frame: the barcode or QR code goes in here.
             Center(
               child: FractionallySizedBox(
                 widthFactor: 0.85,
-                heightFactor: 0.4,
+                heightFactor: 0.65,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.12),
@@ -232,12 +260,10 @@ class _BarcodeScanViewState extends State<BarcodeScanView> {
               right: AppSpacing.lg,
               bottom: AppSpacing.lg,
               child: Text(
-                _misread
-                    ? 'Die barcode las niet goed. Houd hem recht en dichterbij.'
-                    : 'Scan de barcode binnen het kader',
+                _message ?? 'Scan de barcode of QR-code binnen het kader',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge?.copyWith(
-                  color: _misread ? Colors.amber : Colors.white,
+                  color: _message == null ? Colors.white : Colors.amber,
                   shadows: const [Shadow(blurRadius: 4)],
                 ),
               ),

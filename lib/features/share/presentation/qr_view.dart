@@ -12,12 +12,14 @@ class QrView extends StatelessWidget {
     super.key,
     required this.data,
     this.size = 280,
+    this.semanticLabel = 'QR-code met de routine',
     // A screen is a forgiving surface but a moving hand is not.
     this.errorCorrectLevel = QrErrorCorrectLevel.medium,
   });
 
   final String data;
   final double size;
+  final String semanticLabel;
   final QrErrorCorrectLevel errorCorrectLevel;
 
   @override
@@ -42,10 +44,7 @@ class QrView extends StatelessWidget {
         // it is not helped by a label, but a screen reader user is.
         isComplex: true,
         willChange: false,
-        child: Semantics(
-          label: 'QR-code met de routine',
-          child: const SizedBox.expand(),
-        ),
+        child: Semantics(label: semanticLabel, child: const SizedBox.expand()),
       ),
     );
   }

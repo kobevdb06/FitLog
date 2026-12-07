@@ -1,10 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../domain/routine_code.dart';
+import '../domain/scanned_qr.dart';
 
 /// The camera, pointed at a friend's screen.
 ///
@@ -51,17 +50,15 @@ class _ScanRoutineScreenState extends State<ScanRoutineScreen> {
       final value = barcode.rawValue;
       if (value == null || value.isEmpty) continue;
 
-      try {
-        final routine = decodeRoutine(base64Url.decode(value));
-        _handled = true;
-        Navigator.of(context).pop(routine);
-        return;
-      } on InvalidRoutineCodeException catch (error) {
-        _show(error.message);
-        return;
-      } on FormatException {
-        _show('Dit is geen FitLog-code.');
-        return;
+      switch (decodeScannedQr(value)) {
+        case ScannedRoutine(:final routine):
+          _handled = true;
+          Navigator.of(context).pop(routine);
+          return;
+        case ScannedProduct():
+          _show('Dit is een product. Scan het bij Log voeding → Barcode.');
+        case UnknownQr(:final message):
+          _show(message);
       }
     }
   }

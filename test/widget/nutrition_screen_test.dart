@@ -175,6 +175,149 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('saves a meal from the day, logs it via Maaltijden and undoes', (
+    tester,
+  ) async {
+    final dao = db.nutritionDao;
+    final food = await kwark();
+    final original = await dao.logFood(
+      food: food,
+      grams: 125,
+      day: today,
+      meal: Meal.lunch,
+    );
+    await pump(tester, at: Routes.nutrition);
+
+    await tester.tap(find.byTooltip('Middag: opties'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bewaar als maaltijd'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Kwarkmaaltijd');
+    await tester.tap(find.text('Opslaan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Middag: toevoegen'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Maaltijden'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kwarkmaaltijd'));
+    await tester.pumpAndSettle();
+    expect(find.text('Log voeding'), findsNothing);
+    expect(find.text('Magere kwark'), findsNWidgets(2));
+    final rows = await dao.entries(from: today, to: today);
+    final saved = rows.singleWhere((row) => row.id != original);
+    expect(saved.meal, Meal.lunch.wire);
+    expect(saved.source, EntrySource.meal);
+
+    await tester.tap(find.text('Zet terug'));
+    await tester.pumpAndSettle();
+    expect(find.text('Magere kwark'), findsOneWidget);
+    expect((await dao.entries(from: today, to: today)).single.id, original);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an empty meal can be made and filled from local search', (
+    tester,
+  ) async {
+    await kwark();
+    await pump(tester, at: Routes.nutritionLog(today, Meal.lunch.wire));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Maaltijden'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nieuwe maaltijd'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Mijn ontbijt');
+    await tester.tap(find.text('Opslaan'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Product toevoegen'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'kwark');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Magere kwark'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '150');
+    await tester.pump();
+    await tester.tap(find.text('Toevoegen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('150 g · 90 kcal'), findsOneWidget);
+    expect(await db.nutritionDao.entries(from: today, to: today), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Zelfde als gisteren copies an empty meal and offers undo', (
+    tester,
+  ) async {
+    final dao = db.nutritionDao;
+    final yesterday = shiftDay(today, -1);
+    await dao.logFood(
+      food: await kwark(),
+      grams: 100,
+      day: yesterday,
+      meal: Meal.breakfast,
+    );
+    await pump(tester, at: Routes.nutrition);
+
+    expect(find.text('Zelfde als gisteren'), findsOneWidget);
+    await tester.tap(find.text('Zelfde als gisteren'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zelfde als gisteren'), findsNothing);
+    expect(find.text('Magere kwark'), findsOneWidget);
+    expect(
+      (await dao.entries(from: today, to: today)).single.meal,
+      Meal.breakfast.wire,
+    );
+
+    await tester.tap(find.text('Zet terug'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zelfde als gisteren'), findsOneWidget);
+    expect(await dao.entries(from: today, to: today), isEmpty);
+    expect(await dao.entries(from: yesterday, to: yesterday), hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Dag kopiëren picks and confirms in the calendar and offers undo',
+    (tester) async {
+      final dao = db.nutritionDao;
+      final yesterday = shiftDay(today, -1);
+      await dao.logFood(
+        food: await kwark(),
+        grams: 100,
+        day: yesterday,
+        meal: Meal.breakfast,
+      );
+      await dao.logEntries(
+        const [EntryDraft(name: 'Boterham', macros: Macros(kcal: 125))],
+        day: yesterday,
+        meal: Meal.lunch,
+        source: EntrySource.quick,
+      );
+      await pump(tester, at: Routes.nutrition);
+
+      await tester.tap(find.byTooltip('Dagopties'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dag kopiëren'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('${yesterday % 100}'));
+      await tester.tap(find.text('Bevestigen'));
+      await tester.pumpAndSettle();
+      expect(await dao.entries(from: today, to: today), isEmpty);
+      await tester.tap(find.text('Kopiëren'));
+      await tester.pumpAndSettle();
+      expect(
+        (await dao.entries(from: today, to: today)).map((row) => row.name),
+        unorderedEquals(['Magere kwark', 'Boterham']),
+      );
+
+      await tester.tap(find.text('Zet terug'));
+      await tester.pumpAndSettle();
+      expect(await dao.entries(from: today, to: today), isEmpty);
+      expect(await dao.entries(from: yesterday, to: yesterday), hasLength(2));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('a day says what is left of the target, and a total with an '
       'unknown part is a lower bound', (tester) async {
     await db.settingsDao.updateSettings(

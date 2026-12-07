@@ -20,6 +20,7 @@ import 'entry_sheet.dart';
 import 'nutrition_lookup.dart';
 import 'nutrition_providers.dart';
 import 'photo_estimate_screen.dart';
+import 'saved_meals.dart';
 
 /// Log voeding: three tabs at the bottom - AI-scan, Zoek and Barcode. Zoek
 /// has your recent foods and the base list without typing, your foods and
@@ -126,6 +127,86 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     );
     if (mounted) _done(result.draft.name, result.meal);
   }
+
+  Future<void> _logMeal(FoodMealRow meal) async {
+    if (_busy) return;
+    final dao = _dao;
+    final destination = _meal;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final ids = await dao.logMeal(
+        meal.id,
+        day: widget.day,
+        meal: destination,
+      );
+      if (ids.isEmpty) {
+        if (mounted && _onTop) {
+          showSnack(context, 'Deze maaltijd heeft geen onderdelen.');
+        }
+        return;
+      }
+      showLoggedEntriesUndo(
+        messenger,
+        dao,
+        ids,
+        '${meal.name} bij ${destination.label.toLowerCase()}',
+      );
+      if (mounted && _onTop) context.pop();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _createMeal() async {
+    final name = await promptForText(
+      context,
+      title: 'Nieuwe maaltijd',
+      hintText: 'Naam van de maaltijd',
+    );
+    if (name == null || name.trim().isEmpty || !_onTop) return;
+    final id = await _dao.saveMeal(name);
+    if (mounted && _onTop) await showMealEditor(context, mealId: id);
+  }
+
+  List<Widget> _savedMeals() => [
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          onPressed: _createMeal,
+          icon: const Icon(Icons.add),
+          label: const Text('Nieuwe maaltijd'),
+        ),
+      ),
+    ),
+    ...ref
+        .watch(savedMealsProvider)
+        .when(
+          loading: () => const [Center(child: CircularProgressIndicator())],
+          error: (error, _) => [
+            ErrorState(
+              error: error,
+              onRetry: () => ref.invalidate(savedMealsProvider),
+            ),
+          ],
+          data: (meals) => [
+            if (meals.isEmpty)
+              const ListTile(title: Text('Nog geen bewaarde maaltijden.')),
+            for (final meal in meals)
+              ListTile(
+                title: Text(meal.name),
+                onTap: () => _logMeal(meal),
+                trailing: IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: '${meal.name} aanpassen',
+                  onPressed: () => showMealEditor(context, mealId: meal.id),
+                ),
+              ),
+          ],
+        ),
+  ];
 
   Future<void> _newFood({
     String? barcode,
@@ -435,6 +516,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
 
   Widget _searchTab(BuildContext context) {
     final theme = Theme.of(context);
+    final showingMeals = !_favourites && _filter == LogFilter.meals;
     final searching = _query.text.trim().isNotEmpty;
     final settings = ref.watch(settingsProvider).value;
     final online =
@@ -463,7 +545,9 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     ];
 
     final List<Widget> results;
-    if (_favourites) {
+    if (showingMeals) {
+      results = _savedMeals();
+    } else if (_favourites) {
       results = favorites.isEmpty
           ? [
               Padding(
@@ -530,12 +614,37 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
           ],
           ...foods(base),
         ],
+        LogFilter.meals => const [],
       };
     }
 
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       children: [
+        if (!showingMeals)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              0,
+            ),
+            child: TextField(
+              controller: _query,
+              textInputAction: TextInputAction.search,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Zoek producten',
+              ),
+              onChanged: (text) {
+                setState(() {});
+                _onQuery(text);
+              },
+              onSubmitted: (_) {
+                if (online) _searchOnline();
+              },
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
@@ -543,31 +652,8 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             AppSpacing.lg,
             0,
           ),
-          child: TextField(
-            controller: _query,
-            textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Zoek producten',
-            ),
-            onChanged: (text) {
-              setState(() {});
-              _onQuery(text);
-            },
-            onSubmitted: (_) {
-              if (online) _searchOnline();
-            },
-          ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            0,
-          ),
-          child: Row(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               IconButton(
                 icon: Icon(
@@ -585,38 +671,39 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                     onSelected: (_) => setState(() {
                       _favourites = false;
                       _filter = f;
-                      _onQuery(_query.text);
+                      if (f != LogFilter.meals) _onQuery(_query.text);
                     }),
                   ),
                 ),
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.xs,
-            AppSpacing.lg,
-            0,
+        if (!showingMeals)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.xs,
+              AppSpacing.lg,
+              0,
+            ),
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _quick,
+                  icon: const Icon(Icons.bolt_outlined),
+                  label: const Text('Snel'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _newFood(name: searching ? _query.text.trim() : null),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nieuw product'),
+                ),
+              ],
+            ),
           ),
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _quick,
-                icon: const Icon(Icons.bolt_outlined),
-                label: const Text('Snel'),
-              ),
-              OutlinedButton.icon(
-                onPressed: () =>
-                    _newFood(name: searching ? _query.text.trim() : null),
-                icon: const Icon(Icons.add),
-                label: const Text('Nieuw product'),
-              ),
-            ],
-          ),
-        ),
         ...results,
       ],
     );
@@ -711,7 +798,8 @@ enum LogTab {
 enum LogFilter {
   all('Alles'),
   mine('Mijn producten'),
-  recent('Recent');
+  recent('Recent'),
+  meals('Maaltijden');
 
   const LogFilter(this.label);
   final String label;

@@ -109,7 +109,7 @@ final class DayShiftProvider
   }
 }
 
-String _$dayShiftHash() => r'e6a1d3cc96cba31d5cb331b957acb731d1a07428';
+String _$dayShiftHash() => r'0054922c3b69966ca60f7abdf21603678fdec0a1';
 
 /// How much more or less [day] gets than the daily target: + on a training
 /// day, − on a rest day, 0 for no shift (DECISIONS 331).
@@ -135,14 +135,57 @@ final class DayShiftFamily extends $Family
   String toString() => r'dayShiftProvider';
 }
 
+/// Changes whenever a planned routine or a schema does, so a training day
+/// follows the plan (DECISIONS 331).
+
+@ProviderFor(scheduleInputs)
+final scheduleInputsProvider = ScheduleInputsProvider._();
+
+/// Changes whenever a planned routine or a schema does, so a training day
+/// follows the plan (DECISIONS 331).
+
+final class ScheduleInputsProvider
+    extends $FunctionalProvider<AsyncValue<String>, String, Stream<String>>
+    with $FutureModifier<String>, $StreamProvider<String> {
+  /// Changes whenever a planned routine or a schema does, so a training day
+  /// follows the plan (DECISIONS 331).
+  ScheduleInputsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'scheduleInputsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$scheduleInputsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<String> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<String> create(Ref ref) {
+    return scheduleInputs(ref);
+  }
+}
+
+String _$scheduleInputsHash() => r'4f91bacbc45f6b6c458b2aa2d160ec7317fd92ca';
+
 /// The targets of [day]: the daily ones with the shift of a training or
-/// rest day in the kcal and the carbohydrates (4 kcal a gram).
+/// rest day in the kcal and the carbohydrates (4 kcal a gram, kept as a
+/// fraction so kcal and grams stay the same; only the screen rounds).
 
 @ProviderFor(dayTargets)
 final dayTargetsProvider = DayTargetsFamily._();
 
 /// The targets of [day]: the daily ones with the shift of a training or
-/// rest day in the kcal and the carbohydrates (4 kcal a gram).
+/// rest day in the kcal and the carbohydrates (4 kcal a gram, kept as a
+/// fraction so kcal and grams stay the same; only the screen rounds).
 
 final class DayTargetsProvider
     extends
@@ -153,7 +196,8 @@ final class DayTargetsProvider
         >
     with $Provider<NutritionTargets> {
   /// The targets of [day]: the daily ones with the shift of a training or
-  /// rest day in the kcal and the carbohydrates (4 kcal a gram).
+  /// rest day in the kcal and the carbohydrates (4 kcal a gram, kept as a
+  /// fraction so kcal and grams stay the same; only the screen rounds).
   DayTargetsProvider._({
     required DayTargetsFamily super.from,
     required int super.argument,
@@ -205,10 +249,11 @@ final class DayTargetsProvider
   }
 }
 
-String _$dayTargetsHash() => r'8a75074197056b19e342f82db2b1e7b813f576e6';
+String _$dayTargetsHash() => r'c0fc067a29ff700910481597f2453ca558c9607a';
 
 /// The targets of [day]: the daily ones with the shift of a training or
-/// rest day in the kcal and the carbohydrates (4 kcal a gram).
+/// rest day in the kcal and the carbohydrates (4 kcal a gram, kept as a
+/// fraction so kcal and grams stay the same; only the screen rounds).
 
 final class DayTargetsFamily extends $Family
     with $FunctionalFamilyOverride<NutritionTargets, int> {
@@ -222,7 +267,8 @@ final class DayTargetsFamily extends $Family
       );
 
   /// The targets of [day]: the daily ones with the shift of a training or
-  /// rest day in the kcal and the carbohydrates (4 kcal a gram).
+  /// rest day in the kcal and the carbohydrates (4 kcal a gram, kept as a
+  /// fraction so kcal and grams stay the same; only the screen rounds).
 
   DayTargetsProvider call(int day) =>
       DayTargetsProvider._(argument: day, from: this);
@@ -362,61 +408,65 @@ final class NutritionRemindersProvider
 String _$nutritionRemindersHash() =>
     r'a3759dd86753825a43eaf440472099a9e4c0fc05';
 
-/// Whether today has an entry, as it changes.
+/// The days of the reminder's window that have an entry, as one string
+/// that changes when one of them gets its first or loses its last.
 
-@ProviderFor(todayLogged)
-final todayLoggedProvider = TodayLoggedProvider._();
+@ProviderFor(reminderDaysLogged)
+final reminderDaysLoggedProvider = ReminderDaysLoggedProvider._();
 
-/// Whether today has an entry, as it changes.
+/// The days of the reminder's window that have an entry, as one string
+/// that changes when one of them gets its first or loses its last.
 
-final class TodayLoggedProvider
-    extends $FunctionalProvider<AsyncValue<bool>, bool, Stream<bool>>
-    with $FutureModifier<bool>, $StreamProvider<bool> {
-  /// Whether today has an entry, as it changes.
-  TodayLoggedProvider._()
+final class ReminderDaysLoggedProvider
+    extends $FunctionalProvider<AsyncValue<String>, String, Stream<String>>
+    with $FutureModifier<String>, $StreamProvider<String> {
+  /// The days of the reminder's window that have an entry, as one string
+  /// that changes when one of them gets its first or loses its last.
+  ReminderDaysLoggedProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'todayLoggedProvider',
+        name: r'reminderDaysLoggedProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$todayLoggedHash();
+  String debugGetCreateSourceHash() => _$reminderDaysLoggedHash();
 
   @$internal
   @override
-  $StreamProviderElement<bool> $createElement($ProviderPointer pointer) =>
+  $StreamProviderElement<String> $createElement($ProviderPointer pointer) =>
       $StreamProviderElement(pointer);
 
   @override
-  Stream<bool> create(Ref ref) {
-    return todayLogged(ref);
+  Stream<String> create(Ref ref) {
+    return reminderDaysLogged(ref);
   }
 }
 
-String _$todayLoggedHash() => r'6acc5624f9d3f071ea96f58ff55014b5f188d623';
+String _$reminderDaysLoggedHash() =>
+    r'223ea5cdb73469e24507706b30e2b90b0af06a78';
 
 /// Everything the reminder depends on, as one value: the app plans it anew
-/// whenever this changes - a setting, the day, or today's first or last
-/// entry, also by copying or Zet terug.
+/// whenever this changes - a setting, the day, or the first or last entry
+/// of a day it is planned for, also by copying or Zet terug.
 
 @ProviderFor(nutritionReminderKey)
 final nutritionReminderKeyProvider = NutritionReminderKeyProvider._();
 
 /// Everything the reminder depends on, as one value: the app plans it anew
-/// whenever this changes - a setting, the day, or today's first or last
-/// entry, also by copying or Zet terug.
+/// whenever this changes - a setting, the day, or the first or last entry
+/// of a day it is planned for, also by copying or Zet terug.
 
 final class NutritionReminderKeyProvider
     extends $FunctionalProvider<String, String, String>
     with $Provider<String> {
   /// Everything the reminder depends on, as one value: the app plans it anew
-  /// whenever this changes - a setting, the day, or today's first or last
-  /// entry, also by copying or Zet terug.
+  /// whenever this changes - a setting, the day, or the first or last entry
+  /// of a day it is planned for, also by copying or Zet terug.
   NutritionReminderKeyProvider._()
     : super(
         from: null,
@@ -451,16 +501,18 @@ final class NutritionReminderKeyProvider
 }
 
 String _$nutritionReminderKeyHash() =>
-    r'99f31ac7abac1c7d767cc30f3fd29143e9d5dca5';
+    r'6d524283e2167cfd2a4c65ac65c92f8c999b4506';
 
-/// The protein logged on the training day of a workout after it ended,
-/// [endedAt] in ms; null with nutrition off (DECISIONS 331).
+/// The protein logged on the training day a workout began in - the day it
+/// counts for everywhere - after it ended; times in ms; null with
+/// nutrition off (DECISIONS 331).
 
 @ProviderFor(proteinSinceWorkout)
 final proteinSinceWorkoutProvider = ProteinSinceWorkoutFamily._();
 
-/// The protein logged on the training day of a workout after it ended,
-/// [endedAt] in ms; null with nutrition off (DECISIONS 331).
+/// The protein logged on the training day a workout began in - the day it
+/// counts for everywhere - after it ended; times in ms; null with
+/// nutrition off (DECISIONS 331).
 
 final class ProteinSinceWorkoutProvider
     extends
@@ -472,11 +524,12 @@ final class ProteinSinceWorkoutProvider
     with
         $FutureModifier<({int entries, int missing, double protein})?>,
         $FutureProvider<({int entries, int missing, double protein})?> {
-  /// The protein logged on the training day of a workout after it ended,
-  /// [endedAt] in ms; null with nutrition off (DECISIONS 331).
+  /// The protein logged on the training day a workout began in - the day it
+  /// counts for everywhere - after it ended; times in ms; null with
+  /// nutrition off (DECISIONS 331).
   ProteinSinceWorkoutProvider._({
     required ProteinSinceWorkoutFamily super.from,
-    required int super.argument,
+    required (int, int) super.argument,
   }) : super(
          retry: null,
          name: r'proteinSinceWorkoutProvider',
@@ -492,7 +545,7 @@ final class ProteinSinceWorkoutProvider
   String toString() {
     return r'proteinSinceWorkoutProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -502,8 +555,8 @@ final class ProteinSinceWorkoutProvider
 
   @override
   FutureOr<({int entries, int missing, double protein})?> create(Ref ref) {
-    final argument = this.argument as int;
-    return proteinSinceWorkout(ref, argument);
+    final argument = this.argument as (int, int);
+    return proteinSinceWorkout(ref, argument.$1, argument.$2);
   }
 
   @override
@@ -518,16 +571,17 @@ final class ProteinSinceWorkoutProvider
 }
 
 String _$proteinSinceWorkoutHash() =>
-    r'be7666bcf1ee7667f2c358edd949179b5ef69091';
+    r'57aeeaec51db38df49e3311176b9cf899d588321';
 
-/// The protein logged on the training day of a workout after it ended,
-/// [endedAt] in ms; null with nutrition off (DECISIONS 331).
+/// The protein logged on the training day a workout began in - the day it
+/// counts for everywhere - after it ended; times in ms; null with
+/// nutrition off (DECISIONS 331).
 
 final class ProteinSinceWorkoutFamily extends $Family
     with
         $FunctionalFamilyOverride<
           FutureOr<({int entries, int missing, double protein})?>,
-          int
+          (int, int)
         > {
   ProteinSinceWorkoutFamily._()
     : super(
@@ -538,11 +592,12 @@ final class ProteinSinceWorkoutFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// The protein logged on the training day of a workout after it ended,
-  /// [endedAt] in ms; null with nutrition off (DECISIONS 331).
+  /// The protein logged on the training day a workout began in - the day it
+  /// counts for everywhere - after it ended; times in ms; null with
+  /// nutrition off (DECISIONS 331).
 
-  ProteinSinceWorkoutProvider call(int endedAt) =>
-      ProteinSinceWorkoutProvider._(argument: endedAt, from: this);
+  ProteinSinceWorkoutProvider call(int startedAt, int endedAt) =>
+      ProteinSinceWorkoutProvider._(argument: (startedAt, endedAt), from: this);
 
   @override
   String toString() => r'proteinSinceWorkoutProvider';

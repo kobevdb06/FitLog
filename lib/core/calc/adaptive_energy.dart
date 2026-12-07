@@ -42,6 +42,7 @@ class AdaptInput {
     required this.days,
     required this.weighings,
     required this.currentKcal,
+    this.currentProtein,
     required this.goal,
     required this.weightKg,
     required this.heightCm,
@@ -55,6 +56,10 @@ class AdaptInput {
   final List<WeighDay> weighings;
 
   final double currentKcal;
+
+  /// The protein target now, kept - only lowered to 35 % of the new energy;
+  /// null works one out as 326 does.
+  final double? currentProtein;
   final NutritionGoal goal;
 
   /// Your last weight, for the BMI rule and the macros.
@@ -171,33 +176,46 @@ AdaptProposal? proposeAdjustment(AdaptInput input) {
   if (!use.isFinite || use <= 0) return null;
 
   var goal = input.goal;
+  var fellBack = false;
   if (goal == NutritionGoal.lose &&
       !canAimToLose(input.weightKg, input.heightCm)) {
     goal = NutritionGoal.keep;
+    fellBack = true;
   }
   final floor = input.male == false ? kMinKcalFemale : kMinKcalMale;
   // Losing that the floor would undo is keeping, as in 326.
-  if (goal == NutritionGoal.lose && floor >= use) goal = NutritionGoal.keep;
+  if (goal == NutritionGoal.lose && floor >= use) {
+    goal = NutritionGoal.keep;
+    fellBack = true;
+  }
   final factor = switch (goal) {
     NutritionGoal.lose => 0.8,
     NutritionGoal.keep => 1.0,
     NutritionGoal.gain => 1.1,
   };
-  var kcal = _round10(use * factor);
-  kcal = kcal.clamp(current - kAdaptMaxStep, current + kAdaptMaxStep);
-  var floored = false;
-  if (goal == NutritionGoal.lose && kcal <= floor) {
-    kcal = floor;
-    floored = true;
-  }
-  kcal = _round10(kcal);
+  final aimed = _round10(use * factor);
+  // The floor holds for losing only, as in 326.
+  final wanted = goal == NutritionGoal.lose && aimed < floor ? floor : aimed;
+  // Within 200 of the current target, rounded to 10 towards it so the
+  // rounding never takes it past the 200.
+  final low = current - kAdaptMaxStep;
+  final high = current + kAdaptMaxStep;
+  final kcal = wanted > current
+      ? ((wanted < high ? wanted : high) / 10).floorToDouble() * 10
+      : ((wanted > low ? wanted : low) / 10).ceilToDouble() * 10;
+  // No safe value within the step: nothing (DECISIONS 330).
+  if (goal == NutritionGoal.lose && kcal < floor) return null;
+  // Falling back to keeping is keeping: only when the step reaches it.
+  if (fellBack && kcal != aimed) return null;
   if ((kcal - current).abs() < kAdaptMinStep) return null;
+  final floored = goal == NutritionGoal.lose && kcal <= floor;
 
   final macros = splitMacros(
     kcal: kcal,
     weightKg: input.weightKg,
     heightCm: input.heightCm,
     losing: goal == NutritionGoal.lose,
+    protein: input.currentProtein,
   );
   return AdaptProposal(
     days: counted.length,

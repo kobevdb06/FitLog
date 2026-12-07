@@ -76,6 +76,7 @@ Future<AdaptInput?> loadAdaptInput(AppDatabase db, DateTime now) async {
     ],
     weighings: [for (final e in perDay.entries) (day: e.key, kg: e.value)],
     currentKcal: current,
+    currentProtein: settings.targetProtein,
     goal: intake.goal,
     weightKg: intake.weightKg!,
     heightCm: intake.heightCm!,
@@ -99,9 +100,15 @@ Future<AdaptProposal?> weeklyProposal(AppDatabase db, DateTime now) async {
 }
 
 /// *Overnemen*: works it all out again and writes what still holds; the
-/// card stays away for the rest of the week either way.
+/// card stays away for the rest of the week either way. A second tap, or a
+/// card from before *Niet nu*, writes nothing: the week is checked first,
+/// in the same transaction (DECISIONS 330).
 Future<void> acceptProposal(AppDatabase db, DateTime now) =>
     db.transaction(() async {
+      final week = isoWeekKey(trainingDay(now));
+      if ((await db.settingsDao.getSettings()).nutritionAdaptWeek == week) {
+        return;
+      }
       final input = await loadAdaptInput(db, now);
       final p = input == null ? null : proposeAdjustment(input);
       await db.settingsDao.updateSettings(
@@ -166,11 +173,14 @@ Future<({int count, bool today})> trainingDaysOfWeek(
   for (final r in await db.routinesDao.scheduledRoutines()) {
     if (r.planId == null) planned = WeekdaySet(planned.mask | r.scheduledDays);
   }
+  // A schema counts on the days it runs: from its first week, not after
+  // its last - as the plan for today has it.
   final plan = await db.plansDao.running();
-  if (plan != null && plan.weekAt(DateTime.now()) >= 1) {
+  var schema = WeekdaySet.none;
+  if (plan != null) {
     for (final s in await db.plansDao.sessions(plan.id)) {
       if (s.planWeekday case final w?) {
-        planned = WeekdaySet(planned.mask | WeekdaySet.of([w]).mask);
+        schema = WeekdaySet(schema.mask | WeekdaySet.of([w]).mask);
       }
     }
   }
@@ -178,7 +188,14 @@ Future<({int count, bool today})> trainingDaysOfWeek(
   for (var i = 0; i < 7; i++) {
     final key = keys[i];
     if (key <= today && done.contains(key)) training.add(key);
-    if (key >= today && planned.has(i + 1)) training.add(key);
+    if (key < today) continue;
+    final noon = DateTime(monday.year, monday.month, monday.day + i, 12);
+    final onSchema =
+        plan != null &&
+        plan.weekAt(noon) >= 1 &&
+        !plan.isOverAt(noon) &&
+        schema.has(i + 1);
+    if (planned.has(i + 1) || onSchema) training.add(key);
   }
   return (count: training.length, today: training.contains(day));
 }

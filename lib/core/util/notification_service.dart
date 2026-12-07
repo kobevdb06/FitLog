@@ -614,6 +614,29 @@ class NotificationService {
     }
   }
 
+  /// Whether the reminder to log can be seen: notifications allowed, and
+  /// its own channel not turned off in Android (DECISIONS 333). A channel
+  /// that does not exist yet is not blocked.
+  Future<bool> get nutritionAllowed async {
+    if (!await isAllowed) return false;
+    if (!Platform.isAndroid) return true;
+    try {
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final channels = await android?.getNotificationChannels() ?? const [];
+      for (final channel in channels) {
+        if (channel.id == _nutritionChannelId) {
+          return channel.importance != Importance.none;
+        }
+      }
+      return true;
+    } on Object {
+      return true;
+    }
+  }
+
   /// Takes back every nutrition reminder still to come, and the one in the
   /// shade when [shown] says so.
   Future<void> cancelNutritionReminders({bool shown = false}) async {

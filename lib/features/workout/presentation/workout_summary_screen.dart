@@ -162,7 +162,10 @@ class WorkoutSummaryScreen extends ConsumerWidget {
                 ],
               ),
               if (workout.workout.endedAt case final ended?)
-                ProteinSinceWorkout(endedAt: ended),
+                ProteinSinceWorkout(
+                  startedAt: workout.workout.startedAt,
+                  endedAt: ended,
+                ),
               // Right under the numbers: it is what this screen is read for
               // when it is on.
               MomentAnswerCard(

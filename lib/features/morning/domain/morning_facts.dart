@@ -156,8 +156,10 @@ class MorningNutrition {
         'is ${target.round()} g.';
   }
 
-  String get _protein =>
-      '${proteinMissing > 0 ? '≥ ' : ''}${protein.round()} g eiwit';
+  /// A lower bound is rounded down, so it never says more than is known.
+  String get _protein => proteinMissing > 0
+      ? '≥ ${protein.floor()} g eiwit'
+      : '${protein.round()} g eiwit';
 
   /// "Gisteren: 2180 / 2400 kcal, 140 g eiwit."
   String get sentence =>

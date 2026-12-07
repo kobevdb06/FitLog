@@ -165,15 +165,25 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
       }
       final servingGrams = optional(_servingGrams, 'De portie');
       final servingName = _servingName.text.trim();
+      final protein = optional(_protein, 'Eiwit');
+      final carbs = optional(_carbs, 'Koolhydraten');
+      final fat = optional(_fat, 'Vet');
+      // In 100 g there are no more than 100 g of them together (337).
+      if ((protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 100) {
+        return (
+          null,
+          'Eiwit, koolhydraten en vet samen zijn meer dan 100 g per 100 g.',
+        );
+      }
       return (
         FoodDraft(
           name: name,
           brand: _brand.text.trim().isEmpty ? null : _brand.text.trim(),
           barcode: barcode,
           kcal100g: kcal,
-          protein100g: optional(_protein, 'Eiwit'),
-          carbs100g: optional(_carbs, 'Koolhydraten'),
-          fat100g: optional(_fat, 'Vet'),
+          protein100g: protein,
+          carbs100g: carbs,
+          fat100g: fat,
           fiber100g: optional(_fiber, 'Vezels'),
           servingGrams: servingGrams == null || servingGrams <= 0
               ? null

@@ -68,12 +68,20 @@ class NutritionSettingsScreen extends ConsumerWidget {
             title: const Text('Voeding bijhouden'),
             subtitle: const Text(
               'Wat je eet, per maaltijd: kcal, eiwit, koolhydraten en vet. '
-              'Uit is het nergens te zien; wat je al invulde, blijft '
-              'bewaard.',
+              'Uit is het nergens te zien en gaat er niets meer naar Health '
+              'Connect; wat je al invulde, blijft bewaard.',
             ),
             value: settings.trackNutrition,
-            onChanged: (value) =>
-                update(AppSettingsTableCompanion(trackNutrition: Value(value))),
+            onChanged: (value) async {
+              // Off stops writing to Health Connect as well: that switch is
+              // hidden with the rest (DECISIONS 334).
+              if (!value && settings.nutritionHealthWrite) {
+                await ref.read(nutritionHealthSyncProvider).disable();
+              }
+              await update(
+                AppSettingsTableCompanion(trackNutrition: Value(value)),
+              );
+            },
           ),
           if (settings.trackNutrition) ...[
             SwitchListTile(
@@ -316,31 +324,70 @@ class _DayPlanSettings extends ConsumerWidget {
               await replan();
             },
           ),
-          FutureBuilder<bool>(
-            future: NotificationService.instance.isAllowed,
-            builder: (context, snapshot) => Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.lg,
-                AppSpacing.lg,
-              ),
-              child: Text(
-                [
-                  if (snapshot.data == false)
-                    'Meldingen staan uit voor FitLog in Android: zet ze aan '
-                        'in de instellingen van je toestel.',
-                  'FitLog plant de herinnering telkens zeven dagen vooruit. '
-                      'Open je de app een week niet, dan stopt ze.',
-                ].join(' '),
-                style: muted,
-              ),
-            ),
-          ),
+          _ReminderNote(style: muted),
         ],
       ],
     );
   }
+}
+
+/// Whether Android lets the reminder through, asked again each time you
+/// come back - from Android's settings, say (DECISIONS 333).
+class _ReminderNote extends StatefulWidget {
+  const _ReminderNote({required this.style});
+
+  final TextStyle? style;
+
+  @override
+  State<_ReminderNote> createState() => _ReminderNoteState();
+}
+
+class _ReminderNoteState extends State<_ReminderNote>
+    with WidgetsBindingObserver {
+  late Future<bool> _allowed = NotificationService.instance.nutritionAllowed;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      setState(() => _allowed = NotificationService.instance.nutritionAllowed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _allowed,
+    builder: (context, snapshot) => Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.lg,
+      ),
+      child: Text(
+        [
+          if (snapshot.data == false)
+            'Android laat deze melding niet door: zet de meldingen van '
+                'FitLog, en het kanaal Voeding, aan in de instellingen van '
+                'je toestel.',
+          'FitLog plant de herinnering telkens zeven dagen vooruit. Open je '
+              'de app een week niet, dan stopt ze.',
+        ].join(' '),
+        style: widget.style,
+      ),
+    ),
+  );
 }
 
 /// Writing what you eat to Health Connect (DECISIONS 334).

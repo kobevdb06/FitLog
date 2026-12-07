@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Variable;
+
 import '../../../core/calc/nutrition.dart';
 import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
@@ -14,19 +16,22 @@ typedef PlannedNutritionReminder = ({int id, DateTime at});
 
 /// The reminders from [now] on: one a training day for
 /// [kNutritionReminderDays] days, at [minute] after midnight - before 04:00
-/// is the night after, still the same training day. Today only when nothing
-/// is logged yet, and none in the past.
+/// is the night after, still the same training day. None for a day in
+/// [loggedDays] (`yyyymmdd`) - today or one filled in ahead - and none in
+/// the past.
 List<PlannedNutritionReminder> planNutritionReminders({
   required DateTime now,
   required int minute,
-  required bool loggedToday,
+  required Set<int> loggedDays,
 }) {
   final today = trainingDay(now);
   final m = minute.clamp(0, 1439);
   final night = m < kDayStartHour * 60;
   return [
     for (var i = 0; i < kNutritionReminderDays; i++)
-      if (i > 0 || !loggedToday)
+      if (!loggedDays.contains(
+        nutritionDay(DateTime(today.year, today.month, today.day + i, 12)),
+      ))
         if (DateTime(
               today.year,
               today.month,
@@ -104,18 +109,46 @@ class NutritionReminders {
     final settings = await db.settingsDao.getSettings();
     final on = settings.trackNutrition && settings.nutritionReminder;
     final today = nutritionDay(now);
-    final logged =
-        on &&
-        (await db.nutritionDao.entries(from: today, to: today)).isNotEmpty;
+    final logged = on ? await reminderLoggedDays(db, now) : const <int>{};
     // One already in the shade goes once it is answered or switched off.
-    await notices.cancelAll(shown: !on || logged);
+    await notices.cancelAll(shown: !on || logged.contains(today));
     if (!on) return;
     for (final reminder in planNutritionReminders(
       now: now,
       minute: settings.nutritionReminderMinute,
-      loggedToday: logged,
+      loggedDays: logged,
     )) {
       await notices.plan(reminder);
     }
   }
+}
+
+/// The training days from the one [now] is in, for as far as the reminder
+/// is planned, that have an entry.
+Future<Set<int>> reminderLoggedDays(AppDatabase db, DateTime now) async {
+  final (from, to) = reminderWindow(now);
+  final rows = await db
+      .customSelect(
+        'SELECT DISTINCT day FROM food_entries WHERE day BETWEEN ? AND ?',
+        variables: [Variable.withInt(from), Variable.withInt(to)],
+        readsFrom: {db.foodEntriesTable},
+      )
+      .get();
+  return {for (final r in rows) r.read<int>('day')};
+}
+
+/// The first and last training day the reminder is planned for, `yyyymmdd`.
+(int, int) reminderWindow(DateTime now) {
+  final today = trainingDay(now);
+  return (
+    nutritionDay(DateTime(today.year, today.month, today.day, 12)),
+    nutritionDay(
+      DateTime(
+        today.year,
+        today.month,
+        today.day + kNutritionReminderDays - 1,
+        12,
+      ),
+    ),
+  );
 }

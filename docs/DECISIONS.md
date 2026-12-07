@@ -7709,3 +7709,22 @@ uitkomst: de bestaande `FL` v1-routinecodes blijven werken, en een code in
 de verkeerde scanner verwijst naar de juiste. Een gescand product vult
 *Nieuw product* in; pas *Opslaan* bewaart het. Bestaat de barcode al, dan
 noemt het formulier dat product. Geen internet.
+
+**Na de code-review van Codex** (`.kantoor/reviews/voeding-3-code-review.md`,
+AANPASSEN): *Overnemen* kijkt in dezelfde transactie eerst of de week al
+beantwoord is, en de knoppen wachten op elkaar, zodat twee tikken geen twee
+bijstellingen schrijven. De stap van 200 kcal geldt na de ondergrens en na
+het afronden (afgerond naar het huidige doel toe); ligt er geen veilige
+waarde binnen die stap, of zou terugvallen op onderhoud niet bij het
+verbruik uitkomen, dan is er geen voorstel. Het eiwitdoel blijft bij een
+bijstelling, alleen verlaagd tot 35 %. Alleen een intake die zelf doelen
+schreef, zet `nutrition_intake_safe`: de coachroute niet. Voeding uitzetten
+stopt ook het schrijven naar Health Connect en wist wat nog wacht. Een
+schema telt als trainingsdag alleen in de weken dat het loopt, en Vandaag
+rekent opnieuw als een routine of schema verandert; de koolhydraten van een
+rustdag houden de breuk, alleen het scherm rondt af. *Sinds je workout*
+neemt de trainingsdag van het begin van de workout; een ondergrens wordt
+naar beneden afgerond, ook in het ochtendrapport. Een QR-code of formulier
+met meer dan 100 g macro's per 100 g wordt geweigerd. De herinnering slaat
+elke vooraf ingevulde dag over, en de instelling meldt ook een uitgezet
+kanaal *Voeding*. Een dag naar zichzelf kopiëren kan niet meer.

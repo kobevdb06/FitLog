@@ -148,7 +148,9 @@ class NutritionHealthSync {
     if (!_isOpen()) return false;
     final settings = await _db.settingsDao.getSettings();
     if (!settings.nutritionHealthWrite) return false;
-    if (settings.healthConnectEnabled) return true;
+    // Nutrition off stops the writing too: its switch is out of sight then
+    // (DECISIONS 334).
+    if (settings.healthConnectEnabled && settings.trackNutrition) return true;
     await disable();
     return false;
   }

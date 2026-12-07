@@ -54,8 +54,10 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
         context,
         day: shiftDay(day, -1),
         today: today,
+        // Not the day itself: that would double it (DECISIONS 335).
+        except: day,
       );
-      if (source == null || !mounted) return;
+      if (source == null || source == day || !mounted) return;
       final approved = await confirm(
         context,
         title: 'Dag kopiëren?',

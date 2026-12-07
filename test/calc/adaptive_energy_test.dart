@@ -160,6 +160,63 @@ void main() {
       expect(p.kcal, 2500);
     });
 
+    test('no safe value within the step: nothing', () {
+      // A man at 1200 by hand, losing: the step reaches 1400, the floor is
+      // 1500.
+      expect(
+        proposeAdjustment(
+          _input(
+            kgPerWeek: 0,
+            kcal: 1900,
+            current: 1200,
+            goal: NutritionGoal.lose,
+          ),
+        ),
+        isNull,
+      );
+    });
+
+    test('rounding never takes it past the step', () {
+      final p = proposeAdjustment(
+        _input(kgPerWeek: 0, kcal: 2600, current: 2005),
+      )!;
+      expect(p.kcal, 2200);
+      expect(p.kcal - 2005, lessThanOrEqualTo(200));
+    });
+
+    test('falling back to keeping only when the step reaches it', () {
+      // Losing undone by the floor (burn 1450 < 1500) is keeping at 1450;
+      // from 2000 the step stops at 1800, above the burn: nothing.
+      expect(
+        proposeAdjustment(
+          _input(
+            kgPerWeek: 0,
+            kcal: 1450,
+            current: 2000,
+            goal: NutritionGoal.lose,
+          ),
+        ),
+        isNull,
+      );
+    });
+
+    test('the protein target is kept, only lowered to 35 %', () {
+      final input = _input(kgPerWeek: 0, kcal: 2500, current: 2200);
+      AdaptInput withProtein(double protein) => AdaptInput(
+        days: input.days,
+        weighings: input.weighings,
+        currentKcal: 2200,
+        currentProtein: protein,
+        goal: NutritionGoal.keep,
+        weightKg: 80,
+        heightCm: 180,
+        male: true,
+      );
+      expect(proposeAdjustment(withProtein(100))!.protein, 100);
+      // 2400 × 0.35 / 4 = 210.
+      expect(proposeAdjustment(withProtein(260))!.protein, 210);
+    });
+
     test('protein stays at or under 35 % of the energy', () {
       final p = proposeAdjustment(_input(current: 2200))!;
       expect(p.protein * 4, lessThanOrEqualTo(p.kcal * 0.35));

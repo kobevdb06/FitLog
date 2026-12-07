@@ -112,14 +112,19 @@ SharedProduct _readFields(Map<String, Object?> fields) {
   if (servingGrams == 0 || (servingName != null && servingGrams == null)) {
     throw _invalidProduct;
   }
+  final protein = readNumber('p', 100);
+  final carbs = readNumber('h', 100);
+  final fat = readNumber('f', 100);
+  // Together no more than 100 g in 100 g, as for a label (329).
+  if ((protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 100) throw _invalidProduct;
   return SharedProduct(
     name: readText('n') ?? (throw _invalidProduct),
     brand: readText('b'),
     barcode: barcode,
     kcal100g: readNumber('k', 950) ?? (throw _invalidProduct),
-    protein100g: readNumber('p', 100),
-    carbs100g: readNumber('h', 100),
-    fat100g: readNumber('f', 100),
+    protein100g: protein,
+    carbs100g: carbs,
+    fat100g: fat,
     fiber100g: readNumber('i', 100),
     servingName: servingName,
     servingGrams: servingGrams,

@@ -114,10 +114,20 @@ void main() {
       expect(s.nutritionAdaptWeek, isoWeekKey(DateTime(2026, 12, 22)));
       expect(await weeklyProposal(db, now), isNull);
       // Next week is another week.
-      expect(
-        isoWeekKey(DateTime(2026, 12, 29)),
-        isNot(s.nutritionAdaptWeek),
-      );
+      expect(isoWeekKey(DateTime(2026, 12, 29)), isNot(s.nutritionAdaptWeek));
+    });
+
+    test('a second Overnemen in the same week writes nothing', () async {
+      await threeWeeks();
+      await Future.wait([acceptProposal(db, now), acceptProposal(db, now)]);
+      expect((await db.settingsDao.getSettings()).targetKcal, 2400);
+    });
+
+    test('Overnemen after Niet nu writes nothing', () async {
+      await threeWeeks();
+      await dismissProposal(db, now);
+      await acceptProposal(db, now);
+      expect((await db.settingsDao.getSettings()).targetKcal, 2200);
     });
 
     test('Niet nu keeps the targets', () async {
@@ -200,7 +210,7 @@ void main() {
       final open = planNutritionReminders(
         now: now,
         minute: 21 * 60,
-        loggedToday: false,
+        loggedDays: const {},
       );
       expect(open, hasLength(7));
       expect(open.first.at, DateTime(2026, 12, 16, 21));
@@ -209,7 +219,7 @@ void main() {
       final logged = planNutritionReminders(
         now: now,
         minute: 21 * 60,
-        loggedToday: true,
+        loggedDays: const {20261216},
       );
       expect(logged, hasLength(6));
       expect(logged.first.at, DateTime(2026, 12, 17, 21));
@@ -219,7 +229,7 @@ void main() {
       final r = planNutritionReminders(
         now: DateTime(2026, 12, 16, 12),
         minute: 3 * 60 + 30,
-        loggedToday: false,
+        loggedDays: const {},
       );
       expect(r.first.at, DateTime(2026, 12, 17, 3, 30));
       expect(
@@ -228,11 +238,21 @@ void main() {
       );
     });
 
+    test('a day filled in ahead gets none', () {
+      final r = planNutritionReminders(
+        now: DateTime(2026, 12, 16, 12),
+        minute: 21 * 60,
+        loggedDays: const {20261217},
+      );
+      expect(r, hasLength(6));
+      expect(r.map((x) => x.at.day), isNot(contains(17)));
+    });
+
     test('none in the past', () {
       final r = planNutritionReminders(
         now: DateTime(2026, 12, 16, 22),
         minute: 21 * 60,
-        loggedToday: false,
+        loggedDays: const {},
       );
       expect(r.first.at, DateTime(2026, 12, 17, 21));
     });

@@ -229,29 +229,32 @@ TargetResult workOutTargets(TargetInput input) {
 
 /// Protein, fat and carbohydrates for [kcal], steps 6-8 of
 /// [workOutTargets]: the same split for a target the intake worked out and
-/// for one adjusted later (DECISIONS 330).
+/// for one adjusted later (DECISIONS 330). A [protein] given is kept, only
+/// lowered to 35 % of the energy.
 ({double protein, double carbs, double fat}) splitMacros({
   required double kcal,
   required double weightKg,
   required double heightCm,
   required bool losing,
+  double? protein,
 }) {
   final heightM = heightCm / 100;
   final basis = bmi(weightKg, heightCm) > 30
       ? 27 * heightM * heightM
       : weightKg;
   final perKg = losing ? 2.0 : 1.8;
-  final protein = [
-    basis * perKg,
-    kcal * 0.35 / 4,
-  ].reduce((a, b) => a < b ? a : b).floorToDouble();
+  final cap = (kcal * 0.35 / 4).floorToDouble();
+  final kept = protein != null && protein.isFinite && protein > 0
+      ? protein
+      : (basis * perKg).floorToDouble();
+  final grams = kept < cap ? kept : cap;
   var fat = (kcal * 0.25 / 9).roundToDouble();
   final minFat = (basis * 0.6).ceilToDouble();
   if (fat < minFat) fat = minFat;
-  final carbs = ((kcal - protein * 4 - fat * 9) / 4)
+  final carbs = ((kcal - grams * 4 - fat * 9) / 4)
       .clamp(0, double.infinity)
       .roundToDouble();
-  return (protein: protein, carbs: carbs, fat: fat);
+  return (protein: grams, carbs: carbs, fat: fat);
 }
 
 /// What a strength workout burns above resting, roughly: (MET − 1) × kg ×

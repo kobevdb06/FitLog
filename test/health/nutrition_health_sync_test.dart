@@ -61,7 +61,10 @@ void main() {
     db = createTestDatabase();
     await db.settingsDao.ensureInitialized();
     await db.settingsDao.updateSettings(
-      const AppSettingsTableCompanion(healthConnectEnabled: Value(true)),
+      const AppSettingsTableCompanion(
+        healthConnectEnabled: Value(true),
+        trackNutrition: Value(true),
+      ),
     );
     client = _Client();
     sync = NutritionHealthSync(db, client, () => true);
@@ -144,6 +147,22 @@ void main() {
       expect(await dao.healthQueue(), isEmpty);
     },
   );
+
+  test('nutrition off stops the writing, also what still waits', () async {
+    expect(await sync.enable(now: now), isTrue);
+    await db.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(trackNutrition: Value(true)),
+    );
+    await log();
+    await db.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(trackNutrition: Value(false)),
+    );
+    await sync.sync();
+    expect(client.writes, isEmpty);
+    final s = await db.settingsDao.getSettings();
+    expect(s.nutritionHealthWrite, isFalse);
+    expect(await db.nutritionDao.healthQueue(), isEmpty);
+  });
 
   test('failed queue insertion rolls back the food entry mutation', () async {
     await sync.enable(now: now);

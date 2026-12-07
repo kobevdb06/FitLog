@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/app/app_controller.dart';
+import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
@@ -14,15 +15,34 @@ final NumberFormat _kg = NumberFormat('0.0', 'nl');
 
 /// The weekly proposal to adjust the kcal target, at the top of today
 /// (DECISIONS 330).
-class AdaptCard extends ConsumerWidget {
+class AdaptCard extends ConsumerStatefulWidget {
   const AdaptCard({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdaptCard> createState() => _AdaptCardState();
+}
+
+class _AdaptCardState extends ConsumerState<AdaptCard> {
+  /// One answer at a time: a second tap waits for the first (DECISIONS 330).
+  bool _busy = false;
+
+  Future<void> _answer(
+    Future<void> Function(AppDatabase db, DateTime now) action,
+  ) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action(ref.read(databaseProvider), DateTime.now());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final p = ref.watch(adaptProposalProvider).value;
     if (p == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final db = ref.watch(databaseProvider);
     final trend = p.kgPerWeek.abs() < 0.05
         ? 'bleef je gewicht gelijk'
         : 'kwam je ${_kg.format(p.kgPerWeek.abs())} kg per week '
@@ -67,11 +87,11 @@ class AdaptCard extends ConsumerWidget {
               spacing: AppSpacing.sm,
               children: [
                 TextButton(
-                  onPressed: () => dismissProposal(db, DateTime.now()),
+                  onPressed: _busy ? null : () => _answer(dismissProposal),
                   child: const Text('Niet nu'),
                 ),
                 FilledButton(
-                  onPressed: () => acceptProposal(db, DateTime.now()),
+                  onPressed: _busy ? null : () => _answer(acceptProposal),
                   child: const Text('Overnemen'),
                 ),
               ],
@@ -184,17 +204,27 @@ String _ml(int ml) =>
 /// *Sinds je workout: 12 g eiwit*, on a workout's summary with nutrition on
 /// (DECISIONS 331).
 class ProteinSinceWorkout extends ConsumerWidget {
-  const ProteinSinceWorkout({super.key, required this.endedAt});
+  const ProteinSinceWorkout({
+    super.key,
+    required this.startedAt,
+    required this.endedAt,
+  });
 
-  /// When the workout ended, in ms.
+  /// When the workout began and ended, in ms.
+  final int startedAt;
   final int endedAt;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final since = ref.watch(proteinSinceWorkoutProvider(endedAt)).value;
+    final since = ref
+        .watch(proteinSinceWorkoutProvider(startedAt, endedAt))
+        .value;
     if (since == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final grams = gramsNumber(since.protein);
+    // A lower bound is rounded down, so it never says more than is known.
+    final grams = since.missing > 0
+        ? gramsNumber(since.protein.floorToDouble())
+        : gramsNumber(since.protein);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: Row(

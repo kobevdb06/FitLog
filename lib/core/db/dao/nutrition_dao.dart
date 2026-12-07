@@ -806,6 +806,8 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
     bool onlyIfEmpty = false,
     DateTime? now,
   }) => transaction(() async {
+    // A day onto itself would only double it.
+    if (from == to) return [];
     if (onlyIfEmpty && (await _entriesToCopy(to, meal)).isNotEmpty) return [];
     final rows = await _entriesToCopy(from, meal);
     final at = (now ?? DateTime.now()).millisecondsSinceEpoch;

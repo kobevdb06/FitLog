@@ -149,6 +149,11 @@ void main() {
       ..weightKg = 65;
     await saveIntake(db, a, now: now);
     expect((await db.settingsDao.getSettings()).targetKcal, 2000);
+    // Asking the coach writes no targets, so a target set by hand is not
+    // one FitLog may adjust (DECISIONS 330).
+    expect((await db.settingsDao.getSettings()).nutritionIntakeSafe, isFalse);
+    await saveIntake(db, a, targets: a.targets(now), now: now);
+    expect((await db.settingsDao.getSettings()).nutritionIntakeSafe, isTrue);
 
     final fresh = createTestDatabase();
     await fresh.settingsDao.ensureInitialized();

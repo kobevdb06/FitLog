@@ -132,6 +132,8 @@ void main() {
         now: copyTime,
       );
       expect(all, hasLength(2));
+      // A day onto itself would only double it.
+      expect(await dao.copyEntries(from: today, to: today), isEmpty);
       final copied = (await dao.entryById(all.first))!;
       expect(copied.id, isNot(original.id));
       expect(copied.day, today);

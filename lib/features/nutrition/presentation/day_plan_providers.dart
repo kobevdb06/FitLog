@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Variable;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/app/app_controller.dart';
@@ -33,6 +34,7 @@ Future<double> dayShift(Ref ref, int day) async {
     return 0;
   }
   ref.watch(burnInputsProvider);
+  ref.watch(scheduleInputsProvider);
   final db = ref.watch(databaseProvider);
   final today = ref.watch(nutritionTodayProvider);
   final week = await trainingDaysOfWeek(db, day, today);
@@ -48,8 +50,28 @@ Future<double> dayShift(Ref ref, int day) async {
   );
 }
 
+/// Changes whenever a planned routine or a schema does, so a training day
+/// follows the plan (DECISIONS 331).
+@riverpod
+Stream<String> scheduleInputs(Ref ref) {
+  final db = ref.watch(databaseProvider);
+  return db
+      .customSelect(
+        "SELECT (SELECT group_concat(id || ':' || scheduled_days || ':' || "
+        "COALESCE(plan_weekday, '') || ':' || COALESCE(plan_id, '')) "
+        'FROM routines) AS r, '
+        "(SELECT group_concat(id || ':' || status || ':' || "
+        "COALESCE(start_day, '') || ':' || COALESCE(weeks, '')) "
+        'FROM training_plans) AS p',
+        readsFrom: {db.routinesTable, db.trainingPlansTable},
+      )
+      .watch()
+      .map((rows) => '${rows.single.data['r']}|${rows.single.data['p']}');
+}
+
 /// The targets of [day]: the daily ones with the shift of a training or
-/// rest day in the kcal and the carbohydrates (4 kcal a gram).
+/// rest day in the kcal and the carbohydrates (4 kcal a gram, kept as a
+/// fraction so kcal and grams stay the same; only the screen rounds).
 @riverpod
 NutritionTargets dayTargets(Ref ref, int day) {
   final base = ref.watch(nutritionTargetsProvider);
@@ -58,7 +80,7 @@ NutritionTargets dayTargets(Ref ref, int day) {
   return NutritionTargets(
     kcal: base.kcal! + shift,
     protein: base.protein,
-    carbs: base.carbs == null ? null : base.carbs! + (shift / 4).round(),
+    carbs: base.carbs == null ? null : base.carbs! + shift / 4,
     fat: base.fat,
   );
 }
@@ -75,40 +97,51 @@ NutritionReminders nutritionReminders(Ref ref) => NutritionReminders(
   notices: const NotificationNutritionNotices(),
 );
 
-/// Whether today has an entry, as it changes.
+/// The days of the reminder's window that have an entry, as one string
+/// that changes when one of them gets its first or loses its last.
 @riverpod
-Stream<bool> todayLogged(Ref ref) {
-  final today = ref.watch(nutritionTodayProvider);
-  return ref
-      .watch(databaseProvider)
-      .nutritionDao
-      .watchDay(today)
-      .map((rows) => rows.isNotEmpty)
+Stream<String> reminderDaysLogged(Ref ref) {
+  ref.watch(nutritionTodayProvider);
+  final db = ref.watch(databaseProvider);
+  final (from, to) = reminderWindow(DateTime.now());
+  return db
+      .customSelect(
+        'SELECT DISTINCT day FROM food_entries WHERE day BETWEEN ? AND ? '
+        'ORDER BY day',
+        variables: [Variable.withInt(from), Variable.withInt(to)],
+        readsFrom: {db.foodEntriesTable},
+      )
+      .watch()
+      .map((rows) => rows.map((r) => r.read<int>('day')).join(','))
       .distinct();
 }
 
 /// Everything the reminder depends on, as one value: the app plans it anew
-/// whenever this changes - a setting, the day, or today's first or last
-/// entry, also by copying or Zet terug.
+/// whenever this changes - a setting, the day, or the first or last entry
+/// of a day it is planned for, also by copying or Zet terug.
 @riverpod
 String nutritionReminderKey(Ref ref) {
   final s = ref.watch(settingsProvider).value;
   final today = ref.watch(nutritionTodayProvider);
-  final logged = ref.watch(todayLoggedProvider).value;
+  final logged = ref.watch(reminderDaysLoggedProvider).value;
   return '${s?.trackNutrition}|${s?.nutritionReminder}|'
       '${s?.nutritionReminderMinute}|$today|$logged';
 }
 
-/// The protein logged on the training day of a workout after it ended,
-/// [endedAt] in ms; null with nutrition off (DECISIONS 331).
+/// The protein logged on the training day a workout began in - the day it
+/// counts for everywhere - after it ended; times in ms; null with
+/// nutrition off (DECISIONS 331).
 @riverpod
 Future<({double protein, int missing, int entries})?> proteinSinceWorkout(
   Ref ref,
+  int startedAt,
   int endedAt,
 ) async {
   if (!ref.watch(nutritionEnabledProvider)) return null;
   final end = DateTime.fromMillisecondsSinceEpoch(endedAt);
-  final day = dayKeyOf(trainingDay(end));
+  final day = dayKeyOf(
+    trainingDay(DateTime.fromMillisecondsSinceEpoch(startedAt)),
+  );
   // Again whenever that day's entries change.
   ref.watch(dayEntriesProvider(day));
   return proteinSince(ref.watch(databaseProvider), day, end);

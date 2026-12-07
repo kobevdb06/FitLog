@@ -212,9 +212,10 @@ Future<void> saveIntake(
   await db.settingsDao.updateSettings(
     AppSettingsTableCompanion(
       nutritionIntakeDone: const Value(true),
-      // Both questions answered no and every value valid: what adjusting a
-      // target later needs (DECISIONS 330).
-      nutritionIntakeSafe: const Value(true),
+      // Both questions answered no, every value valid, and the targets
+      // worked out here written: what adjusting a target later needs. Asking
+      // the coach writes none, so it is not (DECISIONS 330).
+      nutritionIntakeSafe: Value(targets != null),
       nutritionGoal: Value(answers.goal.wire),
       nutritionTraining: Value(answers.training.wire),
       nutritionDailyActivity: Value(answers.activity.wire),

@@ -25499,7 +25499,8 @@ class FoodEntryRow extends DataClass implements Insertable<FoodEntryRow> {
   final double? fat;
   final int createdAt;
 
-  /// The id Health Connect gave this entry when FitLog wrote it there.
+  /// The decimal client record version. Health Connect uses the entry id
+  /// itself as the client record id.
   final String? healthId;
   const FoodEntryRow({
     required this.id,
@@ -27484,6 +27485,8 @@ class NutritionHealthQueueRow extends DataClass
 
   /// `upsert` or `delete`.
   final String op;
+
+  /// Epoch microseconds, advanced on replacement to identify in-flight work.
   final int createdAt;
   const NutritionHealthQueueRow({
     required this.entryId,

@@ -1745,7 +1745,8 @@ class FoodEntriesTable extends Table {
   RealColumn get fat => real().nullable()();
   IntColumn get createdAt => integer().named('created_at')();
 
-  /// The id Health Connect gave this entry when FitLog wrote it there.
+  /// The decimal client record version. Health Connect uses the entry id
+  /// itself as the client record id.
   TextColumn get healthId => text().named('health_id').nullable()();
 
   @override
@@ -1826,6 +1827,8 @@ class NutritionHealthQueueTable extends Table {
 
   /// `upsert` or `delete`.
   TextColumn get op => text()();
+
+  /// Epoch microseconds, advanced on replacement to identify in-flight work.
   IntColumn get createdAt => integer().named('created_at')();
 
   @override

@@ -160,7 +160,11 @@ void main() {
     applyKeyAndVerify(db, toHex(dek));
     db.execute(
       'UPDATE app_settings SET track_nutrition = 1, nutrition_online = 1, '
-      'nutrition_photo_ok = 1, target_protein = 150',
+      'nutrition_photo_ok = 1, nutrition_health_write = 1, target_protein = 150',
+    );
+    db.execute(
+      'INSERT INTO nutrition_health_queue (entry_id, op, created_at) '
+      "VALUES ('entry', 'delete', 1)",
     );
     db.close();
     final backup = RestoredBackup(
@@ -177,11 +181,13 @@ void main() {
       final row = staged
           .select(
             'SELECT track_nutrition, nutrition_online, nutrition_photo_ok, '
-            'target_protein FROM app_settings',
+            'nutrition_health_write, target_protein FROM app_settings',
           )
           .first;
       expect(row['nutrition_online'], 0);
       expect(row['nutrition_photo_ok'], 0);
+      expect(row['nutrition_health_write'], 0);
+      expect(staged.select('SELECT * FROM nutrition_health_queue'), isEmpty);
       expect(row['track_nutrition'], 1, reason: 'the rest as it was');
       expect(row['target_protein'], 150);
     } finally {

@@ -285,19 +285,22 @@ class HealthSync extends _$HealthSync {
   /// deletes everything that ever came in from Health Connect - and nothing
   /// you entered yourself.
   Future<void> disconnect({required bool forget}) async {
+    final db = ref.read(databaseProvider);
+    await db.transaction(() async {
+      await db.settingsDao.updateSettings(
+        const AppSettingsTableCompanion(
+          healthConnectEnabled: Value(false),
+          healthConnectSyncedAt: Value(null),
+          healthConnectWriteWorkouts: Value(false),
+        ),
+      );
+      await db.nutritionDao.disableHealthWriting();
+    });
     try {
       await ref.read(healthSourceProvider).revokeAccess();
     } on Object {
-      // Revoking is a courtesy; the switch below is what stops the imports.
+      // The local settings already stopped Health Connect sync.
     }
-    final db = ref.read(databaseProvider);
-    await db.settingsDao.updateSettings(
-      const AppSettingsTableCompanion(
-        healthConnectEnabled: Value(false),
-        healthConnectSyncedAt: Value(null),
-        healthConnectWriteWorkouts: Value(false),
-      ),
-    );
     if (forget) await db.healthDao.forgetImported();
     state = const HealthSyncState();
   }

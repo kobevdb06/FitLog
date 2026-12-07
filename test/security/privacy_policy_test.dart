@@ -6,7 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// The privacy policy: one page on the site, one address everywhere that
 /// opens it, and nothing read from Health Connect that it does not name.
 void main() {
-  String read(String path) => File(path).readAsStringSync();
+  String read(String path) =>
+      File(path).readAsStringSync().replaceAll('\r\n', '\n');
 
   const manifest = 'android/app/src/main/AndroidManifest.xml';
   const page = 'docs/privacy.html';
@@ -61,6 +62,7 @@ void main() {
       'READ_WEIGHT': 'Gewicht',
       'READ_EXERCISE': 'Loop- en fietssessies',
       'WRITE_EXERCISE': 'Trainingen ook naar Health\n    Connect',
+      'WRITE_NUTRITION': 'Naar Health Connect schrijven',
       'READ_HEALTH_DATA_IN_BACKGROUND': 'Op de achtergrond',
     };
     final policy = read(page);

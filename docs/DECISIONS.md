@@ -7804,3 +7804,10 @@ vooraan wissel je met één tik (handig voor een voortgangsfoto); die heeft
 geen lamp. De galerij blijft het venster van Android; in de coach kan je er
 nog altijd meerdere tegelijk kiezen. Het privacybeleid zegt nu dat foto's
 met de camera van FitLog gemaakt worden.
+
+## 342. Geen Dag kopiëren meer
+
+De eigenaar vond *Dag kopiëren* in het menu van Vandaag (335) niet nodig. Het
+menu met de drie puntjes is weg, en daarmee de dag die de kalender niet liet
+kiezen. *Zelfde als gisteren* blijft, en ook `copyEntries` in de DAO, dat het
+gebruikt; dat een dag niet naar zichzelf kopieert, blijft daar gelden.

@@ -8,26 +8,23 @@ import 'nutrition_providers.dart';
 
 /// A month to pick a day from, with a dot under each day you logged
 /// something; Bevestigen opens it. Null when you back out (DECISIONS 328).
-/// [except] is a day that cannot be picked: the day copied to.
 Future<int?> showDayCalendar(
   BuildContext context, {
   required int day,
   required int today,
-  int? except,
 }) => showModalBottomSheet<int>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  builder: (context) => _CalendarSheet(day: day, today: today, except: except),
+  builder: (context) => _CalendarSheet(day: day, today: today),
 );
 
 class _CalendarSheet extends ConsumerStatefulWidget {
-  const _CalendarSheet({required this.day, required this.today, this.except});
+  const _CalendarSheet({required this.day, required this.today});
 
   final int day;
   final int today;
-  final int? except;
 
   @override
   ConsumerState<_CalendarSheet> createState() => _CalendarSheetState();
@@ -117,17 +114,12 @@ class _CalendarSheetState extends ConsumerState<_CalendarSheet> {
                   today: widget.today,
                   logged: logged,
                   onTap: (k) => setState(() => _picked = k),
-                  disabled:
-                      widget.except ==
-                      _key(DateTime(_month.year, _month.month, d)),
                 ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           FilledButton(
-            onPressed: _picked == widget.except
-                ? null
-                : () => Navigator.of(context).pop(_picked),
+            onPressed: () => Navigator.of(context).pop(_picked),
             child: const Text('Bevestigen'),
           ),
         ],
@@ -144,10 +136,7 @@ class _DayCell extends StatelessWidget {
     required this.today,
     required this.logged,
     required this.onTap,
-    this.disabled = false,
   });
-
-  final bool disabled;
 
   final int number;
   final int dayKey;
@@ -163,7 +152,7 @@ class _DayCell extends StatelessWidget {
     final isToday = dayKey == today;
     final accent = AppColors.successOf(context);
     return InkResponse(
-      onTap: disabled ? null : () => onTap(dayKey),
+      onTap: () => onTap(dayKey),
       child: FittedBox(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -181,11 +170,7 @@ class _DayCell extends StatelessWidget {
                 child: Text(
                   '$number',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isPicked
-                        ? Colors.black
-                        : disabled
-                        ? theme.disabledColor
-                        : null,
+                    color: isPicked ? Colors.black : null,
                     fontWeight: isToday ? FontWeight.w700 : null,
                   ),
                 ),

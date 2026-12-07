@@ -276,48 +276,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'Dag kopiëren picks and confirms in the calendar and offers undo',
-    (tester) async {
-      final dao = db.nutritionDao;
-      final yesterday = shiftDay(today, -1);
-      await dao.logFood(
-        food: await kwark(),
-        grams: 100,
-        day: yesterday,
-        meal: Meal.breakfast,
-      );
-      await dao.logEntries(
-        const [EntryDraft(name: 'Boterham', macros: Macros(kcal: 125))],
-        day: yesterday,
-        meal: Meal.lunch,
-        source: EntrySource.quick,
-      );
-      await pump(tester, at: Routes.nutrition);
-
-      await tester.tap(find.byTooltip('Dagopties'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Dag kopiëren'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('${yesterday % 100}'));
-      await tester.tap(find.text('Bevestigen'));
-      await tester.pumpAndSettle();
-      expect(await dao.entries(from: today, to: today), isEmpty);
-      await tester.tap(find.text('Kopiëren'));
-      await tester.pumpAndSettle();
-      expect(
-        (await dao.entries(from: today, to: today)).map((row) => row.name),
-        unorderedEquals(['Magere kwark', 'Boterham']),
-      );
-
-      await tester.tap(find.text('Zet terug'));
-      await tester.pumpAndSettle();
-      expect(await dao.entries(from: today, to: today), isEmpty);
-      expect(await dao.entries(from: yesterday, to: yesterday), hasLength(2));
-      expect(tester.takeException(), isNull);
-    },
-  );
-
   testWidgets('a day says what is left of the target, and a total with an '
       'unknown part is a lower bound', (tester) async {
     await db.settingsDao.updateSettings(

@@ -45,42 +45,6 @@ class NutritionScreen extends ConsumerStatefulWidget {
 class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   int? _day;
   bool _intakeOpened = false;
-  bool _copyingDay = false;
-
-  Future<void> _copyDay(int day, int today) async {
-    if (_copyingDay) return;
-    _copyingDay = true;
-    try {
-      final source = await showDayCalendar(
-        context,
-        day: shiftDay(day, -1),
-        today: today,
-        // Not the day itself: that would double it (DECISIONS 335).
-        except: day,
-      );
-      if (source == null || source == day || !mounted) return;
-      final approved = await confirm(
-        context,
-        title: 'Dag kopiëren?',
-        message:
-            'Voeg alles van ${dayTitle(source, today).toLowerCase()} toe '
-            'aan ${dayTitle(day, today).toLowerCase()}.',
-        confirmLabel: 'Kopiëren',
-      );
-      if (!approved || !mounted) return;
-      final dao = ref.read(databaseProvider).nutritionDao;
-      final messenger = ScaffoldMessenger.of(context);
-      final ids = await dao.copyEntries(from: source, to: day);
-      if (ids.isNotEmpty) {
-        showLoggedEntriesUndo(messenger, dao, ids, 'Dag gekopieerd');
-      } else if (mounted) {
-        showSnack(context, 'Niets ingevoerd op die dag.');
-      }
-    } finally {
-      _copyingDay = false;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final today = ref.watch(nutritionTodayProvider);
@@ -131,13 +95,6 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
             icon: const Icon(Icons.settings_outlined),
             tooltip: 'Doelen en instellingen',
             onPressed: () => context.push(Routes.nutritionSettings),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Dagopties',
-            onSelected: (_) => _copyDay(day, today),
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'copy', child: Text('Dag kopiëren')),
-            ],
           ),
         ],
       ),

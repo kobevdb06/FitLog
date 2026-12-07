@@ -7735,3 +7735,15 @@ schrijven naar Health Connect uit en wist de wachtrij, en een toestemming die
 daarna nog terugkomt, zet het niet meer aan, ook niet als Voeding intussen
 weer aanging; en macro's die samen precies
 100 g zijn, worden niet langer door een afrondingsfout geweigerd.
+
+## 338. Het tandwiel op Vandaag opende een leeg scherm
+
+Sinds 1.73.0 opende het tandwiel op Vandaag de instellingen van Voeding via
+hun adres onder Profiel (`/profiel/instellingen/voeding`). Vandaag zelf staat
+boven de tabbladen; een pagina van een tabblad erbovenop zetten bouwde de
+tabbladen een tweede keer, met dezelfde sleutel, en een release-build toonde
+dan een leeg scherm met de tabbalk eronder. De eigenaar vond het op zijn
+gsm na 1.74.0; de tests bouwden het scherm met een eigen, eenvoudige router.
+Het tandwiel opent nu `/voeding/instellingen`, op het hoogste niveau zoals de
+intake; vanuit Profiel blijft het oude adres. Een test met de echte router
+tikt op het tandwiel.

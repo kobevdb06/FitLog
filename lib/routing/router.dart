@@ -323,6 +323,12 @@ GoRouter router(Ref ref) {
                 appPage(state, const IntakeScreen()),
           ),
           GoRoute(
+            path: 'instellingen',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (context, state) =>
+                appPage(state, const NutritionSettingsScreen()),
+          ),
+          GoRoute(
             path: 'foto',
             parentNavigatorKey: _rootKey,
             // Without a photo there is nothing to show: back to the day.

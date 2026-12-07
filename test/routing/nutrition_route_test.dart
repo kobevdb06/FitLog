@@ -6,6 +6,7 @@ import 'package:fitlog/core/providers/core_providers.dart';
 import 'package:fitlog/core/security/key_manager.dart';
 import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/features/nutrition/presentation/nutrition_screen.dart';
+import 'package:fitlog/features/settings/presentation/nutrition_settings_screen.dart';
 import 'package:fitlog/routing/routes.dart';
 import 'package:fitlog/routing/router.dart';
 import 'package:flutter/material.dart';
@@ -97,6 +98,26 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.byType(NutritionScreen), findsOneWidget);
+  });
+
+  testWidgets('the gear on Vandaag opens its settings', (tester) async {
+    await db.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(
+        trackNutrition: Value(true),
+        nutritionIntakeDone: Value(true),
+      ),
+    );
+    await pumpApp(tester);
+    container!.read(routerProvider).push(Routes.nutrition);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('Doelen en instellingen'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(NutritionSettingsScreen), findsOneWidget);
+    expect(find.text('Voeding bijhouden'), findsOneWidget);
   });
 }
 

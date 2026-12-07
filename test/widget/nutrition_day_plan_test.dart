@@ -179,6 +179,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the settings with everything on, Health Connect connected', (
+    tester,
+  ) async {
+    await db.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(
+        healthConnectEnabled: Value(true),
+        nutritionHealthWrite: Value(true),
+        nutritionReminder: Value(true),
+        nutritionOnline: Value(true),
+        nutritionPhotoOk: Value(true),
+        nutritionTrainExtra: Value(200),
+        waterTargetMl: Value(2000),
+        targetKcal: Value(2400),
+      ),
+    );
+    await pump(tester, Routes.settingsNutrition);
+    expect(find.text('Voeding bijhouden'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the settings for training days, water and the reminder', (
     tester,
   ) async {

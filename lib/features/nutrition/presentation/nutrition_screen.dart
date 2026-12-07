@@ -129,7 +129,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: 'Doelen en instellingen',
-            onPressed: () => context.push(Routes.settingsNutrition),
+            onPressed: () => context.push(Routes.nutritionSettings),
           ),
           PopupMenuButton<String>(
             tooltip: 'Dagopties',

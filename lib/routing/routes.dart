@@ -38,6 +38,11 @@ abstract final class Routes {
   /// The intake: your details, and your targets worked out (DECISIONS 327).
   static const nutritionIntake = '/voeding/intake';
 
+  /// The settings of Voeding from Vandaag's gear: under Vandaag, not under
+  /// Profiel, since a page of another tab pushed from Vandaag gave a blank
+  /// screen (DECISIONS 338).
+  static const nutritionSettings = '/voeding/instellingen';
+
   /// A photo of a plate, handed over as `extra` (scaled bytes).
   static String nutritionPhoto(int day, String meal) =>
       '/voeding/foto?dag=$day&maaltijd=$meal';

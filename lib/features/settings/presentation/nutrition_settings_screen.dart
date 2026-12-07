@@ -10,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../routing/routes.dart';
+import '../../health/presentation/nutrition_health_providers.dart';
 import '../../nutrition/domain/nutrition_format.dart';
 import '../../nutrition/presentation/photo_estimate_screen.dart'
     show confirmPhoto;
@@ -103,6 +104,10 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 );
               },
             ),
+            _NutritionHealthSwitch(
+              connected: settings.healthConnectEnabled,
+              enabled: settings.nutritionHealthWrite,
+            ),
             const SectionHeader('Doelen per dag'),
             ListTile(
               leading: const Icon(Icons.calculate_outlined),
@@ -169,6 +174,66 @@ class NutritionSettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _NutritionHealthSwitch extends ConsumerStatefulWidget {
+  const _NutritionHealthSwitch({
+    required this.connected,
+    required this.enabled,
+  });
+
+  final bool connected;
+  final bool enabled;
+
+  @override
+  ConsumerState<_NutritionHealthSwitch> createState() =>
+      _NutritionHealthSwitchState();
+}
+
+class _NutritionHealthSwitchState
+    extends ConsumerState<_NutritionHealthSwitch> {
+  bool _busy = false;
+
+  Future<void> _change(bool enabled) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final sync = ref.read(nutritionHealthSyncProvider);
+    try {
+      if (!enabled) {
+        await sync.disable();
+      } else if (!await sync.enable() && mounted) {
+        showSnack(
+          context,
+          'Health Connect gaf geen toestemming om voeding te schrijven.',
+          isError: true,
+        );
+      }
+    } on Exception {
+      if (mounted) {
+        showSnack(
+          context,
+          'Wijzigen lukte niet. Probeer opnieuw.',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    title: const Text('Naar Health Connect schrijven'),
+    subtitle: Text(
+      widget.connected
+          ? 'De laatste 30 dagen en nieuwe wijzigingen gaan naar Health '
+                'Connect. Wat er al staat, blijft staan als je dit uitzet.'
+          : 'Verbind eerst Health Connect. Wat er al staat, blijft staan '
+                'als je dit uitzet.',
+    ),
+    value: widget.connected && widget.enabled,
+    onChanged: widget.connected && !_busy ? _change : null,
+  );
 }
 
 /// What goes to Open Food Facts, said before anything does (DECISIONS 320).

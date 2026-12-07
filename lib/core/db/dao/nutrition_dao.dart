@@ -263,7 +263,7 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
     required Meal meal,
     String source = EntrySource.food,
     DateTime? now,
-  }) async {
+  }) => transaction(() async {
     final id = _uuid.v4();
     final per100 = Macros(
       kcal: food.kcal100g,
@@ -292,8 +292,9 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
         createdAt: (now ?? DateTime.now()).millisecondsSinceEpoch,
       ),
     );
+    await _queueHealthChanges([id]);
     return id;
-  }
+  });
 
   /// Entries without a food: a quick one, the lines of a photo estimate, or
   /// what the coach proposed. All of them or none.
@@ -337,12 +338,13 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
       );
       ids.add(id);
     }
+    await _queueHealthChanges(ids);
     return ids;
   });
 
   /// Another amount: the values follow from the ones per 100 g the entry
   /// carries. Nothing for an entry without them.
-  Future<void> setGrams(String id, double grams) async {
+  Future<void> setGrams(String id, double grams) => transaction(() async {
     final row = await entryById(id);
     final kcal100g = row?.kcal100g;
     if (row == null || kcal100g == null) return;
@@ -354,7 +356,8 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
     ).forGrams(grams);
     // Never a value that is not a number in the log.
     if (!values.kcal.isFinite) return;
-    await (update(foodEntriesTable)..where((t) => t.id.equals(id))).write(
+    await _updateEntry(
+      id,
       FoodEntriesTableCompanion(
         grams: Value(grams),
         kcal: Value(values.kcal),
@@ -363,41 +366,159 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
         fat: Value(values.fat),
       ),
     );
-  }
+  });
 
   /// The values of an entry typed in directly, such as a quick one.
   Future<void> setValues(String id, Macros values, {String? name}) =>
-      (update(foodEntriesTable)..where((t) => t.id.equals(id))).write(
-        FoodEntriesTableCompanion(
-          name: name == null ? const Value.absent() : Value(name),
-          kcal: Value(values.kcal),
-          protein: Value(values.protein),
-          carbs: Value(values.carbs),
-          fat: Value(values.fat),
+      transaction(
+        () => _updateEntry(
+          id,
+          FoodEntriesTableCompanion(
+            name: name == null ? const Value.absent() : Value(name),
+            kcal: Value(values.kcal),
+            protein: Value(values.protein),
+            carbs: Value(values.carbs),
+            fat: Value(values.fat),
+          ),
         ),
       );
 
-  Future<void> setMeal(String id, Meal meal) =>
-      (update(foodEntriesTable)..where((t) => t.id.equals(id))).write(
-        FoodEntriesTableCompanion(meal: Value(meal.wire)),
-      );
+  Future<void> setMeal(String id, Meal meal) => transaction(
+    () => _updateEntry(id, FoodEntriesTableCompanion(meal: Value(meal.wire))),
+  );
 
   /// Gone; the row comes back for *ongedaan maken*.
   Future<FoodEntryRow?> deleteEntry(String id) => transaction(() async {
     final row = await entryById(id);
     if (row != null) {
       await (delete(foodEntriesTable)..where((t) => t.id.equals(id))).go();
+      await _queueHealthChanges([id], deleting: true);
     }
     return row;
   });
 
   /// An entry back as it was. Its food may be gone since; then it comes
   /// back without one.
-  Future<void> restoreEntry(FoodEntryRow row) async {
+  Future<void> restoreEntry(FoodEntryRow row) => transaction(() async {
     final foodId = row.foodId;
     final food = foodId == null ? null : await foodById(foodId);
-    await into(foodEntriesTable)
-        .insertOnConflictUpdate(row.copyWith(foodId: Value(food?.id)));
+    final existing = await entryById(row.id);
+    await into(foodEntriesTable).insertOnConflictUpdate(
+      row.copyWith(
+        foodId: Value(food?.id),
+        healthId: Value(existing?.healthId ?? row.healthId),
+      ),
+    );
+    await _queueHealthChanges([row.id]);
+  });
+
+  Future<void> _updateEntry(
+    String id,
+    FoodEntriesTableCompanion changes,
+  ) async {
+    final updated = await (update(
+      foodEntriesTable,
+    )..where((t) => t.id.equals(id))).write(changes);
+    if (updated != 0) await _queueHealthChanges([id]);
+  }
+
+  Future<bool> enableHealthWriting({required DateTime now}) =>
+      transaction(() async {
+        final settings = await attachedDatabase.settingsDao.getSettings();
+        if (!settings.healthConnectEnabled) return false;
+        if (settings.nutritionHealthWrite) return true;
+        await attachedDatabase.settingsDao.updateSettings(
+          const AppSettingsTableCompanion(nutritionHealthWrite: Value(true)),
+        );
+        final today = nutritionDay(now.toLocal());
+        final firstDay = DateTime(
+          today ~/ 10000,
+          today ~/ 100 % 100,
+          today % 100 - 29,
+          12,
+        );
+        final recent = await entries(from: nutritionDay(firstDay), to: today);
+        await _queueHealthChanges(recent.map((row) => row.id));
+        return true;
+      });
+
+  Future<void> disableHealthWriting() => transaction(() async {
+    await attachedDatabase.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(nutritionHealthWrite: Value(false)),
+    );
+    await delete(attachedDatabase.nutritionHealthQueueTable).go();
+  });
+
+  Selectable<NutritionHealthQueueRow> _healthQueue() =>
+      select(attachedDatabase.nutritionHealthQueueTable)..orderBy([
+        (t) => OrderingTerm.asc(t.createdAt),
+        (t) => OrderingTerm.asc(t.entryId),
+      ]);
+
+  Stream<List<NutritionHealthQueueRow>> watchHealthQueue() =>
+      _healthQueue().watch();
+
+  Future<List<NutritionHealthQueueRow>> healthQueue() => _healthQueue().get();
+
+  Expression<bool> Function($NutritionHealthQueueTableTable) _sameWork(
+    NutritionHealthQueueRow work,
+  ) =>
+      (t) =>
+          t.entryId.equals(work.entryId) &
+          t.op.equals(work.op) &
+          t.createdAt.equals(work.createdAt);
+
+  Future<bool> isHealthWorkCurrent(NutritionHealthQueueRow work) async =>
+      await (select(
+        attachedDatabase.nutritionHealthQueueTable,
+      )..where(_sameWork(work))).getSingleOrNull() !=
+      null;
+
+  Future<void> completeHealthWork(NutritionHealthQueueRow work) async {
+    await (delete(
+      attachedDatabase.nutritionHealthQueueTable,
+    )..where(_sameWork(work))).go();
+  }
+
+  /// Call inside the same transaction as the entry changes. The entry id
+  /// identifies the remote record; health_id stores its decimal version.
+  /// Seed versions from the clock to keep undo and re-enabling safe across
+  /// drains, and advance past the stored version even if the clock goes back.
+  Future<void> _queueHealthChanges(
+    Iterable<String> ids, {
+    bool deleting = false,
+  }) async {
+    if (ids.isEmpty) return;
+    final settings = await (select(
+      attachedDatabase.appSettingsTable,
+    )..where((t) => t.id.equals(kSingletonId))).getSingleOrNull();
+    if (settings?.nutritionHealthWrite != true) return;
+    final queue = attachedDatabase.nutritionHealthQueueTable;
+    for (final id in ids) {
+      final pending = await (select(
+        queue,
+      )..where((t) => t.entryId.equals(id))).getSingleOrNull();
+      final row = deleting ? null : await entryById(id);
+      if (!deleting && row == null) continue;
+      var revision = DateTime.now().microsecondsSinceEpoch;
+      final previous = int.tryParse(row?.healthId ?? '') ?? 0;
+      if (revision <= previous) revision = previous + 1;
+      if (pending != null && revision <= pending.createdAt) {
+        revision = pending.createdAt + 1;
+      }
+      if (row != null) {
+        await (update(foodEntriesTable)..where((t) => t.id.equals(id))).write(
+          FoodEntriesTableCompanion(healthId: Value('$revision')),
+        );
+      }
+      await into(queue).insertOnConflictUpdate(
+        NutritionHealthQueueRow(
+          entryId: id,
+          op: deleting ? 'delete' : 'upsert',
+          createdAt: revision,
+        ),
+      );
+    }
   }
 }
 

@@ -496,7 +496,8 @@ class BackupService {
   }
 
   /// Turns off what sends something only after you agreed to it here:
-  /// looking a product up at Open Food Facts, and a photo to Gemini. A
+  /// looking a product up at Open Food Facts, sending a photo to Gemini,
+  /// and writing nutrition to Health Connect. A
   /// backup carries the switches as they were when it was made - on another
   /// phone, or before you took the agreement back - and a restore is no
   /// moment to agree again without being asked (DECISIONS 323, 324).
@@ -508,12 +509,19 @@ class BackupService {
         for (final row in db.select('PRAGMA table_info(app_settings)'))
           row['name'] as String,
       };
-      for (final column in ['nutrition_online', 'nutrition_photo_ok']) {
+      for (final column in [
+        'nutrition_online',
+        'nutrition_photo_ok',
+        'nutrition_health_write',
+      ]) {
         // A backup from before these existed gets them off from the
         // migration anyway.
         if (columns.contains(column)) {
           db.execute('UPDATE app_settings SET $column = 0');
         }
+      }
+      if (columns.contains('nutrition_health_write')) {
+        db.execute('DELETE FROM nutrition_health_queue');
       }
     } finally {
       db.close();

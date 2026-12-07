@@ -17,6 +17,7 @@ import 'features/backup/data/auto_backup.dart';
 import 'features/backup/presentation/backup_providers.dart';
 import 'features/chat/presentation/coach_session.dart';
 import 'features/health/presentation/health_providers.dart';
+import 'features/health/presentation/nutrition_health_providers.dart';
 import 'features/morning/data/morning_alarm.dart';
 import 'features/morning/presentation/morning_providers.dart';
 import 'features/prompts/data/prompt_alarm.dart';
@@ -302,6 +303,9 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
         // Back in the app: whatever the watch handed Health Connect since.
         // Does nothing while locked or when Health Connect is not connected.
         unawaited(ref.read(healthSyncProvider.notifier).sync());
+        if (ref.read(appControllerProvider) is AppReady) {
+          unawaited(ref.read(nutritionHealthSyncProvider).sync());
+        }
         // And the check before a session as it stands now, not as it stood
         // when you left.
         ref.invalidate(checkBodyTodayProvider);
@@ -371,6 +375,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     ref.listen(appControllerProvider, (previous, next) {
       if (next is AppReady && previous is! AppReady) {
         unawaited(ref.read(healthSyncProvider.notifier).sync());
+        unawaited(ref.read(nutritionHealthSyncProvider).sync());
         _afterUnlock();
       }
     });
@@ -381,6 +386,14 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     // opens - an unhandled exception on every cold start.
     final open = ref.watch(appControllerProvider) is AppReady;
     if (open) {
+      ref.listen(nutritionHealthQueueProvider, (previous, next) {
+        final queued = next.value;
+        if (queued == null || queued.isEmpty) return;
+        final before = previous?.value?.toSet();
+        if (queued.any((work) => before?.contains(work) != true)) {
+          ref.read(nutritionHealthSyncProvider).schedule();
+        }
+      });
       // Listened to, not read: a provider nobody listens to is paused, and
       // with it the listeners that let it follow the workout while the app
       // is out of sight.

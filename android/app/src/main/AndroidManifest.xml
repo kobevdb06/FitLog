@@ -37,6 +37,7 @@
     <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
     <!-- Only asked for when the user switches on writing sessions back. -->
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE"/>
+    <uses-permission android:name="android.permission.health.WRITE_NUTRITION"/>
     <!-- Only asked for with the morning report, which reads before you open
          the app. -->
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"/>

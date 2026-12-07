@@ -510,7 +510,7 @@ final class HealthSyncProvider
   }
 }
 
-String _$healthSyncHash() => r'845dd0f02d1daead912bb3d385b1a4c698a937d1';
+String _$healthSyncHash() => r'2626091379dc63ac883d58878e1f23f3adb6e97b';
 
 /// Connecting, importing and disconnecting.
 

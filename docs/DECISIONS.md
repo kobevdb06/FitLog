@@ -7747,3 +7747,12 @@ gsm na 1.74.0; de tests bouwden het scherm met een eigen, eenvoudige router.
 Het tandwiel opent nu `/voeding/instellingen`, op het hoogste niveau zoals de
 intake; vanuit Profiel blijft het oude adres. Een test met de echte router
 tikt op het tandwiel.
+
+## 339. Een kom voor een lege dag
+
+Een dag zonder regels op Vandaag toonde een appel uit de Material-iconen.
+De eigenaar koos uit zes ontwerpen in de stijl van FitLog een kom met een
+blaadje: de kom en het blad in het groen van FitLog (`successOf`), twee
+sliertjes damp in de grijze randkleur van het thema, zodat ze in licht en
+donker werkt. Getekend met een `CustomPainter` (`EmptyBowl`), want het
+project heeft geen SVG; voor een schermlezer zegt de tekst eronder het al.

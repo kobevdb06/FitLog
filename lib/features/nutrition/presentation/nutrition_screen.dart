@@ -13,6 +13,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/dialogs.dart';
 import 'calendar_sheet.dart';
 import 'day_plan_widgets.dart';
+import 'empty_bowl.dart';
 import 'day_plan_providers.dart';
 import 'entry_sheet.dart';
 import 'nutrition_providers.dart';
@@ -178,11 +179,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.apple,
-                      size: 56,
-                      color: AppColors.successOf(context),
-                    ),
+                    const EmptyBowl(),
                     const SizedBox(height: AppSpacing.md),
                     Text(
                       day == today

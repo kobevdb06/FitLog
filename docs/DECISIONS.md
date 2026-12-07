@@ -7610,3 +7610,102 @@ wijziging. Van de voorgestelde routes koos de eigenaar de etiketfoto.
   een grijs spoor en *Stap 2 van 6*. De invulvelden staan niet langer tegen
   elkaar: het zwevende label van het volgende veld liep in de rand van het
   vorige.
+
+## 330. Een doel dat met je meegaat
+
+Deel 3 van voeding (`docs/VOEDING-3-PLAN.md`), na een review van Codex.
+Eén keer per ISO-week staat er bovenaan Vandaag een voorstel om het
+kcal-doel bij te sturen, uit wat je echt at en woog
+(`core/calc/adaptive_energy.dart`, offline).
+
+- **Venster:** de 21 trainingsdagen tot en met gisteren. Een dag telt als
+  er minstens de helft van het doel gelogd is; minstens 14 zulke dagen.
+  Per dag de laatste weging; minstens drie dagen, 14 dagen uit elkaar.
+- **Verbruik** = gemiddelde inname − helling (kg per dag, lineaire
+  regressie) × 7700. Meer dan 1 kg per week verschil: geen voorstel.
+- **Volgorde:** het doelpercentage van de intake, afgerond op 10, hoogstens
+  200 kcal van het huidige doel, dan de veiligheid van 326; minder dan 100
+  kcal verschil is geen voorstel. Eiwit, vet en koolhydraten volgen 326
+  (`splitMacros`, nu gedeeld met de intake).
+- **Alleen** na een intake die met doelen afrondde (`nutrition_intake_safe`,
+  schema 70) en met waarden die nog een doel geven. *Overnemen* rekent alles
+  opnieuw uit voor het schrijft; *Niet nu* en *Overnemen* houden het stil tot
+  de volgende ISO-week.
+
+## 331. Trainingsdagen en eiwit na je workout
+
+- **Meer op trainingsdagen** (uit, +100, +200, +300 kcal). In een week van
+  maandag tot zondag zijn de trainingsdagen `T` de unieke dagen met een
+  afgewerkte workout (tot vandaag) of een geplande sessie (vanaf vandaag:
+  eigen routines met weekdagen, sessies van een lopend schema). Een rustdag
+  krijgt − extra × T / (7 − T), zodat de week gelijk blijft. Geen
+  verschuiving bij `T` 0 of 7, of als een rustdag onder de ondergrens of
+  onder 0 g koolhydraten zou zakken. Het verschil zit in de koolhydraten;
+  Vandaag zegt *Trainingsdag: +200 kcal* of *Rustdag: −150 kcal*.
+- **Sinds je workout:** het overzicht van een workout toont met voeding aan
+  het eiwit van de regels van die trainingsdag gemaakt na het einde (≥ als
+  er regels zonder eiwit zijn).
+- **Ochtendrapport:** na een dag met een workout en minder dan 80 % van het
+  eiwitdoel een zin, alleen als van elke regel het eiwit bekend is.
+
+## 332. Water
+
+Een rij op Vandaag met *+ 250 ml* en *−*, een balk tegenover een doel uit
+Instellingen → Voeding (leeg is geen doel). Per trainingsdag één getal in
+`water_days`, tussen 0 en 20 liter. Water telt niet in kcal.
+
+## 333. Een herinnering om te loggen
+
+Instellingen → Voeding, standaard uit, met een uur (standaard 21.00).
+FitLog plant zeven losse meldingen vooruit, één per trainingsdag, op een
+eigen kanaal en eigen ID's (140000-140007); vandaag alleen als er nog
+niets gelogd is. Een uur voor 04.00 is de nacht erna, nog dezelfde
+trainingsdag. Opnieuw gepland bij openen en hervatten, de dagwissel, en
+telkens wanneer een instelling of de eerste of laatste regel van vandaag
+verandert (ook door kopiëren of *Zet terug*): de app luistert naar één
+sleutel uit die waarden. De instelling zegt het als meldingen in Android
+uitstaan, en dat de herinnering stopt na zeven dagen zonder de app te openen.
+
+## 334. Voeding naar Health Connect
+
+Een schakelaar *Naar Health Connect schrijven*, standaard uit, alleen met
+Health Connect verbonden; aanzetten vraagt `WRITE_NUTRITION`. Elke wijziging
+aan een regel komt in `nutrition_health_queue`, in dezelfde transactie als
+de regel zelf, en alleen met de schakelaar aan. Een synchronisatie werkt de
+wachtrij af met `writeMeal` (het id van de regel als `clientRecordId`, een
+oplopende versie in `health_id`) en `deleteByClientRecordId`; een fout laat
+de rij staan voor de volgende keer. Aanzetten zet de laatste 30
+trainingsdagen in de wachtrij. Uitzetten, intrekken of loskoppelen wist wat
+nog wacht; wat al in Health Connect staat, blijft daar. Een teruggezette
+back-up vraagt opnieuw toestemming. Alleen schrijven, niet lezen: wat een
+andere app logt, zou dubbel tellen. Manifest en privacybeleid zeggen het.
+
+## 335. Maaltijden en kopiëren
+
+Een bewaarde maaltijd (`food_meals`, `food_meal_items`) houdt de namen,
+hoeveelheden en waarden van haar onderdelen, ook per 100 g. Je maakt ze met
+*Bewaar als maaltijd* op Vandaag of onder *Log voeding → Zoek → Maaltijden*,
+en past naam, onderdelen en grammen aan. Loggen maakt aparte regels in één
+transactie, met bron `meal`. *Zelfde als gisteren* vult een lege maaltijd,
+*Dag kopiëren* neemt de regels van een andere dag over; kopieën houden hun
+bron en krijgen een nieuwe aanmaaktijd. *Zet terug* verwijdert alleen wat er
+net bij kwam. Een maaltijd verwijderen raakt wat je al logde niet.
+
+## 336. Voeding op Voortgang
+
+Met voeding aan een sectie *Voeding* op Voortgang: de laatste 28
+trainingsdagen tot en met vandaag, los van de gekozen periode. Kcal en eiwit
+per dag als staafjes tegenover de huidige doelen (een stippellijn), het
+gewicht als lijn met de laatste weging per trainingsdag. Dagen zonder regels
+blijven leeg, geen 0; een onvolledige eiwitsom is een ondergrens. De cijfers
+komen uit de DAO, niet uit de voedingsschermen.
+
+## 337. Producten delen met een QR-code
+
+*Delen* bij een eigen product toont een QR-code met naam, merk, barcode,
+waarden per 100 g en portie: soort `FP`, versie 1, hoogstens 2 kB, kcal
+verplicht en onbekende waarden leeg. Beide scanners lezen één getypeerde
+uitkomst: de bestaande `FL` v1-routinecodes blijven werken, en een code in
+de verkeerde scanner verwijst naar de juiste. Een gescand product vult
+*Nieuw product* in; pas *Opslaan* bewaart het. Bestaat de barcode al, dan
+noemt het formulier dat product. Geen internet.

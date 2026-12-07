@@ -164,8 +164,8 @@ class NutritionSettingsScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Text(
-                'Je doelen vul je zelf in. FitLog rekent er geen uit: een '
-                'getal dat het niet kan weten, zou het verzinnen.',
+                'Je kan elk doel ook zelf invullen; leeg is geen doel. Met '
+                'Doelen berekenen rekent FitLog ze uit je gegevens.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),

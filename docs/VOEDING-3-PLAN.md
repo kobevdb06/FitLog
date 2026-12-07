@@ -1,7 +1,7 @@
 # Voeding, deel 3: plan
 
 Opgesteld op 7 december 2026. De eigenaar vroeg wat er nog bij kon en
-antwoordde op de lijst met acht voorstellen: "maak alles". Status: plan.
+antwoordde op de lijst met acht voorstellen: "maak alles". Status: gebouwd op 7 december 2026 (DECISIONS 330-337).
 
 Deel 1 (`docs/VOEDING-PLAN.md`, DECISIONS 320-325) en deel 2
 (`docs/VOEDING-2-PLAN.md`, 326-329) blijven gelden.

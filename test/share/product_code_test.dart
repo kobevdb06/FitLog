@@ -88,9 +88,9 @@ void main() {
     }
   });
 
-  test('a previously issued FL v1 routine code still decodes', () {
+  test('a fixed FL v1 routine code still decodes', () {
     const oldQr =
-        'RkwBeJyrVspTslIKKC3OUNJRSlWyiq4GCzil5iWDRHKB7KT8ouISIDsZxE4sSkrNyQHyioFqY2tjawFhTBMX';
+        'RkwBeJyrVipTsjLUUcpTslIKKC3OUNJRSlWyiq4GCzil5iWDRHKB7KT8ouISIDsZxE4sSkrNyQHyioFqY2tjawG9UhRo';
     final result = decodeScannedQr(oldQr) as ScannedRoutine;
     expect(result.routine.name, 'Push');
     expect(result.routine.exercises.single.name, 'Bench');

@@ -9,6 +9,7 @@ import 'package:fitlog/features/share/domain/scanned_qr.dart';
 import 'package:fitlog/features/share/presentation/qr_view.dart';
 import 'package:fitlog/routing/routes.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,11 +36,16 @@ void main() {
   );
 
   late AppDatabase db;
+  ProviderContainer? container;
   setUp(() async {
     db = createTestDatabase();
     await db.settingsDao.ensureInitialized();
   });
-  tearDown(() => db.close());
+  tearDown(() async {
+    container?.dispose();
+    container = null;
+    await db.close();
+  });
 
   Future<void> pumpApp(WidgetTester tester, {String? foodId}) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -47,6 +53,26 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.4;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    // The test feeds detections to the scanner without opening a native camera.
+    const channel = 'dev.steenbakker.mobile_scanner/scanner';
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('$channel/method'),
+      (call) async => switch (call.method) {
+        'state' => 0,
+        'request' => false,
+        _ => null,
+      },
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('$channel/event'),
+      (_) async => null,
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('$channel/deviceOrientation'),
+      (_) async => null,
+    );
 
     final router = GoRouter(
       initialLocation: foodId == null ? '/scan' : Routes.nutritionFood(foodId),
@@ -72,9 +98,12 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
+    container = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+      UncontrolledProviderScope(
+        container: container!,
         child: MaterialApp.router(
           routerConfig: router,
           theme: AppTheme.light,
@@ -105,7 +134,11 @@ void main() {
 
   Future<void> save(WidgetTester tester) async {
     final button = find.text('Opslaan');
-    await tester.scrollUntilVisible(button, 200);
+    await tester.scrollUntilVisible(
+      button,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(button);
     await tester.pumpAndSettle();
     await tester.tap(button);

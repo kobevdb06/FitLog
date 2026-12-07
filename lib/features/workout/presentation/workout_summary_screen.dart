@@ -20,6 +20,8 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/muscle_map.dart';
 import '../../../routing/routes.dart';
+import '../../nutrition/presentation/day_plan_widgets.dart'
+    show ProteinSinceWorkout;
 import '../../progress/presentation/recovery_providers.dart';
 import '../../prompts/data/moment_facts.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
@@ -159,6 +161,8 @@ class WorkoutSummaryScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              if (workout.workout.endedAt case final ended?)
+                ProteinSinceWorkout(endedAt: ended),
               // Right under the numbers: it is what this screen is read for
               // when it is on.
               MomentAnswerCard(

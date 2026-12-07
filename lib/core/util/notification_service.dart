@@ -74,6 +74,22 @@ class NotificationService {
   /// One per supplement that is nearly gone.
   static const int supplementStockIdBase = 130000;
 
+  /// The reminder to log what you ate: one per training day, eight days
+  /// around, so a day and the same weekday next week never share one
+  /// (DECISIONS 333).
+  static const int nutritionIdBase = 140000;
+  static int nutritionNotificationId(DateTime day) =>
+      nutritionIdBase +
+      DateTime.utc(
+            day.year,
+            day.month,
+            day.day,
+          ).difference(DateTime.utc(2000)).inDays %
+          8;
+  static bool isNutritionReminder(int id) =>
+      id >= nutritionIdBase && id < nutritionIdBase + 8;
+  static const String nutritionPayload = 'nutrition';
+
   static const String takenAction = 'supplement_taken';
   static const String laterAction = 'supplement_later';
 
@@ -83,6 +99,7 @@ class NotificationService {
   static const _weekChannelId = 'fitlog_week';
   static const _promptChannelId = 'fitlog_prompts';
   static const _supplementChannelId = 'fitlog_supplements';
+  static const _nutritionChannelId = 'fitlog_nutrition';
 
   /// Called with the payload of a notification the user tapped while the
   /// app was running. The app sets it; the service only passes it on.
@@ -558,6 +575,68 @@ class NotificationService {
       }
     } on Object catch (error) {
       debugPrint('FitLog: supplementmeldingen niet ingetrokken ($error)');
+    }
+  }
+
+  /// Plans the reminder to log what you ate at [at] (DECISIONS 333).
+  Future<void> scheduleNutritionReminder({
+    required int id,
+    required DateTime at,
+  }) async {
+    if (!_timezoneReady) return;
+    if (!at.isAfter(DateTime.now())) return;
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        scheduledDate: tz.TZDateTime.from(at, tz.local),
+        title: 'Voeding',
+        body: 'Nog niets ingevuld vandaag.',
+        payload: nutritionPayload,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            _nutritionChannelId,
+            'Voeding',
+            channelDescription:
+                'Herinnert je eraan te loggen wat je at, als je die dag nog '
+                'niets invulde.',
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+            category: AndroidNotificationCategory.reminder,
+            visibility: NotificationVisibility.private,
+            autoCancel: true,
+          ),
+          iOS: DarwinNotificationDetails(presentAlert: true),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } on Object catch (error) {
+      debugPrint('FitLog: voedingsmelding niet gepland ($error)');
+    }
+  }
+
+  /// Takes back every nutrition reminder still to come, and the one in the
+  /// shade when [shown] says so.
+  Future<void> cancelNutritionReminders({bool shown = false}) async {
+    try {
+      for (final request in await _plugin.pendingNotificationRequests()) {
+        if (isNutritionReminder(request.id)) {
+          await _plugin.cancel(id: request.id);
+        }
+      }
+      if (!shown || !Platform.isAndroid) return;
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      for (final active
+          in await android?.getActiveNotifications() ?? const []) {
+        final id = active.id;
+        if (id != null && isNutritionReminder(id)) {
+          await _plugin.cancel(id: id);
+        }
+      }
+    } on Object catch (error) {
+      debugPrint('FitLog: voedingsmeldingen niet ingetrokken ($error)');
     }
   }
 

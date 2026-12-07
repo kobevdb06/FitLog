@@ -249,8 +249,12 @@ void main() {
       (await container.read(dayBurnProvider(day).future)).state,
       BurnState.needsWeight,
     );
+    // Tomorrow as the clock has it: the provider asks the real today.
+    final tomorrow = nutritionDayKey(
+      DateTime.now().add(const Duration(days: 1)),
+    );
     expect(
-      (await container.read(dayBurnProvider(day + 1).future)).state,
+      (await container.read(dayBurnProvider(tomorrow).future)).state,
       BurnState.future,
     );
 

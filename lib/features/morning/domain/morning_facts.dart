@@ -129,6 +129,7 @@ class MorningNutrition {
     this.proteinMissing = 0,
     this.targetKcal,
     this.targetProtein,
+    this.trained = false,
   });
 
   final double kcal;
@@ -138,6 +139,22 @@ class MorningNutrition {
   final int proteinMissing;
   final double? targetKcal;
   final double? targetProtein;
+
+  /// Yesterday had a finished workout (DECISIONS 331).
+  final bool trained;
+
+  /// On a training day with less than 80 % of the protein target: "Gisteren
+  /// 98 g eiwit op een trainingsdag; je doel is 150 g." Only when every
+  /// entry knew its protein, so it is never a lower bound (DECISIONS 331).
+  String? get proteinNudge {
+    final target = targetProtein;
+    if (!trained || target == null || target <= 0 || proteinMissing > 0) {
+      return null;
+    }
+    if (protein >= target * 0.8) return null;
+    return 'Gisteren ${protein.round()} g eiwit op een trainingsdag; je doel '
+        'is ${target.round()} g.';
+  }
 
   String get _protein =>
       '${proteinMissing > 0 ? '≥ ' : ''}${protein.round()} g eiwit';
@@ -155,6 +172,7 @@ class MorningNutrition {
     'proteinMissing': proteinMissing,
     'targetKcal': ?targetKcal,
     'targetProtein': ?targetProtein,
+    if (trained) 'trained': true,
   };
 
   static MorningNutrition? fromJson(Object? json) {
@@ -168,6 +186,7 @@ class MorningNutrition {
       proteinMissing: (json['proteinMissing'] as num?)?.toInt() ?? 0,
       targetKcal: (json['targetKcal'] as num?)?.toDouble(),
       targetProtein: (json['targetProtein'] as num?)?.toDouble(),
+      trained: json['trained'] == true,
     );
   }
 
@@ -466,7 +485,10 @@ String morningSummary(MorningFacts facts) {
   if (facts.supplements.isNotEmpty) {
     lines.add('Vandaag nog: ${facts.supplements.join(', ')}.');
   }
-  if (facts.nutrition case final n?) lines.add(n.sentence);
+  if (facts.nutrition case final n?) {
+    lines.add(n.sentence);
+    if (n.proteinNudge case final nudge?) lines.add(nudge);
+  }
   return lines.join(' ');
 }
 

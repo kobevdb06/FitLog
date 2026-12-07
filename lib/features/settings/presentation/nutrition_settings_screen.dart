@@ -10,7 +10,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../routing/routes.dart';
+import '../../../core/util/notification_service.dart';
 import '../../nutrition/domain/nutrition_format.dart';
+import '../../nutrition/presentation/day_plan_providers.dart';
 import '../../nutrition/presentation/photo_estimate_screen.dart'
     show confirmPhoto;
 
@@ -164,9 +166,174 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 ),
               ),
             ),
+            // Training days, water and the reminder (DECISIONS 331-333).
+            _DayPlanSettings(settings: settings, update: update),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// More on a training day, a water target, and the reminder to log.
+class _DayPlanSettings extends ConsumerWidget {
+  const _DayPlanSettings({required this.settings, required this.update});
+
+  final AppSettingsRow settings;
+  final Future<void> Function(AppSettingsTableCompanion) update;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final extra = settings.nutritionTrainExtra;
+    final water = settings.waterTargetMl;
+    final minute = settings.nutritionReminderMinute;
+    final time =
+        '${(minute ~/ 60).toString().padLeft(2, '0')}:'
+        '${(minute % 60).toString().padLeft(2, '0')}';
+
+    Future<void> replan() => ref.read(nutritionRemindersProvider).sync();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Trainingsdagen'),
+        ListTile(
+          title: const Text('Meer op trainingsdagen'),
+          subtitle: Text(
+            extra <= 0
+                ? 'Uit'
+                : '+$extra kcal op een trainingsdag, wat minder op een '
+                      'rustdag: je week blijft gelijk.',
+          ),
+          onTap: () async {
+            final picked = await showAppSheet<int>(
+              context: context,
+              title: 'Meer op trainingsdagen',
+              builder: (context) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final value in const [0, 100, 200, 300])
+                    ListTile(
+                      title: Text(value == 0 ? 'Uit' : '+$value kcal'),
+                      selected: value == extra,
+                      onTap: () => Navigator.of(context).pop(value),
+                    ),
+                ],
+              ),
+            );
+            if (picked == null) return;
+            await update(
+              AppSettingsTableCompanion(nutritionTrainExtra: Value(picked)),
+            );
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Text(
+            'Een trainingsdag is een dag met een afgewerkte workout of een '
+            'geplande sessie. Het verschil zit in de koolhydraten. Zonder '
+            'kcal-doel, of als een rustdag onder de ondergrens zou zakken, '
+            'verschuift er niets.',
+            style: muted,
+          ),
+        ),
+        const SectionHeader('Water'),
+        ListTile(
+          title: const Text('Doel per dag'),
+          subtitle: Text(water == null ? 'Geen doel' : '$water ml'),
+          onTap: () async {
+            final text = await promptForText(
+              context,
+              title: 'Water per dag (ml)',
+              initialValue: water?.toString() ?? '2000',
+              hintText: 'Leeg voor geen doel',
+            );
+            if (text == null) return;
+            if (text.trim().isEmpty) {
+              return update(
+                const AppSettingsTableCompanion(waterTargetMl: Value(null)),
+              );
+            }
+            final ml = int.tryParse(text.trim());
+            if (ml == null || ml < 100 || ml > 10000) {
+              if (context.mounted) {
+                showSnack(
+                  context,
+                  'Vul een getal tussen 100 en 10000 ml in.',
+                  isError: true,
+                );
+              }
+              return;
+            }
+            await update(AppSettingsTableCompanion(waterTargetMl: Value(ml)));
+          },
+        ),
+        const SectionHeader('Herinnering'),
+        SwitchListTile(
+          title: const Text('Herinnering om te loggen'),
+          subtitle: const Text(
+            'Een melding op het uur dat je kiest, alleen als je die dag nog '
+            'niets invulde.',
+          ),
+          value: settings.nutritionReminder,
+          onChanged: (value) async {
+            if (value) {
+              await NotificationService.instance.ensurePermission();
+            }
+            await update(
+              AppSettingsTableCompanion(nutritionReminder: Value(value)),
+            );
+            await replan();
+          },
+        ),
+        if (settings.nutritionReminder) ...[
+          ListTile(
+            title: const Text('Uur'),
+            subtitle: Text(time),
+            onTap: () async {
+              final picked = await showDayTimePicker(
+                context: context,
+                initialTime: TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
+                helpText: 'Herinnering om te loggen',
+              );
+              if (picked == null) return;
+              await update(
+                AppSettingsTableCompanion(
+                  nutritionReminderMinute: Value(
+                    picked.hour * 60 + picked.minute,
+                  ),
+                ),
+              );
+              await replan();
+            },
+          ),
+          FutureBuilder<bool>(
+            future: NotificationService.instance.isAllowed,
+            builder: (context, snapshot) => Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: Text(
+                [
+                  if (snapshot.data == false)
+                    'Meldingen staan uit voor FitLog in Android: zet ze aan '
+                        'in de instellingen van je toestel.',
+                  'FitLog plant de herinnering telkens zeven dagen vooruit. '
+                      'Open je de app een week niet, dan stopt ze.',
+                ].join(' '),
+                style: muted,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

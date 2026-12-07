@@ -208,11 +208,39 @@ TargetResult workOutTargets(TargetInput input) {
   // On the floor after rounding is on the floor too.
   final floored = goal == NutritionGoal.lose && kcal <= floor;
 
-  final heightM = input.heightCm / 100;
-  final basis = bmi(input.weightKg, input.heightCm) > 30
+  final macros = splitMacros(
+    kcal: kcal,
+    weightKg: input.weightKg,
+    heightCm: input.heightCm,
+    losing: goal == NutritionGoal.lose,
+  );
+  return TargetResult(
+    restingKcal: resting,
+    factor: factor,
+    maintenanceKcal: maintenance,
+    kcal: kcal,
+    protein: macros.protein,
+    carbs: macros.carbs,
+    fat: macros.fat,
+    floored: floored,
+    goal: goal,
+  );
+}
+
+/// Protein, fat and carbohydrates for [kcal], steps 6-8 of
+/// [workOutTargets]: the same split for a target the intake worked out and
+/// for one adjusted later (DECISIONS 330).
+({double protein, double carbs, double fat}) splitMacros({
+  required double kcal,
+  required double weightKg,
+  required double heightCm,
+  required bool losing,
+}) {
+  final heightM = heightCm / 100;
+  final basis = bmi(weightKg, heightCm) > 30
       ? 27 * heightM * heightM
-      : input.weightKg;
-  final perKg = goal == NutritionGoal.lose ? 2.0 : 1.8;
+      : weightKg;
+  final perKg = losing ? 2.0 : 1.8;
   final protein = [
     basis * perKg,
     kcal * 0.35 / 4,
@@ -223,18 +251,7 @@ TargetResult workOutTargets(TargetInput input) {
   final carbs = ((kcal - protein * 4 - fat * 9) / 4)
       .clamp(0, double.infinity)
       .roundToDouble();
-
-  return TargetResult(
-    restingKcal: resting,
-    factor: factor,
-    maintenanceKcal: maintenance,
-    kcal: kcal,
-    protein: protein,
-    carbs: carbs,
-    fat: fat,
-    floored: floored,
-    goal: goal,
-  );
+  return (protein: protein, carbs: carbs, fat: fat);
 }
 
 /// What a strength workout burns above resting, roughly: (MET − 1) × kg ×

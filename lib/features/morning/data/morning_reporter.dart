@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Variable;
+
 import '../../../core/calc/nutrition.dart';
 import '../../../core/calc/recovery.dart';
 import '../../../core/db/database.dart';
@@ -100,7 +102,21 @@ Future<MorningNutrition?> yesterdaysNutrition(
   final rows = await db.nutritionDao.entries(from: yesterday, to: yesterday);
   if (rows.isEmpty) return null;
   final totals = NutritionTotals.of(rows.map((e) => e.macros));
+  final from = DateTime(today.year, today.month, today.day - 1, kDayStartHour);
+  final to = DateTime(today.year, today.month, today.day, kDayStartHour);
+  final trained = await db
+      .customSelect(
+        'SELECT 1 FROM workouts WHERE ended_at IS NOT NULL '
+        'AND started_at >= ? AND started_at < ? LIMIT 1',
+        variables: [
+          Variable.withInt(from.millisecondsSinceEpoch),
+          Variable.withInt(to.millisecondsSinceEpoch),
+        ],
+        readsFrom: {db.workoutsTable},
+      )
+      .get();
   return MorningNutrition(
+    trained: trained.isNotEmpty,
     kcal: totals.kcal,
     protein: totals.protein.known,
     proteinMissing: totals.protein.missing,

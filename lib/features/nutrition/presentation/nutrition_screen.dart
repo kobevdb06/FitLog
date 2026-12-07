@@ -12,6 +12,8 @@ import '../domain/nutrition_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/dialogs.dart';
 import 'calendar_sheet.dart';
+import 'day_plan_widgets.dart';
+import 'day_plan_providers.dart';
 import 'entry_sheet.dart';
 import 'nutrition_providers.dart';
 
@@ -101,6 +103,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
         data: (rows) => ListView(
           padding: const EdgeInsets.only(bottom: 96),
           children: [
+            if (day == today) const AdaptCard(),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
@@ -109,6 +112,15 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                 0,
               ),
               child: _DayHeader(day: day),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                0,
+              ),
+              child: WaterRow(day: day),
             ),
             if (rows.isEmpty)
               Padding(
@@ -161,7 +173,8 @@ class _DayHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final totals = ref.watch(dayTotalsProvider(day));
-    final targets = ref.watch(nutritionTargetsProvider);
+    // With the shift of a training or rest day in it (DECISIONS 331).
+    final targets = ref.watch(dayTargetsProvider(day));
     final goal = targets.kcal;
     final burn = ref.watch(dayBurnProvider(day)).value;
     final muted = theme.textTheme.bodyMedium?.copyWith(
@@ -242,11 +255,16 @@ class _DayHeader extends ConsumerWidget {
         ],
         const SizedBox(height: AppSpacing.md),
         // No flame for a day still to come.
-        if (burn != null && burn.state != BurnState.future)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _BurnPill(burn: burn),
-          ),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (burn != null && burn.state != BurnState.future)
+              _BurnPill(burn: burn),
+            ShiftLabel(day: day),
+          ],
+        ),
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: [

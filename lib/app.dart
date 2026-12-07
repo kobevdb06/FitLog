@@ -19,6 +19,7 @@ import 'features/chat/presentation/coach_session.dart';
 import 'features/health/presentation/health_providers.dart';
 import 'features/morning/data/morning_alarm.dart';
 import 'features/morning/presentation/morning_providers.dart';
+import 'features/nutrition/presentation/day_plan_providers.dart';
 import 'features/prompts/data/prompt_alarm.dart';
 import 'features/prompts/presentation/prompt_notify.dart';
 import 'features/readiness/presentation/check_providers.dart';
@@ -176,6 +177,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     ref.read(currentDayProvider.notifier).refresh();
     _scheduleDayTurn();
     _syncSupplements();
+    _syncNutrition();
   }
 
   /// The doses ticked in a reminder into the logbook, and the reminders
@@ -194,6 +196,21 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     );
   }
 
+  /// The reminder to log planned anew - only while the logbook is open
+  /// (DECISIONS 333).
+  void _syncNutrition() {
+    if (!mounted || ref.read(appControllerProvider) is! AppReady) return;
+    unawaited(
+      ref
+          .read(nutritionRemindersProvider)
+          .sync()
+          .catchError(
+            (Object error) =>
+                debugPrint('FitLog: voedingsmelding niet bijgewerkt ($error)'),
+          ),
+    );
+  }
+
   void _openFromNotification(String payload) {
     if (payload == NotificationService.morningPayload) {
       _pendingRoute = Routes.muscleRecovery;
@@ -207,6 +224,8 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
         NotificationService.monthPayloadPrefix.length,
       );
       _pendingRoute = '${Routes.monthReview}?start=$month-1';
+    } else if (payload == NotificationService.nutritionPayload) {
+      _pendingRoute = Routes.nutrition;
     } else if (payload.startsWith(
       NotificationService.supplementPayloadPrefix,
     )) {
@@ -251,6 +270,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
       final prompts = ref.read(promptNotifyProvider);
       unawaited(prompts.syncAlarm().then((_) => prompts.catchUp()));
       _syncSupplements();
+      _syncNutrition();
       _openPendingRoute();
       _scheduleAutoBackup();
     });
@@ -385,6 +405,11 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
       // with it the listeners that let it follow the workout while the app
       // is out of sight.
       ref.listen(workoutLiveUpdateProvider, (_, _) {});
+      // A setting, the day, or today's first or last entry changed: the
+      // reminder to log is planned anew (DECISIONS 333).
+      ref.listen(nutritionReminderKeyProvider, (previous, next) {
+        if (previous != null && previous != next) _syncNutrition();
+      });
       _syncQuickStart();
     }
     _handleQuickStart();

@@ -52,12 +52,12 @@ class EntryDraft {
   const EntryDraft({required this.name, this.grams, required this.macros})
     : _snapshot = null;
 
-  const EntryDraft._saved({
+  const EntryDraft._saved(
+    this._snapshot, {
     required this.name,
     required this.grams,
     required this.macros,
-    required _FoodSnapshot snapshot,
-  }) : _snapshot = snapshot;
+  });
 
   final String name;
   final double? grams;
@@ -609,6 +609,13 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
       [
         for (final item in items)
           EntryDraft._saved(
+            (
+              foodId: item.foodId,
+              kcal100g: item.kcal100g,
+              protein100g: item.protein100g,
+              carbs100g: item.carbs100g,
+              fat100g: item.fat100g,
+            ),
             name: item.name,
             grams: item.grams,
             macros: Macros(
@@ -616,13 +623,6 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
               protein: item.protein,
               carbs: item.carbs,
               fat: item.fat,
-            ),
-            snapshot: (
-              foodId: item.foodId,
-              kcal100g: item.kcal100g,
-              protein100g: item.protein100g,
-              carbs100g: item.carbs100g,
-              fat100g: item.fat100g,
             ),
           ),
       ],
@@ -666,16 +666,16 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
         await logEntries(
           [
             EntryDraft._saved(
-              name: row.name,
-              grams: row.grams,
-              macros: row.macros,
-              snapshot: (
+              (
                 foodId: row.foodId,
                 kcal100g: row.kcal100g,
                 protein100g: row.protein100g,
                 carbs100g: row.carbs100g,
                 fat100g: row.fat100g,
               ),
+              name: row.name,
+              grams: row.grams,
+              macros: row.macros,
             ),
           ],
           day: to,

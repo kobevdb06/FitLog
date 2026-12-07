@@ -236,6 +236,7 @@ void main() {
     await tester.tap(find.text('Magere kwark'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '150');
+    await tester.pump();
     await tester.tap(find.text('Toevoegen'));
     await tester.pumpAndSettle();
 

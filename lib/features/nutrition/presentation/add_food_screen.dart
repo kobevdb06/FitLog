@@ -140,7 +140,9 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
         meal: destination,
       );
       if (ids.isEmpty) {
-        if (_onTop) showSnack(context, 'Deze maaltijd heeft geen onderdelen.');
+        if (mounted && _onTop) {
+          showSnack(context, 'Deze maaltijd heeft geen onderdelen.');
+        }
         return;
       }
       showLoggedEntriesUndo(
@@ -149,7 +151,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
         ids,
         '${meal.name} bij ${destination.label.toLowerCase()}',
       );
-      if (_onTop) context.pop();
+      if (mounted && _onTop) context.pop();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -163,7 +165,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     );
     if (name == null || name.trim().isEmpty || !_onTop) return;
     final id = await _dao.saveMeal(name);
-    if (_onTop) await showMealEditor(context, mealId: id);
+    if (mounted && _onTop) await showMealEditor(context, mealId: id);
   }
 
   List<Widget> _savedMeals() => [

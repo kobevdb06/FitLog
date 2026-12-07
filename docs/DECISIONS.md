@@ -7732,5 +7732,6 @@ kanaal *Voeding*. Een dag naar zichzelf kopiëren kan niet meer.
 In een tweede ronde: een afvaldoel blijft ook na de stap onder het verbruik,
 anders geen voorstel; Voeding uitzetten zet in één transactie ook het
 schrijven naar Health Connect uit en wist de wachtrij, en een toestemming die
-daarna nog terugkomt, zet het niet meer aan; en macro's die samen precies
+daarna nog terugkomt, zet het niet meer aan, ook niet als Voeding intussen
+weer aanging; en macro's die samen precies
 100 g zijn, worden niet langer door een afrondingsfout geweigerd.

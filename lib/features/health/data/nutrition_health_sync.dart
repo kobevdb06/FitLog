@@ -99,12 +99,18 @@ class NutritionHealthSync {
   bool _running = false;
   bool _runAgain = false;
 
+  /// Raised by [turnNutritionOff]: a permission asked before it no longer
+  /// switches anything on (DECISIONS 334).
+  int _generation = 0;
+
   Future<bool> enable({DateTime? now}) async {
     if (!_isOpen()) return false;
+    final generation = _generation;
     if (!(await _db.settingsDao.getSettings()).healthConnectEnabled) {
       return false;
     }
     if (!await _client.requestWriteAccess() || !_isOpen()) return false;
+    if (generation != _generation) return false;
     final enabled = await _db.nutritionDao.enableHealthWriting(
       now: now ?? DateTime.now(),
     );
@@ -113,6 +119,13 @@ class NutritionHealthSync {
   }
 
   Future<void> disable() => _db.nutritionDao.disableHealthWriting();
+
+  /// Nutrition off: the writing off with it, what waits wiped, and a
+  /// permission still being asked made void.
+  Future<void> turnNutritionOff() {
+    _generation++;
+    return _db.nutritionDao.turnNutritionOff();
+  }
 
   void schedule() {
     _timer?.cancel();

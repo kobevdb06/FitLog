@@ -51,6 +51,16 @@ class _Client implements NutritionHealthClient {
   }
 }
 
+/// Asking for permission takes until [answer] comes.
+class _SlowClient extends _Client {
+  _SlowClient(this.answer);
+
+  final Future<bool> answer;
+
+  @override
+  Future<bool> requestWriteAccess() => answer;
+}
+
 void main() {
   final now = DateTime(2026, 12, 7, 2, 15);
   late AppDatabase db;
@@ -176,6 +186,23 @@ void main() {
     expect(await db.nutritionDao.enableHealthWriting(now: now), isFalse);
     s = await db.settingsDao.getSettings();
     expect(s.nutritionHealthWrite, isFalse);
+  });
+
+  test('a permission asked before nutrition went off and on again switches '
+      'nothing on', () async {
+    final asked = Completer<bool>();
+    final slow = _SlowClient(asked.future);
+    final slowSync = NutritionHealthSync(db, slow, () => true);
+    addTearDown(slowSync.dispose);
+    final enabling = slowSync.enable(now: now);
+    await Future<void>.delayed(Duration.zero);
+    await slowSync.turnNutritionOff();
+    await db.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(trackNutrition: Value(true)),
+    );
+    asked.complete(true);
+    expect(await enabling, isFalse);
+    expect((await db.settingsDao.getSettings()).nutritionHealthWrite, isFalse);
   });
 
   test('failed queue insertion rolls back the food entry mutation', () async {

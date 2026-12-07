@@ -81,7 +81,7 @@ class NutritionSettingsScreen extends ConsumerWidget {
                       trackNutrition: Value(true),
                     ),
                   )
-                : ref.read(databaseProvider).nutritionDao.turnNutritionOff(),
+                : ref.read(nutritionHealthSyncProvider).turnNutritionOff(),
           ),
           if (settings.trackNutrition) ...[
             SwitchListTile(

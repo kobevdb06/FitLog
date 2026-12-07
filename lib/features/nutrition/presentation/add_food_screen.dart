@@ -13,6 +13,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/fit_camera_view.dart';
 import '../../../routing/routes.dart';
 import '../../share/domain/scanned_qr.dart';
 import '../domain/nutrition_format.dart';
@@ -21,7 +22,6 @@ import 'entry_sheet.dart';
 import 'nutrition_lookup.dart';
 import 'nutrition_providers.dart';
 import 'photo_estimate_screen.dart';
-import 'plate_camera.dart';
 import 'saved_meals.dart';
 
 /// Log voeding: three tabs at the bottom - AI-scan, Zoek and Barcode. Zoek
@@ -329,7 +329,17 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
 
   /// *Scan* under FitLog's camera: the estimate starts at once, and what it
   /// finds is checked there before anything is added (DECISIONS 340).
-  Future<void> _scan(Uint8List photo) async {
+  Future<void> _scan(String path) async {
+    final Uint8List photo;
+    try {
+      photo = await ref.read(photoPreparerProvider)(path, kPlateLongEdge);
+    } on Object {
+      if (mounted) {
+        showSnack(context, 'Die foto kon niet gelezen worden.', isError: true);
+      }
+      return;
+    }
+    if (!mounted) return;
     final added = await context.push<bool>(
       Routes.nutritionPhoto(widget.day, _meal.wire, scan: true),
       extra: photo,
@@ -466,7 +476,15 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     final theme = Theme.of(context);
     final available = ref.watch(photoEstimateAvailableProvider);
     // With the coach on, the camera is open straight away (DECISIONS 340).
-    if (available) return PlateCameraView(onScan: _scan);
+    if (available) {
+      return FitCameraView(
+        hint: 'Zet je bord in het kader',
+        frame: true,
+        confirmLabel: 'Scan',
+        confirmIcon: Icons.auto_awesome_outlined,
+        onConfirm: _scan,
+      );
+    }
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [

@@ -49,6 +49,7 @@ import 'photo_prompts_sheet.dart';
 import 'report_answer_sheet.dart';
 import '../../prompts/presentation/prompt_providers.dart';
 import '../../../core/widgets/photo_image.dart';
+import '../../../core/widgets/fit_camera_view.dart';
 import 'nutrition_cards.dart';
 import 'supplement_cards.dart';
 
@@ -491,29 +492,46 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
         ],
       ),
     );
-    if (source == null) return;
+    if (source == null || !mounted) return;
 
     final picker = ImagePicker();
     // From the gallery several at once, never more than there is room for;
-    // the camera takes one at a time.
-    final picked = source == ImageSource.gallery
-        ? room == 1
-              ? [?await picker.pickImage(source: source, maxWidth: 2400)]
-              : await picker.pickMultiImage(maxWidth: 2400, limit: room)
-        : [?await picker.pickImage(source: source, maxWidth: 2400)];
-    if (picked.isEmpty || !mounted) return;
+    // the camera - FitLog's own (DECISIONS 341) - takes one at a time.
+    final List<String> picked;
+    if (source == ImageSource.gallery) {
+      picked = [
+        for (final file
+            in room == 1
+                ? [?await picker.pickImage(source: source, maxWidth: 2400)]
+                : await picker.pickMultiImage(maxWidth: 2400, limit: room))
+          file.path,
+      ];
+    } else {
+      final taken = await takeFitPhoto(
+        context,
+        title: 'Foto voor de coach',
+        gallery: false,
+      );
+      picked = [?taken];
+    }
+    if (picked.isEmpty || !mounted) {
+      for (final path in picked) {
+        await forgetPickedCopy(path);
+      }
+      return;
+    }
 
     final coach = ref.read(coachControllerProvider.notifier);
     final stored = <String>[];
-    for (final file in picked) {
+    for (final path in picked) {
       try {
         if (stored.length < room) {
-          if (await coach.importPhoto(File(file.path)) case final name?) {
+          if (await coach.importPhoto(File(path)) case final name?) {
             stored.add(name);
           }
         }
       } finally {
-        await forgetPickedCopy(file.path);
+        await forgetPickedCopy(path);
       }
     }
     if (mounted) setState(() => _photos.addAll(stored));

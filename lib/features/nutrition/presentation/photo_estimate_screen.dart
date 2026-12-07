@@ -17,6 +17,7 @@ import '../../../core/photos/photo_store.dart';
 import '../../../core/photos/picked_copy.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/fit_camera_view.dart';
 import '../../chat/data/ai_client.dart' show AiClient, CoachProvider;
 import '../../chat/data/links.dart' show kGeminiTermsUrl, kPrivacyUrl;
 import '../../chat/presentation/chat_providers.dart';
@@ -48,55 +49,35 @@ bool photoEstimateAvailable(Ref ref) =>
     ref.watch(coachEnabledProvider) &&
     ref.watch(coachProviderProvider) == CoachProvider.gemini;
 
-/// Takes a photo or picks one, and gives it back scaled down, upright and
-/// without the camera's metadata. The picker's own copy is gone by then,
-/// whatever happened. Null when you backed out or it could not be read.
+/// Takes a photo with FitLog's own camera - its gallery button a tap away -
+/// or with [from] gallery picks one, and gives it back scaled down, upright
+/// and without the camera's metadata. The file is gone by then, whatever
+/// happened. Null when you backed out or it could not be read (DECISIONS
+/// 341).
 Future<Uint8List?> pickPlate(
   BuildContext context, {
   ImageSource? from,
   int longEdge = kPlateLongEdge,
+  String title = 'Foto van je eten',
+  String? hint,
 }) async {
-  final source =
-      from ??
-      await showAppSheet<ImageSource>(
-        context: context,
-        title: 'Foto van je eten',
-        builder: (context) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Nu een foto maken'),
-              onTap: () => Navigator.of(context).pop(ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Uit je galerij'),
-              onTap: () => Navigator.of(context).pop(ImageSource.gallery),
-            ),
-          ],
-        ),
-      );
-  if (source == null || !context.mounted) return null;
-  final XFile? picked;
-  try {
-    // No maxWidth: scaling in the picker leaves a second copy in the cache.
-    picked = await ImagePicker().pickImage(source: source);
-  } on PlatformException catch (e) {
-    if (context.mounted) {
-      showSnack(
-        context,
-        e.code == 'no_available_camera'
-            ? 'Er is geen camera-app om een foto mee te maken.'
-            : 'De foto kon niet gekozen worden.',
-        isError: true,
-      );
+  final String? path;
+  if (from == ImageSource.gallery) {
+    try {
+      // No maxWidth: scaling in the picker leaves a second copy in the cache.
+      path = (await ImagePicker().pickImage(source: ImageSource.gallery))?.path;
+    } on PlatformException {
+      if (context.mounted) {
+        showSnack(context, 'De foto kon niet gekozen worden.', isError: true);
+      }
+      return null;
     }
-    return null;
+  } else {
+    path = await takeFitPhoto(context, title: title, hint: hint, frame: true);
   }
-  if (picked == null) return null;
+  if (path == null) return null;
   try {
-    return await preparePhoto(picked.path, longEdge: longEdge);
+    return await preparePhoto(path, longEdge: longEdge);
   } on Object {
     if (context.mounted) {
       showSnack(context, 'Die foto kon niet gelezen worden.', isError: true);
@@ -104,6 +85,13 @@ Future<Uint8List?> pickPlate(
     return null;
   }
 }
+
+/// Prepares a photo for Gemini: [preparePhoto], or a fake in the tests.
+final photoPreparerProvider =
+    Provider<Future<Uint8List> Function(String path, int longEdge)>(
+      (ref) =>
+          (path, longEdge) => preparePhoto(path, longEdge: longEdge),
+    );
 
 /// The photo at [path], scaled down, upright and without the camera's
 /// metadata; the file itself is gone afterwards, whatever happened. For a

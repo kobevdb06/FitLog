@@ -6,6 +6,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/app.dart';
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/nutrition.dart';
+import 'package:fitlog/core/camera/fit_camera.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/features/chat/data/ai_client.dart';
@@ -17,7 +18,6 @@ import 'package:fitlog/features/nutrition/data/photo_estimator.dart';
 import 'package:fitlog/features/nutrition/domain/photo_estimate.dart';
 import 'package:fitlog/features/nutrition/presentation/nutrition_screen.dart';
 import 'package:fitlog/features/nutrition/presentation/photo_estimate_screen.dart';
-import 'package:fitlog/features/nutrition/presentation/plate_camera.dart';
 import 'package:fitlog/features/settings/presentation/nutrition_settings_screen.dart';
 import 'package:fitlog/routing/routes.dart';
 import 'package:flutter/material.dart';
@@ -849,7 +849,8 @@ void main() {
           overrides: [
             ...fake(plate),
             photoEstimateAvailableProvider.overrideWithValue(true),
-            plateCameraProvider.overrideWithValue(() => camera),
+            fitCameraProvider.overrideWithValue(() => camera),
+            photoPreparerProvider.overrideWithValue((_, _) async => _pixel),
           ],
         );
         expect(camera.opened, isTrue, reason: 'open without a tap');
@@ -882,8 +883,8 @@ void main() {
         overrides: [
           ...fake(plate),
           photoEstimateAvailableProvider.overrideWithValue(true),
-          plateCameraProvider.overrideWithValue(
-            () => _FakeCamera(problem: PlateCameraProblem.denied),
+          fitCameraProvider.overrideWithValue(
+            () => _FakeCamera(problem: FitCameraProblem.denied),
           ),
         ],
       );
@@ -995,18 +996,18 @@ final Uint8List _pixel = base64Decode(
   'YAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
 );
 
-/// A camera without a camera: a grey preview, and a pixel for a photo.
-class _FakeCamera implements PlateCamera {
+/// A camera without a camera: a grey preview, and a path for a photo.
+class _FakeCamera implements FitCamera {
   _FakeCamera({this.problem});
 
-  final PlateCameraProblem? problem;
+  final FitCameraProblem? problem;
   bool opened = false;
   bool closed = false;
   int shots = 0;
 
   @override
-  Future<void> open() async {
-    if (problem case final p?) throw PlateCameraException(p);
+  Future<void> open({bool front = false}) async {
+    if (problem case final p?) throw FitCameraException(p);
     opened = true;
   }
 
@@ -1023,9 +1024,12 @@ class _FakeCamera implements PlateCamera {
   Future<void> setTorch(bool on) async {}
 
   @override
-  Future<Uint8List> capture() async {
+  bool get canSwitch => false;
+
+  @override
+  Future<String> takePicture() async {
     shots++;
-    return _pixel;
+    return 'fake-shot-$shots.jpg';
   }
 
   @override

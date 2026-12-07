@@ -428,10 +428,13 @@ class ExerciseEditor {
   /// startup reconcile removes it as an orphan. That is deliberate - deleting
   /// on the way out would need the screen to survive being killed mid-pick,
   /// and the reconcile already handles exactly this case.
+  /// [taken] is a photo from FitLog's own camera already (DECISIONS 341):
+  /// then the picker is skipped.
   Future<String?> pickFrame({
     required ImageSource source,
     required String? exerciseId,
     required bool isStart,
+    String? taken,
   }) async {
     final paths = await ref.read(appPathsProvider.future);
     final recovery = PickRecovery(db: ref.read(databaseProvider), paths: paths);
@@ -440,17 +443,16 @@ class ExerciseEditor {
     );
 
     try {
-      final picked = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 2400,
-      );
-      if (picked == null) return null;
+      final path =
+          taken ??
+          (await ImagePicker().pickImage(source: source, maxWidth: 2400))?.path;
+      if (path == null) return null;
 
       try {
         return await PhotoStore(paths)
-            .import(File(picked.path), maxLongEdge: frameLongEdge);
+            .import(File(path), maxLongEdge: frameLongEdge);
       } finally {
-        await forgetPickedCopy(picked.path);
+        await forgetPickedCopy(path);
       }
     } finally {
       await recovery.forget();

@@ -305,7 +305,12 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
       );
     }
     if (!mounted) return;
-    final photo = await pickPlate(context, longEdge: kLabelLongEdge);
+    final photo = await pickPlate(
+      context,
+      longEdge: kLabelLongEdge,
+      title: 'Foto van het etiket',
+      hint: 'Zet de voedingswaarden in het kader',
+    );
     if (photo == null || !mounted) return;
     setState(() {
       _reading = true;

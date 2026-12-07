@@ -17,6 +17,7 @@ import '../domain/photo_grouping.dart';
 import 'photo_detail_sheet.dart';
 import 'photo_providers.dart';
 import '../../../core/widgets/photo_image.dart';
+import '../../../core/widgets/fit_camera_view.dart';
 
 /// Progress photos, grouped by month and day.
 class PhotosScreen extends ConsumerStatefulWidget {
@@ -198,10 +199,23 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
         ],
       ),
     );
-    if (source == null) return;
+    if (source == null || !context.mounted) return;
+    // The camera is FitLog's own, with the one at the front a tap away
+    // (DECISIONS 341).
+    String? taken;
+    if (source == ImageSource.camera) {
+      taken = await takeFitPhoto(
+        context,
+        title: 'Voortgangsfoto: ${pose.label.toLowerCase()}',
+        gallery: false,
+      );
+      if (taken == null || !context.mounted) return;
+    }
 
     try {
-      await ref.read(photoActionsProvider).add(source: source, pose: pose);
+      await ref
+          .read(photoActionsProvider)
+          .add(source: source, pose: pose, taken: taken);
     } on UnreadableImageException {
       if (context.mounted) {
         showSnack(

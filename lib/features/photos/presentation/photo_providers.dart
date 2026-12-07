@@ -69,34 +69,40 @@ class PhotoActions {
     );
   }
 
-  /// Returns the new photo's id, or null when the user backed out.
+  /// Returns the new photo's id, or null when the user backed out. [taken]
+  /// is a photo from FitLog's own camera already (DECISIONS 341): then the
+  /// picker is skipped.
   Future<String?> add({
     required ImageSource source,
     required PhotoPose pose,
     DateTime? takenAt,
     String? note,
+    String? taken,
   }) async {
     final recovery = await _recovery();
     await recovery.remember(PendingPick.progressPhoto(pose));
     try {
-      final picked = await ImagePicker().pickImage(
-        source: source,
-        // A generous cap keeps the decode cheap; PhotoStore does the real
-        // resizing so the stored size is the same whatever the picker returns.
-        maxWidth: 2400,
-      );
-      if (picked == null) return null;
+      final path =
+          taken ??
+          (await ImagePicker().pickImage(
+            source: source,
+            // A generous cap keeps the decode cheap; PhotoStore does the real
+            // resizing so the stored size is the same whatever the picker
+            // returns.
+            maxWidth: 2400,
+          ))?.path;
+      if (path == null) return null;
 
       final library = await _library();
       try {
         return await library.importPhoto(
-          source: File(picked.path),
+          source: File(path),
           pose: pose,
           takenAt: takenAt,
           note: note,
         );
       } finally {
-        await forgetPickedCopy(picked.path);
+        await forgetPickedCopy(path);
       }
     } finally {
       // The note is only useful while the app is not running. Once the pick

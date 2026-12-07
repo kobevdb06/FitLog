@@ -17,6 +17,7 @@ import '../../chat/presentation/chat_providers.dart';
 import '../../../core/photos/photo_store.dart';
 import 'exercise_providers.dart';
 import '../../../core/widgets/photo_image.dart';
+import '../../../core/widgets/fit_camera_view.dart';
 
 /// Creating or editing an exercise the user made themselves.
 class CustomExerciseScreen extends ConsumerStatefulWidget {
@@ -223,6 +224,17 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
       return;
     }
     if (source is! ImageSource) return;
+    // The camera is FitLog's own (DECISIONS 341).
+    String? taken;
+    if (source == ImageSource.camera) {
+      if (!mounted) return;
+      taken = await takeFitPhoto(
+        context,
+        title: slot == _Slot.start ? 'Beginhouding' : 'Eindhouding',
+        gallery: false,
+      );
+      if (taken == null || !mounted) return;
+    }
 
     setState(() => _busy = true);
     try {
@@ -232,6 +244,7 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
             source: source,
             exerciseId: widget.exerciseId,
             isStart: slot == _Slot.start,
+            taken: taken,
           );
       if (fileName == null || !mounted) return;
       setState(() => _setFrame(slot, fileName));

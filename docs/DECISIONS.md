@@ -7783,3 +7783,24 @@ FitLog zelf is, die al openstaat, en daarna alleen nog *Scan*.
   ze opnieuw. Mag de camera niet, dan zegt het tabblad dat, met de galerij
   ernaast. Het privacybeleid zegt nu dat de foto van je bord met de camera
   van FitLog zelf gemaakt wordt.
+
+## 341. De camera van FitLog overal
+
+De eigenaar vond de camera van 340 goed en wou ze overal waar FitLog een
+foto laat maken. Ze zit nu in `core` (`FitCamera`, `FitCameraView`,
+`takeFitPhoto`) en wordt gebruikt:
+
+- **in de AI-scan**, ingebouwd in het tabblad, zoals in 340;
+- **als eigen pagina** bij *Nu een foto maken* in de coach-chat, bij een
+  voortgangsfoto, bij de begin- en eindhouding van een eigen oefening, en
+  bij *Foto van het etiket* (daar meteen, met de galerij in de camera zelf
+  en een kader voor de voedingswaarden). Na de foto: *Opnieuw* of
+  *Gebruiken*.
+
+Wat elke plek daarna met de foto deed, blijft: verkleinen, versleuteld
+bewaren of naar Gemini, en de kopie in de cache meteen gewist. Een foto die
+je niet gebruikt (*Opnieuw*, of terug), wordt ook gewist. Met een camera
+vooraan wissel je met één tik (handig voor een voortgangsfoto); die heeft
+geen lamp. De galerij blijft het venster van Android; in de coach kan je er
+nog altijd meerdere tegelijk kiezen. Het privacybeleid zegt nu dat foto's
+met de camera van FitLog gemaakt worden.

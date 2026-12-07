@@ -203,8 +203,11 @@ AdaptProposal? proposeAdjustment(AdaptInput input) {
   final kcal = wanted > current
       ? ((wanted < high ? wanted : high) / 10).floorToDouble() * 10
       : ((wanted > low ? wanted : low) / 10).ceilToDouble() * 10;
-  // No safe value within the step: nothing (DECISIONS 330).
-  if (goal == NutritionGoal.lose && kcal < floor) return null;
+  // No safe value within the step: nothing (DECISIONS 330). Losing stays
+  // below what you burn.
+  if (goal == NutritionGoal.lose && (kcal < floor || kcal >= use)) {
+    return null;
+  }
   // Falling back to keeping is keeping: only when the step reaches it.
   if (fellBack && kcal != aimed) return null;
   if ((kcal - current).abs() < kAdaptMinStep) return null;

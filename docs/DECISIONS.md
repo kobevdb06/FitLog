@@ -7728,3 +7728,9 @@ naar beneden afgerond, ook in het ochtendrapport. Een QR-code of formulier
 met meer dan 100 g macro's per 100 g wordt geweigerd. De herinnering slaat
 elke vooraf ingevulde dag over, en de instelling meldt ook een uitgezet
 kanaal *Voeding*. Een dag naar zichzelf kopiëren kan niet meer.
+
+In een tweede ronde: een afvaldoel blijft ook na de stap onder het verbruik,
+anders geen voorstel; Voeding uitzetten zet in één transactie ook het
+schrijven naar Health Connect uit en wist de wachtrij, en een toestemming die
+daarna nog terugkomt, zet het niet meer aan; en macro's die samen precies
+100 g zijn, worden niet langer door een afrondingsfout geweigerd.

@@ -169,7 +169,8 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
       final carbs = optional(_carbs, 'Koolhydraten');
       final fat = optional(_fat, 'Vet');
       // In 100 g there are no more than 100 g of them together (337).
-      if ((protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 100) {
+      // A hair of room, so a double adding up to exactly 100 passes.
+      if ((protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 100 + 1e-6) {
         return (
           null,
           'Eiwit, koolhydraten en vet samen zijn meer dan 100 g per 100 g.',

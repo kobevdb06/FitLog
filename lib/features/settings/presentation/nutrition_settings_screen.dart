@@ -72,16 +72,16 @@ class NutritionSettingsScreen extends ConsumerWidget {
               'Connect; wat je al invulde, blijft bewaard.',
             ),
             value: settings.trackNutrition,
-            onChanged: (value) async {
-              // Off stops writing to Health Connect as well: that switch is
-              // hidden with the rest (DECISIONS 334).
-              if (!value && settings.nutritionHealthWrite) {
-                await ref.read(nutritionHealthSyncProvider).disable();
-              }
-              await update(
-                AppSettingsTableCompanion(trackNutrition: Value(value)),
-              );
-            },
+            // Off stops writing to Health Connect as well, in the same
+            // transaction: that switch is hidden with the rest (DECISIONS
+            // 334).
+            onChanged: (value) => value
+                ? update(
+                    const AppSettingsTableCompanion(
+                      trackNutrition: Value(true),
+                    ),
+                  )
+                : ref.read(databaseProvider).nutritionDao.turnNutritionOff(),
           ),
           if (settings.trackNutrition) ...[
             SwitchListTile(

@@ -176,6 +176,21 @@ void main() {
       );
     });
 
+    test('losing never above what you burn', () {
+      // Burn 1600, losing: 1500 wanted; from 2000 the step stops at 1800.
+      expect(
+        proposeAdjustment(
+          _input(
+            kgPerWeek: 0,
+            kcal: 1600,
+            current: 2000,
+            goal: NutritionGoal.lose,
+          ),
+        ),
+        isNull,
+      );
+    });
+
     test('rounding never takes it past the step', () {
       final p = proposeAdjustment(
         _input(kgPerWeek: 0, kcal: 2600, current: 2005),

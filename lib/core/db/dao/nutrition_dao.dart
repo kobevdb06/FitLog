@@ -443,7 +443,11 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
   Future<bool> enableHealthWriting({required DateTime now}) =>
       transaction(() async {
         final settings = await attachedDatabase.settingsDao.getSettings();
-        if (!settings.healthConnectEnabled) return false;
+        // Checked again when the permission comes back: nutrition switched
+        // off meanwhile is off (DECISIONS 334).
+        if (!settings.healthConnectEnabled || !settings.trackNutrition) {
+          return false;
+        }
         if (settings.nutritionHealthWrite) return true;
         await attachedDatabase.settingsDao.updateSettings(
           const AppSettingsTableCompanion(nutritionHealthWrite: Value(true)),
@@ -459,6 +463,18 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
         await _queueHealthChanges(recent.map((row) => row.id));
         return true;
       });
+
+  /// Nutrition off, and with it the writing to Health Connect and what
+  /// still waits, at once (DECISIONS 334).
+  Future<void> turnNutritionOff() => transaction(() async {
+    await attachedDatabase.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(
+        trackNutrition: Value(false),
+        nutritionHealthWrite: Value(false),
+      ),
+    );
+    await delete(attachedDatabase.nutritionHealthQueueTable).go();
+  });
 
   Future<void> disableHealthWriting() => transaction(() async {
     await attachedDatabase.settingsDao.updateSettings(

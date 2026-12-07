@@ -164,6 +164,20 @@ void main() {
     expect(await db.nutritionDao.healthQueue(), isEmpty);
   });
 
+  test('nutrition off turns the writing off with it, and a permission '
+      'that comes back after does not turn it on', () async {
+    expect(await sync.enable(now: now), isTrue);
+    await log();
+    await db.nutritionDao.turnNutritionOff();
+    var s = await db.settingsDao.getSettings();
+    expect(s.trackNutrition, isFalse);
+    expect(s.nutritionHealthWrite, isFalse);
+    expect(await db.nutritionDao.healthQueue(), isEmpty);
+    expect(await db.nutritionDao.enableHealthWriting(now: now), isFalse);
+    s = await db.settingsDao.getSettings();
+    expect(s.nutritionHealthWrite, isFalse);
+  });
+
   test('failed queue insertion rolls back the food entry mutation', () async {
     await sync.enable(now: now);
     final id = await log();

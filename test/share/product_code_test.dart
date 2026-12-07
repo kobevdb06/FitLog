@@ -69,6 +69,15 @@ void main() {
     }
   });
 
+  test('macros adding up to exactly 100 g are fine', () {
+    expect(
+      decodeScannedQr(
+        productQr('{"n":"Noten","k":600,"p":10,"h":58.02,"f":31.98}'),
+      ),
+      isNot(isA<UnknownQr>()),
+    );
+  });
+
   test('invalid fields are rejected on scan', () {
     for (final json in [
       '{"n":"Yoghurt"}',
@@ -78,6 +87,7 @@ void main() {
       '{"n":"Yoghurt","k":951}',
       '{"n":"Yoghurt","k":75,"p":101}',
       '{"n":"Yoghurt","k":75,"p":70,"h":60}',
+      '{"n":"Yoghurt","k":75,"p":10,"h":58.02,"f":32}',
       '{"n":"Yoghurt","k":75,"f":"4"}',
       '{"n":"Yoghurt","k":75,"c":"0036000291453"}',
       '{"n":"Yoghurt","k":75,"g":5001}',

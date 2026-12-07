@@ -116,7 +116,10 @@ SharedProduct _readFields(Map<String, Object?> fields) {
   final carbs = readNumber('h', 100);
   final fat = readNumber('f', 100);
   // Together no more than 100 g in 100 g, as for a label (329).
-  if ((protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 100) throw _invalidProduct;
+  // A hair of room, so a double adding up to exactly 100 is not refused.
+  if ((protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 100 + 1e-6) {
+    throw _invalidProduct;
+  }
   return SharedProduct(
     name: readText('n') ?? (throw _invalidProduct),
     brand: readText('b'),

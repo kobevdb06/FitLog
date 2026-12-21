@@ -1289,6 +1289,7 @@ class _ExerciseCard extends ConsumerWidget {
           context,
           single: true,
           title: 'Vervangen door',
+          replacingId: detail.exercise.id,
           // Not one that is in the session already: it was there twice
           // (DECISIONS 286).
           excludeIds: workout.exercises.map((e) => e.exercise.id).toSet(),

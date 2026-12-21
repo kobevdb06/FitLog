@@ -7844,6 +7844,27 @@ manieren voor één bewerkscherm (`docs/GESCHIEDENIS-PLAN.md`, stuk 1).
   voldeed (vergeten af te ronden), blijft te verbeteren zolang je dat ene niet
   aanraakt.
 
+## 344. Vervangen begint bij dezelfde spier
+
+*Oefening vervangen* opende de hele catalogus van 876 oefeningen. Is een
+toestel bezet, dan zoek je iets voor dezelfde spier, en dat stond er nergens
+bij elkaar (`docs/GESCHIEDENIS-PLAN.md`, stuk 2).
+
+- In de workout en in een routine staat nu bovenaan **Zelfde spier**: hoogstens
+  tien oefeningen met dezelfde hoofdspier. Wat er al in zit of verborgen is,
+  staat er niet bij, en zonder passende oefening is er geen kop.
+- **Volgorde:** in hoeveel trainingen van het afgelopen jaar je ze deed, dan
+  hetzelfde materiaal, dan op naam. Alleen een training met een afgevinkte set
+  telt. 77 oefeningen hebben geen materiaal: daar beslist het type, anders
+  leek alles zonder materiaal op elkaar.
+- Wat in het blok staat, staat niet nog eens onder *Recent gebruikt*. In *Alle
+  oefeningen* blijft alles staan.
+- Zoek of filter je, dan verdwijnt het blok. De lijst wacht op de
+  voorstellen, zodat ze niet verspringt onder je duim; mislukt het opzoeken,
+  dan kies je gewoon uit de lijst.
+- Geen coach en geen lijst van alternatieven die iemand moet bijhouden: het
+  werkt offline, ook voor je eigen oefeningen.
+
 ## 345. Zoeken in je geschiedenis
 
 Een oude training vond je alleen terug via de kalender, dus als je de dag nog

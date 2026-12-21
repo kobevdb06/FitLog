@@ -346,6 +346,48 @@ class ExercisesDao extends DatabaseAccessor<AppDatabase>
     return rows.map((r) => r.read<String>('id')).toList();
   }
 
+  /// What can stand in for [exerciseId]: the same primary muscle, and not in
+  /// [exclude] or archived.
+  ///
+  /// First what you did in the most sessions of the last year, then what
+  /// uses the same kit, then by name. Without kit on record, the type decides
+  /// whether it is the same (DECISIONS 344).
+  Future<List<ExerciseRow>> alternativesFor(
+    String exerciseId, {
+    Set<String> exclude = const {},
+    required DateTime now,
+    int limit = 10,
+  }) async {
+    final out = {exerciseId, ...exclude};
+    final yearAgo = DateTime(now.year - 1, now.month, now.day);
+    final rows = await customSelect(
+      'SELECT e.* FROM exercises e '
+      'JOIN exercises old ON old.id = ? '
+      'LEFT JOIN ('
+      '  SELECT we.exercise_id AS id, COUNT(DISTINCT w.id) AS times '
+      '  FROM workouts w '
+      '  JOIN workout_exercises we ON we.workout_id = w.id '
+      '  WHERE w.ended_at IS NOT NULL AND w.started_at >= ? '
+      '  AND EXISTS (SELECT 1 FROM workout_sets ws '
+      '    WHERE ws.workout_exercise_id = we.id AND ws.is_completed = 1) '
+      '  GROUP BY we.exercise_id'
+      ') done ON done.id = e.id '
+      'WHERE e.primary_muscle = old.primary_muscle AND e.is_archived = 0 '
+      'AND e.id NOT IN (${List.filled(out.length, '?').join(', ')}) '
+      'ORDER BY COALESCE(done.times, 0) DESC, '
+      '(e.equipment IS old.equipment '
+      ' AND (e.equipment IS NOT NULL OR e.category = old.category)) DESC, '
+      'e.name COLLATE NOCASE LIMIT ?',
+      variables: [
+        Variable.withString(exerciseId),
+        Variable.withInt(yearAgo.millisecondsSinceEpoch),
+        for (final id in out) Variable.withString(id),
+        Variable.withInt(limit),
+      ],
+    ).get();
+    return [for (final row in rows) exercisesTable.map(row.data)];
+  }
+
   /// Every frame file a user-made exercise points at.
   ///
   /// The startup reconcile needs these: the frames live in the same directory

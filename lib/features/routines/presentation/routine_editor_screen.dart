@@ -183,6 +183,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
       context,
       single: true,
       title: 'Vervangen door',
+      replacingId: _exercises[index].exercise.id,
       // Not one that is in the routine already: it was there twice
       // (DECISIONS 286).
       excludeIds: _exercises.map((e) => e.exercise.id).toSet(),

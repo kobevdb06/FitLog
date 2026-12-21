@@ -27,14 +27,19 @@ class ExerciseLibraryScreen extends ConsumerStatefulWidget {
     this.selectionMode = false,
     this.excludeIds = const {},
     this.singleSelection = false,
+    this.replacingId,
     this.title,
   });
 
   /// Opens the catalogue as a picker and returns the chosen ids.
+  ///
+  /// [replacingId] is the exercise the choice comes in place of: what trains
+  /// the same muscle then stands on top (DECISIONS 344).
   static Future<List<String>?> pick(
     BuildContext context, {
     Set<String> excludeIds = const {},
     bool single = false,
+    String? replacingId,
     String? title,
   }) {
     return Navigator.of(context).push<List<String>>(
@@ -43,6 +48,7 @@ class ExerciseLibraryScreen extends ConsumerStatefulWidget {
           selectionMode: true,
           excludeIds: excludeIds,
           singleSelection: single,
+          replacingId: replacingId,
           title: title,
         ),
       ),
@@ -52,6 +58,7 @@ class ExerciseLibraryScreen extends ConsumerStatefulWidget {
   final bool selectionMode;
   final Set<String> excludeIds;
   final bool singleSelection;
+  final String? replacingId;
   final String? title;
 
   @override
@@ -64,6 +71,11 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   final _selected = <String>{};
   bool _showFilters = false;
 
+  /// What can stand in for the exercise being replaced. Null while it is
+  /// being looked up: the list waits for it, or it would jump away from under
+  /// your thumb.
+  List<ExerciseRow>? _alternatives;
+
   @override
   void initState() {
     super.initState();
@@ -71,6 +83,26 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(exerciseFilterControllerProvider.notifier).clear();
     });
+    _findAlternatives();
+  }
+
+  Future<void> _findAlternatives() async {
+    final id = widget.replacingId;
+    if (id == null) {
+      _alternatives = const [];
+      return;
+    }
+    List<ExerciseRow> found;
+    try {
+      found = await ref
+          .read(databaseProvider)
+          .exercisesDao
+          .alternativesFor(id, exclude: widget.excludeIds, now: DateTime.now());
+    } on Object {
+      // A suggestion that fails must not keep you from choosing.
+      found = const [];
+    }
+    if (mounted) setState(() => _alternatives = found);
   }
 
   @override
@@ -116,6 +148,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     final recent = ref.watch(recentExercisesProvider).value ?? const [];
     final images = ref.watch(exerciseImagesProvider).value;
     final paths = ref.watch(appPathsProvider).value;
+    final alternatives = _alternatives;
 
     return Scaffold(
       appBar: AppBar(
@@ -200,18 +233,31 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
           onRetry: () => ref.invalidate(filteredExercisesProvider),
         ),
         data: (list) {
+          if (alternatives == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
           final visible = list
               .where((e) => !widget.excludeIds.contains(e.id))
               .toList();
-          final showRecent = filter.isEmpty && recent.isNotEmpty;
           // Which exercises were used recently is read once; what they look
           // like comes from the live list, so a star set on one of them
           // shows at once and not only after leaving the screen. Without a
           // filter that list holds every exercise.
           final live = {for (final e in list) e.id: e};
-          final recentRows = [for (final e in recent) live[e.id] ?? e];
+          final sameMuscle = filter.isEmpty
+              ? alternatives
+              : const <ExerciseRow>[];
+          final above = {
+            ...widget.excludeIds,
+            for (final e in sameMuscle) e.id,
+          };
+          final recentRows = [
+            if (filter.isEmpty)
+              for (final e in recent)
+                if (!above.contains(e.id)) live[e.id] ?? e,
+          ];
 
-          if (visible.isEmpty && !showRecent) {
+          if (visible.isEmpty && recentRows.isEmpty) {
             return EmptyState(
               icon: Icons.search_off,
               title: 'Niets gevonden',
@@ -227,22 +273,25 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
           return ListView(
             padding: const EdgeInsets.only(bottom: 96),
             children: [
-              if (showRecent) ...[
-                const SectionHeader('Recent gebruikt'),
-                for (final exercise in recentRows.where(
-                  (e) => !widget.excludeIds.contains(e.id),
-                ))
-                  _ExerciseTile(
-                    exercise: exercise,
-                    manifest: images,
-                    paths: paths,
-                    selected: _selected.contains(exercise.id),
-                    selectable: widget.selectionMode,
-                    onTap: () => _onTapExercise(exercise),
-                    onPreview: () => _preview(exercise, images, paths),
-                  ),
+              for (final (title, rows) in [
+                ('Zelfde spier', sameMuscle),
+                ('Recent gebruikt', recentRows),
+              ])
+                if (rows.isNotEmpty) ...[
+                  SectionHeader(title),
+                  for (final exercise in rows)
+                    _ExerciseTile(
+                      exercise: exercise,
+                      manifest: images,
+                      paths: paths,
+                      selected: _selected.contains(exercise.id),
+                      selectable: widget.selectionMode,
+                      onTap: () => _onTapExercise(exercise),
+                      onPreview: () => _preview(exercise, images, paths),
+                    ),
+                ],
+              if (sameMuscle.isNotEmpty || recentRows.isNotEmpty)
                 const SectionHeader('Alle oefeningen'),
-              ],
               for (final exercise in visible)
                 _ExerciseTile(
                   exercise: exercise,
@@ -252,7 +301,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                   selectable: widget.selectionMode,
                   onTap: () => _onTapExercise(exercise),
                   onPreview: () => _preview(exercise, images, paths),
-                  // Here only: under Recent gebruikt it can stand a second
+                  // Here only: in a block above it can stand a second
                   // time, and two heroes the same on a screen is an error.
                   hero: true,
                 ),

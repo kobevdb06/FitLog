@@ -80,6 +80,11 @@ abstract final class Routes {
   // History
   static const history = '/voortgang/geschiedenis';
   static String workoutDetail(String id) => '/voortgang/geschiedenis/$id';
+  static String workoutEdit(String id) =>
+      '/voortgang/geschiedenis/$id/bewerken';
+  static String workoutAdd({String? routineId}) =>
+      '/voortgang/geschiedenis/nieuw'
+      '${routineId == null ? '' : '?routine=$routineId'}';
 
   // Progress
   static const health = '/voortgang/gezondheid';

@@ -236,6 +236,19 @@ class HealthSync extends _$HealthSync {
     }
   }
 
+  /// A session whose time changed, moved in Health Connect as well. False
+  /// when that did not work; never throws, for the session itself is saved.
+  Future<bool> moveWorkout(
+    String workoutId, {
+    required ({String healthConnectId, DateTime start, DateTime end}) old,
+  }) async {
+    try {
+      return await _import().moveWorkout(workoutId, old: old);
+    } on Object {
+      return false;
+    }
+  }
+
   HealthImport _import() =>
       HealthImport(ref.read(databaseProvider), ref.read(healthSourceProvider));
 

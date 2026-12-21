@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
@@ -15,6 +16,7 @@ import '../../../routing/routes.dart';
 import '../../deload/presentation/deload_widgets.dart';
 import '../../workout/presentation/workout_providers.dart';
 import 'history_providers.dart';
+import 'past_workout_screen.dart';
 
 /// Everything you have logged: a month calendar on top, the sessions below.
 /// How many sessions the history reads at a time. It read every one ever,
@@ -37,6 +39,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   /// The day the calendar is filtered to, or null for the whole history.
   DateTime? _day;
 
+  final _search = TextEditingController();
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch() => setState(() {
+    _searching = !_searching;
+    _search.clear();
+  });
+
   void _goToMonth(DateTime month) {
     setState(() {
       _month = month;
@@ -44,6 +60,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       // something the calendar cannot show you.
       _day = null;
     });
+  }
+
+  /// A session you forgot to log, from a routine or from nothing.
+  Future<void> _addWorkout() async {
+    final routines = await ref
+        .read(databaseProvider)
+        .routinesDao
+        .routinesToLog();
+    if (!mounted) return;
+    final from = await pickRoutineToLog(context, routines);
+    if (from == null || !mounted) return;
+    await context.push(Routes.workoutAdd(routineId: from.routineId));
   }
 
   bool _isOn(DateTime day, int millis) {
@@ -63,92 +91,210 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         ref.watch(workoutsInMonthProvider(_month.year, _month.month)).value ??
         const [];
     final formatters = ref.watch(formattersProvider);
+    final query = _searching ? _search.text.trim() : '';
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Geschiedenis')),
-      body: history.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(workoutHistoryProvider),
-        ),
-        data: (all) {
-          // A workout inside its undo window is hidden, not gone.
-          final older = _day == null && all.length > _shown;
-          final workouts = all
-              .take(_day == null ? _shown : all.length)
-              .where((w) => !pending.contains(w.workout.id))
-              .toList();
-
-          if (workouts.isEmpty) {
-            return EmptyState(
-              icon: Icons.history,
-              title: 'Nog geen workouts',
-              message: 'Zodra je een sessie afrondt, verschijnt ze hier.',
-              actionLabel: 'Naar routines',
-              onAction: () => context.go(Routes.train),
-            );
-          }
-
-          final day = _day;
-
-          return ListView(
-            // Clear of the system's bar at the bottom: a list given its own
-            // padding no longer adds it (DECISIONS 293).
-            padding: EdgeInsets.only(
-              bottom: 32 + MediaQuery.paddingOf(context).bottom,
+    final scaffold = Scaffold(
+      appBar: AppBar(
+        title: const Text('Geschiedenis'),
+        actions: [
+          IconButton(
+            tooltip: _searching ? 'Zoeken sluiten' : 'Training zoeken',
+            onPressed: _toggleSearch,
+            icon: Icon(_searching ? Icons.search_off : Icons.search),
+          ),
+          IconButton(
+            tooltip: 'Training toevoegen',
+            onPressed: _addWorkout,
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (_searching)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: TextField(
+                controller: _search,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(
+                  hintText: 'Training, oefening of notitie',
+                  prefixIcon: Icon(Icons.search),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
             ),
-            children: [
-              _MonthCalendar(
-                month: _month,
-                workouts: monthWorkouts,
-                selected: _day,
-                onSelect: (day) => setState(
-                  () => _day =
-                      _day != null && _isOn(_day!, day.millisecondsSinceEpoch)
-                      ? null
-                      : day,
+          Expanded(
+            child: query.isEmpty
+                ? _overview(history, pending, monthWorkouts, formatters)
+                : _SearchResults(query: query, formatters: formatters),
+          ),
+        ],
+      ),
+    );
+
+    return PopScope(
+      // Back closes the search first, and brings the calendar back.
+      canPop: !_searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _toggleSearch();
+      },
+      child: scaffold,
+    );
+  }
+
+  /// The calendar with the sessions under it.
+  Widget _overview(
+    AsyncValue<List<WorkoutSummary>> history,
+    Set<String> pending,
+    List<WorkoutRow> monthWorkouts,
+    Formatters formatters,
+  ) => history.when(
+    loading: () => const Center(child: CircularProgressIndicator()),
+    error: (error, _) => ErrorState(
+      error: error,
+      onRetry: () => ref.invalidate(workoutHistoryProvider),
+    ),
+    data: (all) {
+      // A workout inside its undo window is hidden, not gone.
+      final older = _day == null && all.length > _shown;
+      final workouts = all
+          .take(_day == null ? _shown : all.length)
+          .where((w) => !pending.contains(w.workout.id))
+          .toList();
+
+      if (workouts.isEmpty) {
+        return EmptyState(
+          icon: Icons.history,
+          title: 'Nog geen workouts',
+          message:
+              'Zodra je een sessie afrondt, verschijnt ze hier. Een '
+              'eerdere voeg je toe met de + bovenaan.',
+          actionLabel: 'Naar routines',
+          onAction: () => context.go(Routes.train),
+        );
+      }
+
+      final day = _day;
+
+      return ListView(
+        // Clear of the system's bar at the bottom: a list given its own
+        // padding no longer adds it (DECISIONS 293).
+        padding: EdgeInsets.only(
+          bottom: 32 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          _MonthCalendar(
+            month: _month,
+            workouts: monthWorkouts,
+            selected: _day,
+            onSelect: (day) => setState(
+              () => _day =
+                  _day != null && _isOn(_day!, day.millisecondsSinceEpoch)
+                  ? null
+                  : day,
+            ),
+            onPrevious: () =>
+                _goToMonth(DateTime(_month.year, _month.month - 1)),
+            onNext: () => _goToMonth(DateTime(_month.year, _month.month + 1)),
+          ),
+          SectionHeader(
+            _day == null ? 'Sessies' : Formatters.relativeDay(_day!),
+            action: _day == null
+                ? null
+                : TextButton(
+                    onPressed: () => setState(() => _day = null),
+                    child: const Text('Alles'),
+                  ),
+          ),
+          for (final summary
+              in day == null
+                  ? workouts
+                  : workouts
+                        .where((w) => _isOn(day, w.workout.startedAt))
+                        .toList())
+            _WorkoutTile(
+              key: ValueKey(summary.workout.id),
+              summary: summary,
+              formatters: formatters,
+            ),
+          if (older)
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Center(
+                child: TextButton(
+                  onPressed: () => setState(() => _shown += kHistoryPage),
+                  child: const Text('Oudere sessies tonen'),
                 ),
-                onPrevious: () =>
-                    _goToMonth(DateTime(_month.year, _month.month - 1)),
-                onNext: () =>
-                    _goToMonth(DateTime(_month.year, _month.month + 1)),
               ),
-              SectionHeader(
-                _day == null ? 'Sessies' : Formatters.relativeDay(_day!),
-                action: _day == null
-                    ? null
-                    : TextButton(
-                        onPressed: () => setState(() => _day = null),
-                        child: const Text('Alles'),
-                      ),
-              ),
-              for (final summary
-                  in day == null
-                      ? workouts
-                      : workouts
-                            .where((w) => _isOn(day, w.workout.startedAt))
-                            .toList())
-                _WorkoutTile(
-                  key: ValueKey(summary.workout.id),
-                  summary: summary,
-                  formatters: formatters,
-                ),
-              if (older)
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Center(
-                    child: TextButton(
-                      onPressed: () => setState(() => _shown += kHistoryPage),
-                      child: const Text('Oudere sessies tonen'),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+/// What was found, newest first, in the place of the calendar.
+class _SearchResults extends ConsumerWidget {
+  const _SearchResults({required this.query, required this.formatters});
+
+  final String query;
+  final Formatters formatters;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(pendingWorkoutDeletionsProvider);
+    return ref
+        .watch(historySearchProvider(query))
+        .when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => ErrorState(
+            error: error,
+            onRetry: () {
+              ref.invalidate(workoutHistoryProvider);
+              ref.invalidate(loggedExerciseTextsProvider);
+            },
+          ),
+          data: (found) {
+            final hits = [
+              for (final hit in found)
+                if (!pending.contains(hit.summary.workout.id)) hit,
+            ];
+            if (hits.isEmpty) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Center(
+                  child: Text(
+                    'Niets gevonden voor "$query".',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
-            ],
-          );
-        },
-      ),
-    );
+              );
+            }
+            return ListView.builder(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.only(
+                bottom: 32 + MediaQuery.paddingOf(context).bottom,
+              ),
+              itemCount: hits.length,
+              itemBuilder: (context, index) => _WorkoutTile(
+                key: ValueKey(hits[index].summary.workout.id),
+                summary: hits[index].summary,
+                formatters: formatters,
+                found: hits[index].reasons.join(', '),
+              ),
+            );
+          },
+        );
   }
 }
 
@@ -344,10 +490,14 @@ class _WorkoutTile extends ConsumerWidget {
     super.key,
     required this.summary,
     required this.formatters,
+    this.found = '',
   });
 
   final WorkoutSummary summary;
   final Formatters formatters;
+
+  /// Which exercise or note a search found in it.
+  final String found;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -382,15 +532,27 @@ class _WorkoutTile extends ConsumerWidget {
         ],
       ),
       leading: ColourDot(colorIndex: workout.colorIndex, size: 10),
-      subtitle: Text(
-        [
-          Formatters.date(
-            DateTime.fromMillisecondsSinceEpoch(workout.startedAt),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              Formatters.date(
+                DateTime.fromMillisecondsSinceEpoch(workout.startedAt),
+              ),
+              Formatters.durationWords(workout.durationSeconds),
+              formatters.volume(workout.totalVolumeKg),
+              Formatters.amount(workout.totalSets, 'set', 'sets'),
+            ].join(' · '),
           ),
-          Formatters.durationWords(workout.durationSeconds),
-          formatters.volume(workout.totalVolumeKg),
-          Formatters.amount(workout.totalSets, 'set', 'sets'),
-        ].join(' · '),
+          if (found.isNotEmpty)
+            Text(
+              found,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.accentOf(context)),
+            ),
+        ],
       ),
       trailing: PopupMenuButton<String>(
         icon: const Icon(Icons.more_vert),

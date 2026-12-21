@@ -294,6 +294,19 @@ class RoutinesDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  /// What a session added afterwards can start from: your own routines, then
+  /// the sessions of the schema you are following.
+  Future<List<RoutineRow>> routinesToLog() async {
+    final rows = await customSelect(
+      'SELECT r.* FROM routines r '
+      'LEFT JOIN training_plans p ON p.id = r.plan_id '
+      'WHERE r.plan_id IS NULL OR p.status = ? '
+      'ORDER BY r.plan_id IS NOT NULL, r.sort_order',
+      variables: [Variable.withString(PlanStatus.running.wire)],
+    ).get();
+    return [for (final row in rows) routinesTable.map(row.data)];
+  }
+
   Future<RoutineRow?> getRoutine(String id) =>
       (select(routinesTable)..where((t) => t.id.equals(id))).getSingleOrNull();
 

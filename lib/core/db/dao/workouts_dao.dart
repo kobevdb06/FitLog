@@ -9,6 +9,7 @@ import '../../calc/set_numbering.dart';
 import '../../calc/volume.dart';
 import '../database.dart';
 import '../models.dart';
+import '../past_workout.dart';
 
 part 'workouts_dao.drift.dart';
 
@@ -1513,6 +1514,216 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  /// Writes a session that was added or corrected afterwards, with its totals,
+  /// its records and the stamp on its routine, all or nothing.
+  ///
+  /// Rows that were there keep their id, so what points at them - a record,
+  /// a photo, the coach's answer - still does. A set ticked off here gets no
+  /// `completed_at`: nobody knows the minute, and a record then takes the
+  /// date of the session (DECISIONS 343).
+  Future<SavedPastWorkout> savePastWorkout(
+    PastWorkout draft, {
+    required int defaultRestSeconds,
+  }) => transaction(() async {
+    final id = draft.id ?? _uuid.v4();
+    final startedAt = draft.startedAt.millisecondsSinceEpoch;
+    final endedAt = draft.endedAt.millisecondsSinceEpoch;
+    final before = draft.isNew
+        ? null
+        : await (select(
+            workoutsTable,
+          )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (!draft.isNew && before == null) {
+      throw StateError('deze training bestaat niet meer');
+    }
+    if (before != null && before.endedAt == null) {
+      throw StateError('deze training loopt nog');
+    }
+
+    final touched = {
+      if (before != null) ...await exercisesOfWorkout(id),
+      for (final e in draft.exercises) e.exercise.id,
+    };
+
+    // Moved, or longer or shorter: compared as they were read, so saving
+    // without touching the time leaves its milliseconds alone.
+    final moved =
+        before != null &&
+        (before.startedAt != startedAt ||
+            before.durationSeconds != draft.durationSeconds);
+    final notes = draft.notes?.trim();
+
+    if (before == null) {
+      final routine = draft.routineId == null
+          ? null
+          : await (select(
+              routinesTable,
+            )..where((t) => t.id.equals(draft.routineId!))).getSingleOrNull();
+      final deloads = await db.deloadDao.all();
+      await into(workoutsTable).insert(
+        WorkoutsTableCompanion.insert(
+          id: id,
+          routineId: Value(routine?.id),
+          planSessionId: Value(draft.isPlanSession ? draft.routineId : null),
+          name: draft.name.trim(),
+          colorIndex: Value(draft.colorIndex),
+          startedAt: startedAt,
+          endedAt: Value(endedAt),
+          durationSeconds: Value(draft.durationSeconds),
+          notes: Value(notes == null || notes.isEmpty ? null : notes),
+          isDeload: Value(deloads.any((d) => d.isOnAt(draft.startedAt))),
+        ),
+      );
+    } else {
+      await (update(workoutsTable)..where((t) => t.id.equals(id))).write(
+        WorkoutsTableCompanion(
+          name: Value(draft.name.trim()),
+          notes: Value(notes == null || notes.isEmpty ? null : notes),
+          startedAt: moved ? Value(startedAt) : const Value.absent(),
+          endedAt: moved ? Value(endedAt) : const Value.absent(),
+          durationSeconds: moved
+              ? Value(draft.durationSeconds)
+              : const Value.absent(),
+          // Measured at the old time, so not of this session any more.
+          avgHeartRate: moved ? const Value(null) : const Value.absent(),
+          maxHeartRate: moved ? const Value(null) : const Value.absent(),
+        ),
+      );
+      final shift = startedAt - before.startedAt;
+      if (shift != 0) {
+        await customUpdate(
+          'UPDATE workout_sets SET completed_at = completed_at + ? '
+          'WHERE completed_at IS NOT NULL AND workout_exercise_id IN '
+          '(SELECT id FROM workout_exercises WHERE workout_id = ?)',
+          variables: [Variable.withInt(shift), Variable.withString(id)],
+          updates: {workoutSetsTable},
+        );
+      }
+    }
+
+    await _writePastExercises(id, draft, defaultRestSeconds);
+    await recalculateTotals(id);
+    await db.recordsDao.rebuildRecordsFor(touched);
+    final routineId = before == null ? draft.routineId : before.routineId;
+    if (routineId != null) await refreshLastPerformed(routineId);
+
+    final healthId = before?.healthConnectId;
+    return SavedPastWorkout(
+      id: id,
+      movedInHealth: !moved || healthId == null
+          ? null
+          : (
+              healthConnectId: healthId,
+              start: DateTime.fromMillisecondsSinceEpoch(before.startedAt),
+              end: DateTime.fromMillisecondsSinceEpoch(before.endedAt!),
+            ),
+    );
+  });
+
+  /// The exercises and sets of [draft], in its order; what is not in it goes.
+  Future<void> _writePastExercises(
+    String workoutId,
+    PastWorkout draft,
+    int defaultRestSeconds,
+  ) async {
+    final exercises = [
+      for (final e in draft.exercises)
+        (
+          exercise: e,
+          // A new session holds only what was done. In one that was there, a
+          // set left open or skipped says something, and stays.
+          sets: draft.isNew ? e.sets.where((s) => s.isDone).toList() : e.sets,
+        ),
+    ].where((e) => e.sets.isNotEmpty).toList();
+    final groups = <int, int>{};
+    for (final e in exercises) {
+      if (e.exercise.supersetGroup case final group?) {
+        groups[group] = (groups[group] ?? 0) + 1;
+      }
+    }
+
+    final keptExercises = {for (final e in exercises) ?e.exercise.id};
+    await (delete(workoutExercisesTable)..where(
+          (t) => t.workoutId.equals(workoutId) & t.id.isNotIn(keptExercises),
+        ))
+        .go();
+
+    for (var i = 0; i < exercises.length; i++) {
+      final (:exercise, :sets) = exercises[i];
+      // One left on its own is no superset (DECISIONS 286).
+      final group = groups[exercise.supersetGroup] == 1
+          ? null
+          : exercise.supersetGroup;
+      final weId = exercise.id ?? _uuid.v4();
+      if (exercise.id == null) {
+        await into(workoutExercisesTable).insert(
+          WorkoutExercisesTableCompanion.insert(
+            id: weId,
+            workoutId: workoutId,
+            exerciseId: exercise.exercise.id,
+            sortOrder: i,
+            restSeconds: Value(exercise.restSeconds ?? defaultRestSeconds),
+            supersetGroup: Value(group),
+            notes: Value(exercise.notes),
+            isUnilateral: Value(exercise.isUnilateral),
+          ),
+        );
+      } else {
+        await (update(
+          workoutExercisesTable,
+        )..where((t) => t.id.equals(weId))).write(
+          WorkoutExercisesTableCompanion(
+            sortOrder: Value(i),
+            supersetGroup: Value(group),
+          ),
+        );
+      }
+
+      final keptSets = {for (final s in sets) ?s.id};
+      await (delete(workoutSetsTable)..where(
+            (t) => t.workoutExerciseId.equals(weId) & t.id.isNotIn(keptSets),
+          ))
+          .go();
+      for (var j = 0; j < sets.length; j++) {
+        final s = sets[j];
+        if (s.id == null) {
+          await into(workoutSetsTable).insert(
+            WorkoutSetsTableCompanion.insert(
+              id: _uuid.v4(),
+              workoutExerciseId: weId,
+              sortOrder: j,
+              setType: Value(s.type.wire),
+              side: Value(s.side?.wire),
+              weightKg: Value(s.weightKg),
+              reps: Value(s.reps),
+              durationSeconds: Value(s.durationSeconds),
+              distanceM: Value(s.distanceM),
+              rpe: Value(s.rpe),
+              isCompleted: Value(s.isDone),
+              isSkipped: Value(s.isSkipped),
+            ),
+          );
+        } else {
+          await (update(
+            workoutSetsTable,
+          )..where((t) => t.id.equals(s.id!))).write(
+            WorkoutSetsTableCompanion(
+              sortOrder: Value(j),
+              weightKg: Value(s.weightKg),
+              reps: Value(s.reps),
+              durationSeconds: Value(s.durationSeconds),
+              distanceM: Value(s.distanceM),
+              rpe: Value(s.rpe),
+              isCompleted: Value(s.isDone),
+              completedAt: s.isDone ? const Value.absent() : const Value(null),
+              isSkipped: Value(s.isSkipped),
+            ),
+          );
+        }
+      }
+    }
+  }
+
   /// Removes a workout and everything that hangs off it, in one transaction.
   ///
   /// Four things have to happen together, or the app is left inconsistent:
@@ -1570,12 +1781,17 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
   /// Points a routine at the newest finished session it still has, or clears
   /// the stamp when none are left.
   Future<void> refreshLastPerformed(String routineId) async {
-    await customStatement(
+    // Not a customStatement: that one tells no open screen about it.
+    await customUpdate(
       'UPDATE routines SET last_performed_at = '
       '(SELECT MAX(started_at) FROM workouts '
       ' WHERE routine_id = ? AND ended_at IS NOT NULL) '
       'WHERE id = ?',
-      [routineId, routineId],
+      variables: [
+        Variable.withString(routineId),
+        Variable.withString(routineId),
+      ],
+      updates: {routinesTable},
     );
   }
 
@@ -1639,6 +1855,27 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     }
     return true;
   }
+
+  /// The name and note of every exercise in every finished session, by the
+  /// id of the session: what searching the history looks through.
+  Stream<Map<String, List<LoggedExerciseText>>> watchLoggedExerciseTexts() =>
+      customSelect(
+        'SELECT we.workout_id AS workout_id, e.name AS name, '
+        'we.notes AS notes FROM workout_exercises we '
+        'JOIN workouts w ON w.id = we.workout_id '
+        'JOIN exercises e ON e.id = we.exercise_id '
+        'WHERE w.ended_at IS NOT NULL ORDER BY we.sort_order',
+        readsFrom: {workoutsTable, workoutExercisesTable, exercisesTable},
+      ).watch().map((rows) {
+        final byWorkout = <String, List<LoggedExerciseText>>{};
+        for (final row in rows) {
+          (byWorkout[row.read<String>('workout_id')] ??= []).add((
+            name: row.read<String>('name'),
+            notes: row.read<String?>('notes'),
+          ));
+        }
+        return byWorkout;
+      });
 
   /// One workout's own row, watched.
   Stream<WorkoutRow?> watchWorkout(String id) => (select(

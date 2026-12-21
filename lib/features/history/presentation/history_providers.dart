@@ -6,14 +6,37 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
+import '../../../core/db/past_workout.dart';
 import '../../health/presentation/health_providers.dart';
 import '../../workout/presentation/workout_providers.dart';
+import '../domain/history_search.dart';
 
 part 'history_providers.g.dart';
 
 @riverpod
 Stream<List<WorkoutSummary>> workoutHistory(Ref ref, {int? limit}) =>
     ref.watch(databaseProvider).workoutsDao.watchFinishedWorkouts(limit: limit);
+
+@riverpod
+Stream<Map<String, List<LoggedExerciseText>>> loggedExerciseTexts(Ref ref) =>
+    ref.watch(databaseProvider).workoutsDao.watchLoggedExerciseTexts();
+
+/// Every session that holds [query] in its name, an exercise or a note,
+/// newest first. The sessions themselves are read once for all queries.
+@riverpod
+AsyncValue<List<HistoryHit>> historySearch(Ref ref, String query) {
+  final workouts = ref.watch(workoutHistoryProvider());
+  final exercises = ref.watch(loggedExerciseTextsProvider);
+  if (workouts.error ?? exercises.error case final error?) {
+    return AsyncError(
+      error,
+      workouts.stackTrace ?? exercises.stackTrace ?? StackTrace.empty,
+    );
+  }
+  final (all, texts) = (workouts.value, exercises.value);
+  if (all == null || texts == null) return const AsyncLoading();
+  return AsyncData(searchHistory(query, workouts: all, exercises: texts));
+}
 
 @riverpod
 Stream<WorkoutDetail?> workoutDetail(Ref ref, String workoutId) =>
@@ -99,6 +122,22 @@ class HistoryActions {
     await _db.workoutsDao.deleteSet(setId);
     await _db.workoutsDao.recalculateTotals(workoutId);
     await _db.recordsDao.rebuildAllRecords();
+  }
+
+  /// Saves a session added or corrected afterwards, and has Health Connect
+  /// follow. False when it is saved but Health Connect kept the old one.
+  Future<bool> savePast(PastWorkout draft) async {
+    final settings = await _db.settingsDao.getSettings();
+    final saved = await _db.workoutsDao.savePastWorkout(
+      draft,
+      defaultRestSeconds: settings.defaultRestSeconds,
+    );
+    final health = ref.read(healthSyncProvider.notifier);
+    if (saved.movedInHealth case final old?) {
+      return health.moveWorkout(saved.id, old: old);
+    }
+    if (draft.isNew) await health.writeWorkouts();
+    return true;
   }
 
   Future<void> rename(String workoutId, String name) =>

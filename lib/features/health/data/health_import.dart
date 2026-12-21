@@ -247,4 +247,40 @@ class HealthImport {
     }
     return written;
   }
+
+  /// Takes a session whose time changed out of Health Connect at its [old]
+  /// time and writes it at the new one, however long ago it was. False when
+  /// the old one is still there: then nothing is written, or it would stand
+  /// there twice (DECISIONS 343). Throws when Health Connect does.
+  Future<bool> moveWorkout(
+    String workoutId, {
+    required ({String healthConnectId, DateTime start, DateTime end}) old,
+  }) async {
+    final settings = await db.settingsDao.getSettings();
+    if (!settings.healthConnectEnabled ||
+        !settings.healthConnectWriteWorkouts) {
+      return true;
+    }
+    await source.deleteWorkout(old.healthConnectId).timeout(kWriteTimeout);
+    // Health Connect can say no without an error: look.
+    final left = await source
+        .findOwnWorkout(start: old.start, end: old.end)
+        .timeout(kWriteTimeout);
+    if (left != null) return false;
+    await db.healthDao.markUnwritten(workoutId);
+
+    final workout = (await db.workoutsDao.getWorkoutDetail(workoutId))?.workout;
+    final endedAt = workout?.endedAt;
+    if (workout == null || endedAt == null) return true;
+    final id = await source
+        .writeWorkout(
+          start: DateTime.fromMillisecondsSinceEpoch(workout.startedAt),
+          end: DateTime.fromMillisecondsSinceEpoch(endedAt),
+          title: workout.name,
+        )
+        .timeout(kWriteTimeout);
+    if (id == null) return false;
+    await db.healthDao.markWritten(workoutId, id);
+    return true;
+  }
 }

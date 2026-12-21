@@ -190,6 +190,9 @@ class WorkoutSummary {
   final int prCount;
 }
 
+/// What there is to read about an exercise in a session, for searching.
+typedef LoggedExerciseText = ({String name, String? notes});
+
 /// One point on a progress chart.
 class ChartPoint {
   const ChartPoint(this.at, this.value);

@@ -86,6 +86,145 @@ final class WorkoutHistoryFamily extends $Family
   String toString() => r'workoutHistoryProvider';
 }
 
+@ProviderFor(loggedExerciseTexts)
+final loggedExerciseTextsProvider = LoggedExerciseTextsProvider._();
+
+final class LoggedExerciseTextsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, List<LoggedExerciseText>>>,
+          Map<String, List<LoggedExerciseText>>,
+          Stream<Map<String, List<LoggedExerciseText>>>
+        >
+    with
+        $FutureModifier<Map<String, List<LoggedExerciseText>>>,
+        $StreamProvider<Map<String, List<LoggedExerciseText>>> {
+  LoggedExerciseTextsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'loggedExerciseTextsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$loggedExerciseTextsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<String, List<LoggedExerciseText>>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<String, List<LoggedExerciseText>>> create(Ref ref) {
+    return loggedExerciseTexts(ref);
+  }
+}
+
+String _$loggedExerciseTextsHash() =>
+    r'd9d80e7f40a7d4d417daa8e71a81547f3fa58316';
+
+/// Every session that holds [query] in its name, an exercise or a note,
+/// newest first. The sessions themselves are read once for all queries.
+
+@ProviderFor(historySearch)
+final historySearchProvider = HistorySearchFamily._();
+
+/// Every session that holds [query] in its name, an exercise or a note,
+/// newest first. The sessions themselves are read once for all queries.
+
+final class HistorySearchProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<HistoryHit>>,
+          AsyncValue<List<HistoryHit>>,
+          AsyncValue<List<HistoryHit>>
+        >
+    with $Provider<AsyncValue<List<HistoryHit>>> {
+  /// Every session that holds [query] in its name, an exercise or a note,
+  /// newest first. The sessions themselves are read once for all queries.
+  HistorySearchProvider._({
+    required HistorySearchFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'historySearchProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$historySearchHash();
+
+  @override
+  String toString() {
+    return r'historySearchProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<AsyncValue<List<HistoryHit>>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  AsyncValue<List<HistoryHit>> create(Ref ref) {
+    final argument = this.argument as String;
+    return historySearch(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AsyncValue<List<HistoryHit>> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AsyncValue<List<HistoryHit>>>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is HistorySearchProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$historySearchHash() => r'86ed98a9a40e3876be2713c429db3d2f595ca8fb';
+
+/// Every session that holds [query] in its name, an exercise or a note,
+/// newest first. The sessions themselves are read once for all queries.
+
+final class HistorySearchFamily extends $Family
+    with $FunctionalFamilyOverride<AsyncValue<List<HistoryHit>>, String> {
+  HistorySearchFamily._()
+    : super(
+        retry: null,
+        name: r'historySearchProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Every session that holds [query] in its name, an exercise or a note,
+  /// newest first. The sessions themselves are read once for all queries.
+
+  HistorySearchProvider call(String query) =>
+      HistorySearchProvider._(argument: query, from: this);
+
+  @override
+  String toString() => r'historySearchProvider';
+}
+
 @ProviderFor(workoutDetail)
 final workoutDetailProvider = WorkoutDetailFamily._();
 

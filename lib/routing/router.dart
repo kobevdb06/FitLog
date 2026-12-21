@@ -23,6 +23,7 @@ import '../features/exercises/presentation/custom_exercise_screen.dart';
 import '../features/exercises/presentation/exercise_detail_screen.dart';
 import '../features/exercises/presentation/exercise_library_screen.dart';
 import '../features/history/presentation/history_screen.dart';
+import '../features/history/presentation/past_workout_screen.dart';
 import '../features/history/presentation/workout_detail_screen.dart';
 import '../features/lock/presentation/keys_lost_screen.dart';
 import '../features/lock/presentation/lock_screen.dart';
@@ -525,6 +526,16 @@ GoRouter router(Ref ref) {
                         appPage(state, const HistoryScreen()),
                     routes: [
                       GoRoute(
+                        path: 'nieuw',
+                        parentNavigatorKey: _rootKey,
+                        pageBuilder: (context, state) => appPage(
+                          state,
+                          PastWorkoutScreen(
+                            routineId: state.uri.queryParameters['routine'],
+                          ),
+                        ),
+                      ),
+                      GoRoute(
                         path: ':id',
                         pageBuilder: (context, state) => appPage(
                           state,
@@ -532,6 +543,18 @@ GoRouter router(Ref ref) {
                             workoutId: state.pathParameters['id']!,
                           ),
                         ),
+                        routes: [
+                          GoRoute(
+                            path: 'bewerken',
+                            parentNavigatorKey: _rootKey,
+                            pageBuilder: (context, state) => appPage(
+                              state,
+                              PastWorkoutScreen(
+                                workoutId: state.pathParameters['id'],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

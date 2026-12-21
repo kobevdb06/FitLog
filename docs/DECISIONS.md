@@ -7811,3 +7811,51 @@ De eigenaar vond *Dag kopiëren* in het menu van Vandaag (335) niet nodig. Het
 menu met de drie puntjes is weg, en daarmee de dag die de kalender niet liet
 kiezen. *Zelfde als gisteren* blijft, en ook `copyEntries` in de DAO, dat het
 gebruikt; dat een dag niet naar zichzelf kopieert, blijft daar gelden.
+
+## 343. Een training achteraf toevoegen en bewerken
+
+Een vergeten training kon niet meer in FitLog, en van een oude kon je alleen
+de naam en de waarden van een set verbeteren. De eigenaar koos uit drie
+manieren voor één bewerkscherm (`docs/GESCHIEDENIS-PLAN.md`, stuk 1).
+
+- **Eén scherm, een kopie.** De + in Geschiedenis en *Bewerken* bij een
+  training openen hetzelfde `PastWorkoutScreen`. Je werkt in een kopie
+  (`PastWorkout`); pas *Bewaren* schrijft, in één transactie. Terug vraagt
+  eerst of je je wijzigingen weggooit. Het workoutscherm bleef zoals het
+  was: dat hangt vast aan de ene lopende workout, de rusttimer en de melding.
+- **Alleen wat je deed.** Een nieuwe training bewaart enkel afgevinkte sets,
+  zodat een record nooit uit een plan komt. In een bestaande blijven open en
+  overgeslagen sets staan: die zeggen iets.
+- **De dag van toen.** Een set die je hier afvinkt, krijgt geen
+  `completed_at`: niemand weet de minuut, en het record neemt dan de datum van
+  de training. Verschuift een training, dan schuiven haar tijden mee en
+  vervalt de gemeten hartslag, want die is van het oude tijdstip.
+- **Wat volgt:** totalen, de records van de oefeningen van voor en na de
+  wijziging, en *laatst gedaan* van de routine. Een routine uit een schema
+  telt als gedaan, en een nieuwe training in een deload van toen telt als
+  deload. Daarvoor kijkt FitLog naar elke deload, want `onAt` ziet een
+  deload van vorige maand niet meer zodra er een nieuwe gepland staat.
+- **Health Connect** volgt, met schrijven aan. Veranderde de tijd, dan gaat
+  de oude eruit en komt de nieuwe erin, ook van langer dan een maand geleden.
+  Staat de oude er na het verwijderen nog, dan komt er geen tweede, en zegt
+  FitLog dat Health Connect niet bijgewerkt is.
+- **Grenzen:** niet in de toekomst, 1 minuut tot 12 uur, en reps, een tijd of
+  een afstand bij elke afgevinkte set. Een oude training die daar al niet aan
+  voldeed (vergeten af te ronden), blijft te verbeteren zolang je dat ene niet
+  aanraakt.
+
+## 345. Zoeken in je geschiedenis
+
+Een oude training vond je alleen terug via de kalender, dus als je de dag nog
+wist (`docs/GESCHIEDENIS-PLAN.md`, stuk 3).
+
+- Het vergrootglas in Geschiedenis zoekt in **al** je afgeronde trainingen, ook
+  die achter *Oudere sessies tonen*: op de naam, de oefeningen, en de notities
+  bij de training en bij een oefening. De nieuwste staat bovenaan.
+- Zodra je typt, maakt de kalender plaats voor de resultaten. Onder een
+  training staat in kleur welke oefening paste, of het stuk van de notitie rond
+  je woord. Sluiten of terug brengt de kalender terug.
+- **Vergeleken in Dart, niet met LIKE.** SQLite kent alleen hoofdletters van
+  gewone letters: "één" vond "Eén" niet. De teksten worden één keer gelezen,
+  niet bij elke letter opnieuw, en `%` en `_` zijn vanzelf gewone tekens.
+- Je zoekterm is één stuk tekst: "press bench" vindt geen "Bench Press".

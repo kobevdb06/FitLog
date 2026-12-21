@@ -63,6 +63,11 @@ class WorkoutDetailScreen extends ConsumerWidget {
                 label: 'Opnieuw doen',
               ),
               menuItem(
+                value: 'edit',
+                icon: Icons.edit_calendar_outlined,
+                label: 'Bewerken',
+              ),
+              menuItem(
                 value: 'rename',
                 icon: Icons.edit_outlined,
                 label: 'Naam wijzigen',
@@ -196,6 +201,8 @@ class WorkoutDetailScreen extends ConsumerWidget {
     switch (value) {
       case 'repeat':
         await repeatWorkout(context, ref, workoutId);
+      case 'edit':
+        await context.push(Routes.workoutEdit(workoutId));
       case 'rename':
         final name = await promptForText(
           context,

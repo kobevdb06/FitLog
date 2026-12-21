@@ -322,6 +322,12 @@ class HealthDao extends DatabaseAccessor<AppDatabase> with _$HealthDaoMixin {
         WorkoutsTableCompanion(healthConnectId: Value(healthConnectId)),
       );
 
+  /// It is not in Health Connect any more.
+  Future<void> markUnwritten(String workoutId) =>
+      (update(workoutsTable)..where((t) => t.id.equals(workoutId))).write(
+        const WorkoutsTableCompanion(healthConnectId: Value(null)),
+      );
+
   /// Forgets everything that ever came in from Health Connect, and nothing
   /// you entered yourself.
   Future<void> forgetImported() => transaction(() async {

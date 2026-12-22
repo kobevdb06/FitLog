@@ -10,8 +10,11 @@ abstract final class AppTheme {
   /// Geist, from assets/fonts: the app works offline, so the font is in it.
   static const fontFamily = 'Geist';
 
-  static ThemeData get dark => _build(Brightness.dark);
-  static ThemeData get light => _build(Brightness.light);
+  /// Each made once. A new one is never equal to the last, so every rebuild
+  /// of the app's root made Flutter fade to the same theme for 200 ms, and
+  /// all five tabs rebuilt in every frame of it (DECISIONS 364).
+  static final ThemeData dark = _build(Brightness.dark);
+  static final ThemeData light = _build(Brightness.light);
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;

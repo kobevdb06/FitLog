@@ -60,10 +60,58 @@ class _AppShellState extends State<AppShell> {
     body: _AboveNavigation(
       // Read here: inside the scaffold it is gone.
       android: MediaQuery.paddingOf(context).bottom,
-      child: widget.shell,
+      child: _StillUnderAPage(child: widget.shell),
     ),
     bottomNavigationBar: _bottom,
   );
+}
+
+/// Holds the tabs still while a page moves over them.
+///
+/// A covered tab has its tickers off, and Riverpod pauses what it watches
+/// along with them. The first frame in which a page sinks away used to turn
+/// both on again, so everything that had changed underneath was built in the
+/// middle of the movement. Now that waits until the page is gone
+/// (DECISIONS 364).
+///
+/// The bar of a running workout is not in here: it has to be right at once.
+class _StillUnderAPage extends StatefulWidget {
+  const _StillUnderAPage({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_StillUnderAPage> createState() => _StillUnderAPageState();
+}
+
+class _StillUnderAPageState extends State<_StillUnderAPage> {
+  Animation<double>? _over;
+  bool _free = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final over = ModalRoute.of(context)?.secondaryAnimation;
+    if (over == _over) return;
+    _over?.removeStatusListener(_moved);
+    _over = over?..addStatusListener(_moved);
+    _free = over?.isDismissed ?? true;
+  }
+
+  void _moved(AnimationStatus status) {
+    if (status.isDismissed == _free) return;
+    setState(() => _free = status.isDismissed);
+  }
+
+  @override
+  void dispose() {
+    _over?.removeStatusListener(_moved);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      TickerMode(enabled: _free, child: widget.child);
 }
 
 /// The bar of a running workout, and the menu under it.

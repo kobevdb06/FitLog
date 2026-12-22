@@ -8176,3 +8176,24 @@ Aanleiding: een training openen, sluiten en afronden haperde.
   de balk meteen weg, maar zijn ruimte pas een halve seconde later.
 - **Het menu onderaan wordt niet opnieuw gebouwd** als er een pagina over de
   schil komt of gaat.
+
+## 364. Het thema wordt één keer gemaakt, en een bedekt tabblad staat stil
+
+Aanleiding: na 363 haperde een training starten en weggooien nog altijd.
+Gemeten op een testtoestel: elk beeld van de beweging kostte 10 tot 30 ms, en
+in elk van die beelden werden alle tabbladen herbouwd.
+
+- **De hoofdoorzaak was het thema.** `AppTheme.dark` maakte bij elke vraag een
+  nieuw thema, en twee thema's zijn voor Flutter nooit gelijk. De wortel van
+  de app bouwt opnieuw zodra er een training begint of verdwijnt. Flutter
+  liet dan de hele app 200 ms lang overvloeien naar precies hetzelfde thema.
+  Licht en donker worden nu elk één keer gemaakt.
+- **Een tabblad staat stil zolang er een pagina overheen beweegt.** Een
+  bedekt tabblad staat op pauze: zijn animaties lopen niet, en Riverpod houdt
+  dan ook tegen waar het naar kijkt. In het eerste beeld waarin een pagina
+  wegzakte, ging alles tegelijk weer aan. Nu duurt de pauze tot de pagina weg
+  is. Tijdens het zakken zie je het tabblad dus kort zoals het was.
+- **De balk van de lopende training valt daarbuiten**: die moet meteen
+  kloppen.
+- De telling op de pc miste het thema, omdat ze de pagina's zonder de wortel
+  van de app neerzette. Wie dit nog eens meet, begint bij `FitLogApp`.

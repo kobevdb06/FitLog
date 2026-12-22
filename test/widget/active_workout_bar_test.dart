@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/features/workout/presentation/workout_providers.dart';
@@ -136,6 +138,94 @@ void main() {
 
     // Nothing to hide behind here: you did not just start it.
     expect(bar, findsOneWidget);
+  });
+
+  group('a tab stands still while a page moves over it (DECISIONS 364)', () {
+    late int builds;
+    late GoRouter router;
+
+    Future<void> pumpApp(WidgetTester tester) async {
+      builds = 0;
+      router = GoRouter(
+        initialLocation: '/een',
+        routes: [
+          GoRoute(
+            path: '/boven',
+            pageBuilder: (context, state) =>
+                risingPage(const Scaffold(body: Text('boven'))),
+          ),
+          StatefulShellRoute.indexedStack(
+            builder: (context, state, shell) => AppShell(shell: shell),
+            branches: [
+              for (final path in ['/een', '/twee', '/drie', '/vier'])
+                StatefulShellBranch(
+                  routes: [
+                    GoRoute(
+                      path: path,
+                      builder: (context, state) => Consumer(
+                        builder: (context, ref, _) {
+                          builds++;
+                          final on = ref.watch(activeWorkoutProvider).value;
+                          return Text(on == null ? 'niets' : 'loopt');
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('while it sinks away, and up to date right after', (
+      tester,
+    ) async {
+      final id = await controller.startEmpty(name: 'Losse workout');
+      await pumpApp(tester);
+      expect(find.text('loopt'), findsOneWidget);
+      unawaited(router.push('/boven'));
+      await tester.pumpAndSettle();
+
+      builds = 0;
+      router.pop();
+      await controller.cancel(id);
+      await tester.pump();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      expect(find.text('boven'), findsOneWidget, reason: 'still moving');
+      expect(builds, 0);
+
+      await tester.pumpAndSettle();
+      expect(find.text('niets'), findsOneWidget);
+    });
+
+    testWidgets('while it rises', (tester) async {
+      await pumpApp(tester);
+      builds = 0;
+      unawaited(router.push('/boven'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      await controller.startEmpty(name: 'Losse workout');
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      expect(builds, 0);
+
+      await tester.pumpAndSettle();
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('loopt'), findsOneWidget);
+    });
   });
 
   group('de pagina loopt door achter de balk (DECISIONS 362)', () {

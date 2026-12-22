@@ -7,6 +7,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../data/deload_standing.dart';
 import 'deload_providers.dart';
 
@@ -124,7 +125,11 @@ class _DeloadStartSheetState extends ConsumerState<_DeloadStartSheet> {
         .start(from: _from, days: _days, plan: _plan, source: widget.source);
     if (!mounted) return;
     Navigator.of(context).pop(id);
-    showSnack(context, deloadStartedText(_from, _days, DateTime.now()));
+    showMessage(
+      context,
+      MessageKind.done,
+      deloadStartedText(_from, _days, DateTime.now()),
+    );
   }
 
   @override

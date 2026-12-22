@@ -14,6 +14,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../../routing/routes.dart';
@@ -405,14 +406,13 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
         initialValue: current,
         hintText: 'zoals de dienst het noemt',
         confirmLabel: 'Bewaren',
+        problem: (value) =>
+            RegExp(r'^[A-Za-z0-9][A-Za-z0-9._/-]*$').hasMatch(value.trim())
+            ? null
+            : 'Dat is geen modelnaam: letters, cijfers, - . _ /',
       );
       if (typed == null || !mounted) return;
-      final name = typed.trim();
-      if (!RegExp(r'^[A-Za-z0-9][A-Za-z0-9._/-]*$').hasMatch(name)) {
-        showSnack(context, 'Dat is geen modelnaam: letters, cijfers, - . _ /.');
-        return;
-      }
-      chosen = name;
+      chosen = typed.trim();
     }
 
     await ref
@@ -456,16 +456,13 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
       initialValue: '$current',
       hintText: 'aantal vragen per dag',
       confirmLabel: 'Bewaren',
+      problem: (value) => (int.tryParse(value.trim()) ?? 0) > 0
+          ? null
+          : 'Geef een getal groter dan nul',
     );
     if (answer == null || !mounted) return;
 
-    final value = int.tryParse(answer.trim());
-    if (value == null || value <= 0) {
-      showSnack(context, 'Geef een getal groter dan nul.');
-      return;
-    }
-
-    await _setLimit(value);
+    await _setLimit(int.parse(answer.trim()));
   }
 
   Future<void> _setLimit(int value) => ref
@@ -484,7 +481,7 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
     if (!ok || !mounted) return;
 
     await ref.read(databaseProvider).chatDao.deleteAllThreads();
-    if (mounted) showSnack(context, 'Gesprekken gewist.');
+    if (mounted) showMessage(context, MessageKind.removed, 'Gesprekken gewist');
   }
 
   ButtonStyle _danger(BuildContext context) =>

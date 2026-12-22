@@ -17,7 +17,9 @@ import '../../../core/photos/photo_store.dart';
 import '../../../core/photos/picked_copy.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/fit_camera_view.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/step_page.dart';
@@ -71,7 +73,11 @@ Future<Uint8List?> pickPlate(
       path = (await ImagePicker().pickImage(source: ImageSource.gallery))?.path;
     } on PlatformException {
       if (context.mounted) {
-        showSnack(context, 'De foto kon niet gekozen worden.', isError: true);
+        showMessage(
+          context,
+          MessageKind.failed,
+          'De foto kon niet gekozen worden',
+        );
       }
       return null;
     }
@@ -83,7 +89,11 @@ Future<Uint8List?> pickPlate(
     return await preparePhoto(path, longEdge: longEdge);
   } on Object {
     if (context.mounted) {
-      showSnack(context, 'Die foto kon niet gelezen worden.', isError: true);
+      showMessage(
+        context,
+        MessageKind.failed,
+        'Die foto kon niet gelezen worden',
+      );
     }
     return null;
   }
@@ -216,13 +226,15 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
       context,
       title: '${item.name} (g)',
       initialValue: fieldNumber(item.grams),
+      problem: (value) {
+        final grams = parseNutritionNumber(value, above0: true);
+        return grams == null || grams < kPhotoMinGrams || grams > kPhotoMaxGrams
+            ? 'Tussen 1 en 5000 g'
+            : null;
+      },
     );
     if (text == null) return;
-    final grams = parseNutritionNumber(text, above0: true);
-    if (grams == null || grams < kPhotoMinGrams || grams > kPhotoMaxGrams) {
-      if (mounted) showSnack(context, 'Tussen 1 en 5000 g.', isError: true);
-      return;
-    }
+    final grams = parseNutritionNumber(text, above0: true)!;
     setState(() {
       _items = [..._items]..[index] = item.withGrams(grams);
     });
@@ -263,7 +275,11 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
           source: EntrySource.photo,
         );
     if (!mounted) return;
-    showSnack(context, 'Toegevoegd bij ${_meal.label.toLowerCase()}');
+    showMessage(
+      context,
+      MessageKind.done,
+      'Toegevoegd bij ${_meal.label.toLowerCase()}',
+    );
     context.pop(true);
   }
 
@@ -431,47 +447,43 @@ const String kPhotoTerms =
 /// terms and FitLog's policy a tap away.
 Future<bool> confirmPhoto(BuildContext context, WidgetRef ref) async {
   final opener = ref.read(linkOpenerProvider);
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Foto naar Google?'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Voor een schatting gaat je foto naar Google Gemini, met je '
-              'eigen sleutel; verder niets: geen gesprek, niets uit je '
-              'logboek. $kPhotoTerms\n\n'
-              'Je kan dit intrekken onder Instellingen → Voeding.',
-            ),
-            if (opener != null)
-              Wrap(
-                children: [
-                  TextButton(
-                    onPressed: () => opener.open(kGeminiTermsUrl),
-                    child: const Text('Voorwaarden van Google'),
-                  ),
-                  TextButton(
-                    onPressed: () => opener.openOver(kPrivacyUrl),
-                    child: const Text('Privacyverklaring'),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
+  final ok = await ask<bool>(
+    context,
+    builder: (context) => AskSheet(
+      title: 'Foto naar Google?',
+      answers: [
+        AskButton('Akkoord', onPressed: () => Navigator.of(context).pop(true)),
+        AskButton(
+          'Annuleren',
+          weight: AskWeight.plain,
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Annuleren'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Akkoord'),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Voor een schatting gaat je foto naar Google Gemini, met je '
+            'eigen sleutel; verder niets: geen gesprek, niets uit je '
+            'logboek. $kPhotoTerms\n\n'
+            'Je kan dit intrekken onder Instellingen → Voeding.',
+          ),
+          if (opener != null)
+            Wrap(
+              children: [
+                TextButton(
+                  onPressed: () => opener.open(kGeminiTermsUrl),
+                  child: const Text('Voorwaarden van Google'),
+                ),
+                TextButton(
+                  onPressed: () => opener.openOver(kPrivacyUrl),
+                  child: const Text('Privacyverklaring'),
+                ),
+              ],
+            ),
+        ],
+      ),
     ),
   );
   return ok ?? false;

@@ -9,6 +9,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
@@ -136,9 +137,10 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
       now: now,
     );
     if (!mounted) return;
-    showSnack(
+    showMessage(
       context,
-      withTargets ? 'Je doelen staan klaar.' : 'Bewaard, zonder doel.',
+      MessageKind.done,
+      withTargets ? 'Je doelen staan klaar.' : 'Bewaard, zonder doel',
     );
     context.pop();
   }
@@ -150,7 +152,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     final blocked = await coach.intakeBlocker();
     if (!mounted) return;
     if (blocked != null) {
-      showSnack(context, blocked, isError: true);
+      showMessage(context, MessageKind.failed, blocked);
       return;
     }
     setState(() => _saving = true);
@@ -178,10 +180,10 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     if (!mounted) return;
     if (thread == null) {
       setState(() => _saving = false);
-      showSnack(
+      showMessage(
         context,
-        'De coach ziet je voeding pas als je gezondheidsgegevens deelt.',
-        isError: true,
+        MessageKind.info,
+        'De coach ziet je voeding pas als je gezondheidsgegevens deelt',
       );
       return;
     }

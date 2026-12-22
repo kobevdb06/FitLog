@@ -13,6 +13,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/settings_list.dart';
 import 'chat_providers.dart';
 
@@ -49,8 +50,9 @@ class CoachMemoryScreen extends ConsumerWidget {
 
     Future<void> add() async {
       if (notes.length >= kCoachNoteMax) {
-        showSnack(
+        showMessage(
           context,
+          MessageKind.info,
           'Het geheugen is vol: $kCoachNoteMax notities. Pas er een aan of '
           'laat er een vergeten.',
         );

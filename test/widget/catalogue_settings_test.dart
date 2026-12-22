@@ -100,7 +100,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Slee wordt nog door 1 oefening gebruikt.'),
+      find.text('Slee wordt nog door 1 oefening gebruikt'),
       findsOneWidget,
     );
     expect(await db.exercisesDao.customCategories(), hasLength(1));

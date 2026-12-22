@@ -7,6 +7,7 @@ import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
 import 'supplement_providers.dart';
@@ -57,6 +58,14 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
   List<_MomentDraft> _moments = [_MomentDraft(kind: MomentKind.time)];
   bool _filled = false;
 
+  /// What is wrong with a field, said at the field itself.
+  String? _nameError;
+  String? _doseError;
+  String? _stockError;
+  final _nameFocus = FocusNode();
+  final _doseFocus = FocusNode();
+  final _stockFocus = FocusNode();
+
   bool get _isNew => widget.supplementId == null;
 
   @override
@@ -98,6 +107,9 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
     _dose.dispose();
     _stock.dispose();
     _note.dispose();
+    _nameFocus.dispose();
+    _doseFocus.dispose();
+    _stockFocus.dispose();
     super.dispose();
   }
 
@@ -153,150 +165,171 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
           TextButton(onPressed: _save, child: const Text('Opslaan')),
         ],
       ),
-      body: ListView(
+      // All of it laid out, so a field with a mistake can come into sight.
+      body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.lg,
         ),
-        children: [
-          TextField(
-            controller: _name,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Naam'),
-            onChanged: (_) => setState(() {}),
-          ),
-          if (_isNew) ...[
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _name,
+              focusNode: _nameFocus,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Naam',
+                error: _nameError == null ? null : FieldError(_nameError!),
+              ),
+              onChanged: (_) => setState(() => _nameError = null),
+            ),
+            if (_isNew) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final name in kSupplementSuggestions)
+                    if (name != _name.text.trim())
+                      ActionChip(
+                        label: Text(name),
+                        onPressed: () => setState(() => _name.text = name),
+                      ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _dose,
+                    focusNode: _doseFocus,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Dosis',
+                      error: _doseError == null
+                          ? null
+                          : FieldError(_doseError!),
+                    ),
+                    onChanged: (_) => setState(() => _doseError = null),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: PickerField(
+                    label: 'Eenheid',
+                    text: _unit.many,
+                    onTap: _pickUnit,
+                  ),
+                ),
+              ],
+            ),
+            const SectionHeader(
+              'Wanneer',
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+            ),
+            for (final (i, moment) in _moments.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: _MomentCard(
+                  moment: moment,
+                  dose: parseSupplementNumber(_dose.text),
+                  unit: _unit,
+                  onChanged: () => setState(() {}),
+                  onRemove: _moments.length == 1
+                      ? null
+                      : () => setState(() => _moments.removeAt(i)),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _addMoment,
+                icon: const Icon(Icons.add),
+                label: const Text('Moment toevoegen'),
+              ),
+            ),
             const SizedBox(height: AppSpacing.sm),
             Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.xs,
               children: [
-                for (final name in kSupplementSuggestions)
-                  if (name != _name.text.trim())
-                    ActionChip(
-                      label: Text(name),
-                      onPressed: () => setState(() => _name.text = name),
-                    ),
+                for (final food in WithFood.values)
+                  ChoiceChip(
+                    label: Text(food.label),
+                    selected: _withFood == food,
+                    onSelected: (_) => setState(() => _withFood = food),
+                  ),
               ],
             ),
+            const SectionHeader(
+              'Voorraad',
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+            ),
+            TextField(
+              controller: _stock,
+              focusNode: _stockFocus,
+              onChanged: (_) {
+                if (_stockError != null) setState(() => _stockError = null);
+              },
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Nog in huis (${_unit.many})',
+                helperText:
+                    'Optioneel. Gaat omlaag met elke dosis die je '
+                    'afvinkt; als het nog een week meegaat, krijg je een melding.',
+                helperMaxLines: 3,
+                error: _stockError == null ? null : FieldError(_stockError!),
+              ),
+            ),
+            const SectionHeader(
+              'Tot wanneer',
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+            ),
+            PickerField(
+              label: 'Laatste dag',
+              text: _lastDay == null
+                  ? 'Geen einddatum'
+                  : _dateLabel(dayOf(_lastDay!)),
+              muted: _lastDay == null,
+              onTap: _pickLastDay,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            TextField(
+              controller: _note,
+              maxLines: 3,
+              minLines: 1,
+              maxLength: 300,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Notitie',
+                hintText: 'bijvoorbeeld merk, 1 schep = 5 g',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
           ],
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _dose,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(labelText: 'Dosis'),
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: PickerField(
-                  label: 'Eenheid',
-                  text: _unit.many,
-                  onTap: _pickUnit,
-                ),
-              ),
-            ],
-          ),
-          const SectionHeader(
-            'Wanneer',
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-          ),
-          for (final (i, moment) in _moments.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: _MomentCard(
-                moment: moment,
-                dose: parseSupplementNumber(_dose.text),
-                unit: _unit,
-                onChanged: () => setState(() {}),
-                onRemove: _moments.length == 1
-                    ? null
-                    : () => setState(() => _moments.removeAt(i)),
-              ),
-            ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _addMoment,
-              icon: const Icon(Icons.add),
-              label: const Text('Moment toevoegen'),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final food in WithFood.values)
-                ChoiceChip(
-                  label: Text(food.label),
-                  selected: _withFood == food,
-                  onSelected: (_) => setState(() => _withFood = food),
-                ),
-            ],
-          ),
-          const SectionHeader(
-            'Voorraad',
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-          ),
-          TextField(
-            controller: _stock,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: 'Nog in huis (${_unit.many})',
-              helperText:
-                  'Optioneel. Gaat omlaag met elke dosis die je '
-                  'afvinkt; als het nog een week meegaat, krijg je een melding.',
-              helperMaxLines: 3,
-            ),
-          ),
-          const SectionHeader(
-            'Tot wanneer',
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-          ),
-          PickerField(
-            label: 'Laatste dag',
-            text: _lastDay == null
-                ? 'Geen einddatum'
-                : _dateLabel(dayOf(_lastDay!)),
-            muted: _lastDay == null,
-            onTap: _pickLastDay,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          TextField(
-            controller: _note,
-            maxLines: 3,
-            minLines: 1,
-            maxLength: 300,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Notitie',
-              hintText: 'bijvoorbeeld merk, 1 schep = 5 g',
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xxl),
-        ],
+        ),
       ),
     );
   }
@@ -383,27 +416,41 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
   Future<void> _save() async {
     final name = _name.text.trim();
     final dose = parseSupplementNumber(_dose.text);
-    String? error;
-    if (name.isEmpty) {
-      error = 'Geef het een naam.';
-    } else if (dose == null && _moments.any((m) => m.amount == null)) {
-      error = 'Vul de dosis in, een getal boven nul.';
-    } else if (_moments.isEmpty) {
-      error = 'Kies wanneer je het neemt.';
-    } else if (_moments.any(
-      (m) => m.kind == MomentKind.time && m.weekdays.isEmpty,
-    )) {
-      error = 'Kies voor elk uur minstens één dag.';
-    }
     final stockText = _stock.text.trim();
     final stock = stockText.isEmpty ? null : parseSupplementNumber(stockText);
-    if (error == null && stockText.isNotEmpty && stock == null) {
-      error = 'De voorraad is een getal boven nul, of leeg.';
+    setState(() {
+      _nameError = name.isEmpty ? 'Geef het een naam' : null;
+      _doseError = dose == null && _moments.any((m) => m.amount == null)
+          ? 'Een getal boven nul'
+          : null;
+      _stockError = stockText.isNotEmpty && stock == null
+          ? 'Een getal boven nul, of leeg'
+          : null;
+    });
+    final wrong = _nameError != null
+        ? _nameFocus
+        : _doseError != null
+        ? _doseFocus
+        : _stockError != null
+        ? _stockFocus
+        : null;
+    if (wrong != null) {
+      // Below it in a long form the field is out of sight; the keyboard
+      // brings it up.
+      wrong.requestFocus();
+      return;
     }
-    if (error != null) {
-      // On screen wherever you are in the form: below it, it was out of
-      // sight on a phone.
-      showSnack(context, error, isError: true);
+    // About more than one field, so in a message, wherever you are.
+    if (_moments.isEmpty) {
+      showMessage(context, MessageKind.info, 'Kies wanneer je het neemt');
+      return;
+    }
+    if (_moments.any((m) => m.kind == MomentKind.time && m.weekdays.isEmpty)) {
+      showMessage(
+        context,
+        MessageKind.info,
+        'Kies voor elk uur minstens één dag',
+      );
       return;
     }
     final note = _note.text.trim();

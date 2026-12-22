@@ -179,7 +179,7 @@ void main() {
       }
 
       expect(find.text('Vergelijk 4 foto\'s'), findsOneWidget);
-      expect(find.text('Hoogstens 4 foto\'s tegelijk.'), findsOneWidget);
+      expect(find.text('Hoogstens 4 foto\'s tegelijk'), findsOneWidget);
     });
 
     testWidgets('leaving the choosing puts the photo back on a tap', (

@@ -1,3 +1,4 @@
+import 'package:fitlog/core/widgets/ask_sheet.dart';
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/schedule.dart';
 import 'package:fitlog/core/db/database.dart';
@@ -145,7 +146,7 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(AskSheet),
         matching: find.text('Ga verder'),
       ),
     );

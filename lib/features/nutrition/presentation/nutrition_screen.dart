@@ -12,6 +12,7 @@ import '../../../routing/routes.dart';
 import '../domain/nutrition_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import 'calendar_sheet.dart';
 import 'day_plan_widgets.dart';
 import 'empty_bowl.dart';
@@ -427,7 +428,9 @@ class _MealSection extends ConsumerWidget {
     );
     if (name == null || name.trim().isEmpty || !context.mounted) return;
     await dao.saveMeal(name, from: (day: day, meal: meal));
-    if (context.mounted) showSnack(context, 'Maaltijd bewaard');
+    if (context.mounted) {
+      showMessage(context, MessageKind.done, 'Maaltijd bewaard');
+    }
   }
 
   Future<void> _copyYesterday(BuildContext context, NutritionDao dao) async {
@@ -593,15 +596,9 @@ Future<void> deleteEntryWithUndo(
 ) async {
   final gone = await dao.deleteEntry(id);
   if (gone == null) return;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text('"${gone.name}" verwijderd'),
-        action: SnackBarAction(
-          label: 'Zet terug',
-          onPressed: () => dao.restoreEntry(gone),
-        ),
-      ),
-    );
+  showUndo(
+    messenger,
+    '${gone.name} verwijderd',
+    onUndo: () => dao.restoreEntry(gone),
+  );
 }

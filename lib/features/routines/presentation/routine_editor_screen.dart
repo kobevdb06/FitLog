@@ -12,8 +12,9 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/colour_picker.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/dashed_button.dart';
+import '../../../core/widgets/add_row.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
@@ -92,6 +93,8 @@ class RoutineEditorScreen extends ConsumerStatefulWidget {
 class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
   final _nameController = TextEditingController();
   final _notesController = TextEditingController();
+  final _nameFocus = FocusNode();
+  bool _nameMissing = false;
   final List<_DraftExercise> _exercises = [];
 
   String? _folderId;
@@ -120,6 +123,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _nameFocus.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -388,11 +392,13 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      showSnack(context, 'Geef de routine een naam.', isError: true);
+      // At the name itself, wherever in the list you are.
+      setState(() => _nameMissing = true);
+      _nameFocus.requestFocus();
       return;
     }
     if (_exercises.isEmpty) {
-      showSnack(context, 'Voeg minstens een oefening toe.', isError: true);
+      showMessage(context, MessageKind.info, 'Voeg minstens een oefening toe');
       return;
     }
 
@@ -439,7 +445,13 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
       // 286).
       if (!mounted) return;
       setState(() => _saving = false);
-      showSnack(context, 'Bewaren lukte niet: $error', isError: true);
+      showMessage(
+        context,
+        MessageKind.failed,
+        'Bewaren lukte niet',
+        detail: '$error',
+        retry: _save,
+      );
       return;
     }
     if (mounted) Navigator.of(context).pop();
@@ -477,6 +489,11 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
       body: ReorderableCards(
         header: _Header(
           nameController: _nameController,
+          nameFocus: _nameFocus,
+          nameMissing: _nameMissing,
+          onName: () {
+            if (_nameMissing) setState(() => _nameMissing = false);
+          },
           notesController: _notesController,
           folders: folders,
           folderId: _folderId,
@@ -557,10 +574,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
             AppSpacing.md,
             AppSpacing.lg + 120,
           ),
-          child: DashedButton(
-            label: 'Oefening toevoegen',
-            onPressed: _addExercises,
-          ),
+          child: AddRow(label: 'Oefening toevoegen', onPressed: _addExercises),
         ),
       ),
     );
@@ -570,6 +584,9 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
 class _Header extends StatefulWidget {
   const _Header({
     required this.nameController,
+    required this.nameFocus,
+    required this.nameMissing,
+    required this.onName,
     required this.notesController,
     required this.folders,
     required this.folderId,
@@ -580,6 +597,11 @@ class _Header extends StatefulWidget {
   });
 
   final TextEditingController nameController;
+  final FocusNode nameFocus;
+  final bool nameMissing;
+
+  /// The name changed.
+  final VoidCallback onName;
   final TextEditingController notesController;
   final List<RoutineFolderRow> folders;
   final String? folderId;
@@ -596,13 +618,6 @@ class _Header extends StatefulWidget {
 
 class _HeaderState extends State<_Header> {
   bool _colours = false;
-  final _nameFocus = FocusNode();
-
-  @override
-  void dispose() {
-    _nameFocus.dispose();
-    super.dispose();
-  }
 
   Future<void> _note() async {
     final note = await promptForText(
@@ -647,7 +662,8 @@ class _HeaderState extends State<_Header> {
             label: 'Naam',
             child: TextField(
               controller: widget.nameController,
-              focusNode: _nameFocus,
+              focusNode: widget.nameFocus,
+              onChanged: (_) => widget.onName(),
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               keyboardType: TextInputType.text,
@@ -657,6 +673,9 @@ class _HeaderState extends State<_Header> {
               decoration: InputDecoration(
                 filled: false,
                 hintText: 'Naam',
+                error: widget.nameMissing
+                    ? const FieldError('Geef de routine een naam')
+                    : null,
                 hintStyle: theme.textTheme.headlineMedium?.copyWith(
                   color: muted,
                 ),
@@ -673,7 +692,7 @@ class _HeaderState extends State<_Header> {
                 ),
                 suffixIcon: ExcludeSemantics(
                   child: IconButton(
-                    onPressed: _nameFocus.requestFocus,
+                    onPressed: widget.nameFocus.requestFocus,
                     icon: Icon(Icons.edit_outlined, size: 20, color: muted),
                   ),
                 ),

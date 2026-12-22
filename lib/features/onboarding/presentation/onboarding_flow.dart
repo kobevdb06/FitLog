@@ -12,6 +12,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/step_page.dart';
 import '../../lock/presentation/pin_pad.dart';
@@ -607,8 +608,9 @@ class _RecoveryShowStep extends StatelessWidget {
             // (DECISIONS 265).
             await ScreenGuard.copySecret(phrase);
             if (context.mounted) {
-              showSnack(
+              showMessage(
                 context,
+                MessageKind.done,
                 'Herstelzin gekopieerd. Over een minuut is ze weer '
                 'van het klembord.',
               );

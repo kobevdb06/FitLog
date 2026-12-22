@@ -7,8 +7,8 @@ import 'routes.dart';
 /// shortcut, the notification, the panel - with Start underneath it.
 ///
 /// `go` straight to the session replaced everything: there was no page
-/// under it, "Verbergen" threw, and "Workout weggooien" stopped on that
-/// throw before the session was thrown away (DECISIONS 246).
+/// under it, "Verbergen" threw, and throwing the workout away stopped on
+/// that throw before the session was thrown away (DECISIONS 246).
 Future<void> openWorkoutFromOutside(GoRouter router) async {
   // A push builds on what the router shows, and a go lands a few frames
   // later: a push before it landed was overwritten by it. So a go only when

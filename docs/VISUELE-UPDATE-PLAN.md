@@ -7,10 +7,13 @@ gebeurt pas als hij erom vraagt.
 **Ronde 5 is ook gebouwd** (22 december 2026), met het kleurenwiel, als versie 1.78.0.
 Zie *Ronde 5*.
 
+**Ronde 6 is goedgekeurd en gebouwd** (22 december 2026): toevoegen, afronden, verslepen en de
+meldingen. Nog niet vastgelegd in een versie. Zie *Ronde 6*.
+
 ## Begin hier (nieuwe sessie)
 
-1. Alles in dit plan is gebouwd, ook ronde 5. Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* staat
-   wat er anders werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 357.
+1. Heel dit plan is gebouwd, ook ronde 5 en 6. Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* en
+   *Ronde 6* staat wat er anders werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 361.
 2. Wil de eigenaar iets veranderen, pas het dan aan in de app en noteer het bij die stap.
 3. Terug naar het uiterlijk van voor de update: commit `082eccb`.
 
@@ -294,6 +297,55 @@ Zo gebouwd, en dit is anders dan getekend:
 - Een foto bij het vergelijken krijgt een kader zo groot als de foto zelf; ze wordt nooit afgesneden. De
   pose staat onder de datum.
 - De helderheid van een eigen kleur gaat van 30% tot 100%.
+
+## Ronde 6
+
+*(22 december 2026, goedgekeurd en gebouwd)* Na het eerste gebruik van 1.78.0 wil de eigenaar drie
+dingen anders: *Oefening toevoegen* en *Workout weggooien* tijdens een training, wat er gebeurt als je een
+oefening verplaatst terwijl er een openstaat, en de meldingen in de app.
+
+De tekeningen staan in `docs/ontwerp/ronde6/` (52 tot 65, donker en licht, `index.html` toont alles) en op het
+canvas, pagina `ronde6`, versie `1797950110-f1ca`. Tekening 56 beweegt: open de html. Opnieuw tekenen:
+`docs/ontwerp/bron/export6.py`.
+
+| Nr | Scherm | Wat verandert |
+|---|---|---|
+| 52 | Oefening toevoegen | Geen stippellijn meer. De laatste rij van de lijst, met een rond plusje op de lijn van de grepen en de tekst op de lijn van de namen |
+| 53 | Andere keuze | Een ronde plus naast *Afronden*. Altijd in beeld, maar de regel onder de naam breekt dan af. Niet het voorstel |
+| 54 | Afronden | Een venster onderaan met drie knoppen in volle zin, in plaats van het kleine dialoogvenster |
+| 55 | Afronden zonder iets te doen | Hier komt weggooien terecht: *Stoppen zonder bewaren*. *Workout weggooien* onderaan de lijst verdwijnt |
+| 56 tot 59 | Een oefening verplaatsen | De open oefening klapt dicht en alles schuift samen naar boven, in 220 ms. De lijst begint dus altijd bovenaan. Bij het loslaten gaat alles in dezelfde tijd weer open |
+| 60 tot 64 | Meldingen | Één ronde balk, in de vorm van de rustbalk, met een teken dat zegt wat voor melding het is. Altijd op één regel met de knop ernaast |
+| 65 | Fout bij een veld | Een fout in wat je invult staat bij het veld, niet in een melding |
+
+Bij het bouwen:
+
+- **Toevoegen.** Dezelfde rij komt in het bewerken van een workout en van een training van vroeger, zodat het
+  overal hetzelfde is.
+- **Afronden.** Heb je iets afgevinkt, dan zie je 54; staat alles afgevinkt, dan alleen *Afronden* en *Verder
+  trainen*. Is er niets afgevinkt, dan 55. Een training waarin je al iets deed, gooi je weg door ze af te ronden en
+  daarna in de geschiedenis te verwijderen.
+- **Verplaatsen** (`ReorderableCards`). Nu komt er lege ruimte boven de lijst, zodat de kaart onder je vinger
+  blijft. Die ruimte verdwijnt. De kaart schuift mee naar haar plaats en volgt vanaf daar je vinger, die dan lager
+  staat. Zonder te bewegen verandert de volgorde nooit. Laat de lijst niet vanzelf naar het einde lopen, en kijk na of de onderste plaats bereikbaar is als je een lage kaart pakt: is er onder je vinger te weinig
+  scherm, dan beweegt de kaart sneller dan je vinger. Een lijst langer dan het scherm begint bovenaan als de kaart
+  dan in beeld blijft; anders zo hoog als kan.
+- **Beweging.** 220 ms, snel weg en zacht tot stilstand. Met *minder beweging* aan gebeurt het meteen.
+- **Meldingen.** Één gedeelde bouwsteen voor de 91 oproepen van `showSnack` en de vier plekken die nu zelf een
+  `SnackBar` maken. Vijf soorten: weggehaald, gelukt, goed om te weten, mislukt, record. *Ongedaan maken* wordt overal
+  *Zet terug*. De melding staat boven de rustbalk, de knop onderaan of het menu, nooit eroverheen. Je veegt ze weg.
+  Een schermlezer leest ze voor, en met een schermlezer aan blijft een melding met een knop staan.
+- **Mislukt** krijgt alleen *Opnieuw* waar dat kan. Het rode vlak over de hele breedte verdwijnt.
+- **Andere vragen** (verwijderen, weggooien, stoppen) krijgen hetzelfde venster als 54.
+- Met grote letters mag de tekst van een melding over twee regels lopen; de knop blijft ernaast.
+
+Anders dan getekend of beschreven (DECISIONS 358 tot 361):
+
+- Een mislukte melding zonder *Opnieuw* gaat na zes seconden weg; met *Opnieuw* blijft ze staan.
+- De kaarten in de chat houden *Ongedaan maken*.
+- Vensters waarin je typt, een code scant of je herstelzin leest, blijven dialoogvensters.
+- Een fout over meer velden samen blijft een melding.
+- Is de uitleg in een venster onderaan lang, dan schuift de tekst en blijven de knoppen in beeld.
 
 ## Open punten
 

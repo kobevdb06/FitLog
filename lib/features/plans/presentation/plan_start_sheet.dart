@@ -7,6 +7,7 @@ import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../data/plan_actions.dart';
 
 /// Start schema: from which Monday, and which schema stops for it.
@@ -170,5 +171,5 @@ Future<void> sayPlanStarted(
   final plan = await ref.read(databaseProvider).plansDao.plan(id);
   final from = plan?.from;
   if (from == null || !context.mounted) return;
-  showSnack(context, planStartedText(from, DateTime.now()));
+  showMessage(context, MessageKind.done, planStartedText(from, DateTime.now()));
 }

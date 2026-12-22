@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../data/links.dart';
 import 'chat_providers.dart';
 
@@ -63,11 +64,11 @@ class _PhotoPrompts extends ConsumerWidget {
               onPressed: () async {
                 final opened = await opener.open(kGeminiUrl);
                 if (!opened && context.mounted) {
-                  showSnack(
+                  showMessage(
                     context,
+                    MessageKind.failed,
                     'Gemini kon niet geopend worden. Ga in je browser naar '
                     'gemini.google.com.',
-                    isError: true,
                   );
                 }
               },

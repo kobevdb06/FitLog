@@ -17,7 +17,7 @@ import 'helpers.dart';
 /// notification, the panel (DECISIONS 246).
 ///
 /// Those opened it with `go`, which replaces everything: no page lay under
-/// the session. "Verbergen" threw, and "Workout weggooien" stopped on the
+/// the session. "Verbergen" threw, and "Stoppen zonder bewaren" stopped on the
 /// same throw before the session was thrown away.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -103,16 +103,14 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('Workout weggooien throws it away, and goes to Start', (
+  testWidgets('Stoppen zonder bewaren throws it away, and goes to Start', (
     tester,
   ) async {
     await pumpAlone(tester);
 
-    await tester.ensureVisible(find.text('Workout weggooien'));
+    await tester.tap(find.text('Afronden'));
     await frames(tester);
-    await tester.tap(find.text('Workout weggooien'));
-    await frames(tester);
-    await tester.tap(find.text('Weggooien'));
+    await tester.tap(find.text('Stoppen zonder bewaren'));
     await frames(tester);
 
     expect(tester.takeException(), isNull);

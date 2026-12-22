@@ -6,7 +6,7 @@ import '../../../core/db/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../routing/routes.dart';
 import '../../supplements/domain/supplement.dart';
 import '../domain/coach_proposal.dart';
@@ -42,7 +42,7 @@ class _SupplementProposalCardState
     try {
       await action();
     } on Object catch (error) {
-      if (mounted) showSnack(context, '$error', isError: true);
+      if (mounted) showMessage(context, MessageKind.failed, '$error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -54,11 +54,12 @@ class _SupplementProposalCardState
       index: widget.index,
     );
     if (id == null || !mounted) return;
-    showSnack(
+    showMessage(
       context,
+      MessageKind.done,
       widget.proposal.kind == ProposalKind.supplement
           ? 'Supplement toegevoegd.'
-          : 'Supplement aangepast.',
+          : 'Supplement aangepast',
     );
   });
 

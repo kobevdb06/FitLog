@@ -10,7 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import '../camera/fit_camera.dart';
 import '../photos/picked_copy.dart';
 import '../theme/app_spacing.dart';
-import 'dialogs.dart';
+import 'messages.dart';
 
 /// Opens FitLog's own camera as a page of its own (DECISIONS 341): a photo,
 /// then *Opnieuw* or [confirmLabel]. Gives back the path of the photo in the
@@ -181,10 +181,10 @@ class _FitCameraViewState extends ConsumerState<FitCameraView>
       await _rest();
     } on Object {
       if (mounted) {
-        showSnack(
+        showMessage(
           context,
+          MessageKind.failed,
           'De foto lukte niet. Probeer opnieuw.',
-          isError: true,
         );
       }
     } finally {

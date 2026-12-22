@@ -9,6 +9,7 @@ import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../share/domain/product_code.dart';
 import '../../share/presentation/qr_view.dart';
@@ -254,7 +255,7 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
         ),
       );
     } on FormatException catch (error) {
-      showSnack(context, error.message, isError: true);
+      showMessage(context, MessageKind.failed, error.message);
       return;
     }
     showDialog<void>(

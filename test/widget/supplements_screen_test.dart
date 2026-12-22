@@ -170,12 +170,12 @@ void main() {
 
     await tester.tap(find.text('Opslaan'));
     await tester.pumpAndSettle();
-    expect(find.text('Geef het een naam.'), findsOneWidget);
+    expect(find.text('Geef het een naam'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextField, 'Naam'), 'Zink');
     await tester.tap(find.text('Opslaan'));
     await tester.pumpAndSettle();
-    expect(find.text('Vul de dosis in, een getal boven nul.'), findsOneWidget);
+    expect(find.text('Een getal boven nul'), findsOneWidget);
     expect(await db.supplementsDao.supplements(), isEmpty);
   });
 

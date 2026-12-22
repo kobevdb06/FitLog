@@ -15,6 +15,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/colour_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/line_icon.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/search_field.dart';
@@ -802,7 +803,11 @@ Future<void> scanAndImportRoutine(BuildContext context, WidgetRef ref) async {
   final added = await ImportRoutineScreen.open(context, routine);
   if (added == null || !context.mounted) return;
 
-  showSnack(context, 'Routine "${routine.name}" toegevoegd');
+  showMessage(
+    context,
+    MessageKind.done,
+    'Routine "${routine.name}" toegevoegd',
+  );
   context.push(Routes.routineDetail(added));
 }
 

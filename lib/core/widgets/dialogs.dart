@@ -10,6 +10,7 @@ import '../db/models.dart';
 import '../formatting/formatters.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'ask_sheet.dart';
 import 'common.dart';
 import 'photo_image.dart';
 
@@ -22,22 +23,21 @@ Future<bool> confirm(
   String cancelLabel = 'Annuleren',
   bool destructive = false,
 }) async {
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(cancelLabel),
-        ),
-        FilledButton(
-          style: destructive
-              ? FilledButton.styleFrom(backgroundColor: AppColors.dangerFill)
-              : null,
+  final result = await ask<bool>(
+    context,
+    builder: (context) => AskSheet(
+      title: title,
+      message: message,
+      answers: [
+        AskButton(
+          confirmLabel,
+          weight: destructive ? AskWeight.danger : AskWeight.main,
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(confirmLabel),
+        ),
+        AskButton(
+          cancelLabel,
+          weight: AskWeight.plain,
+          onPressed: () => Navigator.of(context).pop(false),
         ),
       ],
     ),
@@ -46,6 +46,9 @@ Future<bool> confirm(
 }
 
 /// A single line of text input.
+///
+/// [problem] says what is wrong with an answer, under the field and without
+/// closing: a mistake is said where you made it (DECISIONS 358).
 Future<String?> promptForText(
   BuildContext context, {
   required String title,
@@ -55,6 +58,7 @@ Future<String?> promptForText(
   int maxLines = 1,
   int? maxLength,
   TextCapitalization capitalization = TextCapitalization.sentences,
+  String? Function(String value)? problem,
 }) {
   return showDialog<String>(
     context: context,
@@ -66,6 +70,7 @@ Future<String?> promptForText(
       maxLines: maxLines,
       maxLength: maxLength,
       capitalization: capitalization,
+      problem: problem,
     ),
   );
 }
@@ -84,6 +89,7 @@ class _TextPrompt extends StatefulWidget {
     required this.maxLines,
     required this.maxLength,
     required this.capitalization,
+    required this.problem,
   });
 
   final String title;
@@ -96,6 +102,7 @@ class _TextPrompt extends StatefulWidget {
   /// without being seen.
   final int? maxLength;
   final TextCapitalization capitalization;
+  final String? Function(String value)? problem;
 
   @override
   State<_TextPrompt> createState() => _TextPromptState();
@@ -105,6 +112,17 @@ class _TextPromptState extends State<_TextPrompt> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.initialValue,
   );
+
+  String? _problem;
+
+  void _done() {
+    final problem = widget.problem?.call(_controller.text);
+    if (problem != null) {
+      setState(() => _problem = problem);
+      return;
+    }
+    Navigator.of(context).pop(_controller.text);
+  }
 
   @override
   void dispose() {
@@ -122,20 +140,21 @@ class _TextPromptState extends State<_TextPrompt> {
         maxLines: widget.maxLines,
         maxLength: widget.maxLength,
         textCapitalization: widget.capitalization,
-        decoration: InputDecoration(hintText: widget.hintText),
-        onSubmitted: widget.maxLines == 1
-            ? (value) => Navigator.of(context).pop(value)
-            : null,
+        decoration: InputDecoration(
+          hintText: widget.hintText,
+          error: _problem == null ? null : FieldError(_problem!),
+        ),
+        onChanged: (_) {
+          if (_problem != null) setState(() => _problem = null);
+        },
+        onSubmitted: widget.maxLines == 1 ? (_) => _done() : null,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Annuleren'),
         ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: Text(widget.confirmLabel),
-        ),
+        FilledButton(onPressed: _done, child: Text(widget.confirmLabel)),
       ],
     );
   }
@@ -330,8 +349,8 @@ Future<bool> confirmByTyping(
   required String message,
   required String word,
 }) async {
-  final result = await showDialog<bool>(
-    context: context,
+  final result = await ask<bool>(
+    context,
     builder: (context) =>
         _TypeToConfirmDialog(title: title, message: message, word: word),
   );
@@ -365,37 +384,34 @@ class _TypeToConfirmDialogState extends State<_TypeToConfirmDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(widget.message),
-          const SizedBox(height: AppSpacing.lg),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            autocorrect: false,
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(hintText: widget.word),
-            onChanged: (value) => setState(
-              () => _matches = value.trim().toUpperCase() == widget.word,
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Annuleren'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.dangerFill),
+    return AskSheet(
+      title: widget.title,
+      message: widget.message,
+      answers: [
+        AskButton(
+          'Definitief wissen',
+          weight: AskWeight.danger,
           onPressed: _matches ? () => Navigator.of(context).pop(true) : null,
-          child: const Text('Definitief wissen'),
+        ),
+        AskButton(
+          'Annuleren',
+          weight: AskWeight.plain,
+          onPressed: () => Navigator.of(context).pop(false),
         ),
       ],
+      child: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          autocorrect: false,
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(hintText: widget.word),
+          onChanged: (value) => setState(
+            () => _matches = value.trim().toUpperCase() == widget.word,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -449,22 +465,30 @@ Future<T?> showAppSheet<T>({
   );
 }
 
-/// A short message at the bottom of the screen.
-void showSnack(BuildContext context, String message, {bool isError = false}) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        // White on the darker red: the snack's own text colour was 3.3:1
-        // on the red in dark mode, and less in light (DECISIONS 305).
-        content: Text(
-          message,
-          style: isError ? const TextStyle(color: Colors.white) : null,
+/// What is wrong with a field, right under it.
+class FieldError extends StatelessWidget {
+  const FieldError(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colour = AppColors.dangerOf(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.error_outline, size: 18, color: colour),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: colour),
+          ),
         ),
-        backgroundColor: isError ? AppColors.dangerFill : null,
-        duration: const Duration(seconds: 3),
-      ),
+      ],
     );
+  }
 }
 
 /// The set type picker.

@@ -14,6 +14,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/exercise_avatar.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/step_page.dart';
@@ -217,7 +218,12 @@ class RoutineDetailScreen extends ConsumerWidget {
       // Without this the failure went nowhere: the button appeared to do
       // nothing at all. Surfaced, not swallowed - the action still failed.
       if (context.mounted) {
-        showSnack(context, 'Dat lukte niet: $error', isError: true);
+        showMessage(
+          context,
+          MessageKind.failed,
+          'Dat lukte niet',
+          detail: '$error',
+        );
       }
       rethrow;
     }
@@ -235,8 +241,9 @@ class RoutineDetailScreen extends ConsumerWidget {
 
     await actions.setScheduledDays(routineId, chosen);
     if (!context.mounted) return;
-    showSnack(
+    showMessage(
       context,
+      MessageKind.done,
       chosen.isEmpty
           ? 'Niet meer ingepland'
           : Formatters.scheduleSentence(chosen),
@@ -290,8 +297,9 @@ class RoutineDetailScreen extends ConsumerWidget {
 
     final left = await actions.restoreVersion(picked.id);
     if (!context.mounted) return;
-    showSnack(
+    showMessage(
       context,
+      MessageKind.info,
       left == 0
           ? 'Vorige versie teruggezet'
           : 'Vorige versie teruggezet, zonder $left '
@@ -405,7 +413,7 @@ class RoutineDetailScreen extends ConsumerWidget {
         ? 'Verplaatst naar het hoofdniveau'
         : 'Verplaatst naar '
               '"${(await actions.folders()).firstWhere((f) => f.id == target).name}"';
-    if (context.mounted) showSnack(context, label);
+    if (context.mounted) showMessage(context, MessageKind.done, label);
   }
 
   Future<void> _runMenu(
@@ -432,7 +440,7 @@ class RoutineDetailScreen extends ConsumerWidget {
       case 'duplicate':
         final id = await actions.duplicate(routineId);
         if (context.mounted) {
-          showSnack(context, 'Kopie gemaakt');
+          showMessage(context, MessageKind.done, 'Kopie gemaakt');
           context.pushReplacement(Routes.routineDetail(id));
         }
       case 'delete':
@@ -444,11 +452,11 @@ class RoutineDetailScreen extends ConsumerWidget {
         final running = await db.plansDao.running();
         if (routine?.planId != null && routine!.planId == running?.id) {
           if (!context.mounted) return;
-          showSnack(
+          showMessage(
             context,
+            MessageKind.info,
             'Dit is een sessie van je schema "${running!.name}". Haal ze '
             'eruit via het schema of de coach, zodat de weken kloppen.',
-            isError: true,
           );
           return;
         }

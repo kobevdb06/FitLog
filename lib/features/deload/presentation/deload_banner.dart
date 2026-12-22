@@ -9,6 +9,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import 'deload_providers.dart';
 import 'deload_start_sheet.dart';
 
@@ -214,11 +215,12 @@ class DeloadSuggestionCard extends ConsumerWidget {
                     onPressed: () async {
                       await snoozeDeloadSuggestion(db);
                       if (!context.mounted) return;
-                      showSnack(
+                      showMessage(
                         context,
+                        MessageKind.info,
                         'Over ${settings.deloadLaterDays} '
                         '${settings.deloadLaterDays == 1 ? 'dag' : 'dagen'} '
-                        'vraagt FitLog het opnieuw.',
+                        'vraagt FitLog het opnieuw',
                       );
                     },
                     child: const FittedBox(
@@ -238,8 +240,9 @@ class DeloadSuggestionCard extends ConsumerWidget {
                   onPressed: () async {
                     await muteDeloadSuggestion(db);
                     if (!context.mounted) return;
-                    showSnack(
+                    showMessage(
                       context,
+                      MessageKind.info,
                       'Voorstellen staan uit. Weer aanzetten: Instellingen → '
                       'Training → Deload.',
                     );

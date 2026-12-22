@@ -379,15 +379,13 @@ class _StockCard extends ConsumerWidget {
           ? null
           : formatSupplementNumber(supplement.row.stock!),
       confirmLabel: 'Opslaan',
+      problem: (value) => parseSupplementNumber(value) == null
+          ? 'Dat is geen getal boven nul'
+          : null,
     );
     if (text == null) return;
     final stock = parseSupplementNumber(text);
-    if (stock == null) {
-      if (context.mounted) {
-        showSnack(context, 'Dat is geen getal boven nul.', isError: true);
-      }
-      return;
-    }
+    if (stock == null) return;
     await ref.read(supplementActionsProvider).restock(supplement.id, stock);
   }
 }

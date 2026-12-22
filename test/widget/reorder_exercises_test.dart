@@ -289,6 +289,73 @@ void main() {
       expect(await tester.runAsync(order), ['ex-bench', 'ex-squat', 'ex-row']);
     });
 
+    testWidgets('alles schuift samen dicht tot een lijst van bovenaan', (
+      tester,
+    ) async {
+      await pump(tester);
+      double top(String name) => tester.getTopLeft(find.text(name).last).dy;
+      final page = tester.getTopLeft(find.byType(ReorderableCards)).dy;
+      // Ten open sets fill the screen: down to the last one first.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      final before = top('Barbell Row');
+
+      // The last one, with the first open above it.
+      final drag = await tester.startGesture(tester.getCenter(handles.last));
+      await drag.moveBy(const Offset(0, 9));
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 50));
+      final halfway = top('Barbell Row');
+      // On its way: not at once, and not still where it was.
+      expect(halfway, lessThan(before - 20));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump();
+      expect(top('Barbell Row'), lessThan(halfway));
+
+      expect(top('Barbell Squat') - page, lessThan(30));
+      expect(top('Barbell Row') - page, lessThan(200));
+
+      // Held still, it goes back to where it came from, and so does the rest.
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(await tester.runAsync(order), ['ex-squat', 'ex-bench', 'ex-row']);
+      expect(top('Barbell Row'), closeTo(before, 1));
+    });
+
+    testWidgets('met minder beweging staat alles meteen dicht', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pump(tester);
+      final drag = await tester.startGesture(tester.getCenter(handles.last));
+      await drag.moveBy(const Offset(0, 9));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+      expect(find.text('10 sets'), findsNWidgets(3));
+      expect(find.byType(SetRow), findsNothing);
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(find.byType(SetRow), findsWidgets);
+    });
+
+    testWidgets('een snelle veeg verzet ze ook', (tester) async {
+      await pump(tester);
+      // Gone again before the cards had closed.
+      final drag = await tester.startGesture(tester.getCenter(handles.first));
+      for (var i = 0; i < 5; i++) {
+        await drag.moveBy(const Offset(0, 16));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(await tester.runAsync(order), ['ex-bench', 'ex-squat', 'ex-row']);
+      expect(find.byType(SetRow), findsWidgets);
+    });
+
     testWidgets('dezelfde greep als in de editor', (tester) async {
       await pump(tester);
       sameHandle();
@@ -383,6 +450,50 @@ void main() {
 
       expect(folded, 3);
     });
+
+    testWidgets(
+      'met de vinger onderaan het scherm haalt ze de laatste plaats',
+      (tester) async {
+        phone(tester);
+        await tester.pumpWidget(
+          wrapWithContainer(
+            container,
+            RoutineEditorScreen(routineId: routineId),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // The first exercise low on the screen, under the name and the notes.
+        final at = tester.getCenter(handles.first);
+        await tester.drag(
+          find.byType(Scrollable).first,
+          Offset(0, 640 - at.dy),
+          warnIfMissed: false,
+        );
+        await tester.pumpAndSettle();
+        final finger = tester.getCenter(handles.first);
+        final drag = await tester.startGesture(finger);
+        await drag.moveBy(const Offset(0, 9));
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pump(const Duration(milliseconds: 16));
+        // To just above the edge of the screen, no further.
+        final room = 740 - 34 - finger.dy - 9;
+        for (var i = 0; i < 6; i++) {
+          await drag.moveBy(Offset(0, room / 6));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await drag.up();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Opslaan'));
+        await tester.pumpAndSettle();
+        final saved = await tester.runAsync(
+          () => db.routinesDao.getRoutineDetail(routineId),
+        );
+        expect(saved!.exercises.last.exercise.id, 'ex-squat');
+      },
+    );
 
     testWidgets('dezelfde greep als in een workout', (tester) async {
       await pump(tester);

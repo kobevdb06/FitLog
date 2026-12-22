@@ -20,6 +20,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/muscle_map.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
@@ -388,7 +389,9 @@ class _Summary extends ConsumerWidget {
     );
     if (name == null || name.trim().isEmpty) return;
     await ref.read(workoutControllerProvider).saveAsRoutine(_id, name.trim());
-    if (context.mounted) showSnack(context, 'Routine opgeslagen');
+    if (context.mounted) {
+      showMessage(context, MessageKind.done, 'Routine opgeslagen');
+    }
   }
 }
 

@@ -9,6 +9,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../../routing/routes.dart';
@@ -45,16 +46,15 @@ class NutritionSettingsScreen extends ConsumerWidget {
         title: title,
         initialValue: fieldNumber(current),
         hintText: 'Leeg voor geen doel',
+        problem: (value) =>
+            value.trim().isEmpty ||
+                parseNutritionNumber(value, above0: true) != null
+            ? null
+            : 'Dat is geen getal boven nul',
       );
       if (text == null) return;
       if (text.trim().isEmpty) return update(write(null));
       final value = parseNutritionNumber(text, above0: true);
-      if (value == null) {
-        if (context.mounted) {
-          showSnack(context, 'Dat is geen getal boven nul.', isError: true);
-        }
-        return;
-      }
       await update(write(value));
     }
 
@@ -252,6 +252,13 @@ class _DayPlanSettings extends ConsumerWidget {
               title: 'Water per dag (ml)',
               initialValue: water?.toString() ?? '2000',
               hintText: 'Leeg voor geen doel',
+              problem: (value) {
+                if (value.trim().isEmpty) return null;
+                final ml = int.tryParse(value.trim());
+                return ml == null || ml < 100 || ml > 10000
+                    ? 'Vul een getal tussen 100 en 10000 ml in'
+                    : null;
+              },
             );
             if (text == null) return;
             if (text.trim().isEmpty) {
@@ -260,16 +267,6 @@ class _DayPlanSettings extends ConsumerWidget {
               );
             }
             final ml = int.tryParse(text.trim());
-            if (ml == null || ml < 100 || ml > 10000) {
-              if (context.mounted) {
-                showSnack(
-                  context,
-                  'Vul een getal tussen 100 en 10000 ml in.',
-                  isError: true,
-                );
-              }
-              return;
-            }
             await update(AppSettingsTableCompanion(waterTargetMl: Value(ml)));
           },
         ),
@@ -405,18 +402,19 @@ class _NutritionHealthSwitchState
       if (!enabled) {
         await sync.disable();
       } else if (!await sync.enable() && mounted) {
-        showSnack(
+        showMessage(
           context,
-          'Health Connect gaf geen toestemming om voeding te schrijven.',
-          isError: true,
+          MessageKind.failed,
+          'Health Connect gaf geen toestemming om voeding te schrijven',
         );
       }
     } on Exception {
       if (mounted) {
-        showSnack(
+        showMessage(
           context,
-          'Wijzigen lukte niet. Probeer opnieuw.',
-          isError: true,
+          MessageKind.failed,
+          'Wijzigen lukte niet',
+          retry: () => _change(enabled),
         );
       }
     } finally {

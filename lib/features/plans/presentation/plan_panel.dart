@@ -22,6 +22,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/side_panel.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../routines/presentation/routine_providers.dart';
 import 'plan_card.dart';
 import 'plan_new_screen.dart';
@@ -774,7 +775,11 @@ class _SettingsTab extends ConsumerWidget {
               : (day) {
                   final chosen = days.toggle(day);
                   if (chosen.isEmpty) {
-                    showSnack(context, 'Kies minstens één dag.');
+                    showMessage(
+                      context,
+                      MessageKind.info,
+                      'Kies minstens één dag',
+                    );
                     return;
                   }
                   plans.setDays(plan.id, chosen, DateTime.now());

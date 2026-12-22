@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
@@ -293,27 +294,28 @@ class _Connected extends ConsumerWidget {
   final DateTime? syncedAt;
 
   Future<void> _disconnect(BuildContext context, WidgetRef ref) async {
-    final choice = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Health Connect ontkoppelen?'),
-        content: const Text(
-          'FitLog haalt dan niets meer op en geeft zijn toegang terug. Wat al '
-          'binnenkwam, kan je houden of wissen. Wat je zelf invulde, blijft '
-          'altijd staan.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Annuleren'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Ontkoppelen en wissen'),
-          ),
-          FilledButton(
+    final choice = await ask<bool>(
+      context,
+      builder: (context) => AskSheet(
+        title: 'Health Connect ontkoppelen?',
+        message:
+            'FitLog haalt dan niets meer op en geeft zijn toegang terug. Wat al '
+            'binnenkwam, kan je houden of wissen. Wat je zelf invulde, blijft '
+            'altijd staan.',
+        answers: [
+          AskButton(
+            'Ontkoppelen',
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Ontkoppelen'),
+          ),
+          AskButton(
+            'Ontkoppelen en wissen',
+            weight: AskWeight.quiet,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+          AskButton(
+            'Annuleren',
+            weight: AskWeight.plain,
+            onPressed: () => Navigator.of(context).pop(),
           ),
         ],
       ),

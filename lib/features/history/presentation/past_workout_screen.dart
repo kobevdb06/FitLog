@@ -10,7 +10,9 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/add_row.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/exercise_avatar.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
@@ -65,6 +67,9 @@ class PastWorkoutScreen extends ConsumerStatefulWidget {
 class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
   final _name = TextEditingController();
   final _notes = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _scroll = ScrollController();
+  bool _nameMissing = false;
 
   PastWorkout? _draft;
   bool _loading = true;
@@ -81,6 +86,8 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _nameFocus.dispose();
+    _scroll.dispose();
     _notes.dispose();
     super.dispose();
   }
@@ -297,8 +304,17 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
     draft
       ..name = _name.text
       ..notes = _notes.text;
+    if (draft.name.trim().isEmpty) {
+      // The whole form is long: up to the name, with the mistake under it.
+      setState(() => _nameMissing = true);
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _nameFocus.requestFocus();
+      });
+      return;
+    }
     if (draft.problem(DateTime.now()) case final problem?) {
-      showSnack(context, problem, isError: true);
+      showMessage(context, MessageKind.failed, problem);
       return;
     }
 
@@ -309,15 +325,22 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
-      showSnack(context, 'Bewaren lukte niet: $error', isError: true);
+      showMessage(
+        context,
+        MessageKind.failed,
+        'Bewaren lukte niet',
+        detail: '$error',
+        retry: () => _save(draft),
+      );
       return;
     }
     if (!mounted) return;
     if (!followed) {
-      showSnack(
+      showMessage(
         context,
+        MessageKind.info,
         'De training is bewaard, maar Health Connect kon niet bijgewerkt '
-        'worden.',
+        'worden',
       );
     }
     Navigator.of(context).pop();
@@ -382,6 +405,7 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
         .any((s) => !s.isDone && !s.isSkipped);
 
     return ListView(
+      controller: _scroll,
       padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
         AppSpacing.lg,
@@ -391,9 +415,15 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
       children: [
         TextField(
           controller: _name,
+          focusNode: _nameFocus,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Naam'),
-          onChanged: (_) => _change(() {}),
+          decoration: InputDecoration(
+            labelText: 'Naam',
+            error: _nameMissing
+                ? const FieldError('Geef de training een naam')
+                : null,
+          ),
+          onChanged: (_) => _change(() => _nameMissing = false),
         ),
         const SizedBox(height: AppSpacing.md),
         AppCard(
@@ -447,23 +477,21 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
               onEdit: (set, kind) => _editValue(set, kind, formatters),
             ),
           ),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () => _addExercises(draft),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Oefening toevoegen'),
-            ),
-            if (hasOpenSets)
-              OutlinedButton.icon(
-                onPressed: () => _change(draft.tickAll),
-                icon: const Icon(Icons.done_all, size: 18),
-                label: const Text('Alles afvinken'),
-              ),
-          ],
+        AddRow(
+          label: 'Oefening toevoegen',
+          onPressed: () => _addExercises(draft),
         ),
+        if (hasOpenSets) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => _change(draft.tickAll),
+              icon: const Icon(Icons.done_all, size: 18),
+              label: const Text('Alles afvinken'),
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.lg),
         TextField(
           controller: _notes,

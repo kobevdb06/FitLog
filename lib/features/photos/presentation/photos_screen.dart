@@ -10,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/paths.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
@@ -54,7 +55,11 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
       return;
     }
     if (chosen.length >= kMaxComparedPhotos) {
-      showSnack(context, 'Hoogstens $kMaxComparedPhotos foto\'s tegelijk.');
+      showMessage(
+        context,
+        MessageKind.info,
+        'Hoogstens $kMaxComparedPhotos foto\'s tegelijk',
+      );
       return;
     }
     setState(() => chosen.add(id));
@@ -256,15 +261,20 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
           .add(source: source, pose: pose, taken: taken);
     } on UnreadableImageException {
       if (context.mounted) {
-        showSnack(
+        showMessage(
           context,
-          'Dat bestand kon niet als foto gelezen worden.',
-          isError: true,
+          MessageKind.failed,
+          'Dat bestand kon niet als foto gelezen worden',
         );
       }
     } on Object catch (error) {
       if (context.mounted) {
-        showSnack(context, 'Foto opslaan mislukte: $error', isError: true);
+        showMessage(
+          context,
+          MessageKind.failed,
+          'Foto opslaan lukte niet',
+          detail: '$error',
+        );
       }
     }
   }

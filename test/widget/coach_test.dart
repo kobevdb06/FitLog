@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:fitlog/core/widgets/ask_sheet.dart';
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/deload.dart';
 import 'package:fitlog/core/db/database.dart';
@@ -1111,7 +1112,7 @@ void main() {
       expect(find.text('Delen met de coach?'), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(AskSheet),
           matching: find.textContaining('naar Google'),
         ),
         findsOneWidget,
@@ -1437,7 +1438,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect((await db.settingsDao.getSettings()).coachDailyLimit, isNull);
-      expect(find.text('Geef een getal groter dan nul.'), findsOneWidget);
+      expect(find.text('Geef een getal groter dan nul'), findsOneWidget);
     });
   });
 

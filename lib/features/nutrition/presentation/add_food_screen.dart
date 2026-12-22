@@ -15,6 +15,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/fit_camera_view.dart';
 import '../../../routing/routes.dart';
 import '../../share/domain/scanned_qr.dart';
@@ -104,7 +105,11 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
 
   /// Says what went where, and closes this screen - only this one.
   void _done(String name, Meal meal) {
-    showSnack(context, '$name bij ${meal.label.toLowerCase()}');
+    showMessage(
+      context,
+      MessageKind.done,
+      '$name bij ${meal.label.toLowerCase()}',
+    );
     if (_onTop) context.pop();
   }
 
@@ -146,7 +151,11 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
       );
       if (ids.isEmpty) {
         if (mounted && _onTop) {
-          showSnack(context, 'Deze maaltijd heeft geen onderdelen.');
+          showMessage(
+            context,
+            MessageKind.info,
+            'Deze maaltijd heeft geen onderdelen',
+          );
         }
         return;
       }
@@ -239,7 +248,11 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     }
     final draft = draftOf(product);
     if (draft == null) {
-      showSnack(context, 'Open Food Facts kent de kcal niet. Vul ze aan.');
+      showMessage(
+        context,
+        MessageKind.info,
+        'Open Food Facts kent de kcal niet. Vul ze aan.',
+      );
       await _newFood(draft: partialDraftOf(product));
       return;
     }
@@ -306,7 +319,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (!_onTop || _tab != LogTab.barcode) return;
-      showSnack(context, e.message, isError: true);
+      showMessage(context, MessageKind.failed, e.message);
       await _newFood(barcode: code);
       return;
     }
@@ -319,8 +332,9 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
       case FoundOnline(:final product):
         await _pickOnline(product);
       case NotFound(:final lookedUp):
-        showSnack(
+        showMessage(
           context,
+          MessageKind.info,
           lookedUp
               ? 'Open Food Facts kent deze barcode niet. ${ref.read(photoEstimateAvailableProvider) ? 'Fotografeer het etiket, of vul hem in.' : 'Vul hem een keer in.'}'
               : 'Niet bij je producten. ${ref.read(photoEstimateAvailableProvider) ? 'Fotografeer het etiket, of vul het in.' : 'Vul het een keer in.'}',
@@ -337,7 +351,11 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
       photo = await ref.read(photoPreparerProvider)(path, kPlateLongEdge);
     } on Object {
       if (mounted) {
-        showSnack(context, 'Die foto kon niet gelezen worden.', isError: true);
+        showMessage(
+          context,
+          MessageKind.failed,
+          'Die foto kon niet gelezen worden',
+        );
       }
       return;
     }

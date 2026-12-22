@@ -14,6 +14,7 @@ import '../../../core/widgets/app_hero.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/exercise_image.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
@@ -79,8 +80,9 @@ class ExerciseDetailScreen extends ConsumerWidget {
 
     await ref.read(databaseProvider).exercisesDao.setCategory(row.id, picked);
     if (!context.mounted) return;
-    showSnack(
+    showMessage(
       context,
+      MessageKind.info,
       '${row.name} wordt nu gelogd in '
       '${exerciseCategoryDescription(picked.base).toLowerCase()}',
     );

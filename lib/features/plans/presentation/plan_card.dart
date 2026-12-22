@@ -8,7 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../routing/routes.dart';
-import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../chat/data/ai_client.dart';
 import '../../chat/domain/coach_proposal.dart';
 import '../../chat/presentation/chat_providers.dart';
@@ -241,12 +241,12 @@ class _PlanChangeCardState extends ConsumerState<PlanChangeCard> {
     try {
       if (accept) {
         await coach.accept(message: widget.message, index: widget.index);
-        if (mounted) showSnack(context, 'Schema aangepast.');
+        if (mounted) showMessage(context, MessageKind.done, 'Schema aangepast');
       } else {
         await coach.keepPlan(message: widget.message, index: widget.index);
       }
     } on CoachException catch (error) {
-      if (mounted) showSnack(context, error.message, isError: true);
+      if (mounted) showMessage(context, MessageKind.failed, error.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

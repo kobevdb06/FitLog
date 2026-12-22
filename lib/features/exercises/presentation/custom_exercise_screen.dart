@@ -11,6 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/paths.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../chat/data/ai_client.dart';
 import '../../chat/presentation/chat_providers.dart';
@@ -250,15 +251,20 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
       setState(() => _setFrame(slot, fileName));
     } on UnreadableImageException {
       if (mounted) {
-        showSnack(
+        showMessage(
           context,
-          'Dat bestand kon niet als foto gelezen worden.',
-          isError: true,
+          MessageKind.failed,
+          'Dat bestand kon niet als foto gelezen worden',
         );
       }
     } on Object catch (error) {
       if (mounted) {
-        showSnack(context, 'Foto opslaan mislukte: $error', isError: true);
+        showMessage(
+          context,
+          MessageKind.failed,
+          'Foto opslaan lukte niet',
+          detail: '$error',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -592,8 +598,9 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
                     .read(exerciseEditorProvider)
                     .removeOrArchive(widget.exerciseId!);
                 if (!context.mounted) return;
-                showSnack(
+                showMessage(
                   context,
+                  MessageKind.removed,
                   deleted ? 'Oefening verwijderd' : 'Oefening verborgen',
                 );
                 Navigator.of(context).pop();

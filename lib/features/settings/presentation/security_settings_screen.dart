@@ -15,6 +15,7 @@ import '../../../core/security/screen_guard.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../lock/presentation/pin_pad.dart';
@@ -74,7 +75,7 @@ class _SecuritySettingsScreenState
     await _refresh();
     if (mounted) {
       setState(() => _busy = false);
-      showSnack(context, 'Pincode ingesteld');
+      showMessage(context, MessageKind.done, 'Pincode ingesteld');
     }
   }
 
@@ -95,7 +96,7 @@ class _SecuritySettingsScreenState
 
     await ref.read(keyManagerProvider).removePin(dek);
     await _refresh();
-    if (mounted) showSnack(context, 'Pincode uitgezet');
+    if (mounted) showMessage(context, MessageKind.done, 'Pincode uitgezet');
   }
 
   Future<void> _changePin() async {
@@ -113,13 +114,13 @@ class _SecuritySettingsScreenState
           .read(keyManagerProvider)
           .changePin(currentPin: current, newPin: next);
       await _refresh();
-      if (mounted) showSnack(context, 'Pincode gewijzigd');
+      if (mounted) showMessage(context, MessageKind.done, 'Pincode gewijzigd');
     } on InvalidSecretException {
       if (mounted) {
-        showSnack(context, 'Die pincode klopt niet.', isError: true);
+        showMessage(context, MessageKind.failed, 'Die pincode klopt niet');
       }
     } on PinLockedOutException catch (e) {
-      if (mounted) showSnack(context, e.message, isError: true);
+      if (mounted) showMessage(context, MessageKind.failed, e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -155,11 +156,11 @@ class _SecuritySettingsScreenState
         dek = await manager.unlockWithPin(current);
       } on InvalidSecretException {
         if (mounted) {
-          showSnack(context, 'Die pincode klopt niet.', isError: true);
+          showMessage(context, MessageKind.failed, 'Die pincode klopt niet');
         }
         return;
       } on PinLockedOutException catch (e) {
-        if (mounted) showSnack(context, e.message, isError: true);
+        if (mounted) showMessage(context, MessageKind.failed, e.message);
         return;
       }
     } else {
@@ -171,10 +172,10 @@ class _SecuritySettingsScreenState
     final phrase = await manager.readRecoveryPhrase(dek);
     if (!mounted) return;
     if (phrase == null) {
-      showSnack(
+      showMessage(
         context,
-        'Er is geen herstelzin bewaard op dit toestel.',
-        isError: true,
+        MessageKind.info,
+        'Er is geen herstelzin bewaard op dit toestel',
       );
       return;
     }
@@ -216,8 +217,9 @@ class _SecuritySettingsScreenState
                 if (!context.mounted) return;
                 Navigator.of(context).pop();
                 if (!mounted) return;
-                showSnack(
+                showMessage(
                   this.context,
+                  MessageKind.done,
                   'Herstelzin gekopieerd. Over een minuut is ze weer van het '
                   'klembord.',
                 );
@@ -236,11 +238,11 @@ class _SecuritySettingsScreenState
 
   // --- PIN entry helpers ----------------------------------------------------
 
-  Future<String?> _askForPin(String title) {
+  Future<String?> _askForPin(String title, {String? same}) {
     return Navigator.of(context).push<String>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (context) => _PinEntryPage(title: title),
+        builder: (context) => _PinEntryPage(title: title, same: same),
       ),
     );
   }
@@ -249,15 +251,9 @@ class _SecuritySettingsScreenState
     final first = await _askForPin('Kies een nieuwe pincode');
     if (first == null) return null;
     if (!mounted) return null;
-    final second = await _askForPin('Herhaal de pincode');
-    if (second == null) return null;
-    if (first != second) {
-      if (mounted) {
-        showSnack(context, 'De pincodes zijn niet gelijk.', isError: true);
-      }
-      return null;
-    }
-    return first;
+    // Compared on the page itself: a slip there is said there, and typed
+    // again without starting over.
+    return _askForPin('Herhaal de pincode', same: first);
   }
 
   // --- Build ----------------------------------------------------------------
@@ -397,9 +393,12 @@ class _SecuritySettingsScreenState
 
 /// A full-screen PIN prompt that returns the six digits.
 class _PinEntryPage extends StatefulWidget {
-  const _PinEntryPage({required this.title});
+  const _PinEntryPage({required this.title, this.same});
 
   final String title;
+
+  /// The pin it has to be, when you type a new one for the second time.
+  final String? same;
 
   @override
   State<_PinEntryPage> createState() => _PinEntryPageState();
@@ -407,6 +406,7 @@ class _PinEntryPage extends StatefulWidget {
 
 class _PinEntryPageState extends State<_PinEntryPage> {
   String _entered = '';
+  bool _differs = false;
 
   @override
   Widget build(BuildContext context) {
@@ -417,10 +417,20 @@ class _PinEntryPageState extends State<_PinEntryPage> {
           child: SingleChildScrollView(
             child: PinPad(
               entered: _entered,
+              errorText: _differs ? 'De pincodes zijn niet gelijk' : null,
               onDigit: (digit) {
                 if (_entered.length >= kPinLength) return;
-                setState(() => _entered += digit);
-                if (_entered.length == kPinLength) {
+                setState(() {
+                  _entered += digit;
+                  _differs = false;
+                });
+                if (_entered.length < kPinLength) return;
+                if (widget.same case final same? when same != _entered) {
+                  setState(() {
+                    _entered = '';
+                    _differs = true;
+                  });
+                } else {
                   Navigator.of(context).pop(_entered);
                 }
               },

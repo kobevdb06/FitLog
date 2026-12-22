@@ -5,7 +5,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../data/routine_import.dart';
 import '../domain/exercise_matcher.dart';
@@ -66,7 +66,13 @@ class _ImportRoutineScreenState extends ConsumerState<ImportRoutineScreen> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
-      showSnack(context, 'Toevoegen mislukte: $error', isError: true);
+      showMessage(
+        context,
+        MessageKind.failed,
+        'Toevoegen lukte niet',
+        detail: '$error',
+        retry: _add,
+      );
       rethrow;
     }
   }

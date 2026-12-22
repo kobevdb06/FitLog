@@ -8101,3 +8101,50 @@ Zes kaarten met een volle tabel onder elkaar was zoeken waar je zat.
 - **Vergelijken begint met een knop met woorden**, onderaan. Het pictogram
   bovenaan zei niet wat het deed. Hetzelfde voor *Naast elkaar* en *Over
   elkaar*.
+
+## 358. Meldingen: één balk, en een fout staat bij het veld
+
+- **Alle meldingen lopen via één bouwsteen** (`messages.dart`), in de vorm van
+  de rustbalk. Vijf soorten: weggehaald, gelukt, goed om te weten, mislukt en
+  record. Het teken zegt welke het is, niet alleen de kleur.
+- **Terughalen heet overal *Zet terug***, met een ring die vijf seconden
+  aftelt. Met een schermlezer aan blijft de melding staan tot je iets doet. De
+  kaarten in de chat houden *Ongedaan maken*: dat is geen melding.
+- **De foutcode staat als tweede regel onder de zin**, niet meer erin. Alleen
+  waar het zin heeft staat er *Opnieuw*, en dan blijft de melding staan. Zonder
+  *Opnieuw* gaat ze na zes seconden weg.
+- **Bij een record staat welke oefening en wat je deed**, niet meer de lijst
+  van soorten records.
+- **Een fout in wat je invult staat bij dat veld**, en een venster blijft dan
+  open. Vroeger was je je tekst kwijt. Een fout over meer velden samen blijft
+  een melding.
+
+## 359. Vragen komen van onderaan, en weggooien zit onder Afronden
+
+- **Elke ja-neevraag is een venster onderaan met knoppen in volle zin**
+  (`ask_sheet.dart`). Is de uitleg lang, dan schuift de tekst en blijven de
+  knoppen in beeld. Vensters waarin je typt, een code scant of je herstelzin
+  leest, blijven gewone dialoogvensters.
+- ***Workout weggooien* onderaan de training is weg.** Is er niets afgevinkt,
+  dan vraagt *Afronden* of je wil stoppen zonder te bewaren. Een training
+  waarin je al iets deed, rond je af en verwijder je in de geschiedenis.
+  Zo kan een foute tik geen gedane sets kosten.
+
+## 360. Toevoegen is de laatste rij van de lijst
+
+- **Geen stippellijn meer** maar een rond plusje op de lijn van de grepen en de
+  tekst op de lijn van de namen (`add_row.dart`). Hetzelfde tijdens een
+  training, bij een workout en bij een training van vroeger.
+
+## 361. Verslepen: alles klapt samen dicht, van bovenaan
+
+- **De lege ruimte boven de lijst is weg.** Die hield de kaart onder je vinger
+  (de open oefening erboven klapte dicht), maar liet een half leeg scherm. Nu
+  klapt en schuift alles samen naar boven in 220 ms, en gaat het bij het
+  loslaten in dezelfde tijd weer open, op de plaats waar je was.
+- **De kaart volgt je vinger vanaf haar nieuwe plaats.** Is er onder je vinger
+  te weinig scherm voor de laatste plaats, dan beweegt de kaart sneller dan je
+  vinger.
+- **Een lijst langer dan het scherm** begint bovenaan als de kaart dan in beeld
+  blijft, anders zo hoog als kan.
+- Met *minder beweging* gebeurt het meteen.

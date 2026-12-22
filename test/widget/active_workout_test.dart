@@ -148,7 +148,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
 
-      await tester.tap(find.text('Ongedaan maken'));
+      await tester.tap(find.text('Zet terug'));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }

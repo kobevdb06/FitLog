@@ -6,6 +6,7 @@ import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../domain/nutrition_format.dart';
 import 'entry_sheet.dart' show NumberField;
 
@@ -24,18 +25,12 @@ void showLoggedEntriesUndo(
   List<String> ids,
   String message,
 ) {
-  if (!messenger.mounted) return;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        action: SnackBarAction(
-          label: 'Zet terug',
-          onPressed: () => dao.undoLoggedEntries(ids),
-        ),
-      ),
-    );
+  showUndo(
+    messenger,
+    message,
+    kind: MessageKind.done,
+    onUndo: () => dao.undoLoggedEntries(ids),
+  );
 }
 
 Future<void> showMealEditor(BuildContext context, {required String mealId}) =>
@@ -121,7 +116,11 @@ class _MealEditor extends ConsumerWidget {
                       grams,
                     );
                     if (!changed && context.mounted) {
-                      showSnack(context, 'Hoeveelheid niet aangepast.');
+                      showMessage(
+                        context,
+                        MessageKind.info,
+                        'Hoeveelheid niet aangepast',
+                      );
                     }
                   },
                   trailing: IconButton(
@@ -149,7 +148,11 @@ class _MealEditor extends ConsumerWidget {
               if (grams == null) return;
               final added = await dao.addMealFood(mealId, food.id, grams);
               if (!added && context.mounted) {
-                showSnack(context, 'Product niet toegevoegd.');
+                showMessage(
+                  context,
+                  MessageKind.info,
+                  'Product niet toegevoegd',
+                );
               }
             },
             icon: const Icon(Icons.add),

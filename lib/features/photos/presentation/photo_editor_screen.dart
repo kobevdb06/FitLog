@@ -15,6 +15,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import 'photo_providers.dart';
 
@@ -161,7 +162,7 @@ class _PhotoEditorScreenState extends ConsumerState<PhotoEditorScreen> {
 
   Future<void> _pickWorkout(List<WorkoutRow> workouts) async {
     if (workouts.isEmpty) {
-      showSnack(context, 'Geen sessies rond deze dag.');
+      showMessage(context, MessageKind.info, 'Geen sessies rond deze dag');
       return;
     }
 

@@ -14,6 +14,7 @@ import '../../../core/db/enums.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../exercises/presentation/exercise_providers.dart';
 
@@ -191,10 +192,11 @@ class CatalogueSettingsScreen extends ConsumerWidget {
     if (!context.mounted) return;
 
     if (inUse > 0) {
-      showSnack(
+      showMessage(
         context,
+        MessageKind.info,
         '$name wordt nog door $inUse '
-        '${inUse == 1 ? 'oefening' : 'oefeningen'} gebruikt.',
+        '${inUse == 1 ? 'oefening' : 'oefeningen'} gebruikt',
       );
       return;
     }
@@ -221,10 +223,11 @@ class CatalogueSettingsScreen extends ConsumerWidget {
     if (!context.mounted) return;
 
     if (inUse > 0) {
-      showSnack(
+      showMessage(
         context,
+        MessageKind.info,
         '$name wordt nog door $inUse '
-        '${inUse == 1 ? 'oefening' : 'oefeningen'} gebruikt.',
+        '${inUse == 1 ? 'oefening' : 'oefeningen'} gebruikt',
       );
       return;
     }
@@ -249,10 +252,11 @@ class CatalogueSettingsScreen extends ConsumerWidget {
     if (!context.mounted) return;
 
     if (inUse > 0) {
-      showSnack(
+      showMessage(
         context,
+        MessageKind.info,
         '$name wordt nog door $inUse '
-        '${inUse == 1 ? 'oefening' : 'oefeningen'} gebruikt.',
+        '${inUse == 1 ? 'oefening' : 'oefeningen'} gebruikt',
       );
       return;
     }

@@ -191,17 +191,11 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       confirmLabel: 'Openen',
       maxLines: 3,
       capitalization: TextCapitalization.none,
+      problem: (value) => isValidRecoveryPhrase(value)
+          ? null
+          : 'Dat zijn geen twaalf geldige woorden',
     );
-    if (phrase == null || !isValidRecoveryPhrase(phrase)) {
-      if (mounted && phrase != null) {
-        showSnack(
-          context,
-          'Dat zijn geen twaalf geldige woorden.',
-          isError: true,
-        );
-      }
-      return;
-    }
+    if (phrase == null) return;
 
     await _run(() async {
       final words = normalizeRecoveryPhrase(phrase);

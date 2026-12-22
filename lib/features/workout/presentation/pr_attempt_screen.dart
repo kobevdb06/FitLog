@@ -8,7 +8,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
@@ -272,7 +272,13 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
     } on Object catch (error) {
       if (mounted) {
         setState(() => _busy = false);
-        showSnack(context, 'Poging starten mislukte: $error', isError: true);
+        showMessage(
+          context,
+          MessageKind.failed,
+          'Poging starten lukte niet',
+          detail: '$error',
+          retry: () => _start(ramp),
+        );
       }
     }
   }

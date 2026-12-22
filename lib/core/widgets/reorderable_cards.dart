@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 
 /// What a card shows of itself while the cards are being put in order.
@@ -36,10 +40,12 @@ class ReorderSummary {
 /// Picking one up folds every card to a single row. A card full of sets is
 /// taller than what is left of the screen below your finger, and a list
 /// scrolls by itself while what you hold sticks out over its edge - so it ran
-/// to the very end, and whatever you picked up landed last. Folded, the row
-/// you hold stays under your finger, the others close up around it, and the
-/// whole order fits on the screen. Letting go unfolds them again, with the
-/// card you moved where you let go of it.
+/// to the very end, and whatever you picked up landed last.
+///
+/// The cards close and slide up together, to one list that starts at the top
+/// of the screen; the one you hold goes along to its own place in it and
+/// moves with your finger from there (DECISIONS 361). Letting go opens them
+/// again, with the list where it was and the card you moved in sight.
 class ReorderableCards extends StatefulWidget {
   const ReorderableCards({
     super.key,
@@ -86,7 +92,15 @@ class ReorderableCards extends StatefulWidget {
   State<ReorderableCards> createState() => _ReorderableCardsState();
 }
 
-class _ReorderableCardsState extends State<ReorderableCards> {
+/// How long the cards take to close or open: long enough to see where they
+/// go, short enough not to wait for.
+const Duration kFoldTime = Duration(milliseconds: 220);
+const Curve _kFoldCurve = Cubic(0.2, 0.8, 0.2, 1);
+
+enum _Phase { rest, closing, closed, opening }
+
+class _ReorderableCardsState extends State<ReorderableCards>
+    with SingleTickerProviderStateMixin {
   final _scroll = ScrollController();
   final _list = GlobalKey<SliverReorderableListState>();
 
@@ -99,17 +113,41 @@ class _ReorderableCardsState extends State<ReorderableCards> {
   /// would come back.
   List<Key>? _moved;
 
-  bool _folded = false;
+  /// The cards themselves, to measure while they close.
+  final _folds = <Key, GlobalKey>{};
+  final _header = GlobalKey();
+
+  _Phase _phase = _Phase.rest;
   Key? _held;
 
-  /// Room above the folded cards that keeps the one you hold where it was.
-  double _spacer = 0;
+  /// 0 with the cards open, 1 with all of them closed.
+  late final _closed = AnimationController(vsync: this);
 
-  /// Room below them, so folding never pulls the list back.
-  double _tail = 0;
+  /// Where the list is scrolled to at either end of the movement.
+  double _openAt = 0;
+  double _closedAt = 0;
+
+  /// How far your finger got before the drag itself started.
+  final _drift = ValueNotifier<double>(0);
+
+  /// Whether the lifted card was drawn in this drag.
+  bool _shown = false;
+
+  /// What the card you hold moves for each pixel your finger does.
+  _Gear _gear = const _Gear();
+
+  bool get _folded => _phase != _Phase.rest;
+
+  @override
+  void initState() {
+    super.initState();
+    _closed.addListener(_follow);
+  }
 
   @override
   void dispose() {
+    _closed.dispose();
+    _drift.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -140,10 +178,9 @@ class _ReorderableCardsState extends State<ReorderableCards> {
   GlobalKey _boxFor(Key key) =>
       _boxes.putIfAbsent(key, () => GlobalKey(debugLabel: 'card $key'));
 
-  double? _topOf(Key key) {
-    final box = _boxes[key]?.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero).dy;
+  _RenderFold? _foldOf(Key key) {
+    final box = _folds[key]?.currentContext?.findRenderObject();
+    return box is _RenderFold && box.attached && box.hasSize ? box : null;
   }
 
   void _press(int index, Key key, PointerDownEvent event) {
@@ -152,8 +189,9 @@ class _ReorderableCardsState extends State<ReorderableCards> {
     late final _FoldFirstDrag recognizer;
     recognizer = _FoldFirstDrag(
       debugOwner: this,
-      onAccepted: () => _fold(key, recognizer),
-      onAbandoned: () => _unfold(keepInPlace: false),
+      onAccepted: () => _fold(key, event.position.dy, recognizer),
+      onDrift: (offset) => _drift.value = offset.dy,
+      onAbandoned: () => _abandon(key),
     );
     // The phone's own touch slop, the one the list scrolls with: Android's is
     // smaller than Flutter's default, and a scroll that knows it sooner wins
@@ -164,135 +202,188 @@ class _ReorderableCardsState extends State<ReorderableCards> {
       event: event,
       recognizer: recognizer,
     );
+    final lift = recognizer.onStart!;
+    recognizer.onStart = (position) {
+      final drag = lift(position);
+      _shown = false;
+      return drag == null
+          ? null
+          : _GearedDrag(drag, _gear, onOver: () => _dropped(key));
+    };
   }
 
-  /// Folds the cards, then puts the one you hold back under your finger
-  /// before the drag starts: the list takes the size of what you hold at
-  /// that moment, and it has to be the folded size.
-  void _fold(Key key, _FoldFirstDrag recognizer) {
+  /// Let go of so soon that the lifted card was never drawn: then there is
+  /// none to say it is gone, and the cards would stay closed.
+  void _dropped(Key key) => SchedulerBinding.instance.addPostFrameCallback((_) {
+    if (!_shown) _unfold(key);
+  });
+
+  /// Closes the cards, and starts the drag once they are: the list takes the
+  /// size of what you hold at that moment, and it has to be the closed size.
+  void _fold(Key key, double finger, _FoldFirstDrag recognizer) {
     if (!_scroll.hasClients) {
       recognizer.ready();
       return;
     }
-    final before = _topOf(key);
-    final position = _scroll.position;
+    _drift.value = 0;
+    _gear = const _Gear();
+    _openAt = _closedAt = _scroll.position.pixels;
     setState(() {
-      _folded = true;
+      _phase = _Phase.closing;
       _held = key;
-      _spacer = 0;
-      _tail = position.pixels + position.viewportDimension;
     });
+    // First a frame with every card laid out, also the ones out of sight:
+    // only then is it known how high each of them is.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _phase != _Phase.closing || !_scroll.hasClients) return;
+      _measure(key, finger);
+      unawaited(
+        _closed
+            .animateTo(
+              1,
+              duration: AppMotion.of(context, kFoldTime),
+              curve: _kFoldCurve,
+            )
+            .then((_) => _allClosed(recognizer)),
+      );
+    });
+  }
 
-    SchedulerBinding.instance.addPostFrameCallback(
-      (_) => _settle(key, before, recognizer),
+  void _allClosed(_FoldFirstDrag recognizer) {
+    if (!mounted || _phase != _Phase.closing) return;
+    setState(() => _phase = _Phase.closed);
+    // The drag takes the row where it is laid out: a frame later.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _phase != _Phase.closed) return;
+      recognizer.ready();
+      // From here the list itself moves the row with your finger.
+      _drift.value = 0;
+    });
+  }
+
+  /// Where the closed list stands: at its top, unless it is longer than the
+  /// screen and the card you hold would be under the edge. And how far the
+  /// card has to be able to go, next to how far your finger still can.
+  void _measure(Key key, double finger) {
+    final keys = [for (final i in _order()) widget.keyOf(i)];
+    final at = keys.indexOf(key);
+    final row = _foldOf(key)?.rowHeight;
+    if (at < 0 || row == null) return;
+    final step = row + widget.itemPadding.vertical;
+    final view = _scroll.position.viewportDimension;
+    _closedAt = math.max(0, (at + 1) * step - view);
+
+    final list = context.findRenderObject();
+    if (list is! RenderBox || !list.hasSize) return;
+    final top = list.localToGlobal(Offset.zero).dy;
+    final media = MediaQuery.of(context);
+    final now = at * step - _closedAt;
+    final last = math.min((keys.length - 1) * step - _closedAt, view - row / 2);
+    // Closer to the edges Android takes the touch for itself.
+    const edge = 32.0;
+    _gear = _Gear(
+      up: _Gear.needed(now, finger - math.max(top, media.padding.top)),
+      down: _Gear.needed(
+        last - now,
+        media.size.height - media.padding.bottom - edge - finger,
+      ),
     );
   }
 
-  /// Puts the folded row you hold where the card was under your finger,
-  /// then lets the drag start.
-  ///
-  /// Folded, a long session is a short list, and the row of a card far down
-  /// lies far above where the list was scrolled - not laid out at all. Then
-  /// the screen showed nothing but empty room, and the drag, given a row
-  /// that did not exist, never started: the cards stayed folded, and none
-  /// could be picked up again. So when the row is not there, the list goes
-  /// to its top first, where the whole folded order is laid out.
-  void _settle(
-    Key key,
-    double? before,
-    _FoldFirstDrag recognizer, {
-    bool fromTop = false,
-  }) {
-    if (!mounted || !_folded || !_scroll.hasClients) return;
-    final position = _scroll.position;
-    final after = _topOf(key);
-    if (after == null && !fromTop) {
-      position.jumpTo(position.minScrollExtent);
-      SchedulerBinding.instance.addPostFrameCallback(
-        (_) => _settle(key, before, recognizer, fromTop: true),
+  /// Keeps the list scrolled along with the closing or opening cards.
+  void _follow() {
+    if (!_scroll.hasClients) return;
+    if (_phase != _Phase.closing && _phase != _Phase.opening) return;
+    _scroll.position.jumpTo(lerpDouble(_openAt, _closedAt, _closed.value)!);
+  }
+
+  /// The finger was gone before the drag could start. A flick that quick
+  /// still says where to: past how many cards it went.
+  void _abandon(Key key) {
+    if (!mounted || !_folded) return;
+    final keys = [for (final i in _order()) widget.keyOf(i)];
+    final at = keys.indexOf(key);
+    final row = _foldOf(key)?.rowHeight;
+    if (at >= 0 && row != null) {
+      final step = row + widget.itemPadding.vertical;
+      final to = (at + (_gear.of(_drift.value) / step).round()).clamp(
+        0,
+        keys.length - 1,
       );
+      if (to != at) _moveItem(at, to);
+    }
+    _unfold(key);
+  }
+
+  /// Opens the cards again. The list goes back to where it was, or as little
+  /// from there as it takes to have the card you moved in sight.
+  void _unfold(Key? key) {
+    if (!mounted || (_phase != _Phase.closing && _phase != _Phase.closed)) {
       return;
     }
-
-    // Scrolled to [pixels] with [spacer] above the cards, the row is at
-    // after + spacer - (pixels - now) on screen: where it was, [before],
-    // takes pixels - spacer = now + after - before. As little room above as
-    // that leaves, and as little below as it takes to scroll there.
-    final now = position.pixels;
-    final want = before == null || after == null ? now : now + after - before;
-    final pixels = math.max(position.minScrollExtent, want);
-    final spacer = pixels - want;
-    final content =
-        position.maxScrollExtent +
-        position.viewportDimension -
-        _tail -
-        _spacer +
-        spacer;
-    final tail = math.max(0.0, pixels + position.viewportDimension - content);
-    // First to where the row belongs, while there is still room below to
-    // be there; only then the room above and below as it should be. The
-    // other way round, the list stood past its end for a frame and lost
-    // track of where it was.
-    position.jumpTo(pixels);
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_folded || !_scroll.hasClients) return;
-      setState(() {
-        _spacer = spacer;
-        _tail = tail;
-      });
-      // The drag takes the row where it is laid out: a frame later.
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        if (mounted) recognizer.ready();
-      });
-    });
-  }
-
-  void _unfold({required bool keepInPlace}) {
-    if (!mounted || !_folded) return;
-    final key = _held;
-    final dropped = key == null || !keepInPlace ? null : _topOf(key);
+    if (_scroll.hasClients && _phase == _Phase.closed) {
+      _closedAt = _scroll.position.pixels;
+    }
     setState(() {
-      _folded = false;
+      _phase = _Phase.opening;
       _held = null;
-      _spacer = 0;
-      _tail = 0;
     });
-    if (key != null && dropped != null) _keepAt(key, dropped);
+    _drift.value = 0;
+    // Laid out open first, out of sight: that is what they open to.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _phase != _Phase.opening) return;
+      if (_scroll.hasClients && key != null) _openAt = _openFor(key);
+      unawaited(
+        _closed
+            .animateTo(
+              0,
+              duration: AppMotion.of(context, kFoldTime),
+              curve: _kFoldCurve,
+            )
+            .then((_) {
+              if (!mounted || _phase != _Phase.opening) return;
+              setState(() => _phase = _Phase.rest);
+            }),
+      );
+    });
   }
 
-  /// Scrolls the unfolded list so the card you moved is where you let go of
-  /// it. The cards it passes may not have been laid out yet; a few frames
-  /// find it.
-  void _keepAt(Key key, double top, [int attempt = 0]) {
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _folded || !_scroll.hasClients) return;
-      final position = _scroll.position;
-      double clamp(double offset) =>
-          offset.clamp(position.minScrollExtent, position.maxScrollExtent);
-
-      final now = _topOf(key);
-      if (now != null) {
-        final target = clamp(position.pixels + now - top);
-        if ((target - position.pixels).abs() < 1) return;
-        position.jumpTo(target);
-        if (attempt < 4) _keepAt(key, top, attempt + 1);
-        return;
+  double _openFor(Key key) {
+    var above = 0.0;
+    var top = 0.0;
+    var shrunk = 0.0;
+    var row = 0.0;
+    var passed = false;
+    for (final i in _order()) {
+      final k = widget.keyOf(i);
+      final fold = _foldOf(k);
+      if (fold == null) continue;
+      if (k == key) {
+        top = above;
+        row = fold.rowHeight ?? 0;
+        passed = true;
       }
-      if (attempt >= 8) return;
-      // Not laid out: off the screen. A screen at a time toward it.
-      final shown = [for (final i in _order()) widget.keyOf(i)];
-      final index = shown.indexOf(key);
-      final laidOut = [
-        for (var i = 0; i < shown.length; i++)
-          if (_topOf(shown[i]) != null) i,
-      ];
-      final below = laidOut.isEmpty || index > laidOut.last;
-      final step = position.viewportDimension * (below ? 1 : -1);
-      final target = clamp(position.pixels + step);
-      if ((target - position.pixels).abs() < 1) return;
-      position.jumpTo(target);
-      _keepAt(key, top, attempt + 1);
-    });
+      above += fold.cardHeight + widget.itemPadding.vertical;
+      shrunk += fold.cardHeight - fold.size.height;
+    }
+    if (!passed) return _openAt;
+    final header = _header.currentContext?.findRenderObject();
+    final headerHeight = header is RenderBox && header.hasSize
+        ? header.size.height
+        : 0.0;
+    top += headerHeight;
+    final position = _scroll.position;
+    final view = position.viewportDimension;
+    // As long as the open list will be, without the room that is there only
+    // while it moves.
+    final end =
+        position.maxScrollExtent - view + shrunk + headerHeight * _closed.value;
+    var at = _openAt;
+    if (top + row + widget.itemPadding.vertical > at + view) {
+      at = top + row + widget.itemPadding.vertical - view;
+    }
+    if (top < at) at = top;
+    return at.clamp(0.0, math.max(0.0, end));
   }
 
   void _moveItem(int from, int to) {
@@ -310,16 +401,29 @@ class _ReorderableCardsState extends State<ReorderableCards> {
   Widget build(BuildContext context) {
     final order = _order();
     final keys = [for (final i in order) widget.keyOf(i)];
-    if (!_folded) _boxes.removeWhere((key, _) => !keys.contains(key));
+    if (!_folded) {
+      _boxes.removeWhere((key, _) => !keys.contains(key));
+      _folds.removeWhere((key, _) => !keys.contains(key));
+    }
+    final closed = _phase == _Phase.closed;
 
     return CustomScrollView(
       controller: _scroll,
+      // While they move, every card counts: the ones out of sight are what
+      // the others slide up along.
+      scrollCacheExtent: _folded ? const ScrollCacheExtent.pixels(1e5) : null,
       slivers: [
-        if (widget.header != null) SliverToBoxAdapter(child: widget.header),
-        if (_spacer > 0) SliverToBoxAdapter(child: SizedBox(height: _spacer)),
+        if (widget.header case final header?)
+          SliverToBoxAdapter(
+            child: SizeTransition(
+              sizeFactor: ReverseAnimation(_closed),
+              alignment: Alignment.bottomCenter,
+              child: KeyedSubtree(key: _header, child: header),
+            ),
+          ),
         DecoratedSliver(
           decoration: _Slots(
-            count: _folded ? order.length : 0,
+            count: closed ? order.length : 0,
             inset: widget.itemPadding,
             color: AppColors.slotOf(context),
           ),
@@ -327,49 +431,305 @@ class _ReorderableCardsState extends State<ReorderableCards> {
             key: _list,
             itemCount: order.length,
             onReorderItem: _moveItem,
-            proxyDecorator: (child, index, animation) =>
-                _Lifted(onGone: () => _unfold(keepInPlace: true), child: child),
+            proxyDecorator: (child, index, animation) {
+              _shown = true;
+              return _Lifted(onGone: () => _unfold(_held), child: child);
+            },
             itemBuilder: (context, index) {
               final source = order[index];
               final key = keys[index];
               final handle = ReorderHandle(
                 onPointerDown: (event) => _press(index, key, event),
               );
-              return KeyedSubtree(
-                key: key,
-                child: KeyedSubtree(
-                  key: _boxFor(key),
-                  child: Padding(
-                    padding: widget.itemPadding,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_folded)
-                          FoldedCard(
-                            summary: widget.summaryOf(source),
-                            handle: handle,
-                          ),
-                        // Kept while folded, out of sight: what is half typed
-                        // in a card is still there when it unfolds.
-                        Visibility(
-                          key: const ValueKey('card'),
-                          visible: !_folded,
-                          maintainState: true,
-                          child: widget.cardBuilder(context, source, handle),
-                        ),
-                      ],
+              final summary = _folded ? widget.summaryOf(source) : null;
+              final box = KeyedSubtree(
+                key: _boxFor(key),
+                child: Padding(
+                  padding: widget.itemPadding,
+                  child: _Fold(
+                    key: _folds.putIfAbsent(
+                      key,
+                      () => GlobalKey(debugLabel: 'fold $key'),
                     ),
+                    closed: _closed,
+                    ground: key == _held
+                        ? AppColors.raisedOf(context)
+                        : Theme.of(context).colorScheme.surface,
+                    shadows: AppColors.cardShadowOf(context),
+                    children: [
+                      // Kept while closed, out of sight: what is half typed
+                      // in a card is still there when it opens.
+                      Offstage(
+                        key: const ValueKey('card'),
+                        offstage: closed,
+                        child: widget.cardBuilder(context, source, handle),
+                      ),
+                      if (summary != null)
+                        FoldedCard(
+                          key: const ValueKey('row'),
+                          summary: summary,
+                          handle: handle,
+                        ),
+                    ],
                   ),
                 ),
+              );
+              return KeyedSubtree(
+                key: key,
+                child: key != _held
+                    ? box
+                    // In your hand from the moment you pick it up, also
+                    // while the list is still closing.
+                    : _LiftedScope(
+                        child: AnimatedBuilder(
+                          animation: Listenable.merge([_drift, _closed]),
+                          builder: (context, child) => Transform.translate(
+                            offset: Offset(
+                              0,
+                              _gear.of(_drift.value) * _closed.value,
+                            ),
+                            child: child,
+                          ),
+                          child: box,
+                        ),
+                      ),
               );
             },
           ),
         ),
         if (widget.footer != null) SliverToBoxAdapter(child: widget.footer),
-        if (_tail > 0) SliverToBoxAdapter(child: SizedBox(height: _tail)),
+        // Room to be scrolled as far as the list was, until it has arrived.
+        if (_phase == _Phase.closing || _phase == _Phase.opening)
+          SliverToBoxAdapter(
+            child: LayoutBuilder(
+              builder: (context, _) => SizedBox(
+                height: _scroll.hasClients
+                    ? _scroll.position.viewportDimension
+                    : 0,
+              ),
+            ),
+          ),
       ],
     );
   }
+}
+
+/// How much further the card goes than your finger, up and down. The list
+/// starts at the top of the screen and your finger is wherever it was: with
+/// too little screen left on one side of it, the last place could not be
+/// reached at the pace of your finger.
+class _Gear {
+  const _Gear({this.up = 1, this.down = 1});
+
+  final double up;
+  final double down;
+
+  static double needed(double way, double room) =>
+      way <= 0 ? 1 : (way / math.max(room, 24)).clamp(1.0, 8.0);
+
+  double of(double finger) => finger * (finger < 0 ? up : down);
+}
+
+/// The list's own drag, told what the card does instead of the finger.
+class _GearedDrag implements Drag {
+  _GearedDrag(this._drag, this._gear, {required this.onOver});
+
+  final Drag _drag;
+  final _Gear _gear;
+  final VoidCallback onOver;
+  double _finger = 0;
+
+  @override
+  void update(DragUpdateDetails details) {
+    final before = _gear.of(_finger);
+    _finger += details.delta.dy;
+    _drag.update(
+      DragUpdateDetails(
+        sourceTimeStamp: details.sourceTimeStamp,
+        delta: Offset(details.delta.dx, _gear.of(_finger) - before),
+        globalPosition: details.globalPosition,
+      ),
+    );
+  }
+
+  @override
+  void end(DragEndDetails details) {
+    _drag.end(details);
+    onOver();
+  }
+
+  @override
+  void cancel() {
+    _drag.cancel();
+    onOver();
+  }
+}
+
+/// A card and the row it closes to, with the height somewhere in between.
+class _Fold extends MultiChildRenderObjectWidget {
+  const _Fold({
+    super.key,
+    required this.closed,
+    required this.ground,
+    required this.shadows,
+    required super.children,
+  });
+
+  final Animation<double> closed;
+  final Color ground;
+  final List<BoxShadow> shadows;
+
+  @override
+  _RenderFold createRenderObject(BuildContext context) =>
+      _RenderFold(closed, ground, shadows);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFold renderObject) =>
+      renderObject
+        ..ground = ground
+        ..shadows = shadows;
+}
+
+class _FoldParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderFold extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _FoldParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _FoldParentData> {
+  _RenderFold(this._closed, this._ground, this._shadows);
+
+  final Animation<double> _closed;
+
+  Color _ground;
+  set ground(Color value) {
+    if (value == _ground) return;
+    _ground = value;
+    markNeedsPaint();
+  }
+
+  List<BoxShadow> _shadows;
+  set shadows(List<BoxShadow> value) {
+    if (value == _shadows) return;
+    _shadows = value;
+    markNeedsPaint();
+  }
+
+  /// The height of the open card, and of the row when there is one.
+  double cardHeight = 0;
+  double? rowHeight;
+
+  RenderBox get _card => firstChild!;
+  RenderBox? get _row => childAfter(firstChild!);
+
+  /// The two are not the same: a card that is a row already just stays.
+  bool get _shrinks => rowHeight != null && cardHeight > rowHeight! + 1;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _FoldParentData) {
+      child.parentData = _FoldParentData();
+    }
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _closed.addListener(markNeedsLayout);
+  }
+
+  @override
+  void detach() {
+    _closed.removeListener(markNeedsLayout);
+    super.detach();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => childCount > 1;
+
+  @override
+  void performLayout() {
+    final inner = BoxConstraints(
+      minWidth: constraints.minWidth,
+      maxWidth: constraints.maxWidth,
+    );
+    _card.layout(inner, parentUsesSize: true);
+    final row = _row?..layout(inner, parentUsesSize: true);
+    cardHeight = _card.size.height;
+    rowHeight = row?.size.height;
+    final width = row == null
+        ? _card.size.width
+        : math.max(_card.size.width, row.size.width);
+    size = constraints.constrain(
+      Size(
+        width,
+        row == null
+            ? cardHeight
+            : lerpDouble(cardHeight, rowHeight, _closed.value)!,
+      ),
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final row = _row;
+    final t = _closed.value;
+    if (row == null || t <= 0) {
+      context.paintChild(_card, offset);
+      return;
+    }
+    if (t >= 1) {
+      context.paintChild(row, offset);
+      return;
+    }
+    if (!_shrinks) {
+      context
+        ..paintChild(_card, offset)
+        ..pushOpacity(offset, (t * 255).round(), row.paintAt);
+      return;
+    }
+    final edge = RRect.fromRectAndRadius(
+      offset & size,
+      const Radius.circular(AppSpacing.radiusLg),
+    );
+    for (final shadow in _shadows) {
+      context.canvas.drawRRect(
+        edge.shift(shadow.offset).inflate(shadow.spreadRadius),
+        shadow.toPaint(),
+      );
+    }
+    context.canvas.drawRRect(edge, Paint()..color = _ground);
+    context.pushClipRRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      RRect.fromRectAndRadius(
+        Offset.zero & size,
+        const Radius.circular(AppSpacing.radiusLg),
+      ),
+      (context, offset) =>
+          context.pushOpacity(offset, ((1 - t) * 255).round(), _card.paintAt),
+    );
+    context.pushOpacity(offset, (t * 255).round(), row.paintAt);
+  }
+
+  /// What you can touch is what is there: nothing on the way.
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final row = _row;
+    if (row == null || _closed.value <= 0) {
+      return _card.hitTest(result, position: position);
+    }
+    return _closed.value >= 1 && row.hitTest(result, position: position);
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) =>
+      visitor(_row ?? _card);
+}
+
+extension on RenderBox {
+  void paintAt(PaintingContext context, Offset offset) =>
+      context.paintChild(this, offset);
 }
 
 /// The places of the folded cards, a shade off the page: under a card there
@@ -481,7 +841,8 @@ class FoldedCard extends StatelessWidget {
     final lifted = context.dependOnInheritedWidgetOfExactType<_LiftedScope>();
     final radius = BorderRadius.circular(AppSpacing.radiusLg);
 
-    final card = DecoratedBox(
+    final card = AnimatedContainer(
+      duration: AppMotion.of(context, AppMotion.fast),
       decoration: BoxDecoration(
         color: lifted == null
             ? theme.colorScheme.surface
@@ -560,7 +921,11 @@ class FoldedCard extends StatelessWidget {
       ),
     );
     // Straight, and a hair larger than the others: it is in your hand.
-    return lifted == null ? card : Transform.scale(scale: 1.03, child: card);
+    return AnimatedScale(
+      scale: lifted == null ? 1 : 1.03,
+      duration: AppMotion.of(context, AppMotion.fast),
+      child: card,
+    );
   }
 }
 
@@ -607,11 +972,15 @@ class _FoldFirstDrag extends MultiDragGestureRecognizer {
   _FoldFirstDrag({
     super.debugOwner,
     required this.onAccepted,
+    required this.onDrift,
     required this.onAbandoned,
   });
 
   /// It is a drag: fold the cards, then call [ready].
   final VoidCallback onAccepted;
+
+  /// How far the finger is by now, while the cards still fold.
+  final ValueChanged<Offset> onDrift;
 
   /// It was a drag, and the finger left before it could start.
   final VoidCallback onAbandoned;
@@ -652,7 +1021,10 @@ class _FoldFirstPointer extends MultiDragPointerState {
 
   @override
   void checkForResolutionAfterMove() {
-    if (_accepted) return;
+    if (_accepted) {
+      _owner.onDrift(pendingDelta!);
+      return;
+    }
     if (pendingDelta!.distance > computeHitSlop(kind, gestureSettings)) {
       resolve(GestureDisposition.accepted);
     }
@@ -666,6 +1038,7 @@ class _FoldFirstPointer extends MultiDragPointerState {
       _release();
     } else {
       _owner.onAccepted();
+      if (pendingDelta case final moved?) _owner.onDrift(moved);
     }
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/ask_sheet.dart';
 
 /// The folders you see: the coach's only while there is a coach.
 ///
@@ -24,8 +25,8 @@ Future<bool> confirmHandToCoach(
   BuildContext context, {
   required String routineName,
 }) async {
-  final ok = await showDialog<bool>(
-    context: context,
+  final ok = await ask<bool>(
+    context,
     builder: (context) => _HandToCoach(routineName: routineName),
   );
   return ok ?? false;
@@ -50,52 +51,50 @@ class _HandToCoachState extends State<_HandToCoach> {
         ? 'deze routine'
         : '"${widget.routineName.trim()}"';
 
-    return AlertDialog(
-      title: const Text('Routine aan de coach geven?'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'In de map Coach mag de coach $name aanpassen: oefeningen, '
-              'sets, herhalingen en gewichten. Dat doet een taalmodel, en dat '
-              'kan ook mislukken - het kan de routine verknoeien.',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Hoe ze was voor elke wijziging, blijft bewaard. Dat zet je '
-              'terug via Vorige versies in het menu van de routine.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _understood,
-              onChanged: (value) =>
-                  setState(() => _understood = value ?? false),
-              title: const Text(
-                'Ik weet dat de coach deze routine kan aanpassen, en ook kan '
-                'verknoeien.',
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Annuleren'),
-        ),
-        FilledButton(
+    return AskSheet(
+      title: 'Routine aan de coach geven?',
+      answers: [
+        AskButton(
+          'In de map Coach zetten',
           onPressed: _understood ? () => Navigator.of(context).pop(true) : null,
-          child: const Text('In de map Coach zetten'),
+        ),
+        AskButton(
+          'Annuleren',
+          weight: AskWeight.plain,
+          onPressed: () => Navigator.of(context).pop(false),
         ),
       ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'In de map Coach mag de coach $name aanpassen: oefeningen, '
+            'sets, herhalingen en gewichten. Dat doet een taalmodel, en dat '
+            'kan ook mislukken - het kan de routine verknoeien.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Hoe ze was voor elke wijziging, blijft bewaard. Dat zet je '
+            'terug via Vorige versies in het menu van de routine.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _understood,
+            onChanged: (value) => setState(() => _understood = value ?? false),
+            title: const Text(
+              'Ik weet dat de coach deze routine kan aanpassen, en ook kan '
+              'verknoeien.',
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -18,8 +18,10 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/feedback_service.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/dashed_button.dart';
+import '../../../core/widgets/add_row.dart';
+import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/more_menu.dart';
 import '../../../core/widgets/numeric_keypad.dart';
@@ -462,12 +464,36 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     }
 
     if (result.hasRecord && (settings?.prAlertEnabled ?? true)) {
-      showSnack(
-        context,
-        'Nieuw record: '
-        '${result.records.map((r) => r.type.label).join(', ')}',
-      );
+      final line = await _recordLine(row.id);
+      if (!mounted) return;
+      showMessage(context, MessageKind.record, 'Nieuw record', detail: line);
     }
+  }
+
+  /// Which exercise, and what you lifted: "Bench Press, 90 kg × 5". Read
+  /// afresh: ticking a set can fill its empty cells.
+  Future<String?> _recordLine(String setId) async {
+    final id = ref.read(activeWorkoutProvider).value?.workout.id;
+    if (id == null) return null;
+    final formatters = ref.read(formattersProvider);
+    final workout = await ref
+        .read(databaseProvider)
+        .workoutsDao
+        .getWorkoutDetail(id);
+    for (final exercise
+        in workout?.exercises ?? const <WorkoutExerciseDetail>[]) {
+      for (final set in exercise.sets) {
+        if (set.id != setId) continue;
+        final what = formatters.setSummary(
+          weightKg: set.weightKg,
+          reps: set.reps,
+          durationSeconds: set.durationSeconds,
+          distanceM: set.distanceM,
+        );
+        return '${exercise.exercise.name}, $what';
+      }
+    }
+    return null;
   }
 
   /// Ticking the attempt set means it went up, so that is recorded as a
@@ -513,48 +539,71 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
 
   Future<void> _finishAsked(WorkoutDetail workout) async {
     final pending = workout.pendingSets;
-    var discard = false;
-
-    if (pending > 0) {
-      final choice = await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Workout afronden?'),
-          // Not ticked off, which is not the same as empty: a set can hold
-          // numbers you never got to. The buttons say what happens to them,
-          // and that the session ends either way.
-          content: Text(
-            '$pending ${pending == 1 ? 'set is' : 'sets zijn'} niet '
-            'afgevinkt. Laat je ${pending == 1 ? 'hem' : 'ze'} weg, of bewaar '
-            'je ${pending == 1 ? 'hem' : 'ze'} als niet gedaan?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop('cancel'),
-              child: const Text('Terug'),
+    // Nothing ticked: nothing to keep. The one way out of a session you
+    // started by accident, now that throwing one away has no button of its
+    // own (DECISIONS 359). An attempt at a record that failed did happen.
+    if (workout.completedSets == 0 &&
+        workout.exercises.every((e) => e.workoutExercise.prResult == null)) {
+      final stop = await ask<bool>(
+        context,
+        builder: (context) => AskSheet(
+          title: 'Stoppen met deze workout?',
+          message:
+              'Je hebt nog niets afgevinkt, dus er is niets om te bewaren.',
+          answers: [
+            AskButton(
+              'Verder trainen',
+              onPressed: () => Navigator.of(context).pop(false),
             ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop('keep'),
-              child: const Text('Bewaren'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop('discard'),
-              child: const Text('Weglaten'),
+            AskButton(
+              'Stoppen zonder bewaren',
+              weight: AskWeight.plainDanger,
+              onPressed: () => Navigator.of(context).pop(true),
             ),
           ],
         ),
       );
-      if (choice == null || choice == 'cancel') return;
-      discard = choice == 'discard';
-    } else {
-      final ok = await confirm(
-        context,
-        title: 'Workout afronden?',
-        message: 'Je sessie wordt bewaard in je geschiedenis.',
-        confirmLabel: 'Afronden',
-      );
-      if (!ok) return;
+      if (stop ?? false) await _cancel(workout);
+      return;
     }
+
+    // Not ticked off, which is not the same as empty: a set can hold numbers
+    // you never got to. The buttons say what happens to them, and that the
+    // session ends either way.
+    final one = pending == 1;
+    final discard = await ask<bool>(
+      context,
+      builder: (context) => AskSheet(
+        title: 'Workout afronden?',
+        message: pending == 0
+            ? 'Je workout komt in je geschiedenis.'
+            : '$pending ${one ? 'set is' : 'sets zijn'} nog niet afgevinkt.',
+        answers: [
+          if (pending == 0)
+            AskButton(
+              'Workout afronden',
+              onPressed: () => Navigator.of(context).pop(false),
+            )
+          else ...[
+            AskButton(
+              'Afronden zonder die ${one ? 'set' : 'sets'}',
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+            AskButton(
+              'Bewaren als niet gedaan',
+              weight: AskWeight.quiet,
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+          ],
+          AskButton(
+            'Verder trainen',
+            weight: AskWeight.plain,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+    if (discard == null) return;
 
     final id = workout.workout.id;
     _leaving = true;
@@ -567,7 +616,13 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       _leaving = false;
       if (mounted) {
         setState(() {});
-        showSnack(context, 'Afronden lukte niet: $error', isError: true);
+        showMessage(
+          context,
+          MessageKind.failed,
+          'Afronden lukte niet',
+          detail: '$error',
+          retry: () => _finish(workout),
+        );
       }
       return;
     }
@@ -575,17 +630,6 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   }
 
   Future<void> _cancel(WorkoutDetail workout) async {
-    final ok = await confirm(
-      context,
-      title: 'Workout weggooien?',
-      message:
-          'Alles wat je in deze sessie hebt gelogd verdwijnt. Dit kan niet '
-          'ongedaan gemaakt worden.',
-      confirmLabel: 'Weggooien',
-      destructive: true,
-    );
-    if (!ok) return;
-
     // Leave first, delete after. Waiting for the database put a pause between
     // the dialog closing and the page moving - two animations with a gap of
     // unknown length in the middle, which is what reads as stuttering. The
@@ -766,8 +810,6 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                           onAction: () => _addExercises(workout),
                         ),
                       ),
-                      _DiscardButton(onPressed: () => _cancel(workout)),
-                      const SizedBox(height: AppSpacing.lg),
                     ],
                   )
                 // The same cards as the routine editor's, put in order the
@@ -841,16 +883,9 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                           AppSpacing.md,
                           AppSpacing.xl,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            DashedButton(
-                              label: 'Oefening toevoegen',
-                              onPressed: () => _addExercises(workout),
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            _DiscardButton(onPressed: () => _cancel(workout)),
-                          ],
+                        child: AddRow(
+                          label: 'Oefening toevoegen',
+                          onPressed: () => _addExercises(workout),
                         ),
                       ),
                     ),
@@ -970,23 +1005,6 @@ ReorderSummary _summaryOf(
     accent: group == null
         ? null
         : AppColors.supersets[group % AppColors.supersets.length],
-  );
-}
-
-/// At the very end, away from what you tap all the time.
-class _DiscardButton extends StatelessWidget {
-  const _DiscardButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: onPressed,
-    style: TextButton.styleFrom(
-      foregroundColor: AppColors.dangerOf(context),
-      minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
-    ),
-    child: const Text('Workout weggooien'),
   );
 }
 
@@ -1404,8 +1422,9 @@ class _ExerciseCard extends ConsumerWidget {
         .read(workoutControllerProvider)
         .applyHint(detail.workoutExercise.id, hint);
     if (!context.mounted) return;
-    showSnack(
+    showMessage(
       context,
+      MessageKind.done,
       filled == 1 ? '1 set ingevuld' : '$filled sets ingevuld',
     );
   }
@@ -1456,8 +1475,9 @@ class _ExerciseCard extends ConsumerWidget {
           skipped: open,
         );
         if (changed == 0 || !context.mounted) return;
-        showSnack(
+        showMessage(
           context,
+          MessageKind.info,
           open
               ? '${detail.exercise.name} overgeslagen'
               : '${detail.exercise.name} staat weer open',
@@ -1470,8 +1490,9 @@ class _ExerciseCard extends ConsumerWidget {
           unilateral: unilateral,
         );
         if (!context.mounted) return;
-        showSnack(
+        showMessage(
           context,
+          MessageKind.info,
           unilateral
               ? 'Elke set staat nu twee keer: links en rechts'
               : 'Terug naar één set voor beide handen',
@@ -1482,11 +1503,15 @@ class _ExerciseCard extends ConsumerWidget {
           detail.workoutExercise.id,
         );
         if (!context.mounted) return;
-        showSnack(context, switch (filled) {
-          0 => 'Vink eerst één set af om over te nemen.',
-          1 => '1 set ingevuld',
-          _ => '$filled sets ingevuld',
-        }, isError: filled == 0);
+        showMessage(
+          context,
+          filled == 0 ? MessageKind.info : MessageKind.done,
+          switch (filled) {
+            0 => 'Vink eerst één set af om over te nemen.',
+            1 => '1 set ingevuld',
+            _ => '$filled sets ingevuld',
+          },
+        );
 
       case 'note':
         final note = await promptForText(
@@ -2500,15 +2525,9 @@ Future<void> deleteSetWithUndo(
   final controller = ref.read(workoutControllerProvider);
   final removed = await controller.deleteSet(setId);
   if (removed == null) return;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: const Text('Set verwijderd'),
-        action: SnackBarAction(
-          label: 'Ongedaan maken',
-          onPressed: () => unawaited(controller.restoreSet(removed)),
-        ),
-      ),
-    );
+  showUndo(
+    messenger,
+    'Set verwijderd',
+    onUndo: () => unawaited(controller.restoreSet(removed)),
+  );
 }

@@ -13,6 +13,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/colour_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/week_navigator.dart';
@@ -739,10 +740,10 @@ Future<void> repeatWorkout(
     context.push(Routes.workout);
   } on StateError {
     if (!context.mounted) return;
-    showSnack(
+    showMessage(
       context,
+      MessageKind.info,
       'Er loopt al een workout. Rond die eerst af.',
-      isError: true,
     );
   }
 }
@@ -767,16 +768,10 @@ void deleteWorkoutWithUndo(
   final notifier = ref.read(pendingWorkoutDeletionsProvider.notifier);
   notifier.schedule(workout.id);
 
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text('"${workout.name}" verwijderd'),
-        duration: PendingWorkoutDeletions.grace,
-        action: SnackBarAction(
-          label: 'Ongedaan maken',
-          onPressed: () => notifier.undo(workout.id),
-        ),
-      ),
-    );
+  showUndo(
+    ScaffoldMessenger.of(context),
+    '${workout.name} verwijderd',
+    onUndo: () => notifier.undo(workout.id),
+    onlyFor: PendingWorkoutDeletions.grace,
+  );
 }

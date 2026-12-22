@@ -533,6 +533,7 @@ Future<void> showAddMeasurementSheet(
   final formatters = ref.read(formattersProvider);
   var selected = type ?? MeasurementType.weight;
   var value = const KeypadValue.empty();
+  var missing = false;
   var date = DateTime.now();
   final noteController = TextEditingController();
 
@@ -591,11 +592,18 @@ Future<void> showAddMeasurementSheet(
                         ? const [0.1, 0.5, 1]
                         : const [0.5, 1],
                   );
-                  if (result != null) setState(() => value = result);
+                  if (result == null) return;
+                  setState(() {
+                    value = result;
+                    missing = false;
+                  });
                 },
                 child: InputDecorator(
                   decoration: InputDecoration(
                     labelText: 'Waarde',
+                    error: missing
+                        ? const FieldError('Vul een waarde in')
+                        : null,
                     suffixText: formatters.measurementUnitLabel(selected),
                   ),
                   child: Text(
@@ -631,7 +639,7 @@ Future<void> showAddMeasurementSheet(
                 onPressed: () async {
                   final number = value.number;
                   if (number == null) {
-                    showSnack(context, 'Vul een waarde in.', isError: true);
+                    setState(() => missing = true);
                     return;
                   }
                   await ref

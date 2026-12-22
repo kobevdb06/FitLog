@@ -25,6 +25,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../deload/presentation/deload_providers.dart';
 import '../../deload/presentation/deload_start_sheet.dart';
@@ -1300,7 +1301,7 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
         _showPrompts();
         return;
       }
-      showSnack(context, switch (widget.proposal.kind) {
+      showMessage(context, MessageKind.done, switch (widget.proposal.kind) {
         ProposalKind.exercise =>
           withImages
               ? 'Oefening toegevoegd, met tekeningen.'
@@ -1324,7 +1325,7 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
       });
     } on CoachException catch (error) {
       // The exercise itself may well have been made; only the drawing failed.
-      if (mounted) showSnack(context, error.message);
+      if (mounted) showMessage(context, MessageKind.failed, error.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

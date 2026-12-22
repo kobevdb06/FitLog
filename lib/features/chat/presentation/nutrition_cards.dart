@@ -6,7 +6,7 @@ import '../../../core/db/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../routing/routes.dart';
 import '../domain/coach_proposal.dart';
 import 'chat_providers.dart';
@@ -42,7 +42,7 @@ class _NutritionProposalCardState extends ConsumerState<NutritionProposalCard> {
     try {
       await action();
     } on Object catch (error) {
-      if (mounted) showSnack(context, '$error', isError: true);
+      if (mounted) showMessage(context, MessageKind.failed, '$error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -54,11 +54,12 @@ class _NutritionProposalCardState extends ConsumerState<NutritionProposalCard> {
       index: widget.index,
     );
     if (id == null || !mounted) return;
-    showSnack(
+    showMessage(
       context,
+      MessageKind.done,
       widget.proposal.kind == ProposalKind.foodLog
           ? 'In je voeding gezet.'
-          : 'Je doelen zijn aangepast.',
+          : 'Je doelen zijn aangepast',
     );
   });
 

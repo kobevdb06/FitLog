@@ -7,7 +7,7 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/key_manager.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../../routing/routes.dart';
@@ -159,8 +159,9 @@ Future<void> _report(
     ClipboardData(text: '${mail.subject}\n\n${mail.body}'),
   );
   if (!context.mounted) return;
-  showSnack(
+  showMessage(
     context,
+    MessageKind.info,
     'Geen mail-app gevonden. De tekst staat op je klembord; stuur hem naar '
     '$kReportAddress.',
   );

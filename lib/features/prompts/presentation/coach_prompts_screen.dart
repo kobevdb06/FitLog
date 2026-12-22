@@ -158,23 +158,25 @@ class _QuickQuestionsEditor extends ConsumerWidget {
       hintText: 'rug',
       maxLength: kCommandNameLength,
       capitalization: TextCapitalization.none,
+      problem: (value) {
+        final name = commandName(value);
+        return name.isEmpty
+            ? null
+            : commandProblem(
+                name,
+                taken: [
+                  for (final other in all)
+                    if (other.id != question.id && other.command != null)
+                      other.command!,
+                ],
+              );
+      },
     );
     if (typed == null) return;
     final dao = ref.read(databaseProvider).coachPromptsDao;
     final name = commandName(typed);
     if (name.isEmpty) {
       await dao.setQuickCommand(question.id, null);
-      return;
-    }
-    final problem = commandProblem(
-      name,
-      taken: [
-        for (final other in all)
-          if (other.id != question.id && other.command != null) other.command!,
-      ],
-    );
-    if (problem != null) {
-      if (context.mounted) showSnack(context, problem, isError: true);
       return;
     }
     await dao.setQuickCommand(question.id, name);

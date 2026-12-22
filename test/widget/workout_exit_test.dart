@@ -123,11 +123,9 @@ void main() {
     await pumpScreen(tester);
     expect(find.text('Bankdrukken'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Workout weggooien'));
+    await tester.tap(find.text('Afronden'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Workout weggooien'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Weggooien').last);
+    await tester.tap(find.text('Stoppen zonder bewaren'));
 
     // Frame by frame through the delete and the start of the exit: the
     // session has to stay on screen the whole way.
@@ -149,11 +147,9 @@ void main() {
   ) async {
     await pumpScreen(tester);
 
-    await tester.ensureVisible(find.text('Workout weggooien'));
+    await tester.tap(find.text('Afronden'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Workout weggooien'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Weggooien').last);
+    await tester.tap(find.text('Stoppen zonder bewaren'));
     await tester.pumpAndSettle();
 
     expect(
@@ -165,6 +161,15 @@ void main() {
 
   group('finishing with a set that was not ticked off', () {
     Future<void> openFinish(WidgetTester tester) async {
+      // One set done and one not: with nothing done there is nothing to keep.
+      final exercise = (await db.workoutsDao.getWorkoutDetail(workoutId))!
+          .exercises
+          .single;
+      await db.workoutsDao.updateSet(
+        exercise.sets.single.id,
+        isCompleted: const Value(true),
+      );
+      await db.workoutsDao.addSet(exercise.workoutExercise.id);
       await pumpScreen(tester);
       await tester.tap(find.text('Afronden'));
       await tester.pumpAndSettle();
@@ -182,35 +187,34 @@ void main() {
       // that the session finished either way.
       await openFinish(tester);
 
-      expect(find.textContaining('1 set is niet afgevinkt'), findsOneWidget);
-      expect(find.text('Weglaten'), findsOneWidget);
-      expect(find.text('Bewaren'), findsOneWidget);
-      expect(find.text('Terug'), findsOneWidget);
+      expect(find.text('1 set is nog niet afgevinkt.'), findsOneWidget);
+      expect(find.text('Afronden zonder die set'), findsOneWidget);
+      expect(find.text('Bewaren als niet gedaan'), findsOneWidget);
+      expect(find.text('Verder trainen'), findsOneWidget);
     });
 
     testWidgets('leaving it out removes it', (tester) async {
       await openFinish(tester);
-      await tester.tap(find.text('Weglaten'));
+      await tester.tap(find.text('Afronden zonder die set'));
       await tester.pumpAndSettle();
 
-      expect(await sets(), isEmpty);
+      expect((await sets()).single.isCompleted, isTrue);
       expect(find.text('Samenvatting'), findsOneWidget);
     });
 
     testWidgets('keeping it stores it as not done', (tester) async {
       await openFinish(tester);
-      await tester.tap(find.text('Bewaren'));
+      await tester.tap(find.text('Bewaren als niet gedaan'));
       await tester.pumpAndSettle();
 
       final kept = await sets();
-      expect(kept, hasLength(1));
-      expect(kept.single.isCompleted, isFalse);
+      expect([for (final set in kept) set.isCompleted], [true, false]);
       expect(find.text('Samenvatting'), findsOneWidget);
     });
 
     testWidgets('going back finishes nothing', (tester) async {
       await openFinish(tester);
-      await tester.tap(find.text('Terug'));
+      await tester.tap(find.text('Verder trainen'));
       await tester.pumpAndSettle();
 
       expect(await db.workoutsDao.getActiveWorkoutRow(), isNotNull);

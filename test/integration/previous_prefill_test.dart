@@ -86,9 +86,7 @@ void main() {
 
     await controller.completeSet(setId: squat.sets.first.id);
 
-    final stored = (await squatIn(
-      squat.workoutExercise.workoutId,
-    )).sets.first;
+    final stored = (await squatIn(squat.workoutExercise.workoutId)).sets.first;
     expect(stored.weightKg, 100);
     expect(stored.reps, 8);
     expect(stored.isCompleted, isTrue);
@@ -117,9 +115,7 @@ void main() {
       reps: 3,
     );
 
-    final stored = (await squatIn(
-      squat.workoutExercise.workoutId,
-    )).sets.first;
+    final stored = (await squatIn(squat.workoutExercise.workoutId)).sets.first;
     expect(stored.weightKg, 125);
     expect(stored.reps, 3);
   });
@@ -130,9 +126,7 @@ void main() {
 
     await controller.completeSet(setId: squat.sets.first.id, weightKg: 125);
 
-    final stored = (await squatIn(
-      squat.workoutExercise.workoutId,
-    )).sets.first;
+    final stored = (await squatIn(squat.workoutExercise.workoutId)).sets.first;
     expect(stored.weightKg, 125);
     expect(stored.reps, 8, reason: 'the reps still come from last time');
   });
@@ -156,9 +150,7 @@ void main() {
 
     await controller.completeSet(setId: squat.sets.first.id);
 
-    final stored = (await squatIn(
-      squat.workoutExercise.workoutId,
-    )).sets.first;
+    final stored = (await squatIn(squat.workoutExercise.workoutId)).sets.first;
     expect(stored.weightKg, isNull);
     expect(stored.reps, isNull);
   });
@@ -182,9 +174,7 @@ void main() {
 
     await controller.completeSet(setId: squat.sets.first.id);
 
-    final stored = (await squatIn(
-      squat.workoutExercise.workoutId,
-    )).sets.first;
+    final stored = (await squatIn(squat.workoutExercise.workoutId)).sets.first;
     expect(stored.weightKg, isNull);
     expect(stored.reps, isNull);
   });
@@ -199,9 +189,7 @@ void main() {
 
     await controller.completeSet(setId: squat.sets.first.id);
 
-    final stored = (await squatIn(
-      squat.workoutExercise.workoutId,
-    )).sets.first;
+    final stored = (await squatIn(squat.workoutExercise.workoutId)).sets.first;
     expect(stored.weightKg, 140);
     expect(stored.reps, 8);
   });

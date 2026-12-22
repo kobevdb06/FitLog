@@ -125,9 +125,7 @@ void main() {
       );
 
       final qr = QrCode(
-        payload: QrPayload.fromString(
-          base64Url.encode(encodeRoutine(routine)),
-        ),
+        payload: QrPayload.fromString(base64Url.encode(encodeRoutine(routine))),
         errorCorrectLevel: QrErrorCorrectLevel.medium,
       );
 

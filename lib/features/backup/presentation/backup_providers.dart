@@ -79,4 +79,3 @@ AutoBackup autoBackup(Ref ref) => AutoBackup(
 @riverpod
 Future<String?> autoBackupFolderName(Ref ref, String uri) =>
     ref.watch(backupFolderProvider).nameOf(uri);
-

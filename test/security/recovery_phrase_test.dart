@@ -88,7 +88,11 @@ void main() {
       expect(
         verifyRecoveryWords(
           phrase: phrase,
-          answers: {0: words[0], 5: words[5].toUpperCase(), 11: ' ${words[11]} '},
+          answers: {
+            0: words[0],
+            5: words[5].toUpperCase(),
+            11: ' ${words[11]} ',
+          },
         ),
         isTrue,
       );
@@ -98,10 +102,7 @@ void main() {
       final phrase = generateRecoveryPhrase();
       final words = recoveryWords(phrase);
       expect(
-        verifyRecoveryWords(
-          phrase: phrase,
-          answers: {0: words[0], 5: 'zebra'},
-        ),
+        verifyRecoveryWords(phrase: phrase, answers: {0: words[0], 5: 'zebra'}),
         isFalse,
       );
     });

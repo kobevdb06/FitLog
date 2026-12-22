@@ -84,11 +84,11 @@ void main() {
     testWidgets('gegroepeerd: trainen, herstel, de app', (tester) async {
       await pump(tester, screen: const SettingsScreen());
 
-      double top(String text) => tester.getTopLeft(find.text(text)).dy;
-      expect(top('TRAINEN'), lessThan(top('Training')));
-      expect(top('Training'), lessThan(top('HERSTEL')));
-      expect(top('HERSTEL'), lessThan(top('APP')));
-      expect(top('APP'), lessThan(top('Meldingen')));
+      double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+      expect(top('Trainen'), lessThan(top('Training')));
+      expect(top('Training'), lessThan(top('Herstel')));
+      expect(top('Herstel'), lessThan(top('App')));
+      expect(top('App'), lessThan(top('Meldingen')));
       expect(top('Meldingen'), lessThan(top('Weergave en eenheden')));
       // The grab bag is gone.
       expect(find.text('Workout-voorkeuren'), findsNothing);
@@ -141,10 +141,10 @@ void main() {
     ) async {
       await pump(tester);
 
-      double top(String text) => tester.getTopLeft(find.text(text)).dy;
-      expect(top('TIJDENS EEN TRAINING'), lessThan(top(longest)));
-      expect(top('TIJDENS EEN TRAINING'), lessThan(top('RPE bijhouden')));
-      expect(top('RUSTTIMER'), lessThan(top('Standaard rusttijd')));
+      double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+      expect(top('Tijdens een training'), lessThan(top(longest)));
+      expect(top('Tijdens een training'), lessThan(top('RPE bijhouden')));
+      expect(top('Rusttimer'), lessThan(top('Standaard rusttijd')));
     });
 
     testWidgets('de rusttijd in minuten en seconden', (tester) async {

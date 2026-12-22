@@ -9,9 +9,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(initialiseTestLocale);
 
-  testWidgets('elke fase is te zien, even hoog als het balkje', (
-    tester,
-  ) async {
+  testWidgets('elke fase is te zien, even hoog als het balkje', (tester) async {
     await tester.pumpWidget(
       appFrame(
         const Scaffold(

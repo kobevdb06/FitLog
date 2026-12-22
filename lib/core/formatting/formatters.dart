@@ -218,8 +218,11 @@ class Formatters {
   /// `Buik`: a muscle group's name where it stands on its own - a label, a
   /// chip, a row. Stored as `buik`, which is how it reads inside a sentence
   /// ("borst en triceps herstellen nog").
-  static String muscle(String name) =>
-      name.isEmpty ? name : '${name[0].toUpperCase()}${name.substring(1)}';
+  static String muscle(String name) => capitalised(name);
+
+  /// [text] with a capital in front, for a heading or a label.
+  static String capitalised(String text) =>
+      text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
 
   /// `52,5`, `60`: a number with no unit, as on the axis of a chart.
   static String number(double value) => _decimal.format(value);

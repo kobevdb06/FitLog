@@ -244,13 +244,12 @@ class _PlanPanel extends ConsumerWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'SCHEMA',
+                                        'Schema',
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
                                               color: theme
                                                   .colorScheme
                                                   .onSurfaceVariant,
-                                              letterSpacing: 0.8,
                                             ),
                                       ),
                                       Text(
@@ -730,10 +729,9 @@ class _SettingsTab extends ConsumerWidget {
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.xs),
       child: Text(
-        text.toUpperCase(),
+        text,
         style: theme.textTheme.labelMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
-          letterSpacing: 0.8,
         ),
       ),
     );

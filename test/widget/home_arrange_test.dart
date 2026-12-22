@@ -96,7 +96,7 @@ void main() {
   );
 
   Future<void> arrange(WidgetTester tester) async {
-    await tester.longPress(find.text('DEZE WEEK'));
+    await tester.longPress(find.text('Deze week'));
     await settle(tester);
   }
 
@@ -150,7 +150,7 @@ void main() {
     // Deze week, at rows 3 and 4, down into the empty rows under Volume.
     await holdAndMove(
       tester,
-      find.text('DEZE WEEK'),
+      find.text('Deze week'),
       const Offset(0, 11 * stepY),
     );
 
@@ -176,7 +176,7 @@ void main() {
     // Records (rows 8 to 10) onto Herstel (rows 5 to 7): both four by three.
     await holdAndMove(
       tester,
-      find.text('LAATSTE RECORDS'),
+      find.text('Laatste records'),
       const Offset(0, -3 * stepY),
     );
 
@@ -190,7 +190,7 @@ void main() {
     await pump(tester);
 
     final gesture = await tester.startGesture(
-      tester.getCenter(find.text('LAATSTE RECORDS')),
+      tester.getCenter(find.text('Laatste records')),
     );
     await tester.pump(kHomeHold + const Duration(milliseconds: 50));
     // Where it was, now that arranging has started and the bar is above.
@@ -215,7 +215,7 @@ void main() {
     // Deze week (four by two) over Herstel (four by three).
     await holdAndMove(
       tester,
-      find.text('DEZE WEEK'),
+      find.text('Deze week'),
       const Offset(0, 2 * stepY),
     );
 
@@ -402,7 +402,7 @@ void main() {
   ) async {
     await pump(tester);
 
-    expect(find.text('HERSTEL'), findsOneWidget);
+    expect(find.text('Herstel'), findsOneWidget);
     expect(find.text('Nog niets om van te herstellen.'), findsOneWidget);
     expect(find.text('Nog geen records.'), findsOneWidget);
   });

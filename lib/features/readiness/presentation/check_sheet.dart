@@ -135,10 +135,9 @@ class _CheckSheet extends ConsumerWidget {
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
       child: Text(
-        text.toUpperCase(),
+        text,
         style: theme.textTheme.labelMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
-          letterSpacing: 0.8,
         ),
       ),
     );
@@ -278,7 +277,7 @@ class _CheckSheet extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             TextButton.icon(
               onPressed: () => pick(_Ask(checkQuestion(check))),
-              icon: const Icon(Icons.smart_toy_outlined, size: 18),
+              icon: const Icon(Icons.chat_bubble_outline, size: 18),
               label: const Text('Waarom? Vraag de coach'),
             ),
           ],

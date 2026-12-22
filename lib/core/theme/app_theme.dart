@@ -7,6 +7,9 @@ import 'app_spacing.dart';
 
 /// Builds the light and dark [ThemeData]. Dark is the default.
 abstract final class AppTheme {
+  /// Geist, from assets/fonts: the app works offline, so the font is in it.
+  static const fontFamily = 'Geist';
+
   static ThemeData get dark => _build(Brightness.dark);
   static ThemeData get light => _build(Brightness.light);
 
@@ -31,19 +34,31 @@ abstract final class AppTheme {
     // white; in the dark the bright ones (DECISIONS 305).
     final accent = isDark ? AppColors.accent : AppColors.lightAccent;
     final edge = isDark ? AppColors.darkEdge : AppColors.lightEdge;
+    final track = isDark ? AppColors.darkTrack : AppColors.lightTrack;
+    final success = isDark ? AppColors.success : AppColors.lightSuccess;
+    final onAccent = isDark ? AppColors.darkBackground : Colors.white;
+    final tint = isDark ? AppColors.accentTint : AppColors.lightAccentTint;
+    final onTint = isDark
+        ? AppColors.onAccentTint
+        : AppColors.lightOnAccentTint;
+    // A menu floats over cards: in the dark a step lighter than they are, in
+    // the light the same white with a shadow under it.
+    final menu = isDark ? surfaceHigh : surface;
 
     final scheme = ColorScheme(
       brightness: brightness,
       primary: accent,
-      onPrimary: Colors.white,
-      primaryContainer: isDark ? AppColors.accentDim : const Color(0xFFDCE7FF),
-      onPrimaryContainer: isDark ? Colors.white : AppColors.accentDim,
+      onPrimary: onAccent,
+      primaryContainer: tint,
+      onPrimaryContainer: onTint,
       secondary: accent,
-      onSecondary: Colors.white,
+      onSecondary: onAccent,
+      secondaryContainer: surfaceHigh,
+      onSecondaryContainer: onSurface,
       tertiary: isDark ? AppColors.record : AppColors.lightRecord,
       onTertiary: isDark ? Colors.black : Colors.white,
       error: isDark ? AppColors.danger : AppColors.lightDanger,
-      onError: Colors.white,
+      onError: isDark ? AppColors.darkBackground : Colors.white,
       surface: surface,
       onSurface: onSurface,
       surfaceContainerHighest: surfaceHigh,
@@ -60,6 +75,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
+      fontFamily: fontFamily,
       scaffoldBackgroundColor: background,
       // Rows that end in a chevron pointing right should open something that
       // comes from the right. Android's own default is a zoom, which says
@@ -102,29 +118,35 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         color: surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        elevation: isDark ? 0 : 1,
+        shadowColor: const Color(0x331B2130),
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          side: BorderSide(color: outline),
         ),
       ),
       dividerTheme: DividerThemeData(color: outline, space: 1, thickness: 1),
-      // The overflow menus were the one surface still wearing Material's
-      // defaults: square-ish, tinted a colour nothing else in the app uses,
-      // and spaced for a tablet. They are cards like every other raised thing
-      // here, and they sit closer together.
       popupMenuTheme: PopupMenuThemeData(
-        color: surface,
+        color: menu,
         surfaceTintColor: Colors.transparent,
-        elevation: 8,
-        shadowColor: Colors.black.withValues(alpha: 0.35),
+        elevation: 12,
+        shadowColor: Colors.black.withValues(alpha: isDark ? 0.6 : 0.3),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          side: BorderSide(color: outline),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
         ),
-        labelTextStyle: WidgetStatePropertyAll(text.bodyMedium),
+        labelTextStyle: WidgetStatePropertyAll(text.bodyLarge),
         iconColor: onSurfaceMuted,
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(menu),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+            ),
+          ),
+        ),
       ),
       listTileTheme: ListTileThemeData(
         iconColor: onSurfaceMuted,
@@ -132,16 +154,19 @@ abstract final class AppTheme {
         subtitleTextStyle: text.bodySmall?.copyWith(color: onSurfaceMuted),
         minVerticalPadding: AppSpacing.md,
       ),
+      // One with the page: a thin line above it (in the shell), no slab and
+      // no blob behind the tab you are on.
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surface,
+        backgroundColor: background,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: AppColors.accent.withValues(alpha: 0.18),
+        indicatorColor: Colors.transparent,
+        elevation: 0,
         height: 64,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => text.labelMedium?.copyWith(
             color: states.contains(WidgetState.selected)
-                ? accent
+                ? (isDark ? onSurface : accent)
                 : onSurfaceMuted,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w600
@@ -152,61 +177,89 @@ abstract final class AppTheme {
           (states) => IconThemeData(
             size: 24,
             color: states.contains(WidgetState.selected)
-                ? accent
+                ? (isDark ? onSurface : accent)
                 : onSurfaceMuted,
           ),
         ),
       ),
+      // The one main action: a pill in the colour of the text.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          // White on the accent was 3.8:1 (DECISIONS 305).
-          backgroundColor: AppColors.accentFill,
-          foregroundColor: Colors.white,
-          minimumSize: const Size(0, AppSpacing.minTouch),
+          backgroundColor: onSurface,
+          foregroundColor: background,
+          disabledBackgroundColor: surfaceHigh,
+          disabledForegroundColor: onSurfaceMuted,
+          minimumSize: const Size(0, AppSpacing.mainButton),
+          padding: const EdgeInsets.symmetric(horizontal: 22),
           textStyle: text.labelLarge,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
+          shape: const StadiumBorder(),
         ),
       ),
+      // The quiet one next to it: the same pill, a step above the page.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, AppSpacing.minTouch),
+          backgroundColor: surfaceHigh,
           foregroundColor: onSurface,
-          side: BorderSide(color: outline),
+          disabledForegroundColor: onSurfaceMuted,
+          side: BorderSide.none,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           textStyle: text.labelLarge,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
+          shape: const StadiumBorder(),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(0, AppSpacing.minTouch),
+          foregroundColor: accent,
           textStyle: text.labelLarge,
+          shape: const StadiumBorder(),
         ),
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: onSurface,
+        foregroundColor: background,
+        elevation: 2,
+        highlightElevation: 2,
+        shape: const StadiumBorder(),
+        extendedTextStyle: text.labelLarge,
+      ),
       segmentedButtonTheme: SegmentedButtonThemeData(
-        style: SegmentedButton.styleFrom(
-          minimumSize: const Size(0, AppSpacing.minTouch),
-          side: BorderSide(color: outline),
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(
+            Size(0, AppSpacing.minTouch),
+          ),
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          shape: const WidgetStatePropertyAll(StadiumBorder()),
+          textStyle: WidgetStatePropertyAll(text.labelLarge),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? onSurface : surfaceHigh,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (s) =>
+                s.contains(WidgetState.selected) ? background : onSurfaceMuted,
+          ),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surfaceHigh,
-        selectedColor: AppColors.accent.withValues(alpha: 0.20),
-        side: BorderSide(color: outline),
-        labelStyle: text.labelMedium,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        selectedColor: onSurface,
+        checkmarkColor: background,
+        side: BorderSide.none,
+        labelStyle: text.labelMedium?.copyWith(
+          color: WidgetStateColor.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? background : onSurface,
+          ),
         ),
+        secondaryLabelStyle: text.labelMedium?.copyWith(color: background),
+        shape: const StadiumBorder(),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surfaceHigh,
         hintStyle: text.bodyMedium?.copyWith(color: onSurfaceMuted),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
+          horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
         // The card's outline was 1.2:1 against the fill: a field you could
@@ -228,53 +281,89 @@ abstract final class AppTheme {
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        dragHandleColor: outline,
+        dragHandleColor: track,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppSpacing.radiusLg),
+            top: Radius.circular(AppSpacing.radiusXl),
           ),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
+        titleTextStyle: text.titleLarge,
+        contentTextStyle: text.bodyMedium?.copyWith(color: onSurfaceMuted),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: surfaceHigh,
-        contentTextStyle: text.bodyMedium,
+        backgroundColor: isDark ? surfaceHigh : onSurface,
+        contentTextStyle: text.bodyMedium?.copyWith(
+          color: AppColors.darkOnSurface,
+        ),
+        actionTextColor: AppColors.accent,
+        closeIconColor: AppColors.darkOnSurfaceMuted,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         ),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: accent),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: accent,
+        linearTrackColor: track,
+        linearMinHeight: 5,
+        borderRadius: BorderRadius.circular(3),
+      ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: accent,
-        thumbColor: accent,
+        trackHeight: 10,
+        activeTrackColor: onSurface,
+        inactiveTrackColor: track,
+        thumbColor: onSurface,
+        overlayColor: onSurface.withValues(alpha: 0.10),
+        activeTickMarkColor: background,
+        inactiveTickMarkColor: onSurfaceMuted,
+        tickMarkShape: const RoundSliderTickMarkShape(tickMarkRadius: 2),
+        trackShape: const _LevelTrack(),
+        thumbShape: _RingThumb(ring: surface),
+        valueIndicatorColor: onSurface,
+        valueIndicatorTextStyle: text.labelLarge?.copyWith(color: background),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) =>
-              s.contains(WidgetState.selected) ? Colors.white : onSurfaceMuted,
+          (s) => s.contains(WidgetState.selected) ? background : onSurfaceMuted,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? accent : surfaceHigh,
+          (s) => s.contains(WidgetState.selected) ? onSurface : surfaceHigh,
         ),
         // Off, it was 1.1:1 against the card (DECISIONS 305).
         trackOutlineColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? accent : edge,
+          (s) => s.contains(WidgetState.selected) ? onSurface : edge,
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        side: BorderSide(color: edge, width: 2),
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) =>
+              s.contains(WidgetState.selected) ? success : Colors.transparent,
+        ),
+        checkColor: WidgetStatePropertyAll(isDark ? background : Colors.white),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? onSurface : edge,
         ),
       ),
       tabBarTheme: TabBarThemeData(
         labelColor: onSurface,
         unselectedLabelColor: onSurfaceMuted,
-        indicatorColor: accent,
+        indicatorColor: onSurface,
         dividerColor: outline,
         labelStyle: text.labelLarge,
-        unselectedLabelStyle: text.labelLarge,
+        unselectedLabelStyle: text.labelLarge?.copyWith(
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }
@@ -286,25 +375,112 @@ abstract final class AppTheme {
   static TextTheme _textTheme(TextTheme base, Color onSurface) {
     return base
         .copyWith(
+          // Titles are calm, not bold: large, medium weight, a little tighter.
+          displayLarge: base.displayLarge?.copyWith(
+            fontSize: 57,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -2,
+            height: 1,
+            fontFeatures: _tabular,
+          ),
+          displayMedium: base.displayMedium?.copyWith(
+            fontSize: 45,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -1.6,
+            height: 1.05,
+            fontFeatures: _tabular,
+          ),
           displaySmall: base.displaySmall?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontSize: 38,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -1.2,
+            height: 1.1,
+            fontFeatures: _tabular,
+          ),
+          headlineLarge: base.headlineLarge?.copyWith(
+            fontSize: 34,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -1.1,
+            height: 1.12,
             fontFeatures: _tabular,
           ),
           headlineMedium: base.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontSize: 30,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -0.8,
+            height: 1.15,
             fontFeatures: _tabular,
           ),
           headlineSmall: base.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontSize: 24,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -0.6,
+            height: 1.2,
             fontFeatures: _tabular,
           ),
-          titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-          bodyLarge: base.bodyLarge?.copyWith(fontFeatures: _tabular),
-          bodyMedium: base.bodyMedium?.copyWith(fontFeatures: _tabular),
-          bodySmall: base.bodySmall?.copyWith(fontFeatures: _tabular),
-          labelLarge: base.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+          titleLarge: base.titleLarge?.copyWith(
+            fontSize: 22,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -0.5,
+            height: 1.25,
+            fontFeatures: _tabular,
+          ),
+          titleMedium: base.titleMedium?.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.1,
+            height: 1.35,
+            fontFeatures: _tabular,
+          ),
+          titleSmall: base.titleSmall?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0,
+            height: 1.35,
+            fontFeatures: _tabular,
+          ),
+          bodyLarge: base.bodyLarge?.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w400,
+            letterSpacing: 0,
+            height: 1.4,
+            fontFeatures: _tabular,
+          ),
+          bodyMedium: base.bodyMedium?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w400,
+            letterSpacing: 0,
+            height: 1.4,
+            fontFeatures: _tabular,
+          ),
+          bodySmall: base.bodySmall?.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+            letterSpacing: 0,
+            height: 1.35,
+            fontFeatures: _tabular,
+          ),
+          labelLarge: base.labelLarge?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0,
+            height: 1.3,
+            fontFeatures: _tabular,
+          ),
+          labelMedium: base.labelMedium?.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0,
+            height: 1.3,
+            fontFeatures: _tabular,
+          ),
+          labelSmall: base.labelSmall?.copyWith(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0,
+            height: 1.3,
+            fontFeatures: _tabular,
+          ),
         )
         .apply(bodyColor: onSurface, displayColor: onSurface);
   }
@@ -333,5 +509,74 @@ class _FromTheRight extends PageTransitionsBuilder {
       secondaryAnimation,
       child,
     );
+  }
+}
+
+/// The track of a slider: the same height all the way, as round as it is
+/// high. Material's own makes the filled half two pixels fatter.
+class _LevelTrack extends RoundedRectSliderTrackShape {
+  const _LevelTrack();
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+    double additionalActiveTrackHeight = 0,
+  }) => super.paint(
+    context,
+    offset,
+    parentBox: parentBox,
+    sliderTheme: sliderTheme,
+    enableAnimation: enableAnimation,
+    textDirection: textDirection,
+    thumbCenter: thumbCenter,
+    secondaryOffset: secondaryOffset,
+    isDiscrete: isDiscrete,
+    isEnabled: isEnabled,
+    additionalActiveTrackHeight: 0,
+  );
+}
+
+/// The knob of a slider: a dot in the colour of the track, cut loose from it
+/// by a ring in the colour of the card it sits on.
+class _RingThumb extends SliderComponentShape {
+  const _RingThumb({required this.ring});
+
+  final Color ring;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      const Size.fromRadius(16);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final colour = ColorTween(
+      begin: sliderTheme.disabledThumbColor,
+      end: sliderTheme.thumbColor,
+    ).evaluate(enableAnimation);
+    context.canvas
+      ..drawCircle(center, 16, Paint()..color = ring)
+      ..drawCircle(center, 12, Paint()..color = colour!);
   }
 }

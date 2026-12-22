@@ -513,7 +513,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Voeding bijhouden'));
     await tester.pumpAndSettle();
-    expect(find.text('DOELEN PER DAG'), findsNothing);
+    expect(find.text('Doelen per dag'), findsNothing);
     final settings = await db.settingsDao.ensureInitialized();
     expect(settings.trackNutrition, isFalse);
     expect(settings.targetProtein, 150);
@@ -640,7 +640,7 @@ void main() {
 
       await searched(tester);
       expect(sent, hasLength(1));
-      expect(find.text('OPEN FOOD FACTS'), findsOneWidget);
+      expect(find.text('Open Food Facts'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.textContaining('Open Database License'),
         200,
@@ -702,6 +702,11 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'cola');
       await tester.pumpAndSettle();
       await searched(tester);
+      await tester.scrollUntilVisible(
+        find.text('Coca-Cola'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Coca-Cola'));
       await tester.pumpAndSettle();
       expect(find.text('Mijn cola'), findsWidgets, reason: 'your own');
@@ -754,7 +759,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(sent, hasLength(1));
       expect(find.text('Coca-Cola'), findsNothing);
-      expect(find.text('OPEN FOOD FACTS'), findsNothing);
+      expect(find.text('Open Food Facts'), findsNothing);
     });
   });
 

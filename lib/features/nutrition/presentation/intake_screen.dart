@@ -255,7 +255,13 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
                   SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Row(
+                      // Under each other when they do not fit side by side.
+                      child: OverflowBar(
+                        alignment: _page > 0
+                            ? MainAxisAlignment.spaceBetween
+                            : MainAxisAlignment.end,
+                        overflowAlignment: OverflowBarAlignment.end,
+                        overflowDirection: VerticalDirection.up,
                         children: [
                           if (_page > 0)
                             TextButton(
@@ -265,7 +271,6 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
                               ),
                               child: const Text('Terug'),
                             ),
-                          const Spacer(),
                           FilledButton(
                             onPressed: _pageValid ? _next : null,
                             child: Text(_page == 0 ? 'Beginnen' : 'Volgende'),
@@ -595,7 +600,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
       if (coach)
         OutlinedButton.icon(
           onPressed: _saving ? null : _askCoach,
-          icon: const Icon(Icons.smart_toy_outlined),
+          icon: const Icon(Icons.chat_bubble_outline),
           label: const Text('Vraag de coach'),
         ),
       TextButton(

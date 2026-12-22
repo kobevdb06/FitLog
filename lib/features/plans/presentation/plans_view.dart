@@ -359,10 +359,9 @@ class _AboutPlan extends StatelessWidget {
               bottom: AppSpacing.xs,
             ),
             child: Text(
-              'WEKEN',
+              'Weken',
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
-                letterSpacing: 0.8,
               ),
             ),
           ),

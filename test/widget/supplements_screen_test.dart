@@ -184,20 +184,20 @@ void main() {
     final id = await creatine();
     await pump(tester);
 
-    expect(find.text('VANDAAG · 0 VAN 1'), findsOneWidget);
+    expect(find.text('Vandaag · 0 van 1'), findsOneWidget);
     expect(find.text('Ochtend · 08:00 · bij het eten'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Creatine: genomen'));
     await tester.pumpAndSettle();
 
-    expect(find.text('VANDAAG · 1 VAN 1'), findsOneWidget);
+    expect(find.text('Vandaag · 1 van 1'), findsOneWidget);
     expect(find.textContaining('genomen om'), findsOneWidget);
     expect((await db.supplementsDao.byId(id))!.stock, 110);
 
     // And again: not taken after all.
     await tester.tap(find.byTooltip('Creatine: niet genomen'));
     await tester.pumpAndSettle();
-    expect(find.text('VANDAAG · 0 VAN 1'), findsOneWidget);
+    expect(find.text('Vandaag · 0 van 1'), findsOneWidget);
     expect((await db.supplementsDao.byId(id))!.stock, 115);
   });
 
@@ -207,7 +207,7 @@ void main() {
     final id = await creatine();
     await pump(tester, at: Routes.supplementDetail(id));
 
-    expect(find.text('LAATSTE 30 DAGEN'), findsOneWidget);
+    expect(find.text('Laatste 30 dagen'), findsOneWidget);
     expect(find.text('Nog 115 g · 23 dagen'), findsOneWidget);
     expect(find.textContaining('niet genomen'), findsWidgets);
     expect(find.text('Bijgekocht'), findsOneWidget);
@@ -253,7 +253,7 @@ void main() {
       });
       await pumpSummaryPart(tester, DateTime.now());
 
-      expect(find.text('NA JE WORKOUT'), findsOneWidget);
+      expect(find.text('Na je workout'), findsOneWidget);
       expect(find.text('Eiwitshake'), findsOneWidget);
       expect(find.text('1 schep'), findsOneWidget);
     });
@@ -274,7 +274,7 @@ void main() {
         DateTime.now().subtract(const Duration(days: 3)),
       );
 
-      expect(find.text('NA JE WORKOUT'), findsNothing);
+      expect(find.text('Na je workout'), findsNothing);
     });
   });
 

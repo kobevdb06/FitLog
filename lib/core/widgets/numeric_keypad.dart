@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../util/feedback_service.dart';
 import 'keypad_value.dart';
@@ -318,7 +317,7 @@ class _StepButton extends StatelessWidget {
       height: AppSpacing.minTouch,
       child: Material(
         color: accent
-            ? AppColors.accent.withValues(alpha: 0.16)
+            ? theme.colorScheme.primaryContainer
             : theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         child: InkWell(
@@ -329,7 +328,7 @@ class _StepButton extends StatelessWidget {
               label,
               style: theme.textTheme.labelLarge?.copyWith(
                 color: accent
-                    ? AppColors.accentOf(context)
+                    ? theme.colorScheme.onPrimaryContainer
                     : theme.colorScheme.onSurface,
               ),
             ),
@@ -470,12 +469,12 @@ class _Key extends StatelessWidget {
     final theme = Theme.of(context);
 
     final background = switch (tone) {
-      _KeyTone.accent => AppColors.accentFill,
+      _KeyTone.accent => theme.colorScheme.onSurface,
       _KeyTone.neutral => theme.colorScheme.surfaceContainerHighest,
       _KeyTone.normal => theme.colorScheme.surfaceContainerHighest,
     };
     final foreground = switch (tone) {
-      _KeyTone.accent => Colors.white,
+      _KeyTone.accent => theme.scaffoldBackgroundColor,
       _ => theme.colorScheme.onSurface,
     };
 

@@ -172,10 +172,9 @@ class _NextSession extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'VOLGENDE SESSIE',
+          'Volgende sessie',
           style: theme.textTheme.labelMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
-            letterSpacing: 0.8,
           ),
         ),
         const SizedBox(height: AppSpacing.xs),

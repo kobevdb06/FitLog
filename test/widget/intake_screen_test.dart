@@ -94,6 +94,8 @@ void main() {
   }
 
   Future<void> next(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('Volgende'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Volgende'));
     await tester.pumpAndSettle();
   }
@@ -113,7 +115,11 @@ void main() {
           .onPressed,
       isNull,
     );
+    await tester.ensureVisible(find.text('Nee').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nee').first);
+    await tester.ensureVisible(find.text('Nee').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nee').last);
     await tester.pumpAndSettle();
     await next(tester);
@@ -141,7 +147,11 @@ void main() {
     await tester.tap(find.text('Beginnen'));
     await tester.pumpAndSettle();
     await next(tester);
+    await tester.ensureVisible(find.text('Nee').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nee').first);
+    await tester.ensureVisible(find.text('Ja').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ja').last);
     await tester.pumpAndSettle();
     await next(tester);

@@ -24,9 +24,8 @@ void main() {
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
-  AppDatabase open() => AppDatabase(
-    openEncryptedExecutor(file: file, keyHex: '00' * 32),
-  );
+  AppDatabase open() =>
+      AppDatabase(openEncryptedExecutor(file: file, keyHex: '00' * 32));
 
   test('an idle database closes', () async {
     final db = open();

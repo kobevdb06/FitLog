@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
 /// What a card shows of itself while the cards are being put in order.
@@ -400,13 +401,18 @@ class _FoldedCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: radius,
-        border: Border.all(
-          color: lifted != null
-              ? theme.colorScheme.primary
-              : summary.accent ?? theme.colorScheme.outline,
-        ),
+        border: lifted != null || summary.accent != null
+            ? Border.all(
+                color: lifted != null
+                    ? theme.colorScheme.primary
+                    : summary.accent!,
+                width: lifted != null ? 1.5 : 1,
+              )
+            : null,
         boxShadow: [
-          if (lifted != null)
+          if (lifted == null)
+            ...AppColors.cardShadowOf(context)
+          else
             BoxShadow(
               color: theme.colorScheme.shadow.withValues(alpha: 0.25),
               blurRadius: 12,

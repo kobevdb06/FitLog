@@ -7880,3 +7880,23 @@ wist (`docs/GESCHIEDENIS-PLAN.md`, stuk 3).
   gewone letters: "één" vond "Eén" niet. De teksten worden één keer gelezen,
   niet bij elke letter opnieuw, en `%` en `_` zijn vanzelf gewone tekens.
 - Je zoekterm is één stuk tekst: "press bench" vindt geen "Bench Press".
+
+## 346. Een nieuwe, rustigere stijl
+
+De app werkte, maar moest er rustiger en verzorgder uitzien. Het ontwerp met
+alle schermen en maten staat in `docs/VISUELE-UPDATE-PLAN.md` en
+`docs/ontwerp/`.
+
+- **Lettertype Geist**, als bestand in de app (OFL, bij de licenties te lezen):
+  de app werkt offline. Titels zijn groot en niet meer vet, en kopjes staan
+  niet meer in hoofdletters.
+- **De hoofdknop is een pil in de kleur van de tekst**, een stille knop een pil
+  in een grijs vlak. Blauw is schaars: voortgang, getrainde dagen en kleine
+  accenten. Groen is alleen voor klaar, hersteld of beter dan vroeger.
+- **Kaarten hebben geen rand meer.** Een rand om een kaart zegt dus iets: een
+  waarschuwing of een voorstel.
+- De spierkaart heeft één kleur, sterker waar meer werk zat, in plaats van een
+  kleur per spier. De kleuren van routines en supersets bleven.
+- Het logo en het icoon houden hun eigen blauw (`AppColors.brand`).
+- De grenzen voor leesbaarheid uit 305 bleven gelijk; de test kreeg er de
+  nieuwe vlakken bij.

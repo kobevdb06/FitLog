@@ -168,7 +168,7 @@ void main() {
         () => container.read(recentExercisesProvider.future),
       );
       await pumpLibrary(tester);
-      expect(find.text('RECENT GEBRUIKT'), findsOneWidget);
+      expect(find.text('Recent gebruikt'), findsOneWidget);
 
       // De eerste Cable Fly is die bij recent gebruikt.
       await tester.tap(starOf('Cable Fly').first);

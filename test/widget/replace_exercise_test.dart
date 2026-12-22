@@ -189,7 +189,7 @@ void main() {
   group('in de kiezer', () {
     Future<void> pump(WidgetTester tester, Widget screen) async {
       // Kobe's phone: 360 wide, with large text.
-      tester.view.physicalSize = const Size(1080, 3600);
+      tester.view.physicalSize = const Size(1080, 4800);
       tester.view.devicePixelRatio = 3;
       tester.platformDispatcher.textScaleFactorTestValue = 1.4;
       addTearDown(tester.view.reset);
@@ -215,15 +215,15 @@ void main() {
 
     testWidgets('staat Zelfde spier bovenaan, tot je zoekt', (tester) async {
       await pump(tester, picker(replacing: 'bench'));
-      expect(find.text('ZELFDE SPIER'), findsOneWidget);
-      expect(find.text('ALLE OEFENINGEN'), findsOneWidget);
+      expect(find.text('Zelfde spier'), findsOneWidget);
+      expect(find.text('Alle oefeningen'), findsOneWidget);
       // In the block and in the whole list.
       expect(find.text('Incline Press'), findsNWidgets(2));
       expect(find.text('Squat'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'fly');
       await settle(tester);
-      expect(find.text('ZELFDE SPIER'), findsNothing);
+      expect(find.text('Zelfde spier'), findsNothing);
       expect(find.text('Cable Fly'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -231,20 +231,20 @@ void main() {
     testWidgets('staat een recente niet ook nog bij Recent', (tester) async {
       await did('fly');
       await pump(tester, picker(replacing: 'bench'));
-      expect(find.text('RECENT GEBRUIKT'), findsOneWidget);
+      expect(find.text('Recent gebruikt'), findsOneWidget);
       expect(find.text('Cable Fly'), findsNWidgets(2));
       expect(find.text('Squat'), findsNWidgets(2));
     });
 
     testWidgets('is er geen kop zonder passende oefening', (tester) async {
       await pump(tester, picker(replacing: 'squat'));
-      expect(find.text('ZELFDE SPIER'), findsNothing);
+      expect(find.text('Zelfde spier'), findsNothing);
       expect(find.text('Incline Press'), findsOneWidget);
     });
 
     testWidgets('en gewoon toevoegen toont het niet', (tester) async {
       await pump(tester, picker());
-      expect(find.text('ZELFDE SPIER'), findsNothing);
+      expect(find.text('Zelfde spier'), findsNothing);
     });
 
     testWidgets('in een routine', (tester) async {
@@ -266,7 +266,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Oefening vervangen'));
       await settle(tester);
-      expect(find.text('ZELFDE SPIER'), findsOneWidget);
+      expect(find.text('Zelfde spier'), findsOneWidget);
       await tester.tap(find.text('Incline Press').first);
       await settle(tester);
       expect(find.text('Incline Press'), findsOneWidget);
@@ -283,7 +283,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Oefening vervangen'));
       await settle(tester);
-      expect(find.text('ZELFDE SPIER'), findsOneWidget);
+      expect(find.text('Zelfde spier'), findsOneWidget);
       await tester.tap(find.text('Incline Press').first);
       await settle(tester);
       expect(

@@ -123,8 +123,8 @@ void main() {
     expect(find.text('Barbell Bench Press'), findsOneWidget);
     expect(find.byType(SetRow), findsOneWidget);
     // Column headers of the set table.
-    expect(find.text('VORIGE'), findsOneWidget);
-    expect(find.text('REPS'), findsOneWidget);
+    expect(find.text('Vorige'), findsOneWidget);
+    expect(find.text('Reps'), findsOneWidget);
   });
 
   group('een set wegvegen (DECISIONS 280)', () {
@@ -513,10 +513,10 @@ void main() {
     await pumpScreen(tester);
 
     // The bench press still has its own two columns...
-    expect(find.text('KG'), findsOneWidget);
-    expect(find.text('REPS'), findsOneWidget);
+    expect(find.text('kg'), findsOneWidget);
+    expect(find.text('Reps'), findsOneWidget);
     // ...and the plank asks for seconds instead.
-    expect(find.text('TIJD'), findsOneWidget);
+    expect(find.text('Tijd'), findsOneWidget);
   });
 
   testWidgets('a swiped set is gone', (tester) async {
@@ -533,8 +533,8 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester);
-    expect(find.text('KG'), findsOneWidget);
-    expect(find.text('TIJD'), findsNothing);
+    expect(find.text('kg'), findsOneWidget);
+    expect(find.text('Tijd'), findsNothing);
 
     // The same call the "Type wijzigen" menu makes.
     await db.exercisesDao.setCategory(
@@ -543,7 +543,7 @@ void main() {
     );
     await settle(tester);
 
-    expect(find.text('TIJD'), findsOneWidget);
+    expect(find.text('Tijd'), findsOneWidget);
     final row = await db.exercisesDao.getById('ex-bench');
     expect(
       row!.categoryOverridden,
@@ -891,7 +891,7 @@ void main() {
       );
       final reps = tester.getSize(
         find
-            .ancestor(of: find.text('REPS'), matching: find.byType(Expanded))
+            .ancestor(of: find.text('Reps'), matching: find.byType(Expanded))
             .first,
       );
 
@@ -910,7 +910,7 @@ void main() {
           .getSize(
             find
                 .ancestor(
-                  of: find.text('VORIGE'),
+                  of: find.text('Vorige'),
                   matching: find.byType(Expanded),
                 )
                 .first,
@@ -957,13 +957,13 @@ void main() {
     );
     await pumpSummary(tester);
 
-    expect(find.text('HOE ZWAAR WAS HET?'), findsNothing);
+    expect(find.text('Hoe zwaar was het?'), findsNothing);
   });
 
   testWidgets('without it, the question is still there', (tester) async {
     await pumpSummary(tester);
 
-    expect(find.text('HOE ZWAAR WAS HET?'), findsOneWidget);
+    expect(find.text('Hoe zwaar was het?'), findsOneWidget);
   });
 
   group('the plate calculator from the pad', () {

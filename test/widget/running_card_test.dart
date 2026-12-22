@@ -136,7 +136,7 @@ void main() {
   ) async {
     await pump(tester, const HomeSpot(0, 0, 2, 2));
 
-    expect(find.text('JE WORKOUT LOOPT'), findsOneWidget);
+    expect(find.text('Je workout loopt'), findsOneWidget);
     expect(find.text('Push A'), findsOneWidget);
     expect(find.text('Ga verder'), findsOneWidget);
     expect(tester.takeException(), isNull);

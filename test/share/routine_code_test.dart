@@ -28,10 +28,7 @@ void main() {
     notes: 'rustig zakken',
     sets: [
       for (var i = 0; i < sets; i++)
-        SharedSet(
-          type: i == 0 ? SetType.warmup : SetType.normal,
-          reps: 8 - i,
-        ),
+        SharedSet(type: i == 0 ? SetType.warmup : SetType.normal, reps: 8 - i),
     ],
   );
 
@@ -40,10 +37,7 @@ void main() {
     notes: 'zwaar blok',
     exercises: [
       for (var i = 0; i < count; i++)
-        exercise(
-          id: i < custom ? null : 'cat-$i',
-          name: 'Oefening nummer $i',
-        ),
+        exercise(id: i < custom ? null : 'cat-$i', name: 'Oefening nummer $i'),
     ],
   );
 
@@ -218,7 +212,8 @@ void main() {
                 'm': 'borst',
                 'c': 'barbell',
                 's': [
-                  for (var i = 0; i < kMaxSharedSets + 1; i++) <String, Object>{},
+                  for (var i = 0; i < kMaxSharedSets + 1; i++)
+                    <String, Object>{},
                 ],
               },
             ],
@@ -247,51 +242,43 @@ void main() {
     }
 
     test('a name of a megabyte is cut down', () {
-      final e =
-          decodeField({
-                'n': 'x' * 100000,
-                'm': 'borst',
-                'c': 'barbell',
-                's': <Object>[],
-              })
-              as SharedExercise;
+      final e = decodeField({
+        'n': 'x' * 100000,
+        'm': 'borst',
+        'c': 'barbell',
+        's': <Object>[],
+      }) as SharedExercise;
       expect(e.name.length, kMaxSharedNameLength);
     });
 
     test('a rest of a year is clamped', () {
-      final e =
-          decodeField({
-                'n': 'x',
-                'm': 'borst',
-                'c': 'barbell',
-                'r': 999999999,
-                's': <Object>[],
-              })
-              as SharedExercise;
+      final e = decodeField({
+        'n': 'x',
+        'm': 'borst',
+        'c': 'barbell',
+        'r': 999999999,
+        's': <Object>[],
+      }) as SharedExercise;
       expect(e.restSeconds, 3600);
     });
 
     test('a category nobody has falls back', () {
-      final e =
-          decodeField({
-                'n': 'x',
-                'm': 'borst',
-                'c': 'ruimteschip',
-                's': <Object>[],
-              })
-              as SharedExercise;
+      final e = decodeField({
+        'n': 'x',
+        'm': 'borst',
+        'c': 'ruimteschip',
+        's': <Object>[],
+      }) as SharedExercise;
       expect(e.category, ExerciseCategory.barbell);
     });
 
     test('numbers where text belongs do not throw', () {
-      final e =
-          decodeField({
-                'n': 42,
-                'm': false,
-                'c': <String, Object>{},
-                's': <Object>[],
-              })
-              as SharedExercise;
+      final e = decodeField({
+        'n': 42,
+        'm': false,
+        'c': <String, Object>{},
+        's': <Object>[],
+      }) as SharedExercise;
       expect(e.name, 'Oefening');
       expect(e.primaryMuscle, 'onbekend');
     });

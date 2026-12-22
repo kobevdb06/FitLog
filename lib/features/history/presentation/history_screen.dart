@@ -422,7 +422,7 @@ class _MonthCalendar extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: volume == null
                         ? Colors.transparent
-                        : (colourByDay[day] ?? AppColors.accent).withValues(
+                        : (colourByDay[day] ?? AppColors.accentFill).withValues(
                             alpha: maxVolume <= 0
                                 ? 0.3
                                 : (0.25 + 0.55 * (volume / maxVolume)).clamp(
@@ -456,7 +456,7 @@ class _MonthCalendar extends StatelessWidget {
                           : Colors.white,
                       fontWeight: volume == null
                           ? FontWeight.w400
-                          : FontWeight.w700,
+                          : FontWeight.w600,
                     ),
                   ),
                 );

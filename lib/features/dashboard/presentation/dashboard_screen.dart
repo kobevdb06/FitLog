@@ -492,7 +492,7 @@ class _CoachBlock extends ConsumerWidget {
     if (!ref.watch(coachEnabledProvider)) {
       return line
           ? _LineCard(
-              icon: Icons.smart_toy_outlined,
+              icon: Icons.chat_bubble_outline,
               text: 'De coach staat uit',
               onTap: () => context.push(Routes.settingsCoach),
             )
@@ -504,7 +504,7 @@ class _CoachBlock extends ConsumerWidget {
     }
     if (line) {
       return _LineCard(
-        icon: Icons.smart_toy_outlined,
+        icon: Icons.chat_bubble_outline,
         text: size == HomeBlockSize.small
             ? 'Stel een vraag'
             : 'Stel een vraag over je training',
@@ -516,7 +516,7 @@ class _CoachBlock extends ConsumerWidget {
       onTap: () => context.go(Routes.chat),
       child: Row(
         children: [
-          Icon(Icons.smart_toy_outlined, color: theme.colorScheme.primary),
+          Icon(Icons.chat_bubble_outline, color: theme.colorScheme.primary),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
@@ -576,10 +576,9 @@ class _BlockCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  title.toUpperCase(),
+                  title,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    letterSpacing: 0.8,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -2037,7 +2036,7 @@ class _WaitCoachLine extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              Icons.smart_toy_outlined,
+              Icons.chat_bubble_outline,
               size: 18,
               color: theme.colorScheme.primary,
             ),

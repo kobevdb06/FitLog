@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,13 @@ Future<void> main() async {
   // The app is Dutch-only for this release.
   Intl.defaultLocale = 'nl';
   await initializeDateFormatting('nl');
+
+  // The font's own licence, next to those of the packages.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'Geist',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
 
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,

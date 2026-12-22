@@ -399,7 +399,7 @@ void main() {
     expect(find.text('1 voorstel'), findsOneWidget);
     await tester.tap(find.text('1 voorstel'));
     await tester.pumpAndSettle();
-    expect(find.text('SCHEMA'), findsOneWidget);
+    expect(find.text('Schema'), findsOneWidget);
     // In het gesprek eronder, en bovenaan het paneel.
     expect(find.text('Voorstel voor je schema'), findsNWidgets(2));
     await tester.tap(find.text('Houden').last);
@@ -523,7 +523,7 @@ void main() {
       await tester.tap(strip);
       await tester.pumpAndSettle();
 
-      expect(find.text('SCHEMA'), findsOneWidget);
+      expect(find.text('Schema'), findsOneWidget);
       for (final tab in ['Week', 'Sessies', 'Weken', 'Instellen']) {
         expect(find.text(tab), findsOneWidget, reason: tab);
       }
@@ -563,7 +563,7 @@ void main() {
       await tester.tap(find.text('Bespreek').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('SCHEMA'), findsNothing);
+      expect(find.text('Schema'), findsNothing);
       expect(find.text('Over: Push'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Kan de bench anders?');
       await tester.tap(find.byIcon(Icons.arrow_upward));

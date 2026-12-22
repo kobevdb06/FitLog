@@ -33,9 +33,9 @@ void main() {
   /// The median catalogue exercise carries about this much instruction text.
   final catalogueInstructions =
       'Lie down on the floor and secure your feet. Your legs should be bent '
-              'at the knees. Place your hands behind or to the side of your '
-              'head, and begin with your back on the ground. ' *
-          4;
+          'at the knees. Place your hands behind or to the side of your '
+          'head, and begin with your back on the ground. ' *
+      4;
 
   setUp(() async {
     db = createTestDatabase();
@@ -185,9 +185,7 @@ void main() {
             secondaryMuscles: [gibberish(20), gibberish(20), gibberish(20)],
             equipment: gibberish(20),
             category: ExerciseCategory.machine,
-            sets: [
-              for (var j = 0; j < kMaxSharedSets; j++) SharedSet(reps: j),
-            ],
+            sets: [for (var j = 0; j < kMaxSharedSets; j++) SharedSet(reps: j)],
           ),
       ],
     );

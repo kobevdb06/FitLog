@@ -24,7 +24,8 @@ Future<void> confirmStartOver(BuildContext context, WidgetRef ref) async {
   final second = await confirmByTyping(
     context,
     title: 'Zeker weten?',
-    message: 'Typ WISSEN om te bevestigen. Dit kan niet ongedaan gemaakt worden.',
+    message:
+        'Typ WISSEN om te bevestigen. Dit kan niet ongedaan gemaakt worden.',
     word: 'WISSEN',
   );
   if (!second) return;

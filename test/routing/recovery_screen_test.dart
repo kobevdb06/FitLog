@@ -306,7 +306,7 @@ void main() {
       await db.healthDao.setSteps(DateTime(now.year, now.month, now.day), 8432);
       await pumpApp(tester);
 
-      final block = find.text('STAPPEN');
+      final block = find.text('Stappen');
       await tester.scrollUntilVisible(
         block,
         200,
@@ -329,7 +329,7 @@ void main() {
     ) async {
       await pumpApp(tester);
 
-      expect(find.text('STAPPEN'), findsNothing);
+      expect(find.text('Stappen'), findsNothing);
     });
 
     testWidgets('en vanaf het blok op het startscherm', (tester) async {
@@ -341,7 +341,7 @@ void main() {
       // De blokken schrijven hun titel in hoofdletters.
       final block = find.descendant(
         of: find.byType(DashboardScreen),
-        matching: find.text('HERSTEL'),
+        matching: find.text('Herstel'),
       );
       await tester.scrollUntilVisible(
         block,
@@ -717,7 +717,7 @@ void main() {
     testWidgets('staat er niet tot je erom vraagt', (tester) async {
       await openRecovery(tester);
 
-      expect(find.text('ALCOHOL'), findsNothing);
+      expect(find.text('Alcohol'), findsNothing);
       expect(find.text('Vandaag'), findsNothing);
     });
 

@@ -186,7 +186,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     for (final group in MomentGroup.values) {
-      expect(find.text(group.label.toUpperCase()), findsOneWidget);
+      expect(find.text(group.label), findsOneWidget);
     }
     for (final moment in CoachMoment.values) {
       expect(find.text(moment.title), findsOneWidget);

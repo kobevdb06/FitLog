@@ -130,7 +130,12 @@ void main() {
       expect(sets.first.isCompleted, isTrue);
       expect(sets.first.weightKg, 30);
       expect(sets.first.side, isNull, reason: 'die set was met twee handen');
-      expect(sets.skip(1).map((s) => s.side), ['left', 'right', 'left', 'right']);
+      expect(sets.skip(1).map((s) => s.side), [
+        'left',
+        'right',
+        'left',
+        'right',
+      ]);
     });
 
     test('the new sets start empty', () async {
@@ -230,15 +235,17 @@ void main() {
       expect(right.map((s) => s.weightKg), [14]);
     });
 
-    test('with no one-handed session behind you, there is nothing to show',
-        () async {
-      await session(unilateral: false, weights: [30, 32]);
+    test(
+      'with no one-handed session behind you, there is nothing to show',
+      () async {
+        await session(unilateral: false, weights: [30, 32]);
 
-      expect(
-        await db.workoutsDao.previousSetsFor('ex-curl', side: SetSide.left),
-        isEmpty,
-      );
-    });
+        expect(
+          await db.workoutsDao.previousSetsFor('ex-curl', side: SetSide.left),
+          isEmpty,
+        );
+      },
+    );
 
     test('an empty set takes the numbers of its own side', () async {
       await session(unilateral: true, weights: [15, 12]);

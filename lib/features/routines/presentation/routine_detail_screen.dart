@@ -128,7 +128,7 @@ class RoutineDetailScreen extends ConsumerWidget {
                     0,
                   ),
                   child: InfoBanner(
-                    icon: Icons.smart_toy_outlined,
+                    icon: Icons.chat_bubble_outline,
                     message:
                         'Deze routine staat in de map Coach: de coach mag ze '
                         'aanpassen. Hoe ze voor elke wijziging was, zet je '
@@ -311,7 +311,7 @@ class RoutineDetailScreen extends ConsumerWidget {
             ListTile(
               leading: Icon(
                 folder.isCoach
-                    ? Icons.smart_toy_outlined
+                    ? Icons.chat_bubble_outline
                     : Icons.folder_outlined,
               ),
               title: Text(folder.name),
@@ -323,7 +323,7 @@ class RoutineDetailScreen extends ConsumerWidget {
           // first routine goes in.
           if (coach && !hasCoachFolder)
             ListTile(
-              leading: const Icon(Icons.smart_toy_outlined),
+              leading: const Icon(Icons.chat_bubble_outline),
               title: const Text('Coach'),
               subtitle: const Text('De coach mag routines hier aanpassen'),
               onTap: () =>

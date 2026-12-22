@@ -46,7 +46,8 @@ class KeypadValue {
     int maxIntegerDigits = 5,
     int maxDecimals = 2,
   }) {
-    if (digit.length != 1 || digit.codeUnitAt(0) < 0x30 ||
+    if (digit.length != 1 ||
+        digit.codeUnitAt(0) < 0x30 ||
         digit.codeUnitAt(0) > 0x39) {
       return this;
     }
@@ -108,8 +109,7 @@ class KeypadValue {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is KeypadValue && other.text == text;
+  bool operator ==(Object other) => other is KeypadValue && other.text == text;
 
   @override
   int get hashCode => text.hashCode;

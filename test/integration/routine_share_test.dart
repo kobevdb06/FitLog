@@ -132,9 +132,9 @@ void main() {
 
     final routineId = await applyRoutineImport(mine, await scan(id));
 
-    final item = (await mine.routinesDao.getRoutineDetail(
-      routineId,
-    ))!.exercises.single;
+    final item = (await mine.routinesDao.getRoutineDetail(routineId))!
+        .exercises
+        .single;
     expect(item.routineExercise.restSeconds, 120);
     expect(item.sets.map((s) => s.setType), [
       SetType.warmup.wire,
@@ -164,11 +164,7 @@ void main() {
     expect(added.isCustom, isTrue);
     expect(added.primaryMuscle, 'biceps');
     expect(added.instructions, 'Ellebogen stil houden.');
-    expect(
-      added.id,
-      isNot(ownId),
-      reason: 'it gets an id of its own here',
-    );
+    expect(added.id, isNot(ownId), reason: 'it gets an id of its own here');
   });
 
   test('one I already have under the same name is reused', () async {

@@ -229,7 +229,7 @@ void main() {
     );
     // And each of them once.
     expect(find.text('Week 1 van 3'), findsNothing);
-    expect(find.textContaining('DEZE WEEK'), findsNothing);
+    expect(find.textContaining('Deze week'), findsNothing);
     expect(find.textContaining('cijfers'), findsNothing);
     expect(find.text('dagen zijn een richtlijn'), findsNothing);
     // The next is the first not done, open with what is in it, whatever

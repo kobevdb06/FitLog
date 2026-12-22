@@ -140,8 +140,8 @@ void main() {
     await pump(tester, const BackupScreen());
 
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
-    expect(top('Back-up terugzetten'), lessThan(top('GEVARENZONE')));
-    expect(top('GEVARENZONE'), lessThan(top('Alle gegevens wissen')));
+    expect(top('Back-up terugzetten'), lessThan(top('Gevarenzone')));
+    expect(top('Gevarenzone'), lessThan(top('Alle gegevens wissen')));
   });
 
   testWidgets('en het vraagt het eerst, zonder iets te doen', (tester) async {

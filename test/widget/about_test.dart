@@ -27,7 +27,7 @@ void main() {
     WidgetTester tester, {
     LinkOpener? opener,
   }) async {
-    tester.view.physicalSize = const Size(360, 2400);
+    tester.view.physicalSize = const Size(360, 3200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(

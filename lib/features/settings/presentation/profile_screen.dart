@@ -62,13 +62,13 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 CircleAvatar(
                   radius: 28,
-                  backgroundColor: AppColors.accent.withValues(alpha: 0.18),
+                  backgroundColor: theme.colorScheme.primaryContainer,
                   child: Text(
                     (profile?.displayName?.trim().isNotEmpty ?? false)
                         ? profile!.displayName!.trim()[0].toUpperCase()
                         : '?',
                     style: theme.textTheme.headlineSmall?.copyWith(
-                      color: AppColors.accentOf(context),
+                      color: theme.colorScheme.onPrimaryContainer,
                     ),
                   ),
                 ),

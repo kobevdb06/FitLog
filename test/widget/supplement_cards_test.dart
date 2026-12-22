@@ -122,7 +122,7 @@ void main() {
   testWidgets('each says what it is, with its buttons', (tester) async {
     await pump(tester);
 
-    expect(find.text('VOORSTEL: SUPPLEMENT'), findsOneWidget);
+    expect(find.text('Voorstel: supplement'), findsOneWidget);
     expect(
       find.text('2 capsules · ma, wo, vr om 21:00 · nuchter'),
       findsOneWidget,
@@ -141,7 +141,7 @@ void main() {
     );
     expect(find.text('Toepassen'), findsOneWidget);
 
-    expect(find.text('AFGEVINKT'), findsOneWidget);
+    expect(find.text('Afgevinkt'), findsOneWidget);
     expect(find.text('5 g om 08:10'), findsOneWidget);
     expect(find.text('Ongedaan maken'), findsOneWidget);
   });

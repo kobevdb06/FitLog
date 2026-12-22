@@ -351,7 +351,7 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
                     leading: Icon(
                       isRecommendedModel(model.wire, model.label)
                           ? Icons.star_outline
-                          : Icons.smart_toy_outlined,
+                          : Icons.chat_bubble_outline,
                     ),
                     title: Text(model.label),
                     subtitle: Text(

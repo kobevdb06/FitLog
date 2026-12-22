@@ -150,7 +150,7 @@ void main() {
     });
     await pump(tester);
 
-    expect(find.text('MIJLPALEN'), findsOneWidget);
+    expect(find.text('Mijlpalen'), findsOneWidget);
     // The streak ended long ago and still counts: the old badge lost it.
     expect(find.text('5 weken · nog 7 tot 12 weken'), findsOneWidget);
     expect(find.text('5 workouts · nog 5 tot 10 workouts'), findsOneWidget);

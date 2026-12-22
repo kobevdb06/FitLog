@@ -97,7 +97,7 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
           _Entry(
-            icon: Icons.smart_toy_outlined,
+            icon: Icons.chat_bubble_outline,
             title: 'AI-coach',
             subtitle: ref.watch(coachEnabledProvider)
                 ? 'Aan. Je vragen gaan naar Google, met je eigen sleutel'

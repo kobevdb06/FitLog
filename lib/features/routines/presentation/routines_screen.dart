@@ -467,10 +467,9 @@ class _TopCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            label.toUpperCase(),
+            label,
             style: theme.textTheme.labelMedium?.copyWith(
               color: accent,
-              letterSpacing: 0.8,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -548,7 +547,7 @@ class _FolderSection extends ConsumerWidget {
                     // else; what it means is under its menu.
                     if (folder.isCoach) ...[
                       Icon(
-                        Icons.smart_toy_outlined,
+                        Icons.chat_bubble_outline,
                         size: 18,
                         color: theme.colorScheme.primary,
                       ),
@@ -561,12 +560,11 @@ class _FolderSection extends ConsumerWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              folder.name.toUpperCase(),
+                              folder.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: muted,
-                                letterSpacing: 0.8,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -628,7 +626,7 @@ class _FolderSection extends ConsumerWidget {
         children: [
           if (folder.isCoach)
             ListTile(
-              leading: const Icon(Icons.smart_toy_outlined),
+              leading: const Icon(Icons.chat_bubble_outline),
               title: const Text('De map van de coach'),
               subtitle: const Text(
                 'De coach mag de routines in deze map aanpassen. Wat hij '

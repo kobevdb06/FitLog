@@ -145,7 +145,7 @@ void main() {
       tester,
       layout: const HomeLayout({HomeBlock.supplements: HomeSpot(0, 0, 4, 4)}),
     );
-    expect(find.text('SUPPLEMENTEN · 0 VAN 2'), findsOneWidget);
+    expect(find.text('Supplementen · 0 van 2'), findsOneWidget);
     expect(find.text('Ochtend · 08:00'), findsOneWidget);
     expect(find.byTooltip('Creatine: genomen'), findsWidgets);
   });

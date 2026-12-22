@@ -67,10 +67,7 @@ Future<PrBaseline> prBaseline(Ref ref, String exerciseId) async {
   }
 
   return PrBaseline(
-    estimatedOneRmKg: estimatedOneRm(
-      weightKg: best.weightKg,
-      reps: best.reps,
-    ),
+    estimatedOneRmKg: estimatedOneRm(weightKg: best.weightKg, reps: best.reps),
     sourceWeightKg: best.weightKg,
     sourceReps: best.reps,
     sourceDate: best.at,
@@ -217,10 +214,8 @@ class PrAttemptActions {
     return workoutExerciseId;
   }
 
-  Future<void> finish(
-    String workoutExerciseId,
-    PrAttemptResult result,
-  ) => _db.workoutsDao.setPrResult(workoutExerciseId, result);
+  Future<void> finish(String workoutExerciseId, PrAttemptResult result) =>
+      _db.workoutsDao.setPrResult(workoutExerciseId, result);
 
   Future<void> revertToNormalExercise(String workoutExerciseId) =>
       _db.workoutsDao.clearPrAttempt(workoutExerciseId);

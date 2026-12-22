@@ -120,11 +120,8 @@ class _SupplementProposalCardState
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
-                    label.toUpperCase(),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: muted,
-                      letterSpacing: 0.8,
-                    ),
+                    label,
+                    style: theme.textTheme.labelSmall?.copyWith(color: muted),
                   ),
                 ),
               ],

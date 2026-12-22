@@ -80,7 +80,7 @@ void main() {
   }
 
   // SectionHeader puts its title in capitals.
-  const weekHeader = 'DEZE WEEK';
+  const weekHeader = 'Deze week';
   const volumeHeader = 'VOLUME, LAATSTE 8 WEKEN';
 
   testWidgets('the default shows the blocks it always showed', (tester) async {
@@ -142,7 +142,7 @@ void main() {
       );
 
       expect(find.text('Vandaag'), findsOneWidget);
-      expect(find.text('FAVORIETEN'), findsOneWidget);
+      expect(find.text('Favorieten'), findsOneWidget);
       expect(find.text('Arms'), findsOneWidget);
     });
 
@@ -159,7 +159,7 @@ void main() {
 
       expect(find.text('Je favorieten'), findsOneWidget);
       // Its place stays its own, and says why it is quiet.
-      expect(find.text('FAVORIETEN'), findsOneWidget);
+      expect(find.text('Favorieten'), findsOneWidget);
       expect(find.text('Je favorieten staan nu bij Vandaag.'), findsOneWidget);
     });
 
@@ -173,7 +173,7 @@ void main() {
       );
 
       expect(find.text('Je favorieten'), findsNothing);
-      expect(find.text('FAVORIETEN'), findsOneWidget);
+      expect(find.text('Favorieten'), findsOneWidget);
     });
 
     testWidgets('and says so when nothing is starred', (tester) async {

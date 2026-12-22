@@ -151,7 +151,7 @@ void main() {
 
       expect(find.text('Coach aanzetten'), findsOneWidget);
       expect(find.text('Sleutel testen'), findsNothing);
-      expect(find.text('MODEL'), findsNothing);
+      expect(find.text('Model'), findsNothing);
     });
   });
 
@@ -183,12 +183,12 @@ void main() {
       await pump(tester, const CoachSettingsScreen());
       await tester.pumpAndSettle();
 
-      expect(find.text('AFBEELDINGEN'), findsNothing);
+      expect(find.text('Afbeeldingen'), findsNothing);
       expect(find.text('Hugging Face'), findsNothing);
       expect(find.text('Materiaal mee tekenen'), findsNothing);
       expect(container!.read(canDrawImagesProvider), isFalse);
       // De rest van de instellingen staat er gewoon.
-      expect(find.text('MODEL'), findsOneWidget);
+      expect(find.text('Model'), findsOneWidget);
     });
 
     testWidgets('en geen knop met tekeningen op een voorstel', (tester) async {
@@ -521,7 +521,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await send(tester, '/kosten');
-      expect(find.text('VAN DE APP'), findsOneWidget);
+      expect(find.text('Van de app'), findsOneWidget);
       expect(
         find.textContaining(
           'Dit gesprek: 1 antwoord, 2 vragen aan Google, 1.200 tokens in en '
@@ -555,7 +555,7 @@ void main() {
       // Weg met ✕.
       await tester.tap(find.byTooltip('Sluiten'));
       await tester.pumpAndSettle();
-      expect(find.text('VAN DE APP'), findsNothing);
+      expect(find.text('Van de app'), findsNothing);
 
       expect(sent, isEmpty);
     });
@@ -776,7 +776,7 @@ void main() {
       await pump(tester, const CoachMemoryScreen());
       await tester.pumpAndSettle();
 
-      expect(find.text('2 VAN $kCoachNoteMax NOTITIES'), findsOneWidget);
+      expect(find.text('2 van $kCoachNoteMax notities'), findsOneWidget);
       expect(find.text('Doel: 100 kg bankdrukken'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Vergeten').last);
@@ -801,7 +801,7 @@ void main() {
     testWidgets('en er een toevoegen', (tester) async {
       await pump(tester, const CoachMemoryScreen());
       await tester.pumpAndSettle();
-      expect(find.text('NOG GEEN NOTITIES'), findsOneWidget);
+      expect(find.text('Nog geen notities'), findsOneWidget);
 
       await tester.tap(find.text('Notitie toevoegen'));
       await tester.pumpAndSettle();
@@ -1287,12 +1287,12 @@ void main() {
       await tester.tap(find.text('Gemini 2.5 Flash'));
       await tester.pumpAndSettle();
 
-      expect(find.text('AANBEVOLEN'), findsOneWidget);
-      expect(find.text('ALLES WAT JE SLEUTEL KAN'), findsOneWidget);
+      expect(find.text('Aanbevolen'), findsOneWidget);
+      expect(find.text('Alles wat je sleutel kan'), findsOneWidget);
 
       // De twee lichte 3-modellen staan boven de rest.
-      final aanbevolen = tester.getRect(find.text('AANBEVOLEN'));
-      final rest = tester.getRect(find.text('ALLES WAT JE SLEUTEL KAN'));
+      final aanbevolen = tester.getRect(find.text('Aanbevolen'));
+      final rest = tester.getRect(find.text('Alles wat je sleutel kan'));
       for (final wire in ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']) {
         final row = tester.getRect(find.text(wire).first);
         expect(row.top, greaterThan(aanbevolen.top));
@@ -1324,7 +1324,7 @@ void main() {
       await tester.tap(find.text('Gemini 2.5 Flash'));
       await tester.pumpAndSettle();
 
-      expect(find.text('AANBEVOLEN'), findsNothing);
+      expect(find.text('Aanbevolen'), findsNothing);
     });
 
     testWidgets('en zonder verbinding valt het terug op wat de app kent', (
@@ -1353,7 +1353,7 @@ void main() {
       await db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg');
       await pump(tester, const CoachSettingsScreen());
 
-      expect(find.text('VERBRUIK VANDAAG'), findsOneWidget);
+      expect(find.text('Verbruik vandaag'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
       expect(find.text('Daglimiet: 250 vragen'), findsOneWidget);
     });

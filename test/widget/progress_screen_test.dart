@@ -153,7 +153,7 @@ void main() {
       );
     });
     await pump(tester);
-    expect(find.text('VOEDING'), findsNothing);
+    expect(find.text('Voeding'), findsNothing);
     expect(find.text('Energie'), findsNothing);
   });
 
@@ -189,7 +189,7 @@ void main() {
       );
     });
     await pump(tester, size: const Size(360, 800));
-    final title = find.text('VOEDING');
+    final title = find.text('Voeding');
     await tester.ensureVisible(title);
     await tester.pumpAndSettle();
     expect(title, findsOneWidget);
@@ -398,7 +398,7 @@ void main() {
       });
       await pump(tester);
 
-      expect(find.text('HOOFDOEFENINGEN'), findsOneWidget);
+      expect(find.text('Hoofdoefeningen'), findsOneWidget);
       // The squat has stood still, so it is under Staat stil as well.
       Finder lift(String name) => find.descendant(
         of: find.ancestor(
@@ -491,7 +491,7 @@ void main() {
       await pump(tester);
       await choose(tester, '4 weken');
 
-      expect(find.text('SETS PER SPIERGROEP'), findsOneWidget);
+      expect(find.text('Sets per spiergroep'), findsOneWidget);
       final bars = tester.widget<MuscleBars>(find.byType(MuscleBars)).bars;
       expect([for (final b in bars) b.muscle], ['borst', 'lats', 'quadriceps']);
       expect(bars[0].usual, 0);
@@ -545,7 +545,7 @@ void main() {
       await pump(tester);
 
       // A line that leads to Lichaamsmetingen, not a chart of its own.
-      expect(find.text('LICHAAMSGEWICHT'), findsNothing);
+      expect(find.text('Lichaamsgewicht'), findsNothing);
       expect(find.byType(TrendLineChart), findsNothing);
       expect(
         find.text('77,5 kg · -0,5 kg sinds ${on(daysAgo(20))}'),
@@ -588,7 +588,7 @@ void main() {
   ) async {
     await pump(tester);
 
-    final more = find.text('MEER');
+    final more = find.text('Meer');
     await tester.ensureVisible(more);
     expect(more, findsOneWidget);
     expect(find.widgetWithText(ListTile, "Voortgangsfoto's"), findsOneWidget);
@@ -685,7 +685,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(position.pixels, closeTo(to, 1), reason: 'back up to $to');
     }
-    expect(find.text('HOOFDOEFENINGEN'), findsOneWidget);
+    expect(find.text('Hoofdoefeningen'), findsOneWidget);
   });
 
   testWidgets('Meer: eerst wat je deed, en bij elk hoe het ervoor staat', (

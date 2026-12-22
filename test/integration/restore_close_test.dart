@@ -20,9 +20,7 @@ void main() {
     // Everything that reads the database goes through databaseProvider, and
     // that throws the moment the state is no longer AppReady. Watching the
     // state tells us the listeners were let go first.
-    final source = File(
-      'lib/core/app/app_controller.dart',
-    ).readAsStringSync();
+    final source = File('lib/core/app/app_controller.dart').readAsStringSync();
     final body = source.substring(
       source.indexOf('Future<bool> closeForRestore()'),
       source.indexOf('/// The open database, or null while locked'),
@@ -41,9 +39,7 @@ void main() {
   });
 
   test('the close cannot wait forever', () async {
-    final source = File(
-      'lib/core/app/app_controller.dart',
-    ).readAsStringSync();
+    final source = File('lib/core/app/app_controller.dart').readAsStringSync();
 
     expect(source, contains('kCloseForRestoreTimeout'));
     expect(kCloseForRestoreTimeout.inSeconds, inInclusiveRange(5, 60));

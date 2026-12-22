@@ -383,7 +383,7 @@ class _StepPicture extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.18),
+              color: scheme.primaryContainer,
               borderRadius: BorderRadius.circular(6),
             ),
             child: Icon(

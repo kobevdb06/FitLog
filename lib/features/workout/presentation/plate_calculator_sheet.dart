@@ -227,7 +227,7 @@ class _BarView extends StatelessWidget {
                           ),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: AppColors.accent.withValues(alpha: 0.85),
+                            color: AppColors.accentFill,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: RotatedBox(

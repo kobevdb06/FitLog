@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/security/biometric_service.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../routing/routes.dart';
 import '../../lock/presentation/pin_pad.dart';
@@ -216,11 +215,11 @@ class _CoachPanelState extends State<CoachPanel> {
           children: [
             CircleAvatar(
               radius: 16,
-              backgroundColor: AppColors.accentFill,
-              child: const Icon(
-                Icons.smart_toy_outlined,
+              backgroundColor: theme.colorScheme.primaryContainer,
+              child: Icon(
+                Icons.chat_bubble_outline,
                 size: 18,
-                color: Colors.white,
+                color: theme.colorScheme.onPrimaryContainer,
               ),
             ),
             const SizedBox(width: AppSpacing.sm),

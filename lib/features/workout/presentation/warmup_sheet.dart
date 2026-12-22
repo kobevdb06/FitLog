@@ -96,9 +96,7 @@ class _WarmupSheetState extends ConsumerState<WarmupSheet> {
           ),
           const SizedBox(height: AppSpacing.lg),
           if (sets.isEmpty)
-            const InfoBanner(
-              message: 'Vul eerst een werkgewicht in.',
-            )
+            const InfoBanner(message: 'Vul eerst een werkgewicht in.')
           else
             for (final set in sets)
               Padding(
@@ -128,8 +126,7 @@ class _WarmupSheetState extends ConsumerState<WarmupSheet> {
             onPressed: sets.isEmpty
                 ? null
                 : () => Navigator.of(context).pop([
-                    for (final s in sets)
-                      (weightKg: s.weightKg, reps: s.reps),
+                    for (final s in sets) (weightKg: s.weightKg, reps: s.reps),
                   ]),
             icon: const Icon(Icons.playlist_add),
             label: const Text('Toevoegen als warming-up sets'),

@@ -103,4 +103,19 @@ flutter:
     - assets/data/exercises.json
     - assets/data/foods.json
     - assets/exercises/
+    - assets/fonts/OFL.txt
+
+  # Geist, SIL Open Font License 1.1 (assets/fonts/OFL.txt). Static files:
+  # one per weight the theme uses.
+  fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Geist-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Geist-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Geist-Bold.ttf
+          weight: 700
 

@@ -14,6 +14,12 @@ abstract final class AppSpacing {
   static const setCheckbox = 56.0;
 
   static const radiusSm = 8.0;
-  static const radiusMd = 12.0;
-  static const radiusLg = 16.0;
+  static const radiusMd = 14.0;
+  static const radiusLg = 18.0;
+
+  /// A menu, a dialog or a sheet.
+  static const radiusXl = 22.0;
+
+  /// How high the one main button of a screen is.
+  static const mainButton = 52.0;
 }

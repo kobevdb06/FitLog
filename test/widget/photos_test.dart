@@ -77,7 +77,7 @@ void main() {
       await photo(at: DateTime(2026, 9, 7, 10));
       await pump(tester, const PhotosScreen());
 
-      expect(find.text('SEPTEMBER 2026'), findsOneWidget);
+      expect(find.text('September 2026'), findsOneWidget);
       expect(find.text('zondag 13 september'), findsOneWidget);
       expect(find.text('maandag 7 september'), findsOneWidget);
     });

@@ -80,7 +80,7 @@ void main() {
     testWidgets('zonder sleutel geen map van de coach', (tester) async {
       await pump(tester, const RoutinesScreen());
 
-      expect(find.text('COACH'), findsNothing);
+      expect(find.text('Coach'), findsNothing);
       expect(find.text('Push'), findsNothing);
     });
 
@@ -88,10 +88,10 @@ void main() {
       await tester.runAsync(() => db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg'));
       await pump(tester, const RoutinesScreen());
 
-      expect(find.text('COACH'), findsOneWidget);
+      expect(find.text('Coach'), findsOneWidget);
       expect(find.text('Push'), findsOneWidget);
       // The coach's face on the folder, and what it means under its menu.
-      expect(find.byIcon(Icons.smart_toy_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.chat_bubble_outline), findsOneWidget);
       await tester.tap(find.byTooltip('Map bewerken'));
       await tester.pumpAndSettle();
       expect(find.text('De map van de coach'), findsOneWidget);

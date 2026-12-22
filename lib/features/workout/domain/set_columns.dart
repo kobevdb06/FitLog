@@ -64,9 +64,9 @@ List<KeypadFieldKind> setColumnsFor(
 /// What the header of a value column says.
 String columnLabel(KeypadFieldKind kind, Formatters formatters) =>
     switch (kind) {
-      KeypadFieldKind.weight => formatters.weightUnitLabel.toUpperCase(),
-      KeypadFieldKind.reps => 'REPS',
-      KeypadFieldKind.duration => 'TIJD',
-      KeypadFieldKind.distance => formatters.distanceUnitLabel.toUpperCase(),
+      KeypadFieldKind.weight => formatters.weightUnitLabel,
+      KeypadFieldKind.reps => 'Reps',
+      KeypadFieldKind.duration => 'Tijd',
+      KeypadFieldKind.distance => formatters.distanceUnitLabel,
       KeypadFieldKind.rpe => 'RPE',
     };

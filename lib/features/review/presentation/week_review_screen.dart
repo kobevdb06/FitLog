@@ -473,7 +473,7 @@ class _CoachCard extends ConsumerWidget {
             children: [
               FilledButton.tonalIcon(
                 onPressed: () => _handToCoach(context, ref, review),
-                icon: const Icon(Icons.smart_toy_outlined, size: 18),
+                icon: const Icon(Icons.chat_bubble_outline, size: 18),
                 label: const Text('Laat de coach het aanpassen'),
               ),
               if (on)
@@ -504,7 +504,7 @@ class _CoachCard extends ConsumerWidget {
           ],
           FilledButton.tonalIcon(
             onPressed: write,
-            icon: const Icon(Icons.smart_toy_outlined, size: 18),
+            icon: const Icon(Icons.chat_bubble_outline, size: 18),
             label: const Text('Laat de coach erover schrijven'),
           ),
         ],
@@ -520,7 +520,7 @@ class _CoachCard extends ConsumerWidget {
             Row(
               children: [
                 Icon(
-                  Icons.smart_toy_outlined,
+                  Icons.chat_bubble_outline,
                   size: 18,
                   color: theme.colorScheme.primary,
                 ),

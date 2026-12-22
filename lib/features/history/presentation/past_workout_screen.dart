@@ -594,7 +594,7 @@ class _ExerciseCard extends StatelessWidget {
             children: [
               SizedBox(
                 width: 32,
-                child: ColumnLabel('SET', style: theme.textTheme.labelSmall),
+                child: ColumnLabel('Set', style: theme.textTheme.labelSmall),
               ),
               for (final kind in columns)
                 Expanded(

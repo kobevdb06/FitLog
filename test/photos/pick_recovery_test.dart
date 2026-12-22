@@ -109,10 +109,7 @@ void main() {
 
     test('a file without a note has nowhere to go', () async {
       final lost = writeSourceImage(cache, 'lost.jpg');
-      expect(
-        await recoveryWith(lost).recover(),
-        PickRecoveryOutcome.orphaned,
-      );
+      expect(await recoveryWith(lost).recover(), PickRecoveryOutcome.orphaned);
       expect(await db.recordsDao.photos(), isEmpty);
     });
 
@@ -126,8 +123,10 @@ void main() {
       final photos = await db.recordsDao.photos();
       expect(photos, hasLength(1));
       expect(photos.single.pose, PhotoPose.side.wire);
-      expect(await File(paths.photoFile(photos.single.fileName).path).exists(),
-          isTrue);
+      expect(
+        await File(paths.photoFile(photos.single.fileName).path).exists(),
+        isTrue,
+      );
       expect(await recovery.pending(), isNull);
     });
 
@@ -144,8 +143,10 @@ void main() {
       final row = await db.exercisesDao.getById(id);
       expect(row!.endImageFile, isNotNull);
       expect(row.startImageFile, isNull);
-      expect(await File(paths.photoFile(row.endImageFile!).path).exists(),
-          isTrue);
+      expect(
+        await File(paths.photoFile(row.endImageFile!).path).exists(),
+        isTrue,
+      );
     });
 
     test('a frame for an exercise that was never saved is let go', () async {
@@ -170,7 +171,12 @@ void main() {
     });
 
     test('the recovered photo is processed like any other', () async {
-      final lost = writeSourceImage(cache, 'lost.jpg', width: 3000, height: 2000);
+      final lost = writeSourceImage(
+        cache,
+        'lost.jpg',
+        width: 3000,
+        height: 2000,
+      );
       final recovery = recoveryWith(lost);
       await recovery.remember(PendingPick.progressPhoto(PhotoPose.front));
       await recovery.recover();

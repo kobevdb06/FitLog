@@ -162,7 +162,7 @@ void main() {
     // Both are main lifts as well; only the one that stalled is here.
     final stalled = find.byType(PlateauSection);
     expect(
-      find.descendant(of: stalled, matching: find.text('STAAT STIL')),
+      find.descendant(of: stalled, matching: find.text('Staat stil')),
       findsOneWidget,
     );
     expect(

@@ -55,7 +55,7 @@ void main() {
     );
     expect(painter().bar, FitLogMarkPainter.lightBar);
     expect(painter().spark, FitLogMarkPainter.lightSpark);
-    expect(painter().plates, AppColors.accent);
+    expect(painter().plates, AppColors.brand);
   });
 
   group('the rendered launcher icons', () {
@@ -84,7 +84,7 @@ void main() {
           p.b.round() == (c.b * 255).round();
 
       expect(
-        is_(px(56, 30), AppColors.accent),
+        is_(px(56, 30), AppColors.brand),
         isTrue,
         reason: 'the largest plate',
       );
@@ -121,7 +121,7 @@ void main() {
           p.g.round() == (c.g * 255).round() &&
           p.b.round() == (c.b * 255).round();
 
-      expect(is_(px(56, 30), AppColors.accent), isTrue, reason: 'a plate');
+      expect(is_(px(56, 30), AppColors.brand), isTrue, reason: 'a plate');
       expect(
         is_(px(20, 50), FitLogMarkPainter.lightBar),
         isTrue,

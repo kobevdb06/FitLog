@@ -54,9 +54,9 @@ void main() {
       reps: 5,
     );
     await controller.finish(plain, discardPending: false);
-    final plainVolume = (await db.workoutsDao.getWorkoutDetail(
-      plain,
-    ))!.workout.totalVolumeKg;
+    final plainVolume = (await db.workoutsDao.getWorkoutDetail(plain))!
+        .workout
+        .totalVolumeKg;
     expect(plainVolume, 500);
 
     final warmed = await controller.startEmpty(name: 'Met warming-up');
@@ -76,9 +76,8 @@ void main() {
     );
     await controller.finish(warmed, discardPending: false);
 
-    final warmedWorkout = (await db.workoutsDao.getWorkoutDetail(
-      warmed,
-    ))!.workout;
+    final warmedWorkout = (await db.workoutsDao.getWorkoutDetail(warmed))!
+        .workout;
     expect(warmedWorkout.totalVolumeKg, plainVolume);
     // The warm-ups are stored as completed sets, but count for neither the
     // volume nor the number of sets: that number goes to the coach as the
@@ -228,15 +227,12 @@ void main() {
       final sets = detail!.exercises.single.sets;
 
       expect(sets, hasLength(4));
-      expect(
-        sets.map((s) => s.setType),
-        [
-          SetType.warmup.wire,
-          SetType.warmup.wire,
-          SetType.warmup.wire,
-          SetType.normal.wire,
-        ],
-      );
+      expect(sets.map((s) => s.setType), [
+        SetType.warmup.wire,
+        SetType.warmup.wire,
+        SetType.warmup.wire,
+        SetType.normal.wire,
+      ]);
       // The warm-ups come first, so the working set is at the bottom.
       expect(sets.last.sortOrder, 3);
     });
@@ -264,16 +260,14 @@ void main() {
 
     await controller.completeSet(setId: setId, weightKg: 100, reps: 5);
     expect(
-      (await db.workoutsDao.getWorkoutDetail(workoutId))!.workout
-          .totalVolumeKg,
+      (await db.workoutsDao.getWorkoutDetail(workoutId))!.workout.totalVolumeKg,
       500,
     );
 
     await controller.setSetType(setId, SetType.warmup);
 
     expect(
-      (await db.workoutsDao.getWorkoutDetail(workoutId))!.workout
-          .totalVolumeKg,
+      (await db.workoutsDao.getWorkoutDetail(workoutId))!.workout.totalVolumeKg,
       0,
       reason: 'een set omzetten naar warming-up haalt hem uit het volume',
     );

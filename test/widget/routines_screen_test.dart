@@ -269,7 +269,7 @@ void main() {
       });
       await pumpRouted(tester);
 
-      expect(find.text('VANDAAG GEPLAND'), findsOneWidget);
+      expect(find.text('Vandaag gepland'), findsOneWidget);
       expect(find.text('Borst · Triceps · ±10 min'), findsOneWidget);
       expect(find.text('Ook gepland: Pull'), findsOneWidget);
 
@@ -284,7 +284,7 @@ void main() {
       await tester.runAsync(() => routine('Push', [exercise('ex-bench', 3)]));
       await pump(tester);
 
-      expect(find.text('VANDAAG GEPLAND'), findsNothing);
+      expect(find.text('Vandaag gepland'), findsNothing);
       expect(find.text('Lege training'), findsOneWidget);
       expect(find.text('Oefeningen'), findsOneWidget);
     });
@@ -302,8 +302,8 @@ void main() {
       });
       await pumpRouted(tester);
 
-      expect(find.text('VANDAAG GEPLAND'), findsNothing);
-      expect(find.text('WORKOUT LOOPT'), findsOneWidget);
+      expect(find.text('Vandaag gepland'), findsNothing);
+      expect(find.text('Workout loopt'), findsOneWidget);
       expect(find.text('Al bezig'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(FilledButton, 'Ga verder'));
@@ -377,7 +377,7 @@ void main() {
       expect(find.text('Armen'), findsNothing);
       // The folder it is in stays above it, so two of the same name are
       // still told apart.
-      expect(find.text('MET JAN'), findsOneWidget);
+      expect(find.text('Met Jan'), findsOneWidget);
     });
 
     testWidgets('op de naam van de map: alles wat erin zit', (tester) async {
@@ -402,7 +402,7 @@ void main() {
       expect(find.text('Armen'), findsOneWidget);
       expect(find.text('Push'), findsNothing);
       // A folder with nothing that matches is not in the way.
-      expect(find.text('MET JAN'), findsNothing);
+      expect(find.text('Met Jan'), findsNothing);
     });
 
     testWidgets('niets gevonden, en sluiten zet alles terug', (tester) async {
@@ -444,9 +444,9 @@ void main() {
     testWidgets('een map zegt hoeveel erin zit', (tester) async {
       await pump(tester);
 
-      expect(find.text('MET JAN'), findsOneWidget);
+      expect(find.text('Met Jan'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
-      expect(find.byIcon(Icons.smart_toy_outlined), findsNothing);
+      expect(find.byIcon(Icons.chat_bubble_outline), findsNothing);
     });
 
     testWidgets('het menu van een map staat tegen de rechterkant', (
@@ -468,7 +468,7 @@ void main() {
       await pump(tester);
       expect(find.text('Push'), findsOneWidget);
 
-      await tester.tap(find.text('MET JAN'));
+      await tester.tap(find.text('Met Jan'));
       await tester.pumpAndSettle();
 
       expect(find.text('Push'), findsNothing);
@@ -482,7 +482,7 @@ void main() {
       await pump(tester);
       expect(find.text('Push'), findsNothing);
 
-      await tester.tap(find.text('MET JAN'));
+      await tester.tap(find.text('Met Jan'));
       await tester.pumpAndSettle();
       expect(find.text('Push'), findsOneWidget);
       expect((await folder(tester)).isCollapsed, isFalse);

@@ -1,43 +1,53 @@
 import 'package:flutter/material.dart';
 
-/// The whole palette of the app.
+/// The whole palette of the app (DECISIONS 346).
 ///
-/// Deliberately small: neutral greys carry the layout, one accent drives every
-/// action and progress indicator, green marks completion and amber marks a
-/// personal record. No gradients, no second accent.
+/// Deliberately small: calm greys carry the layout and the main action is in
+/// the colour of the text. Blue is scarce: progress, the days you trained and
+/// small accents. Green is only for done, recovered or better than before,
+/// amber marks a personal record.
 abstract final class AppColors {
-  /// The single accent colour used for primary actions and progress.
-  static const accent = Color(0xFF3D7DFF);
-  static const accentDim = Color(0xFF2A5CBF);
+  /// The accent as a line, an icon or text on the dark background. Too light
+  /// for white on top: that is [accentFill].
+  static const accent = Color(0xFF8DB0FF);
+
+  /// A soft blue ground, and the text on it.
+  static const accentTint = Color(0xFF26385F);
+  static const onAccentTint = Color(0xFFBFD2FF);
+
+  /// The blue of the logo, which stays what it is on every theme.
+  static const brand = Color(0xFF3D7DFF);
 
   /// A completed set.
-  static const success = Color(0xFF2FBF71);
+  static const success = Color(0xFF5BC98C);
 
   /// A personal record.
   static const record = Color(0xFFF5A623);
 
-  static const danger = Color(0xFFE5484D);
+  static const danger = Color(0xFFFF8A8A);
 
-  /// What a filled button is filled with, white on it: 4.8:1 and 4.7:1,
-  /// where the accent and the red gave 3.8:1 and 3.9:1 (DECISIONS 305).
+  /// Full blue and full red with white on them, on both themes: a day you
+  /// trained, a button that deletes (DECISIONS 305).
   static const accentFill = Color(0xFF2F6BEB);
   static const dangerFill = Color(0xFFD93036);
 
   /// The accent, green, amber and red as text, icons and lines on the light
-  /// background, where the bright ones fell to 2:1 - the record amber to
-  /// 1.8:1. Dark mode keeps the bright ones (DECISIONS 305).
+  /// background, where the bright ones cannot be read (DECISIONS 305).
   static const lightAccent = Color(0xFF2563EB);
+  static const lightAccentTint = Color(0xFFDCE7FF);
+  static const lightOnAccentTint = Color(0xFF1F55CC);
   static const lightSuccess = Color(0xFF1B7F49);
   static const lightRecord = Color(0xFF9A5B00);
-
-  /// A shade darker than [dangerFill]: as text that one was 4.4:1 on the
-  /// grey background.
-  static const lightDanger = Color(0xFFCF2C32);
+  static const lightDanger = Color(0xFFC4282E);
 
   /// The edge of a field or a switch: 3:1 against what it holds and what
-  /// it sits on, where the outline of a card gave 1.2:1 (DECISIONS 305).
-  static const darkEdge = Color(0xFF6B7280);
-  static const lightEdge = Color(0xFF7D838E);
+  /// it sits on (DECISIONS 305).
+  static const darkEdge = Color(0xFF7A8495);
+  static const lightEdge = Color(0xFF7D8696);
+
+  /// The empty part of a bar, a slider or a switch.
+  static const darkTrack = Color(0xFF364052);
+  static const lightTrack = Color(0xFFD9DDE5);
 
   static bool _light(BuildContext context) =>
       Theme.of(context).brightness == Brightness.light;
@@ -57,6 +67,28 @@ abstract final class AppColors {
   /// [danger] as text, an icon or a line, in the theme of [context].
   static Color dangerOf(BuildContext context) =>
       _light(context) ? lightDanger : danger;
+
+  /// What stands on [successOf] filled: the tick of a completed set.
+  static Color onSuccessOf(BuildContext context) =>
+      _light(context) ? const Color(0xFFFFFFFF) : darkBackground;
+
+  /// The empty part of a bar or a slider, in the theme of [context].
+  static Color trackOf(BuildContext context) =>
+      _light(context) ? lightTrack : darkTrack;
+
+  /// The edge of something you can tap or fill in, in the theme of [context].
+  static Color edgeOf(BuildContext context) =>
+      _light(context) ? lightEdge : darkEdge;
+
+  /// The soft shadow under a card: only in light mode, where a white card
+  /// on almost white needs it.
+  static List<BoxShadow> cardShadowOf(BuildContext context) =>
+      _light(context) ? _lightShadow : const [];
+
+  static const _lightShadow = <BoxShadow>[
+    BoxShadow(color: Color(0x0D1B2130), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(color: Color(0x0D1B2130), offset: Offset(0, 6), blurRadius: 20),
+  ];
 
   /// [colour] darkened until it reads at 4.5:1 on [ground]: for letters in
   /// a colour that has to stay recognisable, like a muscle's.
@@ -112,20 +144,20 @@ abstract final class AppColors {
       : routinePalette[index];
 
   // --- Dark (default) -------------------------------------------------------
-  static const darkBackground = Color(0xFF0E0F12);
-  static const darkSurface = Color(0xFF17191E);
-  static const darkSurfaceHigh = Color(0xFF20232A);
-  static const darkOutline = Color(0xFF2E323B);
-  static const darkOnSurface = Color(0xFFECEDEF);
-  static const darkOnSurfaceMuted = Color(0xFF9BA1AC);
+  static const darkBackground = Color(0xFF10141C);
+  static const darkSurface = Color(0xFF1A202B);
+  static const darkSurfaceHigh = Color(0xFF28303E);
+  static const darkOutline = Color(0xFF262D3A);
+  static const darkOnSurface = Color(0xFFF1F3F7);
+  static const darkOnSurfaceMuted = Color(0xFFA0A9B8);
 
   // --- Light ----------------------------------------------------------------
-  static const lightBackground = Color(0xFFF6F7F9);
+  static const lightBackground = Color(0xFFF4F5F8);
   static const lightSurface = Color(0xFFFFFFFF);
-  static const lightSurfaceHigh = Color(0xFFEFF1F4);
-  static const lightOutline = Color(0xFFD8DCE2);
-  static const lightOnSurface = Color(0xFF16181C);
-  static const lightOnSurfaceMuted = Color(0xFF61666F);
+  static const lightSurfaceHigh = Color(0xFFEBEEF3);
+  static const lightOutline = Color(0xFFE1E4EA);
+  static const lightOnSurface = Color(0xFF1B2130);
+  static const lightOnSurfaceMuted = Color(0xFF5E6675);
 
   /// A stable colour per muscle group, used for the exercise icons and the
   /// muscle map on the workout summary.

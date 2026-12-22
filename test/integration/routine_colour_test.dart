@@ -45,8 +45,9 @@ void main() {
     await db.close();
   });
 
-  Future<String> makeRoutine({int? colour}) =>
-      container.read(routineActionsProvider).create(
+  Future<String> makeRoutine({int? colour}) => container
+      .read(routineActionsProvider)
+      .create(
         RoutineDraft(
           name: 'Benen',
           colorIndex: colour,
@@ -135,16 +136,18 @@ void main() {
     final workoutId = await controller.startFromRoutine(routineId);
     await controller.finish(workoutId, discardPending: true);
 
-    await container.read(routineActionsProvider).update(
-      routineId,
-      const RoutineDraft(
-        name: 'Benen',
-        colorIndex: 6,
-        exercises: [
-          RoutineExerciseDraft(exerciseId: 'ex', sets: [RoutineSetDraft()]),
-        ],
-      ),
-    );
+    await container
+        .read(routineActionsProvider)
+        .update(
+          routineId,
+          const RoutineDraft(
+            name: 'Benen',
+            colorIndex: 6,
+            exercises: [
+              RoutineExerciseDraft(exerciseId: 'ex', sets: [RoutineSetDraft()]),
+            ],
+          ),
+        );
 
     final workout = await db.workoutsDao.getWorkoutDetail(workoutId);
     expect(

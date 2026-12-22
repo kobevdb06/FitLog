@@ -485,7 +485,7 @@ Future<SetType?> pickSetType(
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   color: setTypeColor(context, type),
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -774,7 +774,9 @@ Future<({String? id})?> pickFolder(
         for (final folder in folders)
           ListTile(
             leading: Icon(
-              folder.isCoach ? Icons.smart_toy_outlined : Icons.folder_outlined,
+              folder.isCoach
+                  ? Icons.chat_bubble_outline
+                  : Icons.folder_outlined,
             ),
             title: Text(folder.name),
             selected: folder.id == current,
@@ -965,7 +967,7 @@ Future<double?> pickRpe(BuildContext context, {required double? current}) {
                 value == kMinUsableRpe ? '≤6' : '${value.round()}',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -1107,7 +1109,7 @@ class _WeekdayChip extends StatelessWidget {
             height: size,
             child: Material(
               color: selected
-                  ? AppColors.accentOf(context)
+                  ? scheme.onSurface
                   : scheme.surfaceContainerHighest,
               shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
@@ -1122,10 +1124,10 @@ class _WeekdayChip extends StatelessWidget {
                       Formatters.weekdayShort(weekday),
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         color: selected
-                            ? Colors.white
+                            ? Theme.of(context).scaffoldBackgroundColor
                             : scheme.onSurfaceVariant,
                         fontWeight: selected
-                            ? FontWeight.w700
+                            ? FontWeight.w600
                             : FontWeight.w500,
                       ),
                     ),
@@ -1183,6 +1185,14 @@ Future<TimeOfDay?> showDayTimePicker({
   helpText: helpText,
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-    child: child!,
+    // The dialog has a fixed height, made for buttons of Material's own size.
+    child: TextButtonTheme(
+      data: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+      child: child!,
+    ),
   ),
 );

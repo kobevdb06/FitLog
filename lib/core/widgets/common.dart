@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../formatting/formatters.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'fitlog_mark.dart';
@@ -152,11 +153,12 @@ class SectionHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              title.toUpperCase(),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                letterSpacing: 0.8,
-                fontWeight: FontWeight.w700,
+              // A month or a day comes in small letters; as a heading it
+              // starts with a capital.
+              Formatters.capitalised(title),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontSize: 18,
+                letterSpacing: -0.2,
               ),
             ),
           ),
@@ -335,7 +337,8 @@ class ColumnLabel extends StatelessWidget {
   );
 }
 
-/// A padded card with the app's border treatment.
+/// A padded card: no border, unless [borderColor] gives it one to say
+/// something, and in light mode a soft shadow.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -353,19 +356,28 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-            border: Border.all(color: borderColor ?? theme.colorScheme.outline),
+    final radius = BorderRadius.circular(AppSpacing.radiusLg);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: AppColors.cardShadowOf(context),
+      ),
+      child: Material(
+        color: theme.colorScheme.surface,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: borderColor == null
+                  ? null
+                  : Border.all(color: borderColor!),
+            ),
+            padding: padding,
+            child: child,
           ),
-          padding: padding,
-          child: child,
         ),
       ),
     );
@@ -415,13 +427,12 @@ class MuscleAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(size / 4),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Text(
         text,
         style: TextStyle(
           color: letters,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           fontSize: size * 0.34,
         ),
       ),
@@ -495,7 +506,6 @@ class PrBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.record.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-        border: Border.all(color: AppColors.record.withValues(alpha: 0.6)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -510,7 +520,7 @@ class PrBadge extends StatelessWidget {
             label,
             style: TextStyle(
               color: AppColors.recordOf(context),
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               fontSize: compact ? 10 : 12,
             ),
           ),
@@ -542,7 +552,6 @@ class InfoBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: tint.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: tint.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -609,7 +618,7 @@ class FitLogLogo extends StatelessWidget {
           'FitLog',
           style: TextStyle(
             fontSize: size * 0.32,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.5,
             color: Theme.of(context).colorScheme.onSurface,
           ),

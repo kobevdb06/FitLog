@@ -133,7 +133,7 @@ void main() {
 
       await tester.tap(find.text('Profiel'));
       await tester.pumpAndSettle();
-      expect(find.text('TOTALEN'), findsOneWidget);
+      expect(find.text('Totalen'), findsOneWidget);
 
       await tester.runAsync(() => db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg'));
       await tester.pumpAndSettle();
@@ -143,7 +143,7 @@ void main() {
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         4,
       );
-      expect(find.text('TOTALEN'), findsOneWidget);
+      expect(find.text('Totalen'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -168,7 +168,7 @@ void main() {
 
       await tester.tap(find.text('Profiel'));
       await tester.pumpAndSettle();
-      expect(find.text('TOTALEN'), findsOneWidget);
+      expect(find.text('Totalen'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -189,7 +189,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('AI-coach'), findsOneWidget);
-      expect(find.text('SLEUTEL'), findsOneWidget);
+      expect(find.text('Sleutel'), findsOneWidget);
     });
 
     testWidgets('en het geheugen ook, vanuit het paneel', (tester) async {

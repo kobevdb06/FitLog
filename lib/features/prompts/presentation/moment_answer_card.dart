@@ -112,7 +112,7 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
           Row(
             children: [
               Icon(
-                Icons.smart_toy_outlined,
+                Icons.chat_bubble_outline,
                 size: 20,
                 color: theme.colorScheme.primary,
               ),
@@ -196,7 +196,7 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
                   TextButton.icon(
                     onPressed: ask,
                     icon: Icon(
-                      row == null ? Icons.smart_toy_outlined : Icons.refresh,
+                      row == null ? Icons.chat_bubble_outline : Icons.refresh,
                       size: 18,
                     ),
                     label: Text(row == null ? 'Vraag de coach' : 'Opnieuw'),

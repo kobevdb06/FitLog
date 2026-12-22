@@ -125,10 +125,11 @@ void main() {
       weightKg: 110,
       reps: 5,
     );
-    expect(
-      secondSquat!.records.map((r) => r.type).toSet(),
-      {PrType.maxWeight, PrType.est1rm, PrType.maxSetVolume},
-    );
+    expect(secondSquat!.records.map((r) => r.type).toSet(), {
+      PrType.maxWeight,
+      PrType.est1rm,
+      PrType.maxSetVolume,
+    });
 
     // A warm-up set never produces a record and never starts a rest.
     final warmup = await controller.completeSet(setId: benchSets[0].id);
@@ -170,10 +171,7 @@ void main() {
     expect(squatBests[PrType.maxWeight], 110);
     expect(squatBests[PrType.maxReps], 5);
     expect(squatBests[PrType.maxSetVolume], 550);
-    expect(
-      squatBests[PrType.est1rm],
-      closeTo(110 * (1 + 5 / 30), 0.0001),
-    );
+    expect(squatBests[PrType.est1rm], closeTo(110 * (1 + 5 / 30), 0.0001));
 
     final benchBests = await db.recordsDao.currentBests('ex-bench');
     expect(benchBests[PrType.maxWeight], 80);
@@ -264,7 +262,10 @@ void main() {
     );
     await controller.finish(light, discardPending: false);
 
-    expect((await db.recordsDao.currentBests('ex-squat'))[PrType.maxWeight], 140);
+    expect(
+      (await db.recordsDao.currentBests('ex-squat'))[PrType.maxWeight],
+      140,
+    );
 
     await container.read(historyActionsProvider).deleteWorkout(heavy);
 

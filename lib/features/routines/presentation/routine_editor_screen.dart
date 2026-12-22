@@ -752,7 +752,7 @@ class _ExerciseEditorCard extends StatelessWidget {
                     SizedBox(
                       width: 36,
                       child: ColumnLabel(
-                        'SET',
+                        'Set',
                         style: theme.textTheme.labelSmall,
                         alignment: AlignmentDirectional.centerStart,
                       ),

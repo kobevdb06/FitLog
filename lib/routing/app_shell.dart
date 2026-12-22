@@ -30,7 +30,7 @@ const List<({IconData icon, IconData selected, String label})> _tabs = [
     label: 'Trainen',
   ),
   (icon: Icons.insights_outlined, selected: Icons.insights, label: 'Voortgang'),
-  (icon: Icons.smart_toy_outlined, selected: Icons.smart_toy, label: 'Chat'),
+  (icon: Icons.chat_bubble_outline, selected: Icons.chat_bubble, label: 'Chat'),
   (icon: Icons.person_outline, selected: Icons.person, label: 'Profiel'),
 ];
 

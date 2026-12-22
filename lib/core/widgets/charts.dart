@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../db/models.dart';
 import '../formatting/formatters.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 
@@ -15,7 +14,7 @@ class TrendLineChart extends StatelessWidget {
     super.key,
     required this.points,
     this.height = 200,
-    this.color = AppColors.accent,
+    this.color,
     this.valueLabel,
     this.emptyMessage = 'Nog geen gegevens',
     this.displayScale = 1,
@@ -24,7 +23,9 @@ class TrendLineChart extends StatelessWidget {
 
   final List<ChartPoint> points;
   final double height;
-  final Color color;
+
+  /// The accent of the theme when null.
+  final Color? color;
 
   /// Optional fixed axis range that also lets a single point be shown.
   final ({DateTime start, DateTime end})? dateRange;
@@ -65,6 +66,7 @@ class TrendLineChart extends StatelessWidget {
 
   Widget _chart(BuildContext context) {
     final theme = Theme.of(context);
+    final color = this.color ?? theme.colorScheme.primary;
     if (points.isEmpty || (points.length < 2 && dateRange == null)) {
       return SizedBox(
         height: height,
@@ -139,7 +141,7 @@ class TrendLineChart extends StatelessWidget {
                   valueLabel?.call(value) ?? Formatters.number(value),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 10,
+                    fontSize: 11,
                   ),
                 ),
               ),
@@ -163,7 +165,7 @@ class TrendLineChart extends StatelessWidget {
                       ),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 10,
+                        fontSize: 11,
                       ),
                     ),
                   );
@@ -191,17 +193,36 @@ class TrendLineChart extends StatelessWidget {
                 for (final p in points)
                   FlSpot(p.at.millisecondsSinceEpoch.toDouble(), p.value),
               ],
-              isCurved: false,
+              // Soft corners, but never higher or lower than a point.
+              isCurved: true,
+              curveSmoothness: 0.25,
+              preventCurveOverShooting: true,
               color: color,
               barWidth: 2.5,
+              isStrokeCapRound: true,
+              // Only the newest gets a dot: that is the one you look for.
               dotData: FlDotData(
-                show: points.length <= 30,
+                checkToShowDot: (spot, bar) => spot == bar.spots.last,
                 getDotPainter: (spot, percent, bar, index) =>
-                    FlDotCirclePainter(radius: 3, color: color, strokeWidth: 0),
+                    FlDotCirclePainter(
+                      radius: 4.5,
+                      color: theme.brightness == Brightness.dark
+                          ? Colors.white
+                          : color,
+                      strokeWidth: 5,
+                      strokeColor: color.withValues(alpha: 0.25),
+                    ),
               ),
               belowBarData: BarAreaData(
                 show: true,
-                color: color.withValues(alpha: 0.12),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    color.withValues(alpha: 0.22),
+                    color.withValues(alpha: 0),
+                  ],
+                ),
               ),
             ),
           ],
@@ -219,7 +240,7 @@ class SimpleBarChart extends StatelessWidget {
     required this.values,
     required this.labels,
     this.height = 160,
-    this.color = AppColors.accent,
+    this.color,
     this.valueLabel,
     this.labelEvery = 1,
     this.lastUnfinished = false,
@@ -231,7 +252,9 @@ class SimpleBarChart extends StatelessWidget {
   final List<double?> values;
   final List<String> labels;
   final double height;
-  final Color color;
+
+  /// The accent of the theme when null.
+  final Color? color;
   final String Function(double value)? valueLabel;
   final double barWidth;
   final double? target;
@@ -270,6 +293,7 @@ class SimpleBarChart extends StatelessWidget {
 
   Widget _chart(BuildContext context) {
     final theme = Theme.of(context);
+    final color = this.color ?? theme.colorScheme.primary;
     if (values.isEmpty || (target == null && values.every((v) => v == null))) {
       return SizedBox(
         height: height,
@@ -326,7 +350,7 @@ class SimpleBarChart extends StatelessWidget {
                       labels[index],
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 10,
+                        fontSize: 11,
                       ),
                     ),
                   );
@@ -385,12 +409,14 @@ class Sparkline extends StatelessWidget {
     super.key,
     required this.values,
     this.height = 32,
-    this.color = AppColors.accent,
+    this.color,
   });
 
   final List<double> values;
   final double height;
-  final Color color;
+
+  /// The accent of the theme when null.
+  final Color? color;
 
   // What TalkBack says: a chart was a picture without words
   // (DECISIONS 292).
@@ -408,7 +434,12 @@ class Sparkline extends StatelessWidget {
     return SizedBox(
       height: height,
       width: double.infinity,
-      child: CustomPaint(painter: _SparklinePainter(values, color)),
+      child: CustomPaint(
+        painter: _SparklinePainter(
+          values,
+          color ?? Theme.of(context).colorScheme.primary,
+        ),
+      ),
     );
   }
 }
@@ -473,12 +504,14 @@ class MiniBarChart extends StatelessWidget {
     super.key,
     required this.values,
     this.height = 56,
-    this.color = AppColors.accent,
+    this.color,
   });
 
   final List<double> values;
   final double height;
-  final Color color;
+
+  /// The accent of the theme when null.
+  final Color? color;
 
   // What TalkBack says: a chart was a picture without words
   // (DECISIONS 292).
@@ -491,6 +524,7 @@ class MiniBarChart extends StatelessWidget {
 
   Widget _chart(BuildContext context) {
     final theme = Theme.of(context);
+    final color = this.color ?? theme.colorScheme.primary;
     final maxValue = values.isEmpty
         ? 0.0
         : values.reduce((a, b) => a > b ? a : b);

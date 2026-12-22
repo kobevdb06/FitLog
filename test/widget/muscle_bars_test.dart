@@ -37,9 +37,8 @@ void main() {
     final whole = TextPainter(
       text: TextSpan(
         text: 'Biceps',
-        style: DefaultTextStyle.of(tester.element(finder)).style.merge(
-          text.style,
-        ),
+        style: DefaultTextStyle.of(tester.element(finder)).style
+            .merge(text.style),
       ),
       textScaler: MediaQuery.textScalerOf(tester.element(finder)),
       textDirection: TextDirection.ltr,

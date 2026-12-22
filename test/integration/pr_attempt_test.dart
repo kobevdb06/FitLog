@@ -73,10 +73,13 @@ void main() {
     expect(exercise.sets, hasLength(5));
     // 40% of 120 is 48 and 57% is 68.6; neither fits, so both round onto
     // the nearest loadable weight.
-    expect(
-      exercise.sets.map((s) => s.weightKg),
-      [47.5, 67.5, 87.5, 107.5, 120.0],
-    );
+    expect(exercise.sets.map((s) => s.weightKg), [
+      47.5,
+      67.5,
+      87.5,
+      107.5,
+      120.0,
+    ]);
     expect(exercise.sets.map((s) => s.reps), [5, 3, 2, 1, 1]);
   });
 
@@ -254,9 +257,7 @@ void main() {
 
   group('baseline', () {
     test('is empty for an exercise that was never logged', () async {
-      final baseline = await container.read(
-        prBaselineProvider('squat').future,
-      );
+      final baseline = await container.read(prBaselineProvider('squat').future);
       expect(baseline.hasEstimate, isFalse);
       expect(baseline.trainedRecently, isFalse);
     });
@@ -273,9 +274,7 @@ void main() {
       );
       await controller.finish(workoutId, discardPending: false);
 
-      final baseline = await container.read(
-        prBaselineProvider('squat').future,
-      );
+      final baseline = await container.read(prBaselineProvider('squat').future);
 
       // Epley: 100 * (1 + 4/30) = 113.33
       expect(baseline.estimatedOneRmKg, closeTo(113.333, 0.01));
@@ -301,9 +300,7 @@ void main() {
       );
       await controller.finish(workoutId, discardPending: false);
 
-      final baseline = await container.read(
-        prBaselineProvider('squat').future,
-      );
+      final baseline = await container.read(prBaselineProvider('squat').future);
       final initial = initialPrConfig(
         baseline: baseline,
         settings: await db.settingsDao.getSettings(),
@@ -336,9 +333,7 @@ void main() {
       );
       await controller.finish(workoutId, discardPending: false);
 
-      final baseline = await container.read(
-        prBaselineProvider('squat').future,
-      );
+      final baseline = await container.read(prBaselineProvider('squat').future);
       expect(baseline.estimatedOneRmKg, 100);
       expect(baseline.sourceWeightKg, 100);
     });

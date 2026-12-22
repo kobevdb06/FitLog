@@ -55,9 +55,8 @@ void main() {
     final loading = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        routineDetailProvider(
-          routineId,
-        ).overrideWith((ref) => const Stream<RoutineDetail?>.empty()),
+        routineDetailProvider(routineId)
+            .overrideWith((ref) => const Stream<RoutineDetail?>.empty()),
       ],
     );
     addTearDown(loading.dispose);

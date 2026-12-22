@@ -127,7 +127,7 @@ void main() {
     await session('Benen', second);
     await pump(tester);
 
-    expect(find.text('SESSIES'), findsOneWidget);
+    expect(find.text('Sessies'), findsOneWidget);
     expect(find.text('Push A'), findsOneWidget);
     expect(find.text('Benen'), findsOneWidget);
   });
@@ -167,7 +167,7 @@ void main() {
 
     expect(find.text('Push A'), findsOneWidget);
     expect(find.text('Benen'), findsNothing);
-    expect(find.text('SESSIES'), findsNothing);
+    expect(find.text('Sessies'), findsNothing);
   });
 
   testWidgets('tapping it again brings the rest back', (tester) async {
@@ -181,7 +181,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Benen'), findsOneWidget);
-    expect(find.text('SESSIES'), findsOneWidget);
+    expect(find.text('Sessies'), findsOneWidget);
   });
 
   testWidgets('so does the button next to the date', (tester) async {
@@ -220,7 +220,7 @@ void main() {
     await tester.tap(find.text('$empty'));
     await tester.pumpAndSettle();
 
-    expect(find.text('SESSIES'), findsOneWidget);
+    expect(find.text('Sessies'), findsOneWidget);
     expect(find.text('Push A'), findsOneWidget);
   });
 
@@ -235,7 +235,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('SESSIES'),
+      find.text('Sessies'),
       findsOneWidget,
       reason: 'a day in a month you are not looking at is not a filter',
     );

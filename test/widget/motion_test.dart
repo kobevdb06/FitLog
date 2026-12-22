@@ -215,7 +215,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('RECENT GEBRUIKT'), findsOneWidget);
+      expect(find.text('Recent gebruikt'), findsOneWidget);
       final heroes = tester.widgetList<Hero>(find.byType(Hero)).toList();
       expect(heroes, hasLength(1));
       expect(heroes.single.tag, exerciseHeroTag('ex-squat'));

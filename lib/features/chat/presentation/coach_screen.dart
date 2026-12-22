@@ -964,7 +964,7 @@ class _OpeningState extends ConsumerState<_Opening> {
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
         Icon(
-          Icons.smart_toy_outlined,
+          Icons.chat_bubble_outline,
           size: 48,
           color: theme.colorScheme.primary,
         ),
@@ -1406,7 +1406,7 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                   switch (proposal.kind) {
                     ProposalKind.exercise => Icons.fitness_center,
                     ProposalKind.routine => Icons.list_alt,
-                    ProposalKind.coachRoutine => Icons.smart_toy_outlined,
+                    ProposalKind.coachRoutine => Icons.chat_bubble_outline,
                     ProposalKind.exerciseChange => Icons.edit_outlined,
                     ProposalKind.deload => Icons.battery_charging_full,
                     ProposalKind.note => Icons.sticky_note_2_outlined,
@@ -2298,7 +2298,7 @@ class CoachDisabledScreen extends StatelessWidget {
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: EmptyState(
-          icon: Icons.smart_toy_outlined,
+          icon: Icons.chat_bubble_outline,
           title: 'De coach staat uit',
           message:
               'De coach praat met Gemini van Google, met een gratis sleutel '
@@ -2350,11 +2350,8 @@ class _AppReply extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'VAN DE APP',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: muted,
-                    letterSpacing: 0.8,
-                  ),
+                  'Van de app',
+                  style: theme.textTheme.labelSmall?.copyWith(color: muted),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 if (reply.text case final text?)

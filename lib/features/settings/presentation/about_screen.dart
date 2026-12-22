@@ -43,7 +43,7 @@ class AboutScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           const InfoBanner(
-            icon: Icons.smart_toy_outlined,
+            icon: Icons.chat_bubble_outline,
             message:
                 'Er zijn twee uitzonderingen, en die staan allebei uit. De '
                 'AI-coach werkt pas als je zelf een API-sleutel invult bij '

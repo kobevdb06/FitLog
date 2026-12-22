@@ -73,10 +73,10 @@ void main() {
     final repeated = await controller.repeat(source);
 
     final detail = (await db.workoutsDao.getWorkoutDetail(repeated))!;
-    expect(
-      detail.exercises.map((e) => e.exercise.id),
-      ['ex-squat', 'ex-bench'],
-    );
+    expect(detail.exercises.map((e) => e.exercise.id), [
+      'ex-squat',
+      'ex-bench',
+    ]);
     expect(detail.workout.name, 'Push A');
     expect(detail.workout.endedAt, isNull, reason: 'it is the running one');
   });
@@ -101,9 +101,9 @@ void main() {
 
     final repeated = await controller.repeat(source);
 
-    final squat = (await db.workoutsDao.getWorkoutDetail(
-      repeated,
-    ))!.exercises.first;
+    final squat = (await db.workoutsDao.getWorkoutDetail(repeated))!
+        .exercises
+        .first;
     expect(squat.workoutExercise.restSeconds, 150);
     expect(squat.workoutExercise.notes, 'diep zakken');
   });

@@ -21,10 +21,7 @@ class FeedbackService {
   final bool hapticsEnabled;
   final bool setCheckSoundEnabled;
 
-  FeedbackService copyWith({
-    bool? hapticsEnabled,
-    bool? setCheckSoundEnabled,
-  }) {
+  FeedbackService copyWith({bool? hapticsEnabled, bool? setCheckSoundEnabled}) {
     return FeedbackService(
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       setCheckSoundEnabled: setCheckSoundEnabled ?? this.setCheckSoundEnabled,

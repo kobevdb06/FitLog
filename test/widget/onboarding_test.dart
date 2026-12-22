@@ -46,10 +46,7 @@ void main() {
   Future<void> tapPin(WidgetTester tester, String pin) async {
     for (final digit in pin.split('')) {
       await tester.tap(
-        find.descendant(
-          of: find.byType(PinPad),
-          matching: find.text(digit),
-        ),
+        find.descendant(of: find.byType(PinPad), matching: find.text(digit)),
       );
       await tester.pump();
     }
@@ -61,10 +58,7 @@ void main() {
     await pumpOnboarding(tester);
 
     expect(find.text('Log je krachttraining.'), findsOneWidget);
-    expect(
-      find.textContaining('blijven op dit toestel'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('blijven op dit toestel'), findsOneWidget);
     expect(find.text('Beginnen'), findsOneWidget);
   });
 
@@ -178,6 +172,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.values, isEmpty);
-    expect(await KeyManager(store).status().then((s) => s.initialised), isFalse);
+    expect(
+      await KeyManager(store).status().then((s) => s.initialised),
+      isFalse,
+    );
   });
 }

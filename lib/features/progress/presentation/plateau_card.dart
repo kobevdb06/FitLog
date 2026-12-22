@@ -150,7 +150,7 @@ class PlateauCard extends ConsumerWidget {
                       .put(plateauQuestion(found, now: now));
                   context.go(Routes.chat);
                 },
-                icon: const Icon(Icons.smart_toy_outlined, size: 18),
+                icon: const Icon(Icons.chat_bubble_outline, size: 18),
                 label: const Text('Vraag de coach'),
               ),
             ),

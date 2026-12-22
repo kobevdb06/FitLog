@@ -22,7 +22,7 @@ class FitLogMarkPainter extends CustomPainter {
   /// mode.
   const FitLogMarkPainter({
     this.bar = darkBar,
-    this.plates = AppColors.accent,
+    this.plates = AppColors.brand,
     this.spark = AppColors.record,
     this.tile,
     this.cornerRadius = 22,
@@ -36,7 +36,7 @@ class FitLogMarkPainter extends CustomPainter {
     this.cornerRadius = 22,
     this.glyphScale = 1,
   }) : bar = lightBar,
-       plates = AppColors.accent,
+       plates = AppColors.brand,
        spark = lightSpark;
 
   /// The bar and the collar.

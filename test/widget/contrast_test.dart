@@ -40,7 +40,7 @@ void main() {
     return value;
   }
 
-  test('white on a filled button reaches 4.5:1, in both modes', () {
+  test('the text on a filled button reaches 4.5:1, in both modes', () {
     for (final theme in [light, dark]) {
       final fill = theme.filledButtonTheme.style!.backgroundColor!.resolve({})!;
       final text = theme.filledButtonTheme.style!.foregroundColor!.resolve({})!;
@@ -54,6 +54,29 @@ void main() {
       contrast(Colors.white, AppColors.accentFill),
       greaterThanOrEqualTo(4.5),
     );
+  });
+
+  test('text on the soft blue, on a quiet button and muted on a card '
+      'reaches 4.5:1, in both modes', () {
+    for (final theme in [light, dark]) {
+      final scheme = theme.colorScheme;
+      for (final (text, ground) in [
+        (scheme.onPrimaryContainer, scheme.primaryContainer),
+        (scheme.onPrimary, scheme.primary),
+        (scheme.onSurface, scheme.surfaceContainerHighest),
+        (scheme.onSurfaceVariant, scheme.surface),
+        (scheme.onSurfaceVariant, theme.scaffoldBackgroundColor),
+        (scheme.primary, theme.scaffoldBackgroundColor),
+        (scheme.primary, scheme.surface),
+        (scheme.error, scheme.surface),
+      ]) {
+        expect(
+          contrast(text, ground),
+          greaterThanOrEqualTo(4.5),
+          reason: '${theme.brightness}: $text on $ground',
+        );
+      }
+    }
   });
 
   testWidgets('in light mode the accent, green, amber and red read at '

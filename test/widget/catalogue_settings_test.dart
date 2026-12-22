@@ -48,7 +48,7 @@ void main() {
   testWidgets('categories have a section of their own', (tester) async {
     await pumpScreen(tester);
 
-    expect(find.text('CATEGORIEËN'), findsOneWidget);
+    expect(find.text('Categorieën'), findsOneWidget);
     expect(find.text('Nog geen eigen categorieën.'), findsOneWidget);
     expect(find.text('Categorie toevoegen'), findsWidgets);
   });

@@ -1865,10 +1865,8 @@ class _ColumnHeaders extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      letterSpacing: 0.6,
-    );
+    final style = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
@@ -1876,14 +1874,14 @@ class _ColumnHeaders extends StatelessWidget {
           SizedBox(
             width: 36,
             child: ColumnLabel(
-              'SET',
+              'Set',
               style: style,
               alignment: AlignmentDirectional.centerStart,
             ),
           ),
           Expanded(
             flex: previousFlex(columns),
-            child: ColumnLabel('VORIGE', style: style),
+            child: ColumnLabel('Vorige', style: style),
           ),
           for (final kind in columns)
             if (isWideColumn(kind))

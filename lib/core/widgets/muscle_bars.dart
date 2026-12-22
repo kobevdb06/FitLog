@@ -115,19 +115,18 @@ class MuscleBars extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           children: [
                             Container(
-                              height: 8,
+                              height: 5,
                               decoration: BoxDecoration(
-                                color:
-                                    theme.colorScheme.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(4),
+                                color: AppColors.trackOf(context),
+                                borderRadius: BorderRadius.circular(3),
                               ),
                             ),
                             Container(
                               width: box.maxWidth * m.value / scale,
-                              height: 8,
+                              height: 5,
                               decoration: BoxDecoration(
                                 color: colour,
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(3),
                               ),
                             ),
                             if (m.usual > 0)

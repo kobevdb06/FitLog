@@ -113,6 +113,8 @@ void main() {
 
       final tile = find.widgetWithText(SwitchListTile, 'Deload voorstellen');
       await tester.scrollUntilVisible(tile, 100);
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
       await tester.tap(tile);
       await tester.pumpAndSettle();
 

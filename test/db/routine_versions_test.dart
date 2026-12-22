@@ -136,6 +136,25 @@ void main() {
     expect(kept.last.note, 'Voor: wijziging 5');
   });
 
+  test('ook als ze in dezelfde milliseconde bewaard zijn', () async {
+    final id = await db.routinesDao.createRoutine(
+      draft('Chest day', [('ex-a', 8, 80)]),
+    );
+    // Every one at the same moment.
+    await db.customStatement('''
+      CREATE TRIGGER same_moment AFTER INSERT ON routine_versions
+      BEGIN UPDATE routine_versions SET saved_at = 1 WHERE id = NEW.id; END
+    ''');
+    for (var i = 0; i < 25; i++) {
+      await db.routinesDao.keepVersion(id, 'Voor: wijziging $i');
+    }
+
+    final kept = await db.routinesDao.watchVersions(id).first;
+    expect(kept.map((v) => v.note), [
+      for (var i = 24; i >= 5; i--) 'Voor: wijziging $i',
+    ]);
+  });
+
   test('en ze gaan mee weg met de routine', () async {
     final id = await db.routinesDao.createRoutine(
       draft('Chest day', [('ex-a', 8, 80)]),

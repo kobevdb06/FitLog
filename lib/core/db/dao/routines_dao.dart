@@ -545,7 +545,11 @@ class RoutinesDao extends DatabaseAccessor<AppDatabase>
     final kept =
         await (select(routineVersionsTable)
               ..where((t) => t.routineId.equals(routineId))
-              ..orderBy([(t) => OrderingTerm.desc(t.savedAt)]))
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.savedAt),
+                // Two kept in the same millisecond: the later one is newer.
+                (t) => OrderingTerm.desc(t.rowId),
+              ]))
             .get();
     for (final old in kept.skip(keptVersions)) {
       await (delete(
@@ -558,7 +562,11 @@ class RoutinesDao extends DatabaseAccessor<AppDatabase>
   Stream<List<RoutineVersionRow>> watchVersions(String routineId) =>
       (select(routineVersionsTable)
             ..where((t) => t.routineId.equals(routineId))
-            ..orderBy([(t) => OrderingTerm.desc(t.savedAt)]))
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.savedAt),
+              // Two kept in the same millisecond: the later one is newer.
+              (t) => OrderingTerm.desc(t.rowId),
+            ]))
           .watch();
 
   /// Puts [versionId] back, after keeping the routine as it is now - so

@@ -6,6 +6,7 @@ import '../../../core/security/recovery_phrase.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/security/screen_guard.dart';
+import '../../../core/widgets/rows.dart';
 
 /// Unlocking with the twelve word phrase when the PIN is gone.
 class RecoveryUnlockScreen extends ConsumerStatefulWidget {
@@ -59,12 +60,17 @@ class _RecoveryUnlockScreenState extends ConsumerState<RecoveryUnlockScreen> {
         appBar: AppBar(title: const Text('Herstelzin')),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.lg,
+            ),
             children: [
-              Text(
-                'Typ je twaalf woorden in de juiste volgorde, gescheiden door '
-                'spaties.',
-                style: theme.textTheme.bodyMedium,
+              Loose(
+                child: Text(
+                  'Typ je twaalf woorden in de juiste volgorde, gescheiden door '
+                  'spaties.',
+                  style: theme.textTheme.bodyLarge,
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
               TextField(

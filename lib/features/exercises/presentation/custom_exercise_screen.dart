@@ -422,7 +422,10 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
         actions: [TextButton(onPressed: _save, child: const Text('Opslaan'))],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.lg,
+        ),
         children: [
           TextField(
             controller: _nameController,
@@ -466,7 +469,12 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
           ),
           const SectionHeader(
             'Secundaire spiergroepen',
-            padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
           ),
           Wrap(
             spacing: AppSpacing.sm,
@@ -505,7 +513,12 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
           ),
           const SectionHeader(
             'Uitvoering in beeld',
-            padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.xs),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.xs,
+            ),
           ),
           Text(
             'Twee foto\'s - de start- en de eindpositie - lopen af als een '

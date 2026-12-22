@@ -12,6 +12,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/exercise_avatar.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../share/presentation/share_routine_screen.dart';
@@ -113,7 +115,7 @@ class RoutineDetailScreen extends ConsumerWidget {
           }
 
           return ListView(
-            padding: const EdgeInsets.only(bottom: 120),
+            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
             children: [
               _ScheduleBand(
                 days: WeekdaySet(routine.routine.scheduledDays),
@@ -122,9 +124,9 @@ class RoutineDetailScreen extends ConsumerWidget {
               if (forCoach)
                 const Padding(
                   padding: EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md,
                     0,
                   ),
                   child: InfoBanner(
@@ -138,7 +140,12 @@ class RoutineDetailScreen extends ConsumerWidget {
               if (routine.routine.notes != null &&
                   routine.routine.notes!.trim().isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    0,
+                  ),
                   child: InfoBanner(
                     icon: Icons.sticky_note_2_outlined,
                     message: routine.routine.notes!,
@@ -151,20 +158,18 @@ class RoutineDetailScreen extends ConsumerWidget {
         },
       ),
       // Present from the first frame, including while the routine is still
-      // being read. The button on the routines tab turns into this one as you
-      // go, and that only happens if there is something here to turn into -
-      // wait for the data and the arriving page simply covers it instead.
-      // Coming back always looked right because by then both buttons exist.
-      //
-      // Starting needs nothing but the id, which this screen was given, so
-      // showing it early promises nothing it cannot do.
-      floatingActionButton:
+      // being read: starting needs nothing but the id, which this screen was
+      // given, so showing it early promises nothing it cannot do.
+      bottomNavigationBar:
           detail.hasError || (detail.hasValue && detail.value == null)
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _start(context, ref),
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Start workout'),
+          : BottomButtons(
+              children: [
+                FilledButton(
+                  onPressed: () => _start(context, ref),
+                  child: const Text('Start workout'),
+                ),
+              ],
             ),
     );
   }
@@ -450,9 +455,9 @@ class _ScheduleBand extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
         0,
       ),
       child: AppCard(
@@ -468,14 +473,14 @@ class _ScheduleBand extends StatelessWidget {
             Expanded(
               child: Text(
                 Formatters.scheduleSentence(days),
-                style: theme.textTheme.bodyMedium?.copyWith(
+                style: theme.textTheme.bodyLarge?.copyWith(
                   color: days.isEmpty
                       ? theme.colorScheme.onSurfaceVariant
                       : null,
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right),
+            const RowArrow(),
           ],
         ),
       ),
@@ -496,10 +501,10 @@ class _ExerciseBlock extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.lg,
-        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        0,
       ),
       child: AppCard(
         onTap: () => context.push(Routes.exerciseDetail(detail.exercise.id)),
@@ -516,13 +521,13 @@ class _ExerciseBlock extends StatelessWidget {
                     children: [
                       Text(
                         detail.exercise.name,
-                        style: theme.textTheme.titleSmall,
+                        style: theme.textTheme.titleMedium,
                       ),
                       Text(
                         [
                           Formatters.amount(detail.sets.length, 'set', 'sets'),
                           if (detail.routineExercise.restSeconds != null)
-                            '${detail.routineExercise.restSeconds}s rust',
+                            '${detail.routineExercise.restSeconds} s rust',
                           if (group != null)
                             'superset ${String.fromCharCode(65 + group)}',
                         ].join(', '),
@@ -561,13 +566,15 @@ class _ExerciseBlock extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Text(
-                      formatters.setSummary(
-                        weightKg: detail.sets[i].targetWeightKg,
-                        reps: detail.sets[i].targetReps,
-                        durationSeconds: detail.sets[i].targetDurationSeconds,
+                    Expanded(
+                      child: Text(
+                        formatters.setSummary(
+                          weightKg: detail.sets[i].targetWeightKg,
+                          reps: detail.sets[i].targetReps,
+                          durationSeconds: detail.sets[i].targetDurationSeconds,
+                        ),
+                        style: theme.textTheme.bodyLarge,
                       ),
-                      style: theme.textTheme.bodyMedium,
                     ),
                   ],
                 ),

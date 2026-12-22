@@ -54,6 +54,7 @@ class MorningReportCard extends ConsumerWidget {
             )
           : TextButton.icon(
               onPressed: state.busy ? null : onPressed,
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
               icon: icon,
               label: Text(label),
             );
@@ -67,7 +68,7 @@ class MorningReportCard extends ConsumerWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,7 +147,7 @@ class ReportBody extends ConsumerWidget {
             Text(
               facts.score == null ? '-' : '${facts.score}',
               style: theme.textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: theme.colorScheme.primary,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -158,7 +159,7 @@ class ReportBody extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('slaapscore', style: theme.textTheme.labelMedium),
+                    Text('slaapscore', style: theme.textTheme.bodySmall),
                     Text(
                       facts.night == null
                           ? 'geen nacht van vannacht'
@@ -262,7 +263,7 @@ class _Pill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
       ),
     );
   }

@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import 'start_over.dart';
 import '../../../core/security/screen_guard.dart';
+import '../../../core/widgets/rows.dart';
 
 /// The keys are gone, or Android will not hand them over, while the data is
 /// still on this device. The twelve words open it again (DECISIONS 241).
@@ -67,33 +68,42 @@ class _KeysLostScreenState extends ConsumerState<KeysLostScreen> {
       child: Scaffold(
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.lg,
+            ),
             children: [
               const SizedBox(height: AppSpacing.xl),
-              Icon(
-                Icons.key_off_outlined,
-                size: 48,
-                color: theme.colorScheme.onSurfaceVariant,
+              Loose(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Icon(
+                    Icons.key_off_outlined,
+                    size: 40,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              Text(
-                unreadable
-                    ? 'Android geeft je sleutel niet vrij'
-                    : 'Je sleutel is weg, je gegevens niet',
-                style: theme.textTheme.titleLarge,
-                textAlign: TextAlign.center,
+              Loose(
+                child: PageTitle(
+                  unreadable
+                      ? 'Android geeft je sleutel niet vrij'
+                      : 'Je sleutel is weg, je gegevens niet',
+                ),
               ),
               const SizedBox(height: AppSpacing.sm),
-              Text(
-                unreadable
-                    ? 'Je gegevens staan nog op dit toestel, maar Android kan '
-                          'de sleutel ervan nu niet lezen. Probeer het opnieuw, '
-                          'of open ze met je herstelzin van twaalf woorden.'
-                    : 'Android heeft de sleutels van FitLog gewist, maar je '
-                          'gegevens staan nog op dit toestel. Met je herstelzin '
-                          'van twaalf woorden open je ze weer.',
-                style: theme.textTheme.bodyMedium,
-                textAlign: TextAlign.center,
+              Loose(
+                child: Text(
+                  unreadable
+                      ? 'Je gegevens staan nog op dit toestel, maar Android kan '
+                            'de sleutel ervan nu niet lezen. Probeer het opnieuw, '
+                            'of open ze met je herstelzin van twaalf woorden.'
+                      : 'Android heeft de sleutels van FitLog gewist, maar je '
+                            'gegevens staan nog op dit toestel. Met je herstelzin '
+                            'van twaalf woorden open je ze weer.',
+                  style: theme.textTheme.bodyLarge,
+                ),
               ),
               const SizedBox(height: AppSpacing.xl),
               if (canUsePhrase) ...[
@@ -177,28 +187,35 @@ class DatabaseMissingScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.lg,
+          ),
           children: [
             const SizedBox(height: AppSpacing.xl),
-            Icon(
-              Icons.folder_off_outlined,
-              size: 48,
-              color: theme.colorScheme.onSurfaceVariant,
+            Loose(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Icon(
+                  Icons.folder_off_outlined,
+                  size: 40,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Je gegevens staan niet meer op dit toestel',
-              style: theme.textTheme.titleLarge,
-              textAlign: TextAlign.center,
+            const Loose(
+              child: PageTitle('Je gegevens staan niet meer op dit toestel'),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              'De sleutel van FitLog is er nog, maar het bestand met je '
-              'trainingen niet. Dat kan gebeuren als het terugzetten van een '
-              'back-up halverwege stopte. Ga verder met lege gegevens en zet '
-              'daarna je back-up terug bij Profiel, Back-up.',
-              style: theme.textTheme.bodyMedium,
-              textAlign: TextAlign.center,
+            Loose(
+              child: Text(
+                'De sleutel van FitLog is er nog, maar het bestand met je '
+                'trainingen niet. Dat kan gebeuren als het terugzetten van een '
+                'back-up halverwege stopte. Ga verder met lege gegevens en zet '
+                'daarna je back-up terug bij Profiel, Back-up.',
+                style: theme.textTheme.bodyLarge,
+              ),
             ),
             const SizedBox(height: AppSpacing.xl),
             FilledButton(

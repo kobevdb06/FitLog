@@ -18,6 +18,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/paths.dart';
 import '../../../core/widgets/app_hero.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../domain/photo_grouping.dart';
 import 'photo_providers.dart';
 import 'photo_viewer_screen.dart';
@@ -122,10 +123,10 @@ class _MixedPoseNote extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
+        kPageInset,
         AppSpacing.sm,
-        AppSpacing.lg,
-        0,
+        kPageInset,
+        AppSpacing.sm,
       ),
       child: Row(
         children: [
@@ -203,7 +204,7 @@ class _Wipe extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
+            horizontal: kPageInset,
             vertical: AppSpacing.sm,
           ),
           child: Row(
@@ -317,9 +318,13 @@ class _Difference extends ConsumerWidget {
         return SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            padding: const EdgeInsets.fromLTRB(
+              kPageInset,
+              AppSpacing.md,
+              kPageInset,
+              AppSpacing.lg,
+            ),
+            child: StatRow(
               children: [
                 StatTile(value: '$days', label: 'Dagen ertussen'),
                 if (delta != null)

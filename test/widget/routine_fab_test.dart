@@ -8,14 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
 
-/// The button that turns into the other button.
+/// `Start workout`, at the bottom of the page of a routine.
 ///
-/// The routines tab has "Routine toevoegen" and a routine has "Start workout",
-/// both floating in the same corner, so Flutter flies one into the other as
-/// you move between them. That only works if both exist when the movement
-/// starts - and this one used to wait for the routine to be read from the
-/// database, by which time the arriving page had already covered the other.
-/// Going back always looked right, because by then both were there.
+/// It needs nothing but the id, so it is there from the first frame, and it
+/// is not there for a routine that is gone.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(initialiseTestLocale);

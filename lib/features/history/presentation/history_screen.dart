@@ -114,9 +114,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           if (_searching)
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
+                AppSpacing.md,
                 AppSpacing.sm,
-                AppSpacing.lg,
+                AppSpacing.md,
                 AppSpacing.sm,
               ),
               child: TextField(
@@ -348,7 +348,12 @@ class _MonthCalendar extends StatelessWidget {
     final today = DateTime.now();
 
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        0,
+      ),
       child: AppCard(
         child: Column(
           children: [
@@ -381,7 +386,7 @@ class _MonthCalendar extends StatelessWidget {
                     child: Text(
                       label,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.labelSmall?.copyWith(
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -516,6 +521,11 @@ class _WorkoutTile extends ConsumerWidget {
     );
   }
 
+  /// The year only when it is not this one.
+  String _day(DateTime at) => at.year == DateTime.now().year
+      ? Formatters.weekdayDayMonthShort(at)
+      : Formatters.date(at);
+
   Widget _tile(BuildContext context, WidgetRef ref) {
     final workout = summary.workout;
     return ListTile(
@@ -537,11 +547,8 @@ class _WorkoutTile extends ConsumerWidget {
         children: [
           Text(
             [
-              Formatters.date(
-                DateTime.fromMillisecondsSinceEpoch(workout.startedAt),
-              ),
+              _day(DateTime.fromMillisecondsSinceEpoch(workout.startedAt)),
               Formatters.durationWords(workout.durationSeconds),
-              formatters.volume(workout.totalVolumeKg),
               Formatters.amount(workout.totalSets, 'set', 'sets'),
             ].join(', '),
           ),

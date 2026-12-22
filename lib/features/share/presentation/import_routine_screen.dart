@@ -6,6 +6,7 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
 import '../data/routine_import.dart';
 import '../domain/exercise_matcher.dart';
 import '../domain/routine_code.dart';
@@ -80,14 +81,19 @@ class _ImportRoutineScreenState extends ConsumerState<ImportRoutineScreen> {
       body: plan == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
               children: [
-                Text(plan.routine.name, style: theme.textTheme.headlineSmall),
-                Text(
-                  '${Formatters.amount(plan.exercises.length, 'oefening', 'oefeningen')}, '
-                  '${plan.newExerciseCount} nieuw voor jou',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                Loose(child: PageTitle(plan.routine.name)),
+                Loose(
+                  child: Text(
+                    '${Formatters.amount(plan.exercises.length, 'oefening', 'oefeningen')}, '
+                    '${plan.newExerciseCount} nieuw voor jou',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -97,11 +103,13 @@ class _ImportRoutineScreenState extends ConsumerState<ImportRoutineScreen> {
                     onChanged: (link) => setState(() => planned.link = link),
                   ),
                 const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Zijn streefgewichten komen niet mee. De VORIGE-kolom vult '
-                  'zich vanzelf zodra je de oefening een keer gedaan hebt.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                Loose(
+                  child: Text(
+                    'Zijn streefgewichten komen niet mee. De VORIGE-kolom vult '
+                    'zich vanzelf zodra je de oefening een keer gedaan hebt.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),

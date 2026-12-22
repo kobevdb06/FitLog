@@ -7,6 +7,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../data/moment_facts.dart';
 import '../domain/coach_moments.dart';
 import 'moment_answer_card.dart';
@@ -31,10 +32,12 @@ final monthNumbersProvider = FutureProvider.autoDispose
 bool monthReadyForCoach(DateTime start, DateTime now) =>
     !now.isBefore(DateTime(start.year, start.month + 1, 1, kMonthHour));
 
-/// The list has its own margin: a heading needs none of its own.
-const EdgeInsets _header = EdgeInsets.only(
-  top: AppSpacing.xl,
-  bottom: AppSpacing.sm,
+/// The list has a margin of its own: a heading adds what is left.
+const EdgeInsets _header = EdgeInsets.fromLTRB(
+  AppSpacing.md,
+  AppSpacing.xl,
+  AppSpacing.md,
+  AppSpacing.sm,
 );
 
 /// Voortgang → Maandoverzicht: a month at a time, the numbers next to the
@@ -81,9 +84,9 @@ class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
       appBar: AppBar(title: const Text('Maandoverzicht')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
+          AppSpacing.md,
           AppSpacing.sm,
-          AppSpacing.lg,
+          AppSpacing.md,
           AppSpacing.xl,
         ),
         children: [
@@ -115,30 +118,39 @@ class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
             )
           else ...[
             const SizedBox(height: AppSpacing.md),
-            StatRow(
-              children: [
-                StatTile(value: '${numbers.month.workouts}', label: 'Workouts'),
-                StatTile(value: '${numbers.month.sets}', label: 'Sets'),
-              ],
+            Loose(
+              child: StatRow(
+                children: [
+                  StatTile(
+                    value: '${numbers.month.workouts}',
+                    label: 'Workouts',
+                  ),
+                  StatTile(value: '${numbers.month.sets}', label: 'Sets'),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
-            StatRow(
-              children: [
-                StatTile(
-                  value: formatters.volume(numbers.month.volumeKg),
-                  label: 'Volume',
-                ),
-                StatTile(value: '${numbers.month.records}', label: 'Records'),
-              ],
+            Loose(
+              child: StatRow(
+                children: [
+                  StatTile(
+                    value: formatters.volume(numbers.month.volumeKg),
+                    label: 'Volume',
+                  ),
+                  StatTile(value: '${numbers.month.records}', label: 'Records'),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              numbers.previous.workouts == 0
-                  ? 'Geen trainingen de maand ervoor.'
-                  : 'De maand ervoor: '
-                        '${Formatters.amount(numbers.previous.workouts, 'workout', 'workouts')}, '
-                        '${numbers.previous.sets} sets.',
-              style: muted,
+            Loose(
+              child: Text(
+                numbers.previous.workouts == 0
+                    ? 'Geen trainingen de maand ervoor.'
+                    : 'De maand ervoor: '
+                          '${Formatters.amount(numbers.previous.workouts, 'workout', 'workouts')}, '
+                          '${numbers.previous.sets} sets.',
+                style: muted,
+              ),
             ),
             if (numbers.month.workouts > 0 || ready)
               MomentAnswerCard(
@@ -155,7 +167,10 @@ class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
               for (final MapEntry(key: muscle, value: sets)
                   in numbers.month.muscles.entries)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
                   child: Row(
                     children: [
                       Expanded(child: Text(Formatters.muscle(muscle))),
@@ -175,18 +190,22 @@ class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
             ],
             if (numbers.month.weightFirst case final first?) ...[
               const SectionHeader('Gewicht', padding: _header),
-              Text(
-                numbers.month.weightLast == first
-                    ? formatters.weight(first)
-                    : '${formatters.weight(first)} → '
-                          '${formatters.weight(numbers.month.weightLast!)}',
+              Loose(
+                child: Text(
+                  numbers.month.weightLast == first
+                      ? formatters.weight(first)
+                      : 'Van ${formatters.weight(first)} naar '
+                            '${formatters.weight(numbers.month.weightLast!)}',
+                ),
               ),
             ],
             if (numbers.month.sleepMinutes case final minutes?) ...[
               const SectionHeader('Slaap', padding: _header),
-              Text(
-                '${minutes ~/ 60} u ${minutes % 60} per nacht'
-                '${numbers.previous.sleepMinutes == null ? '' : ' (was ${numbers.previous.sleepMinutes! ~/ 60} u ${numbers.previous.sleepMinutes! % 60})'}',
+              Loose(
+                child: Text(
+                  '${minutes ~/ 60} u ${minutes % 60} per nacht'
+                  '${numbers.previous.sleepMinutes == null ? '' : ' (was ${numbers.previous.sleepMinutes! ~/ 60} u ${numbers.previous.sleepMinutes! % 60})'}',
+                ),
               ),
             ],
           ],

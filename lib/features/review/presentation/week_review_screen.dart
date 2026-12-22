@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/muscle_bars.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/week_navigator.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
@@ -121,36 +122,50 @@ class _Week extends ConsumerWidget {
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
+            AppSpacing.md,
             AppSpacing.sm,
-            AppSpacing.lg,
+            AppSpacing.md,
             AppSpacing.xxl,
           ),
           children: [
-            StatRow(
-              children: [
-                StatTile(
-                  value: week.planned == null
-                      ? '${week.workouts}'
-                      : '${week.plannedDone}/${week.planned}',
-                  label: 'Trainingen',
-                ),
-                StatTile(value: '${week.sets}', label: 'Sets'),
-                StatTile(
-                  value: formatters.volume(week.volumeKg),
-                  label: 'Volume',
-                ),
-                StatTile(
-                  value: '${week.records.length}',
-                  label: 'Records',
-                  emphasis: week.records.isNotEmpty,
-                ),
-              ],
+            Loose(
+              child: StatRow(
+                children: [
+                  StatTile(
+                    value: week.planned == null
+                        ? '${week.workouts}'
+                        : '${week.plannedDone}/${week.planned}',
+                    label: 'Trainingen',
+                  ),
+                  StatTile(value: '${week.sets}', label: 'Sets'),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Loose(
+              child: StatRow(
+                children: [
+                  StatTile(
+                    value: formatters.volume(week.volumeKg),
+                    label: 'Volume',
+                  ),
+                  StatTile(
+                    value: '${week.records.length}',
+                    label: 'Records',
+                    emphasis: week.records.isNotEmpty,
+                  ),
+                ],
+              ),
             ),
             if (week.missed.isNotEmpty ||
                 (week.planned != null && week.extra > 0))
               Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                  0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -182,35 +197,44 @@ class _Week extends ConsumerWidget {
             if (week.muscles.isNotEmpty) ...[
               const SectionHeader(
                 'Sets per spiergroep',
-                padding: EdgeInsets.only(
-                  top: AppSpacing.xl,
-                  bottom: AppSpacing.sm,
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.sm,
                 ),
               ),
-              MuscleBars(
-                bars: [
-                  for (final m in week.muscles)
-                    MuscleBar(
-                      muscle: m.muscle,
-                      value: m.sets.toDouble(),
-                      usual: m.usual,
-                      label: '${m.sets}',
-                      lagging: m.lagging,
-                    ),
-                ],
+              Loose(
+                child: MuscleBars(
+                  bars: [
+                    for (final m in week.muscles)
+                      MuscleBar(
+                        muscle: m.muscle,
+                        value: m.sets.toDouble(),
+                        usual: m.usual,
+                        label: '${m.sets}',
+                        // A week that has only begun is behind on everything.
+                        lagging: m.lagging && !now.isBefore(weekEndOf(start)),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Het streepje is je gemiddelde van de 4 weken ervoor.',
-                style: muted,
+              Loose(
+                child: Text(
+                  'Het streepje is je gemiddelde van de 4 weken ervoor.',
+                  style: muted,
+                ),
               ),
             ],
             if (week.records.isNotEmpty) ...[
               const SectionHeader(
                 'Records',
-                padding: EdgeInsets.only(
-                  top: AppSpacing.xl,
-                  bottom: AppSpacing.xs,
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xs,
                 ),
               ),
               for (final record in week.records)
@@ -224,9 +248,11 @@ class _Week extends ConsumerWidget {
             if (week.stalled.isNotEmpty || week.movingAgain.isNotEmpty) ...[
               const SectionHeader(
                 'Stilstand',
-                padding: EdgeInsets.only(
-                  top: AppSpacing.xl,
-                  bottom: AppSpacing.xs,
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xs,
                 ),
               ),
               for (final name in week.movingAgain)
@@ -247,19 +273,23 @@ class _Week extends ConsumerWidget {
             if (_hasRecovery(week)) ...[
               const SectionHeader(
                 'Herstel',
-                padding: EdgeInsets.only(
-                  top: AppSpacing.xl,
-                  bottom: AppSpacing.sm,
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.sm,
                 ),
               ),
-              _Recovery(week: week),
+              Loose(child: _Recovery(week: week)),
             ],
             if (week.nutrition case final n?) ...[
               const SectionHeader(
                 'Voeding',
-                padding: EdgeInsets.only(
-                  top: AppSpacing.xl,
-                  bottom: AppSpacing.xs,
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xs,
                 ),
               ),
               _Line(
@@ -278,9 +308,11 @@ class _Week extends ConsumerWidget {
             if (week.supplements.isNotEmpty) ...[
               const SectionHeader(
                 'Supplementen',
-                padding: EdgeInsets.only(
-                  top: AppSpacing.xl,
-                  bottom: AppSpacing.xs,
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xs,
                 ),
               ),
               for (final s in week.supplements)
@@ -328,7 +360,10 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       child: Row(
         children: [
           Icon(icon, size: 18, color: colour),

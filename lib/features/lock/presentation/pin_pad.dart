@@ -119,7 +119,7 @@ class _Dots extends StatelessWidget {
                 border: Border.all(
                   color: hasError
                       ? AppColors.dangerOf(context)
-                      : theme.colorScheme.outline,
+                      : theme.colorScheme.onSurfaceVariant,
                   width: 1.5,
                 ),
               ),

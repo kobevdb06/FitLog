@@ -8,6 +8,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../data/routine_import.dart';
 import '../domain/routine_code.dart';
 import 'qr_view.dart';
@@ -74,21 +75,26 @@ class ShareRoutineScreen extends ConsumerWidget {
           final payload = base64Url.encode(encoded.bytes);
 
           return ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.lg,
+            ),
             children: [
-              Text(routine.name, style: theme.textTheme.headlineSmall),
-              Text(
-                [
-                  Formatters.amount(
-                    routine.exercises.length,
-                    'oefening',
-                    'oefeningen',
+              Loose(child: PageTitle(routine.name)),
+              Loose(
+                child: Text(
+                  [
+                    Formatters.amount(
+                      routine.exercises.length,
+                      'oefening',
+                      'oefeningen',
+                    ),
+                    if (routine.customCount > 0)
+                      '${routine.customCount} eigen ${routine.customCount == 1 ? 'oefening' : 'oefeningen'}',
+                  ].join(', '),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  if (routine.customCount > 0)
-                    '${routine.customCount} eigen ${routine.customCount == 1 ? 'oefening' : 'oefeningen'}',
-                ].join(', '),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -114,20 +120,24 @@ class ShareRoutineScreen extends ConsumerWidget {
               ),
               if (encoded.droppedText) ...[
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  'De uitvoeringsnotities pasten er niet bij. De oefeningen, '
-                  'sets en rusttijden wel.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                Loose(
+                  child: Text(
+                    'De uitvoeringsnotities pasten er niet bij. De oefeningen, '
+                    'sets en rusttijden wel.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
               const SizedBox(height: AppSpacing.md),
-              Text(
-                'Laat je vriend in FitLog op Scannen tikken en deze code '
-                'lezen. Zet je scherm zo helder mogelijk.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              Loose(
+                child: Text(
+                  'Laat je vriend in FitLog op Scannen tikken en deze code '
+                  'lezen. Zet je scherm zo helder mogelijk.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],

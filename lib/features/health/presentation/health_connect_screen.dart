@@ -6,6 +6,8 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../../routing/routes.dart';
 import '../../chat/data/links.dart';
 import '../../chat/presentation/chat_providers.dart';
@@ -27,36 +29,24 @@ class HealthConnectScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Health Connect')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+      body: SettingsList(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.md,
-              AppSpacing.lg,
-              0,
-            ),
-            child: InfoBanner(
-              icon: Icons.phonelink_lock_outlined,
-              message:
-                  'Health Connect is de plek op je gsm waar apps als Samsung '
-                  'Health, Google Health en je horloge hun gegevens delen. '
-                  'FitLog leest er alleen uit wat hieronder staat, en het '
-                  'blijft op je gsm. De AI-coach ziet het alleen als je '
-                  'Gezondheidsgegevens delen met de coach aanzet, bij '
-                  'Instellingen, AI-coach.',
-            ),
+          SettingsNote(
+            'Health Connect is de plek op je gsm waar apps als Samsung '
+            'Health, Google Health en je horloge hun gegevens delen. '
+            'FitLog leest er alleen uit wat hieronder staat, en het '
+            'blijft op je gsm. De AI-coach ziet het alleen als je '
+            'Gezondheidsgegevens delen met de coach aanzet, bij '
+            'Instellingen, AI-coach.',
           ),
           if (ref.watch(linkOpenerProvider) case final opener?)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
+                child: TextButton(
                   onPressed: () => opener.openOver(kPrivacyUrl),
-                  icon: const Icon(Icons.privacy_tip_outlined, size: 18),
-                  label: const Text('Privacyverklaring'),
+                  child: const Text('Privacyverklaring'),
                 ),
               ),
             ),
@@ -69,7 +59,7 @@ class HealthConnectScreen extends ConsumerWidget {
             ),
           const SectionHeader('Verbinding'),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: switch (availability) {
               AsyncData(value: HealthAvailability.unavailable) => _Missing(
                 message:
@@ -102,15 +92,15 @@ class HealthConnectScreen extends ConsumerWidget {
             },
           ),
           if (enabled && availability.value == HealthAvailability.available)
-            const _MissingAccess(),
+            const OnPage(child: _MissingAccess()),
           if (enabled && availability.value == HealthAvailability.available)
-            const _WriteSwitch(),
+            const OnPage(child: _WriteSwitch()),
           if (sync.summary case final summary?)
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
                 AppSpacing.md,
-                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.md,
                 0,
               ),
               child: Text(
@@ -123,9 +113,9 @@ class HealthConnectScreen extends ConsumerWidget {
           if (sync.error case final error?)
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
                 AppSpacing.md,
-                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.md,
                 0,
               ),
               child: InfoBanner(
@@ -138,19 +128,18 @@ class HealthConnectScreen extends ConsumerWidget {
           // Set with the other notifications; it does not need Health
           // Connect, only uses it when it is there.
           ListTile(
-            leading: const Icon(Icons.wb_twilight_outlined),
             title: const Text('Ochtendrapport'),
             subtitle: const Text(
               'Aan- en uitzetten en het uur kiezen doe je bij Meldingen.',
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const RowArrow(),
             onTap: () => context.push(Routes.settingsNotifications),
           ),
           const Padding(
             padding: EdgeInsets.fromLTRB(
+              kPageInset,
               AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
+              kPageInset,
               0,
             ),
             child: _OwnWins(),
@@ -402,9 +391,9 @@ class _MissingAccess extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
         AppSpacing.md,
-        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.md,
         0,
       ),
       child: Column(
@@ -438,23 +427,26 @@ class _WriteSwitch extends ConsumerWidget {
     final on = ref.watch(healthConnectWritesWorkoutsProvider);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: SwitchListTile(
-        secondary: const Icon(Icons.upload_outlined),
-        title: const Text('Trainingen ook naar Health Connect'),
-        subtitle: const Text(
-          'Een afgewerkte training verschijnt dan ook in apps als Google '
-          'Health en Samsung Health, als krachttraining. Alleen de naam, het '
-          'begin en het einde - geen oefeningen, sets of gewichten.',
-        ),
-        value: on,
-        onChanged: (value) {
-          final sync = ref.read(healthSyncProvider.notifier);
-          if (value) {
-            sync.startWriting();
-          } else {
-            sync.stopWriting();
-          }
-        },
+      child: SettingsCard(
+        children: [
+          SwitchListTile(
+            title: const Text('Trainingen ook naar Health Connect'),
+            subtitle: const Text(
+              'Een afgewerkte training verschijnt dan ook in apps als Google '
+              'Health en Samsung Health, als krachttraining. Alleen de naam, het '
+              'begin en het einde - geen oefeningen, sets of gewichten.',
+            ),
+            value: on,
+            onChanged: (value) {
+              final sync = ref.read(healthSyncProvider.notifier);
+              if (value) {
+                sync.startWriting();
+              } else {
+                sync.stopWriting();
+              }
+            },
+          ),
+        ],
       ),
     );
   }

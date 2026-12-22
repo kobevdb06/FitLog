@@ -12,6 +12,8 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/step_page.dart';
 import '../domain/pr_ramp.dart';
 import 'pr_attempt_providers.dart';
 
@@ -58,7 +60,6 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final formatters = ref.watch(formattersProvider);
     final settings = ref.watch(settingsProvider).value;
     final setup = ref.watch(barbellSetupProvider);
@@ -81,9 +82,12 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('PR-poging')),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.lg,
+        ),
         children: [
-          Text(widget.exercise.name, style: theme.textTheme.titleLarge),
+          Loose(child: PageTitle(widget.exercise.name)),
           const SizedBox(height: AppSpacing.lg),
 
           _TargetField(
@@ -93,7 +97,9 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
                 setState(() => _config = config.copyWith(targetKg: value)),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _BaselineLine(baseline: baseline, formatters: formatters),
+          Loose(
+            child: _BaselineLine(baseline: baseline, formatters: formatters),
+          ),
 
           if (baseline.hasEstimate &&
               jumpOverEstimate(
@@ -125,56 +131,79 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
 
           const SectionHeader(
             'Opbouw',
-            padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
           ),
-          _Stepper(
-            label: 'Opwarmsets',
-            value: config.warmupSets,
-            min: kMinPrWarmupSets,
-            max: kMaxPrWarmupSets,
-            onChanged: (value) =>
-                setState(() => _config = config.copyWith(warmupSets: value)),
-          ),
-          _Stepper(
-            label: 'Extra pogingen bij succes',
-            value: config.extraAttempts,
-            min: 0,
-            max: 3,
-            onChanged: (value) =>
-                setState(() => _config = config.copyWith(extraAttempts: value)),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: RowList(
+              inset: AppSpacing.lg,
+              children: [
+                _Stepper(
+                  label: 'Opwarmsets',
+                  value: config.warmupSets,
+                  min: kMinPrWarmupSets,
+                  max: kMaxPrWarmupSets,
+                  onChanged: (value) => setState(
+                    () => _config = config.copyWith(warmupSets: value),
+                  ),
+                ),
+                _Stepper(
+                  label: 'Extra pogingen bij succes',
+                  value: config.extraAttempts,
+                  min: 0,
+                  max: 3,
+                  onChanged: (value) => setState(
+                    () => _config = config.copyWith(extraAttempts: value),
+                  ),
+                ),
+              ],
+            ),
           ),
 
           const SectionHeader(
             'Stang en schijven',
-            padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Gewicht van de stang'),
-            subtitle: const Text('Alleen voor deze poging'),
-            trailing: Text(
-              formatters.weight(config.barKg),
-              style: theme.textTheme.titleSmall,
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.sm,
             ),
-            onTap: () async {
-              final result = await showKeypadSheet(
-                context: context,
-                kind: KeypadFieldKind.weight,
-                initialValue: KeypadValue.fromNumber(
-                  formatters.toDisplayWeight(config.barKg),
-                ),
-                unitLabel: formatters.weightUnitLabel,
-                title: 'Gewicht van de stang',
-              );
-              final value = result?.number;
-              if (value == null) return;
-              setState(
-                () => _config = config.copyWith(
-                  barKg: formatters.fromDisplayWeight(value),
-                ),
-              );
-            },
           ),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              title: const Text('Gewicht van de stang'),
+              subtitle: const Text('Alleen voor deze poging'),
+              trailing: Text(
+                formatters.weight(config.barKg),
+                style: rowValueStyle(context),
+              ),
+              onTap: () async {
+                final result = await showKeypadSheet(
+                  context: context,
+                  kind: KeypadFieldKind.weight,
+                  initialValue: KeypadValue.fromNumber(
+                    formatters.toDisplayWeight(config.barKg),
+                  ),
+                  unitLabel: formatters.weightUnitLabel,
+                  title: 'Gewicht van de stang',
+                );
+                final value = result?.number;
+                if (value == null) return;
+                setState(
+                  () => _config = config.copyWith(
+                    barKg: formatters.fromDisplayWeight(value),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
@@ -195,7 +224,12 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
 
           const SectionHeader(
             'Zo ziet je poging eruit',
-            padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
           ),
           if (ramp == null)
             InfoBanner(
@@ -207,18 +241,18 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
             )
           else
             PrRampPreview(ramp: ramp, formatters: formatters),
-
-          const SizedBox(height: AppSpacing.xl),
-          FilledButton.icon(
+        ],
+      ),
+      bottomNavigationBar: BottomButtons(
+        children: [
+          FilledButton(
             onPressed: ramp == null || _busy ? null : () => _start(ramp),
-            icon: const Icon(Icons.play_arrow),
-            label: Text(
+            child: Text(
               ramp == null
                   ? 'Kies een haalbaar doel'
                   : 'Start poging op ${formatters.weight(ramp.achievedTargetKg)}',
             ),
           ),
-          const SizedBox(height: AppSpacing.xxl),
         ],
       ),
     );
@@ -332,7 +366,10 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      contentPadding: EdgeInsets.zero,
+      contentPadding: const EdgeInsets.only(
+        left: AppSpacing.lg,
+        right: AppSpacing.xs,
+      ),
       title: Text(label),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -340,7 +377,7 @@ class _Stepper extends StatelessWidget {
           IconButton(
             tooltip: '$label minder',
             onPressed: value > min ? () => onChanged(value - 1) : null,
-            icon: const Icon(Icons.remove_circle_outline),
+            icon: const Icon(Icons.remove),
           ),
           SizedBox(
             width: 28,
@@ -353,7 +390,7 @@ class _Stepper extends StatelessWidget {
           IconButton(
             tooltip: '$label meer',
             onPressed: value < max ? () => onChanged(value + 1) : null,
-            icon: const Icon(Icons.add_circle_outline),
+            icon: const Icon(Icons.add),
           ),
         ],
       ),
@@ -396,7 +433,7 @@ class PrRampPreview extends StatelessWidget {
                         color: ramp.sets[i].isAttempt
                             ? AppColors.recordOf(context)
                             : theme.colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -418,7 +455,7 @@ class PrRampPreview extends StatelessWidget {
                           '${ramp.sets[i].reps}',
                           style: theme.textTheme.bodyLarge?.copyWith(
                             fontWeight: ramp.sets[i].isAttempt
-                                ? FontWeight.w700
+                                ? FontWeight.w600
                                 : FontWeight.w400,
                           ),
                         ),

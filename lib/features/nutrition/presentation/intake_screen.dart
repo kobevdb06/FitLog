@@ -4,12 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/nutrition_targets.dart';
-import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../chat/presentation/coach_session.dart';
@@ -193,7 +194,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     final a = _a;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Voeding instellen'),
+        title: const Text('Voeding'),
         actions: [
           TextButton(
             onPressed: _saving ? null : _skip,
@@ -205,36 +206,14 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
-                // A track that differs from the fill: in the light theme
-                // both were blue, and the bar looked full from the start.
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
+                    kPageInset,
                     AppSpacing.sm,
-                    AppSpacing.lg,
+                    kPageInset,
                     0,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      LinearProgressIndicator(
-                        value: (_page + 1) / _count,
-                        minHeight: 6,
-                        borderRadius: BorderRadius.circular(3),
-                        color: Theme.of(context).colorScheme.primary,
-                        backgroundColor: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'Stap ${_page + 1} van $_count',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: StepBars(step: _page + 1, of: _count),
                 ),
                 Expanded(
                   child: PageView(
@@ -252,32 +231,21 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
                   ),
                 ),
                 if (_page < _count - 1)
-                  SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      // Under each other when they do not fit side by side.
-                      child: OverflowBar(
-                        alignment: _page > 0
-                            ? MainAxisAlignment.spaceBetween
-                            : MainAxisAlignment.end,
-                        overflowAlignment: OverflowBarAlignment.end,
-                        overflowDirection: VerticalDirection.up,
-                        children: [
-                          if (_page > 0)
-                            TextButton(
-                              onPressed: () => _pages.previousPage(
-                                duration: AppMotion.of(context, AppMotion.move),
-                                curve: AppMotion.moveCurve,
-                              ),
-                              child: const Text('Terug'),
-                            ),
-                          FilledButton(
-                            onPressed: _pageValid ? _next : null,
-                            child: Text(_page == 0 ? 'Beginnen' : 'Volgende'),
-                          ),
-                        ],
+                  BottomButtons(
+                    children: [
+                      FilledButton(
+                        onPressed: _pageValid ? _next : null,
+                        child: Text(_page == 0 ? 'Beginnen' : 'Volgende'),
                       ),
-                    ),
+                      if (_page > 0)
+                        TextButton(
+                          onPressed: () => _pages.previousPage(
+                            duration: AppMotion.of(context, AppMotion.move),
+                            curve: AppMotion.moveCurve,
+                          ),
+                          child: const Text('Terug'),
+                        ),
+                    ],
                   ),
               ],
             ),
@@ -285,24 +253,40 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
   }
 
   Widget _scroll(List<Widget> children) => ListView(
-    padding: const EdgeInsets.all(AppSpacing.lg),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: AppSpacing.lg,
+    ),
     children: children,
+  );
+
+  /// A page with what you can do with it at the bottom of the screen.
+  Widget _pinned(List<Widget> children, List<Widget> buttons) => Column(
+    children: [
+      Expanded(child: _scroll(children)),
+      BottomButtons(children: buttons),
+    ],
   );
 
   Widget _title(BuildContext context, String text, [String? sub]) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.xl,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(text, style: theme.textTheme.titleLarge),
+          PageTitle(text),
           if (sub != null)
             Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
               child: Text(
                 sub,
-                style: theme.textTheme.bodyMedium?.copyWith(
+                style: theme.textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -311,6 +295,17 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
       ),
     );
   }
+
+  /// A question on the page, above what you can answer.
+  Widget _question(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      0,
+      AppSpacing.md,
+      AppSpacing.sm,
+    ),
+    child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
+  );
 
   Widget _welcome(BuildContext context) => _scroll([
     _title(
@@ -328,31 +323,23 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     final now = DateTime.now();
     return _scroll([
       _title(context, 'Over jou'),
-      Text('Geslacht', style: Theme.of(context).textTheme.titleSmall),
-      const SizedBox(height: AppSpacing.xs),
-      Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.xs,
-        children: [
-          for (final s in Sex.values)
-            ChoiceChip(
-              label: Text(s.label),
-              selected: a.sex == s,
-              onSelected: (_) => setState(() => a.sex = s),
-            ),
-        ],
+      PickerField(
+        label: 'Geslacht',
+        text: a.sex?.label ?? 'Niet ingevuld',
+        muted: a.sex == null,
+        onTap: () async {
+          final picked = await pickSex(context, current: a.sex);
+          if (picked != null) setState(() => a.sex = picked);
+        },
       ),
       const SizedBox(height: AppSpacing.md),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Geboortedatum'),
-        subtitle: Text(
-          a.birthDate == null
-              ? 'Tik om in te vullen'
-              : '${a.birthDate!.day}/${a.birthDate!.month}/${a.birthDate!.year}'
-                    ', ${a.ageAt(now)} jaar',
-        ),
-        trailing: const Icon(Icons.edit_calendar_outlined),
+      PickerField(
+        label: 'Geboortedatum',
+        text: a.birthDate == null
+            ? 'Niet ingevuld'
+            : '${a.birthDate!.day}/${a.birthDate!.month}/${a.birthDate!.year}'
+                  ', ${a.ageAt(now)} jaar',
+        muted: a.birthDate == null,
         onTap: () async {
           final picked = await showDatePicker(
             context: context,
@@ -380,26 +367,16 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
 
   Widget _yesNo(String question, bool? value, ValueChanged<bool> onChanged) =>
       Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(question),
-            const SizedBox(height: AppSpacing.xs),
-            Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                ChoiceChip(
-                  label: const Text('Nee'),
-                  selected: value == false,
-                  onSelected: (_) => onChanged(false),
-                ),
-                ChoiceChip(
-                  label: const Text('Ja'),
-                  selected: value == true,
-                  onSelected: (_) => onChanged(true),
-                ),
-              ],
+            _question(context, question),
+            ChoiceBar<bool?>(
+              values: const [false, true],
+              selected: value,
+              label: (yes) => yes! ? 'Ja' : 'Nee',
+              onChanged: (yes) => onChanged(yes!),
             ),
           ],
         ),
@@ -425,32 +402,44 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     ),
   ]);
 
-  Widget _option<T>({
-    required T value,
-    required T group,
-    required String title,
-    String? subtitle,
-    required ValueChanged<T> onTap,
-    bool enabled = true,
+  /// One of a few, as rows in a card with a mark at the chosen one.
+  Widget _options<T>({
+    required List<T> values,
+    required T selected,
+    required String Function(T value) title,
+    String? Function(T value)? subtitle,
+    bool Function(T value)? enabled,
+    required ValueChanged<T> onChanged,
   }) {
-    final selected = value == group;
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        side: BorderSide(
-          color: selected
-              ? Theme.of(context).colorScheme.primary
-              : Colors.transparent,
-          width: 2,
-        ),
-      ),
-      child: ListTile(
-        enabled: enabled,
-        title: Text(title),
-        subtitle: subtitle == null ? null : Text(subtitle),
-        trailing: selected ? const Icon(Icons.check_circle) : null,
-        onTap: enabled ? () => onTap(value) : null,
+    final colours = Theme.of(context).colorScheme;
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: RowList(
+        inset: AppSpacing.lg,
+        children: [
+          for (final value in values)
+            Semantics(
+              inMutuallyExclusiveGroup: true,
+              checked: value == selected,
+              child: ListTile(
+                enabled: enabled?.call(value) ?? true,
+                title: Text(title(value)),
+                subtitle: switch (subtitle?.call(value)) {
+                  final text? => Text(text),
+                  null => null,
+                },
+                trailing: Icon(
+                  value == selected
+                      ? Icons.check_circle
+                      : Icons.circle_outlined,
+                  color: value == selected
+                      ? colours.primary
+                      : colours.onSurfaceVariant,
+                ),
+                onTap: () => onChanged(value),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -464,25 +453,29 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
         'Volgens je logboek de laatste vier weken: '
             '${a.perWeek.toStringAsFixed(1).replaceAll('.', ',')} keer per week.',
       ),
-      for (final band in TrainingBand.values)
-        _option(
-          value: band,
-          group: a.training,
-          title: band.label,
-          subtitle: band == suggested ? 'Volgens je logboek' : null,
-          onTap: (v) => setState(() => a.training = v),
+      _options(
+        values: TrainingBand.values,
+        selected: a.training,
+        title: (band) => band.label,
+        subtitle: (band) => band == suggested ? 'Volgens je logboek' : null,
+        onChanged: (v) => setState(() => a.training = v),
+      ),
+      const SectionHeader(
+        'En buiten de gym?',
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.xl,
+          AppSpacing.md,
+          AppSpacing.sm,
         ),
-      const SizedBox(height: AppSpacing.md),
-      Text('En buiten de gym?', style: Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height: AppSpacing.sm),
-      for (final act in DailyActivity.values)
-        _option(
-          value: act,
-          group: a.activity,
-          title: act.label,
-          subtitle: act.description,
-          onTap: (v) => setState(() => a.activity = v),
-        ),
+      ),
+      _options(
+        values: DailyActivity.values,
+        selected: a.activity,
+        title: (activity) => activity.label,
+        subtitle: (activity) => activity.description,
+        onChanged: (v) => setState(() => a.activity = v),
+      ),
     ]);
   }
 
@@ -493,17 +486,16 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     if (!canLose && a.goal == NutritionGoal.lose) a.goal = NutritionGoal.keep;
     return _scroll([
       _title(context, 'Wat wil je?'),
-      for (final goal in NutritionGoal.values)
-        _option(
-          value: goal,
-          group: a.goal,
-          title: goal.label,
-          subtitle: goal == NutritionGoal.lose && !canLose
-              ? 'Niet met een BMI onder 18,5'
-              : null,
-          enabled: goal != NutritionGoal.lose || canLose,
-          onTap: (v) => setState(() => a.goal = v),
-        ),
+      _options(
+        values: NutritionGoal.values,
+        selected: a.goal,
+        title: (goal) => goal.label,
+        subtitle: (goal) => goal == NutritionGoal.lose && !canLose
+            ? 'Niet met een BMI onder 18,5'
+            : null,
+        enabled: (goal) => goal != NutritionGoal.lose || canLose,
+        onChanged: (v) => setState(() => a.goal = v),
+      ),
     ]);
   }
 
@@ -515,15 +507,18 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
       color: theme.colorScheme.onSurfaceVariant,
     );
     if (why != null) {
-      return _scroll([
-        _title(context, 'Geen doel'),
-        Text(why, style: theme.textTheme.bodyMedium),
-        const SizedBox(height: AppSpacing.lg),
-        FilledButton(
-          onPressed: _saving ? null : () => _finish(withTargets: false),
-          child: const Text('Naar je logboek'),
-        ),
-      ]);
+      return _pinned(
+        [
+          _title(context, 'Geen doel'),
+          Loose(child: Text(why, style: theme.textTheme.bodyLarge)),
+        ],
+        [
+          FilledButton(
+            onPressed: _saving ? null : () => _finish(withTargets: false),
+            child: const Text('Naar je logboek'),
+          ),
+        ],
+      );
     }
     final t = a.targets(now)!;
     final settings = ref.watch(settingsProvider).value;
@@ -534,79 +529,108 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
         ref.watch(coachEnabledProvider) &&
         (settings?.trackNutrition ?? false) &&
         (settings?.coachSeesHealth ?? false);
-    return _scroll([
-      _title(context, 'Je doelen per dag'),
-      AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(kcalLabel(t.kcal), style: theme.textTheme.headlineSmall),
-            const SizedBox(height: AppSpacing.sm),
-            Text('Eiwit ${gramsNumber(t.protein)} g'),
-            Text('Koolhydraten ${gramsNumber(t.carbs)} g'),
-            Text('Vet ${gramsNumber(t.fat)} g'),
-          ],
-        ),
-      ),
-      if (t.goal != a.goal)
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.sm),
-          child: Text(
-            'Afvallen is met deze cijfers niet zinvol: dit is wat je '
-            'verbruikt.',
-            style: theme.textTheme.bodyMedium,
+    return _pinned(
+      [
+        _title(context, 'Je doelen per dag'),
+        Loose(child: BigNumber.of(kcalLabel(t.kcal))),
+        const SizedBox(height: AppSpacing.md),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: RowList(
+            inset: AppSpacing.lg,
+            children: [
+              for (final (name, grams) in [
+                ('Eiwit', t.protein),
+                ('Koolhydraten', t.carbs),
+                ('Vet', t.fat),
+              ])
+                LooseRow(
+                  title: name,
+                  value: '${gramsNumber(grams)} g',
+                  inset: AppSpacing.lg,
+                ),
+            ],
           ),
         ),
-      if (t.floored)
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.sm),
-          child: Text(
-            'Dat is laag: houd het niet langer dan een paar weken vol zonder '
-            'begeleiding.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
+        const SizedBox(height: AppSpacing.sm),
+        if (t.goal != a.goal)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              0,
+            ),
+            child: Text(
+              'Afvallen is met deze cijfers niet zinvol: dit is wat je '
+              'verbruikt.',
+              style: theme.textTheme.bodyMedium,
             ),
           ),
+        if (t.floored)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              0,
+            ),
+            child: Text(
+              'Dat is laag: houd het niet langer dan een paar weken vol zonder '
+              'begeleiding.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ),
+        ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          childrenPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+          ),
+          title: const Text('Zo komen we eraan'),
+          children: [
+            Text(
+              'Rustverbruik (Mifflin-St Jeor): ${t.restingKcal.round()} kcal. '
+              'Maal ${t.factor.toStringAsFixed(2).replaceAll('.', ',')} voor je '
+              'training en je dag: ${t.maintenanceKcal.round()} kcal om op '
+              'gewicht te blijven. ${switch (t.goal) {
+                NutritionGoal.lose => 'Min 20 % om af te vallen.',
+                NutritionGoal.keep => '',
+                NutritionGoal.gain => 'Plus 10 % om aan te komen.',
+              }} Eiwit per kilo lichaamsgewicht, vet een kwart van de kcal, '
+              'koolhydraten de rest.',
+              style: muted,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
         ),
-      ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        title: const Text('Zo komen we eraan'),
-        children: [
-          Text(
-            'Rustverbruik (Mifflin-St Jeor): ${t.restingKcal.round()} kcal. '
-            'Maal ${t.factor.toStringAsFixed(2).replaceAll('.', ',')} voor je '
-            'training en je dag: ${t.maintenanceKcal.round()} kcal om op '
-            'gewicht te blijven. ${switch (t.goal) {
-              NutritionGoal.lose => 'Min 20 % om af te vallen.',
-              NutritionGoal.keep => '',
-              NutritionGoal.gain => 'Plus 10 % om aan te komen.',
-            }} Eiwit per kilo lichaamsgewicht, vet een kwart van de kcal, '
-            'koolhydraten de rest.',
+        Loose(
+          child: Text(
+            'Een schatting: iedereen verbruikt anders. Kijk na een paar weken '
+            'wat je gewicht doet, en pas aan.',
             style: muted,
           ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-      ),
-      Text(
-        'Een schatting: iedereen verbruikt anders. Kijk na een paar weken '
-        'wat je gewicht doet, en pas aan.',
-        style: muted,
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      FilledButton(
-        onPressed: _saving ? null : () => _finish(withTargets: true),
-        child: const Text('Overnemen'),
-      ),
-      if (coach)
-        OutlinedButton.icon(
-          onPressed: _saving ? null : _askCoach,
-          icon: const Icon(Icons.chat_bubble_outline),
-          label: const Text('Vraag de coach'),
         ),
-      TextButton(
-        onPressed: _saving ? null : () => _finish(withTargets: false),
-        child: const Text('Zelf invullen'),
-      ),
-    ]);
+      ],
+      [
+        FilledButton(
+          onPressed: _saving ? null : () => _finish(withTargets: true),
+          child: const Text('Overnemen'),
+        ),
+        if (coach) ...[
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: _saving ? null : _askCoach,
+            icon: const Icon(Icons.chat_bubble_outline),
+            label: const Text('Vraag de coach'),
+          ),
+        ],
+        TextButton(
+          onPressed: _saving ? null : () => _finish(withTargets: false),
+          child: const Text('Zelf invullen'),
+        ),
+      ],
+    );
   }
 }

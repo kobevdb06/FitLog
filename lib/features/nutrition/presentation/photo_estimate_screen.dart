@@ -16,8 +16,11 @@ import '../../../core/db/database.dart';
 import '../../../core/photos/photo_store.dart';
 import '../../../core/photos/picked_copy.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/fit_camera_view.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/step_page.dart';
 import '../../chat/data/ai_client.dart' show AiClient, CoachProvider;
 import '../../chat/data/links.dart' show kGeminiTermsUrl, kPrivacyUrl;
 import '../../chat/presentation/chat_providers.dart';
@@ -279,37 +282,33 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
       // photo and the words fill the screen.
       bottomNavigationBar: estimate != null
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_error case final error?)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: Text(
-                          error,
-                          style: TextStyle(color: theme.colorScheme.error),
-                        ),
-                      ),
-                    FilledButton.icon(
-                      onPressed: _busy ? null : _estimateIt,
-                      icon: _busy
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.auto_awesome_outlined),
-                      label: const Text('Schat met Gemini'),
+          : BottomButtons(
+              children: [
+                if (_error case final error?)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(
+                      error,
+                      style: TextStyle(color: theme.colorScheme.error),
                     ),
-                  ],
+                  ),
+                FilledButton.icon(
+                  onPressed: _busy ? null : _estimateIt,
+                  icon: _busy
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.auto_awesome_outlined),
+                  label: const Text('Schat met Gemini'),
                 ),
-              ),
+              ],
             ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.lg,
+        ),
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -327,60 +326,75 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           if (estimate == null) ...[
-            Text(
-              'Deze foto gaat naar Google Gemini, met jouw sleutel, en telt '
-              'als een vraag aan de coach. $kPhotoTerms',
-              style: theme.textTheme.bodyMedium,
+            Loose(
+              child: Text(
+                'Deze foto gaat naar Google Gemini, met jouw sleutel, en telt '
+                'als een vraag aan de coach. $kPhotoTerms',
+                style: theme.textTheme.bodyMedium,
+              ),
             ),
           ] else ...[
-            Text(
-              'Schatting door AI, kan er flink naast zitten, '
-              '${estimate.confidenceLabel}',
-              style: theme.textTheme.titleSmall,
+            Loose(
+              child: Text(
+                'Schatting door AI, kan er flink naast zitten, '
+                '${estimate.confidenceLabel}',
+                style: theme.textTheme.titleSmall,
+              ),
             ),
             if (estimate.cut)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Text(
-                  'Gemini noemde meer dan $kPhotoMaxItems onderdelen; de '
-                  'eerste $kPhotoMaxItems staan hier. Voeg toe wat ontbreekt.',
-                  style: muted,
+                child: Loose(
+                  child: Text(
+                    'Gemini noemde meer dan $kPhotoMaxItems onderdelen; de '
+                    'eerste $kPhotoMaxItems staan hier. Voeg toe wat ontbreekt.',
+                    style: muted,
+                  ),
                 ),
               ),
             if (estimate.note case final note?)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Text(note, style: muted),
+                child: Loose(child: Text(note, style: muted)),
               ),
             const SizedBox(height: AppSpacing.sm),
-            for (final (i, item) in _items.indexed)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(item.name),
-                subtitle: Text(
-                  [
-                    if (item.grams > 0) '${gramsNumber(item.grams)} g',
-                    kcalLabel(item.macros.kcal),
-                    'eiwit ${entryMacro(item.macros.protein)}',
-                  ].join(', '),
-                ),
-                onTap: item.grams > 0 ? () => _changeGrams(i) : null,
-                trailing: IconButton(
-                  icon: const Icon(Icons.close),
-                  tooltip: '${item.name} schrappen',
-                  onPressed: () =>
-                      setState(() => _items = [..._items]..removeAt(i)),
-                ),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: RowList(
+                inset: AppSpacing.lg,
+                children: [
+                  for (final (i, item) in _items.indexed)
+                    ListTile(
+                      title: Text(item.name),
+                      subtitle: Text(
+                        [
+                          if (item.grams > 0) '${gramsNumber(item.grams)} g',
+                          kcalLabel(item.macros.kcal),
+                          'eiwit ${entryMacro(item.macros.protein)}',
+                        ].join(', '),
+                      ),
+                      onTap: item.grams > 0 ? () => _changeGrams(i) : null,
+                      trailing: IconButton(
+                        icon: const Icon(Icons.close),
+                        tooltip: '${item.name} schrappen',
+                        onPressed: () =>
+                            setState(() => _items = [..._items]..removeAt(i)),
+                      ),
+                    ),
+                  ListTile(
+                    leading: const Icon(Icons.add),
+                    title: const Text('Onderdeel toevoegen'),
+                    onTap: _addItem,
+                  ),
+                ],
               ),
-            TextButton.icon(
-              onPressed: _addItem,
-              icon: const Icon(Icons.add),
-              label: const Text('Onderdeel toevoegen'),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Samen ${kcalLabel(total.kcal)}, eiwit ${macroLabel(total.protein)}',
-              style: theme.textTheme.bodyMedium,
+            const SizedBox(height: AppSpacing.lg),
+            Loose(
+              child: Text(
+                'Samen ${kcalLabel(total.kcal)}, eiwit ${macroLabel(total.protein)}',
+                style: theme.textTheme.bodyMedium,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             MealChips(meal: _meal, onChanged: (m) => setState(() => _meal = m)),

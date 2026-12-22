@@ -383,9 +383,9 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
         AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
+        AppSpacing.md,
         32 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
@@ -594,13 +594,20 @@ class _ExerciseCard extends StatelessWidget {
             children: [
               SizedBox(
                 width: 32,
-                child: ColumnLabel('Set', style: theme.textTheme.labelSmall),
+                child: ColumnLabel(
+                  'Set',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
               for (final kind in columns)
                 Expanded(
                   child: ColumnLabel(
                     columnLabel(kind, formatters),
-                    style: theme.textTheme.labelSmall,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               const SizedBox(width: 2 * AppSpacing.minTouch),
@@ -617,7 +624,7 @@ class _ExerciseCard extends StatelessWidget {
                       '${labels[i].text}${set.side?.marker ?? ''}',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: setTypeColor(context, set.type),
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

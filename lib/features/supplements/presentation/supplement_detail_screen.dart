@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
 import 'supplement_providers.dart';
@@ -99,19 +100,21 @@ class _Body extends ConsumerWidget {
     final note = supplement.row.note;
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
+        AppSpacing.md,
         0,
-        AppSpacing.lg,
+        AppSpacing.md,
         AppSpacing.xxl,
       ),
       children: [
-        Text(
-          [
-            supplement.summary,
-            if (supplement.row.lastDay case final last?)
-              'tot ${_date(dayOf(last))}',
-          ].join(', '),
-          style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+        Loose(
+          child: Text(
+            [
+              supplement.summary,
+              if (supplement.row.lastDay case final last?)
+                'tot ${_date(dayOf(last))}',
+            ].join(', '),
+            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+          ),
         ),
         if (supplement.row.paused)
           Padding(
@@ -126,21 +129,36 @@ class _Body extends ConsumerWidget {
         if (note != null && note.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),
-            child: Text(note, style: theme.textTheme.bodyMedium),
+            child: Loose(child: Text(note, style: theme.textTheme.bodyMedium)),
           ),
         const SectionHeader(
           'Laatste 30 dagen',
-          padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.sm,
+          ),
         ),
         _FaithCard(supplement: supplement),
         const SectionHeader(
           'Voorraad',
-          padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.sm,
+          ),
         ),
         _StockCard(supplement: supplement),
         const SectionHeader(
           'Geschiedenis',
-          padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.sm,
+          ),
         ),
         _History(supplement: supplement),
       ],
@@ -343,6 +361,7 @@ class _StockCard extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: () => _restock(context, ref),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
               icon: Icon(stock == null ? Icons.add : Icons.refresh),
               label: Text(stock == null ? 'Voorraad invullen' : 'Bijgekocht'),
             ),
@@ -409,9 +428,11 @@ class _History extends ConsumerWidget {
     ]..sort((a, b) => b.$1.compareTo(a.$1));
 
     if (entries.isEmpty) {
-      return Text(
-        'Nog niets afgevinkt.',
-        style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+      return Loose(
+        child: Text(
+          'Nog niets afgevinkt.',
+          style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+        ),
       );
     }
     final shown = entries.take(30).toList();

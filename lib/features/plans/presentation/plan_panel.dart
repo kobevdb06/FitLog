@@ -767,26 +767,18 @@ class _SettingsTab extends ConsumerWidget {
           ],
         ),
         heading('Trainingsdagen'),
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          children: [
-            for (var d = DateTime.monday; d <= DateTime.sunday; d++)
-              FilterChip(
-                label: Text(Formatters.weekdayShort(d)),
-                selected: days.has(d),
-                onSelected: !open
-                    ? null
-                    : (_) {
-                        final chosen = days.toggle(d);
-                        if (chosen.isEmpty) {
-                          showSnack(context, 'Kies minstens één dag.');
-                          return;
-                        }
-                        plans.setDays(plan.id, chosen, DateTime.now());
-                      },
-              ),
-          ],
+        WeekdayChips(
+          isOn: days.has,
+          onToggle: !open
+              ? null
+              : (day) {
+                  final chosen = days.toggle(day);
+                  if (chosen.isEmpty) {
+                    showSnack(context, 'Kies minstens één dag.');
+                    return;
+                  }
+                  plans.setDays(plan.id, chosen, DateTime.now());
+                },
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(

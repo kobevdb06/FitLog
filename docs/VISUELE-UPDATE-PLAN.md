@@ -239,7 +239,9 @@ Elke stap is op zichzelf af. *(voorstel: de volgorde is van de ontwerper)*
   onderaan Profiel; de getallen van de deload kies je uit een lijst in plaats van met − en +.
 - [x] **7. De coach** (12 tot 18). *(22 december 2026)* Afwijkingen: *Gezondheidsgegevens delen met de
   coach* houdt haar volle naam; de daglimiet kies je uit 100, 250, 500 en 1000, of je typt een ander aantal.
-- [ ] **8. De rest nalopen:** elk scherm dat niet getekend is, in donker en licht.
+- [x] **8. De rest nalopen:** elk scherm dat niet getekend is, in donker en licht. *(22 december 2026)*
+  Afwijkingen: *PR-poging* op de pagina van een oefening is de enige zwevende knop die bleef; tekstvelden
+  houden hun rand, anders zie je in het licht niet waar ze zijn.
 
 ## Open punten
 

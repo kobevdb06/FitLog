@@ -7,7 +7,7 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
 import '../data/ai_client.dart';
 import '../data/links.dart';
@@ -198,81 +198,6 @@ class _CoachKeyScreenState extends ConsumerState<CoachKeyScreen>
   }
 }
 
-/// One step: where you are, a title and a few words, what is about it, and
-/// at the bottom of the screen the button that goes on.
-class _StepPage extends StatelessWidget {
-  const _StepPage({
-    required this.title,
-    required this.text,
-    required this.children,
-    required this.buttons,
-    this.step,
-    this.above,
-  });
-
-  final int? step;
-  final Widget? above;
-  final String title;
-  final String text;
-  final List<Widget> children;
-  final List<Widget> buttons;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.md,
-              AppSpacing.lg,
-            ),
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (step case final step?) StepBars(step: step, of: 3),
-                    ?above,
-                    const SizedBox(height: AppSpacing.lg),
-                    PageTitle(title),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      text,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              ...children,
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.sm,
-            AppSpacing.md,
-            AppSpacing.md,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: buttons,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// A row in a card of a step: a sign, and what it says.
 class _Point extends StatelessWidget {
   const _Point({required this.sign, required this.text, this.title});
@@ -333,7 +258,7 @@ class _Why extends ConsumerWidget {
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
 
-    return _StepPage(
+    return StepPage(
       step: step,
       title: 'Je eigen, gratis coach',
       text:
@@ -401,7 +326,7 @@ class _Fetch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return _StepPage(
+    return StepPage(
       step: step,
       title: 'Haal je sleutel',
       text: 'De knop opent Google AI Studio. Daar doe je dit:',
@@ -479,7 +404,7 @@ class _Paste extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return _StepPage(
+    return StepPage(
       step: step,
       title: 'Plak je sleutel',
       text:
@@ -550,7 +475,7 @@ class _Done extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _StepPage(
+    return StepPage(
       above: Padding(
         padding: EdgeInsets.only(top: MediaQuery.sizeOf(context).height * 0.16),
         child: CircleAvatar(

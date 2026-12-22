@@ -55,9 +55,9 @@ class MeasurementsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Lichaamsmetingen')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
+          AppSpacing.md,
           AppSpacing.sm,
-          AppSpacing.lg,
+          AppSpacing.md,
           AppSpacing.xl,
         ),
         children: [
@@ -139,7 +139,7 @@ class _StatTile extends ConsumerWidget {
     );
     final row = latest;
     return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       onTap: () => _open(context, ref, type, measured: row != null),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

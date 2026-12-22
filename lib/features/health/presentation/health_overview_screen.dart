@@ -11,6 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/week_navigator.dart';
 import '../../../routing/routes.dart';
 import '../../progress/presentation/progress_providers.dart';
@@ -93,12 +94,14 @@ class HealthOverviewScreen extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
                 AppSpacing.md,
-                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.md,
                 0,
               ),
-              child: connected ? const _Synced() : const _NotConnected(),
+              child: connected
+                  ? const Loose(child: _Synced())
+                  : const _NotConnected(),
             ),
             const SectionHeader('Slaap'),
             _SleepCard(
@@ -154,9 +157,9 @@ class HealthOverviewScreen extends ConsumerWidget {
               if (hrv.series.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
+                    kPageInset,
                     AppSpacing.sm,
-                    AppSpacing.lg,
+                    kPageInset,
                     0,
                   ),
                   child: Text(
@@ -315,7 +318,7 @@ class _SleepCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: AppCard(
         // Every night, a week at a time.
         onTap: () => context.push(Routes.sleepWeeks),
@@ -494,7 +497,7 @@ class _StepsCard extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: AppCard(
         onTap: () => context.push(Routes.stepsWeeks),
         child: Column(
@@ -551,7 +554,7 @@ class _ReadingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final latest = reading.latest;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: AppCard(
         child: latest == null
             ? Text(empty, style: _muted(context))
@@ -613,7 +616,7 @@ class _WorkoutHeartRates extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: AppCard(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
         child: Column(
@@ -661,12 +664,11 @@ class _WeightLink extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final formatters = ref.watch(formattersProvider);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: AppCard(
         padding: EdgeInsets.zero,
         onTap: () => context.push(Routes.measurements),
         child: ListTile(
-          leading: const Icon(Icons.monitor_weight_outlined),
           title: const Text('Gewicht'),
           subtitle: Text(
             points.isEmpty
@@ -674,7 +676,7 @@ class _WeightLink extends ConsumerWidget {
                 : '${formatters.weight(points.last.value)}, '
                       '${Formatters.weekdayDayMonthShort(points.last.at)}',
           ),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const RowArrow(),
         ),
       ),
     );
@@ -689,7 +691,7 @@ class _CardioCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: AppCard(
         padding: sessions.isEmpty
             ? const EdgeInsets.all(AppSpacing.lg)

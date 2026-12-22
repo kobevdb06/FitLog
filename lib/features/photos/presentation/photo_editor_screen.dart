@@ -15,6 +15,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
 import 'photo_providers.dart';
 
 class PhotoEditorScreen extends ConsumerStatefulWidget {
@@ -67,7 +68,10 @@ class _PhotoEditorScreenState extends ConsumerState<PhotoEditorScreen> {
         actions: [TextButton(onPressed: _save, child: const Text('Opslaan'))],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.lg,
+        ),
         children: [
           PickerField(
             label: 'Pose',
@@ -99,11 +103,13 @@ class _PhotoEditorScreenState extends ConsumerState<PhotoEditorScreen> {
             onTap: () => _pickWorkout(workouts),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Sessies van rond deze dag. Zo weet je later niet alleen wanneer '
-            'de foto genomen is, maar ook wat je er die dag voor deed.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          Loose(
+            child: Text(
+              'Sessies van rond deze dag. Zo weet je later niet alleen wanneer '
+              'de foto genomen is, maar ook wat je er die dag voor deed.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),

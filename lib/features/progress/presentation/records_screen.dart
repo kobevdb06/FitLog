@@ -6,10 +6,10 @@ import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/exercise_avatar.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import 'progress_providers.dart';
 
@@ -42,9 +42,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Persoonlijke records'),
+        title: const Text('Records'),
         actions: [
           PopupMenuButton<_Sort>(
+            tooltip: 'Volgorde',
             icon: const Icon(Icons.sort),
             onSelected: (value) => setState(() => _sort = value),
             itemBuilder: (context) => [
@@ -127,12 +128,11 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                 title: Text(record.exercise.name),
                 subtitle: Text(
                   '${record.type.label}, '
-                  '${Formatters.date(DateTime.fromMillisecondsSinceEpoch(record.record.achievedAt))}',
+                  '${_day(DateTime.fromMillisecondsSinceEpoch(record.record.achievedAt))}',
                 ),
                 trailing: Text(
                   _value(record, formatters),
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(color: AppColors.recordOf(context)),
+                  style: rowValueStyle(context),
                 ),
               );
             },
@@ -141,6 +141,11 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
       ),
     );
   }
+
+  /// The year only when it is not this one.
+  static String _day(DateTime at) => at.year == DateTime.now().year
+      ? Formatters.dayMonth(at)
+      : Formatters.date(at);
 
   String _value(RecordWithExercise record, Formatters formatters) {
     switch (record.type) {

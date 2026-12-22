@@ -154,7 +154,10 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.lg,
+        ),
         children: [
           TextField(
             controller: _name,
@@ -202,7 +205,12 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
           ),
           const SectionHeader(
             'Wanneer',
-            padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
           ),
           for (final (i, moment) in _moments.indexed)
             Padding(
@@ -240,7 +248,12 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
           ),
           const SectionHeader(
             'Voorraad',
-            padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
           ),
           TextField(
             controller: _stock,
@@ -255,7 +268,12 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
           ),
           const SectionHeader(
             'Tot wanneer',
-            padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
           ),
           PickerField(
             label: 'Laatste dag',

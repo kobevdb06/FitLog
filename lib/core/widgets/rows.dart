@@ -2,12 +2,27 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../formatting/formatters.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
 /// How far loose text stands from the edge of the screen. A card stands at
 /// [AppSpacing.md], so what is in it lines up with what is not.
 const double kPageInset = AppSpacing.xl;
+
+/// Words on a page whose cards stand at [AppSpacing.md]: as far in as what
+/// is in the cards.
+class Loose extends StatelessWidget {
+  const Loose({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+    child: child,
+  );
+}
 
 /// The title of a page, set large.
 ///
@@ -361,6 +376,43 @@ class ChoiceBar<T> extends StatelessWidget {
       },
     );
   }
+}
+
+/// The days of the week next to each other, always on one line, each on or
+/// off.
+class WeekdayChips extends StatelessWidget {
+  const WeekdayChips({super.key, required this.isOn, required this.onToggle});
+
+  /// Monday is 1.
+  final bool Function(int day) isOn;
+
+  /// Null where the days stand but cannot be changed.
+  final ValueChanged<int>? onToggle;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (var day = DateTime.monday; day <= DateTime.sunday; day++) ...[
+        if (day > DateTime.monday) const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: FilterChip(
+            showCheckmark: false,
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            labelPadding: EdgeInsets.zero,
+            label: SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(Formatters.weekdayShort(day)),
+              ),
+            ),
+            selected: isOn(day),
+            onSelected: onToggle == null ? null : (_) => onToggle!(day),
+          ),
+        ),
+      ],
+    ],
+  );
 }
 
 /// The top of a tab: its name, large, with what you can do on the right.

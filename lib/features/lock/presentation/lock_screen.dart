@@ -139,7 +139,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 const SizedBox(height: AppSpacing.xxl),
                 const FitLogLogo(),
                 const SizedBox(height: AppSpacing.xxl),
-                Text('Voer je pincode in', style: theme.textTheme.titleMedium),
+                Text('Voer je pincode in', style: theme.textTheme.titleLarge),
                 const SizedBox(height: AppSpacing.xl),
                 PinPad(
                   entered: _entered,

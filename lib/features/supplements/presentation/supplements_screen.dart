@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/tick_box.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
@@ -21,14 +22,17 @@ class SupplementsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final supplements = ref.watch(supplementsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Supplementen')),
-      floatingActionButton: supplements.value?.isNotEmpty ?? false
-          ? FloatingActionButton.extended(
+      appBar: AppBar(
+        title: const Text('Supplementen'),
+        actions: [
+          if (supplements.value?.isNotEmpty ?? false)
+            IconButton(
+              tooltip: 'Supplement toevoegen',
               onPressed: () => context.push(Routes.supplementNew),
               icon: const Icon(Icons.add),
-              label: const Text('Toevoegen'),
-            )
-          : null,
+            ),
+        ],
+      ),
       body: supplements.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => ErrorState(
@@ -64,14 +68,14 @@ class _SupplementsList extends ConsumerWidget {
     final taken = doses.where((d) => d.taken).length;
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 96),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
       children: [
         SectionHeader(
           doses.isEmpty ? 'Vandaag' : 'Vandaag, $taken van ${doses.length}',
         ),
         if (groups.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: AppCard(
               child: Text(
                 'Vandaag niets te nemen.',
@@ -84,16 +88,16 @@ class _SupplementsList extends ConsumerWidget {
         for (final group in groups)
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
+              AppSpacing.md,
               0,
-              AppSpacing.lg,
+              AppSpacing.md,
               AppSpacing.md,
             ),
             child: DoseGroupCard(group: group),
           ),
         const SectionHeader('Je supplementen'),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: AppCard(
             padding: EdgeInsets.zero,
             child: Column(
@@ -134,14 +138,14 @@ class _SupplementTile extends ConsumerWidget {
       title: Text(supplement.name),
       subtitle: Text(parts.join(', ')),
       trailing: left == null
-          ? const Icon(Icons.chevron_right)
+          ? const RowArrow()
           : Text(
               'nog $left d',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: left <= kLowStockDays
                     ? AppColors.recordOf(context)
                     : theme.colorScheme.onSurfaceVariant,
-                fontWeight: left <= kLowStockDays ? FontWeight.w700 : null,
+                fontWeight: left <= kLowStockDays ? FontWeight.w600 : null,
               ),
             ),
       onTap: () => context.push(Routes.supplementDetail(supplement.id)),

@@ -15,6 +15,7 @@ import '../../../core/widgets/exercise_avatar.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../deload/presentation/deload_widgets.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
@@ -99,67 +100,79 @@ class WorkoutDetailScreen extends ConsumerWidget {
           }
 
           return ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.lg,
+            ),
             children: [
-              Text(
-                Formatters.relativeDayTime(
-                  DateTime.fromMillisecondsSinceEpoch(
-                    workout.workout.startedAt,
+              Loose(
+                child: Text(
+                  Formatters.relativeDayTime(
+                    DateTime.fromMillisecondsSinceEpoch(
+                      workout.workout.startedAt,
+                    ),
                   ),
-                ),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              Row(
-                children: [
-                  Expanded(
-                    child: StatTile(
-                      value: Formatters.durationWords(
-                        workout.workout.durationSeconds,
-                      ),
-                      label: 'Duur',
-                    ),
-                  ),
-                  Expanded(
-                    child: StatTile(
-                      value: formatters.volume(workout.workout.totalVolumeKg),
-                      label: 'Volume',
-                    ),
-                  ),
-                  Expanded(
-                    child: StatTile(
-                      value: '${workout.workout.totalSets}',
-                      label: 'Sets',
-                    ),
-                  ),
-                ],
-              ),
-              if (workout.workout.avgHeartRate case final average?) ...[
-                const SizedBox(height: AppSpacing.md),
-                Row(
+              Loose(
+                child: Row(
                   children: [
                     Expanded(
                       child: StatTile(
-                        value: '$average bpm',
-                        label: 'Gem. hartslag',
+                        value: Formatters.durationWords(
+                          workout.workout.durationSeconds,
+                        ),
+                        label: 'Duur',
                       ),
                     ),
                     Expanded(
                       child: StatTile(
-                        value: '${workout.workout.maxHeartRate ?? average} bpm',
-                        label: 'Max. hartslag',
+                        value: formatters.volume(workout.workout.totalVolumeKg),
+                        label: 'Volume',
                       ),
                     ),
-                    const Expanded(child: SizedBox.shrink()),
+                    Expanded(
+                      child: StatTile(
+                        value: '${workout.workout.totalSets}',
+                        label: 'Sets',
+                      ),
+                    ),
                   ],
                 ),
+              ),
+              if (workout.workout.avgHeartRate case final average?) ...[
+                const SizedBox(height: AppSpacing.md),
+                Loose(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: StatTile(
+                          value: '$average bpm',
+                          label: 'Gem. hartslag',
+                        ),
+                      ),
+                      Expanded(
+                        child: StatTile(
+                          value:
+                              '${workout.workout.maxHeartRate ?? average} bpm',
+                          label: 'Max. hartslag',
+                        ),
+                      ),
+                      const Expanded(child: SizedBox.shrink()),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Gemeten door je horloge, via Health Connect.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                Loose(
+                  child: Text(
+                    'Gemeten door je horloge, via Health Connect.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -185,6 +198,16 @@ class WorkoutDetailScreen extends ConsumerWidget {
                   formatters: formatters,
                   recordSetIds: recordSetIds,
                 ),
+              // Said once, instead of a pencil on every line.
+              Loose(
+                child: Text(
+                  'Tik op een set om ze te verbeteren, houd vast om ze te '
+                  'verwijderen.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ],
           );
         },
@@ -483,12 +506,6 @@ class _EditableSetRow extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-            const SizedBox(width: AppSpacing.sm),
-            Icon(
-              Icons.edit_outlined,
-              size: 16,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
           ],
         ),
       ),

@@ -163,15 +163,17 @@ class _DayCell extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isPicked ? accent : null,
-                border: isToday && !isPicked ? Border.all(color: accent) : null,
+                color: isPicked ? theme.colorScheme.primary : null,
+                border: isToday && !isPicked
+                    ? Border.all(color: theme.colorScheme.primary)
+                    : null,
               ),
               child: FittedBox(
                 child: Text(
                   '$number',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isPicked ? Colors.black : null,
-                    fontWeight: isToday ? FontWeight.w700 : null,
+                    color: isPicked ? theme.colorScheme.onPrimary : null,
+                    fontWeight: isToday ? FontWeight.w600 : null,
                   ),
                 ),
               ),

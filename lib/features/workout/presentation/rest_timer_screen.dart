@@ -77,7 +77,7 @@ class _RestTimerScreenState extends ConsumerState<RestTimerScreen> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -128,14 +128,14 @@ class _RestTimerScreenState extends ConsumerState<RestTimerScreen> {
                   children: [
                     Text(
                       'Hierna',
-                      style: theme.textTheme.labelMedium?.copyWith(
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       state.exerciseName!,
-                      style: theme.textTheme.titleMedium,
+                      style: theme.textTheme.titleLarge,
                       textAlign: TextAlign.center,
                     ),
                   ],

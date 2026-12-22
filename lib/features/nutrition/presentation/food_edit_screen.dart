@@ -7,7 +7,9 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/calc/nutrition.dart';
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
 import '../../share/domain/product_code.dart';
 import '../../share/presentation/qr_view.dart';
 import '../domain/nutrition_format.dart';
@@ -406,17 +408,19 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
+                AppSpacing.md,
                 AppSpacing.sm,
-                AppSpacing.lg,
+                AppSpacing.md,
                 AppSpacing.xl,
               ),
               children: [
                 if (widget.draft?.source == FoodSource.own)
                   const Padding(
                     padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Text(
-                      'Gescand via QR. Kijk de waarden na voor je bewaart.',
+                    child: Loose(
+                      child: Text(
+                        'Gescand via QR. Kijk de waarden na voor je bewaart.',
+                      ),
                     ),
                   ),
                 if (ref.watch(photoEstimateAvailableProvider))
@@ -436,22 +440,26 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
                 if (_fromLabel)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Text(
-                      'Gelezen door Gemini van je foto: kijk de waarden na '
-                      'voor je bewaart.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    child: Loose(
+                      child: Text(
+                        'Gelezen door Gemini van je foto: kijk de waarden na '
+                        'voor je bewaart.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
                 if (_source == FoodSource.openFoodFacts)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Text(
-                      'Gegevens van Open Food Facts, onder de Open Database '
-                      'License. Door vrijwilligers ingevoerd: kijk ze na.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    child: Loose(
+                      child: Text(
+                        'Gegevens van Open Food Facts, onder de Open Database '
+                        'License. Door vrijwilligers ingevoerd: kijk ze na.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
@@ -484,8 +492,15 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Text('Per 100 g', style: theme.textTheme.titleSmall),
+                const SectionHeader(
+                  'Per 100 g',
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
+                ),
                 NumberField(
                   controller: _kcal,
                   label: 'Energie',
@@ -511,10 +526,14 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
                   label: 'Vezels (mag leeg)',
                   suffix: 'g',
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
+                const SectionHeader(
                   'Een portie (mag leeg)',
-                  style: theme.textTheme.titleSmall,
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),

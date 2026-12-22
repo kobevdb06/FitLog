@@ -572,10 +572,13 @@ class InfoBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final tint = color ?? theme.colorScheme.onSurfaceVariant;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        // Only what is wrong or asks for something has a colour of its own.
+        color: color == null
+            ? theme.colorScheme.surface
+            : tint.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

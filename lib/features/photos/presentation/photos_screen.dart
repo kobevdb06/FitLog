@@ -10,6 +10,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/paths.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
 import '../../../core/photos/photo_store.dart';
 import '../../../core/theme/app_colors.dart';
@@ -68,7 +70,7 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_choosing ? 'Kies foto\'s' : 'Voortgangsfoto\'s'),
+        title: Text(_choosing ? 'Kies foto\'s' : 'Foto\'s'),
         leading: _choosing
             ? IconButton(
                 tooltip: 'Stoppen met kiezen',
@@ -83,14 +85,19 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
               onPressed: () => _startChoosing(list),
               icon: const Icon(Icons.compare_arrows),
             ),
+          if (!_choosing && list.isNotEmpty)
+            IconButton(
+              tooltip: 'Foto toevoegen',
+              onPressed: () => _add(context, ref),
+              icon: const Icon(Icons.add),
+            ),
         ],
       ),
       bottomNavigationBar: chosen == null
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: FilledButton.icon(
+          : BottomButtons(
+              children: [
+                FilledButton(
                   // Below two there is nothing to compare, and a button that
                   // explains why it did nothing is worse than one you can see
                   // is not ready.
@@ -100,10 +107,9 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
                           setState(() => _chosen = null);
                           context.push(Routes.photoCompareOf(chosen));
                         },
-                  icon: const Icon(Icons.compare_arrows),
-                  label: Text('Vergelijk (${chosen.length})'),
+                  child: Text('Vergelijk (${chosen.length})'),
                 ),
-              ),
+              ],
             ),
       body: photos.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -130,7 +136,7 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
           }
 
           return ListView(
-            padding: const EdgeInsets.only(bottom: 96),
+            padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
             children: [
               for (final month in groupPhotos(list)) ...[
                 SectionHeader(Formatters.monthYear(month.month)),
@@ -138,7 +144,7 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
                   _DayHeader(day: day.day),
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
+                      horizontal: AppSpacing.md,
                     ),
                     child: GridView.builder(
                       shrinkWrap: true,
@@ -167,11 +173,6 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
             ],
           );
         },
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _add(context, ref),
-        icon: const Icon(Icons.add_a_photo_outlined),
-        label: const Text('Foto'),
       ),
     );
   }
@@ -249,16 +250,16 @@ class _DayHeader extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
+        kPageInset,
+        AppSpacing.md,
+        kPageInset,
         AppSpacing.sm,
-        AppSpacing.lg,
-        AppSpacing.xs,
       ),
       child: Row(
         children: [
           Text(
             Formatters.weekdayDayMonth(day),
-            style: theme.textTheme.labelLarge,
+            style: theme.textTheme.bodyLarge,
           ),
           // Only while it still means something. Past a week `relativeDay`
           // falls back to the date, and repeating the date next to the date

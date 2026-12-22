@@ -12,6 +12,7 @@ import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../chat/presentation/coach_session.dart';
@@ -152,8 +153,13 @@ class _PlanNewScreenState extends ConsumerState<PlanNewScreen> {
     final enabled = ref.watch(coachEnabledProvider);
 
     Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.sm),
-      child: Text(text, style: theme.textTheme.titleSmall),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.xl,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      child: Text(text, style: theme.textTheme.titleMedium),
     );
 
     return Scaffold(
@@ -162,9 +168,9 @@ class _PlanNewScreenState extends ConsumerState<PlanNewScreen> {
         // Clear of the system's bar at the bottom: a list given its own
         // padding no longer adds it.
         padding: EdgeInsets.fromLTRB(
-          AppSpacing.lg,
+          AppSpacing.md,
           AppSpacing.sm,
-          AppSpacing.lg,
+          AppSpacing.md,
           AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
@@ -210,22 +216,27 @@ class _PlanNewScreenState extends ConsumerState<PlanNewScreen> {
               _split = split ?? _split;
               _customError = null;
             }),
-            child: Column(
-              children: [
-                for (final split in PlanSplit.values)
-                  RadioListTile<PlanSplit>(
-                    value: split,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      split == PlanSplit.custom
-                          ? 'Custom: je eigen split'
-                          : split.label,
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              child: RowList(
+                inset: AppSpacing.lg,
+                children: [
+                  for (final split in PlanSplit.values)
+                    RadioListTile<PlanSplit>(
+                      value: split,
+                      controlAffinity: ListTileControlAffinity.trailing,
+                      title: Text(
+                        split == PlanSplit.custom
+                            ? 'Custom: je eigen split'
+                            : split.label,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-          if (_split == PlanSplit.custom)
+          if (_split == PlanSplit.custom) ...[
+            const SizedBox(height: AppSpacing.md),
             TextField(
               controller: _custom,
               maxLines: 3,
@@ -240,58 +251,47 @@ class _PlanNewScreenState extends ConsumerState<PlanNewScreen> {
                 if (_customError != null) setState(() => _customError = null);
               },
             ),
+          ],
           heading('Trainingsdagen'),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (var d = DateTime.monday; d <= DateTime.sunday; d++)
-                FilterChip(
-                  label: Text(Formatters.weekdayShort(d)),
-                  selected: _days.has(d),
-                  onSelected: (_) => setState(() {
-                    _days = _days.toggle(d);
-                    _daysError = null;
-                  }),
-                ),
-            ],
+          WeekdayChips(
+            isOn: _days.has,
+            onToggle: (day) => setState(() {
+              _days = _days.toggle(day);
+              _daysError = null;
+            }),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            _daysError ??
-                'Een richtlijn: een sessie op een andere dag telt gewoon mee.',
-            style: _daysError == null
-                ? muted
-                : theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
+          Loose(
+            child: Text(
+              _daysError ?? 'Een richtlijn: een sessie op een andere dag telt gewoon mee.',
+              style: _daysError == null
+                  ? muted
+                  : theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+            ),
           ),
           heading('Gewichten en herhalingen bijstellen'),
-          SegmentedButton<PlanProgression>(
-            segments: const [
-              ButtonSegment(value: PlanProgression.app, label: Text('FitLog')),
-              ButtonSegment(value: PlanProgression.coach, label: Text('Coach')),
-            ],
-            selected: {_progression},
-            onSelectionChanged: (picked) =>
-                setState(() => _progression = picked.first),
+          ChoiceBar<PlanProgression>(
+            values: PlanProgression.values,
+            selected: _progression,
+            label: (who) => who == PlanProgression.app ? 'FitLog' : 'Coach',
+            onChanged: (picked) => setState(() => _progression = picked),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(planProgressionAbout(_progression), style: muted),
+          Loose(child: Text(planProgressionAbout(_progression), style: muted)),
           const SizedBox(height: AppSpacing.lg),
-          Text(
-            'De lengte kiest de coach, meestal met een deloadweek op het '
-            'einde. Je ziet alles voor het begint.',
-            style: muted,
+          Loose(
+            child: Text(
+              'De lengte kiest de coach, meestal met een deloadweek op het '
+              'einde. Je ziet alles voor het begint.',
+              style: muted,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          SizedBox(
-            height: 52,
-            child: FilledButton.icon(
-              onPressed: _busy ? null : _submit,
-              icon: const Icon(Icons.forum_outlined),
-              label: const Text('Bespreek met de coach'),
-            ),
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: const Text('Bespreek met de coach'),
           ),
         ],
       ),

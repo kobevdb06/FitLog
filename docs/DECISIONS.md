@@ -8026,3 +8026,25 @@ Zes kaarten met een volle tabel onder elkaar was zoeken waar je zat.
 - **De knop van een stap** staat bij het aanzetten altijd onderaan het scherm.
 - **Geen " · " meer in de app**: een komma of een rij leest rustiger.
   De melding van een lopende workout houdt haar puntjes; die is van Android.
+
+## 353. De rest van de schermen: één vorm voor wat op elkaar lijkt
+
+- **Stappen zien er overal hetzelfde uit** (`StepPage`): de eerste start, het
+  aanzetten van de coach en het instellen van je voeding tonen met streepjes
+  waar je bent, en de knop staat onderaan het scherm. Bij de eerste start
+  tellen alleen de stappen die je echt krijgt: zonder pincode zijn het er
+  minder.
+- **Zwevende knoppen zijn er alleen nog op de pagina van een oefening**
+  (*PR-poging*). Een foto of een supplement toevoegen is het plusje
+  rechtsboven. *Start workout* staat vast onderaan een routine
+  (`BottomButtons`), zodat ze nooit over een set heen ligt.
+- **Kiezen uit een paar dingen met uitleg** is één kaart met rijen en een
+  vinkje, geen kaart per keuze met een gekleurde rand.
+- **Een record is een getal, geen oranje getal.** Bij een lijst met alleen
+  records zegt de kleur niets meer.
+- **Het jaar staat alleen bij een datum van een ander jaar**, in de
+  geschiedenis en bij je records.
+- **De gekozen dag in de kalender van Voeding is blauw**; groen blijft voor wat
+  gedaan is.
+- **Titels bovenaan zijn kort** (*Foto's*, *Records*, *Routine*): bij grote
+  letters werden de lange afgekapt.

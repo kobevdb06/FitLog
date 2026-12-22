@@ -11,6 +11,7 @@ import '../../../core/util/paths.dart';
 import '../../../core/widgets/app_hero.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/exercise_image.dart';
+import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
 import 'custom_exercise_screen.dart';
 import 'exercise_preview_sheet.dart';
@@ -309,11 +310,15 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
           );
         },
       ),
-      floatingActionButton: widget.selectionMode && _selected.isNotEmpty
-          ? FloatingActionButton.extended(
-              onPressed: () => Navigator.of(context).pop(_selected.toList()),
-              icon: const Icon(Icons.check),
-              label: Text('${_selected.length} toevoegen'),
+      bottomNavigationBar: widget.selectionMode && _selected.isNotEmpty
+          ? BottomButtons(
+              children: [
+                FilledButton(
+                  onPressed: () =>
+                      Navigator.of(context).pop(_selected.toList()),
+                  child: Text('${_selected.length} toevoegen'),
+                ),
+              ],
             )
           : null,
     );

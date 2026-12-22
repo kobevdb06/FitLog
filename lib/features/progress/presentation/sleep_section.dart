@@ -129,7 +129,7 @@ class SleepSection extends ConsumerWidget {
 
     final healthConnect = ref.watch(healthConnectEnabledProvider);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: AppCard(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
@@ -186,6 +186,7 @@ class SleepSection extends ConsumerWidget {
                   if (!healthConnect)
                     TextButton.icon(
                       onPressed: () => context.push(Routes.healthConnect),
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
                       icon: const Icon(Icons.watch_outlined, size: 18),
                       label: const Text('Van je horloge'),
                     ),
@@ -319,7 +320,7 @@ class NightRow extends StatelessWidget {
                   if (row.source != null)
                     Text(
                       'via Health Connect',
-                      style: theme.textTheme.labelSmall?.copyWith(
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),

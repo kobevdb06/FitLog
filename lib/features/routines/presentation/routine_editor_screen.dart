@@ -17,6 +17,7 @@ import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
 import '../../../core/widgets/reorderable_cards.dart';
+import '../../../core/widgets/rows.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../exercises/presentation/exercise_library_screen.dart';
 import '../../workout/domain/set_columns.dart';
@@ -398,9 +399,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.routineId == null ? 'Nieuwe routine' : 'Routine bewerken',
-        ),
+        title: const Text('Routine'),
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
@@ -424,9 +423,9 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
         // routine twice, and a key that holds the position changes with it.
         keyOf: (index) => ObjectKey(_exercises[index]),
         itemPadding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.xs,
+          AppSpacing.md,
           AppSpacing.sm,
         ),
         onReorder: (from, to) => setState(() {
@@ -507,9 +506,9 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
           // Room under the button, so the last card can come up from
           // behind the keyboard and the navigation bar.
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
             AppSpacing.lg + 120,
           ),
           child: OutlinedButton.icon(
@@ -545,7 +544,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         children: [
           TextField(
@@ -561,11 +560,15 @@ class _Header extends StatelessWidget {
             decoration: const InputDecoration(labelText: 'Notitie'),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Kleur',
-              style: Theme.of(context).textTheme.labelMedium,
+          Loose(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Kleur',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -675,7 +678,7 @@ class _ExerciseEditorCard extends StatelessWidget {
                     children: [
                       Text(
                         draft.exercise.name,
-                        style: theme.textTheme.titleSmall,
+                        style: theme.textTheme.titleMedium,
                       ),
                       if (group != null)
                         Text(
@@ -739,7 +742,6 @@ class _ExerciseEditorCard extends StatelessWidget {
                 ),
               ),
             ),
-          const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
@@ -753,7 +755,9 @@ class _ExerciseEditorCard extends StatelessWidget {
                       width: 36,
                       child: ColumnLabel(
                         'Set',
-                        style: theme.textTheme.labelSmall,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                         alignment: AlignmentDirectional.centerStart,
                       ),
                     ),
@@ -761,7 +765,9 @@ class _ExerciseEditorCard extends StatelessWidget {
                       Expanded(
                         child: ColumnLabel(
                           columnLabel(kind, formatters),
-                          style: theme.textTheme.labelSmall,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     const SizedBox(width: 40),
@@ -840,7 +846,7 @@ class _SetRow extends StatelessWidget {
                       label.text,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: setTypeColor(context, set.setType),
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -905,7 +911,7 @@ class _ValueCell extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
           child: SizedBox(
-            height: 40,
+            height: AppSpacing.minTouch,
             child: Center(child: Text(text, style: theme.textTheme.bodyLarge)),
           ),
         ),

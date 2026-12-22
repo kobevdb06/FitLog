@@ -10,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/widgets/rows.dart';
 import '../../morning/presentation/morning_report_card.dart';
 import '../../readiness/presentation/check_providers.dart';
 import '../../readiness/presentation/check_sheet.dart';
@@ -75,7 +76,7 @@ class RecoveryScreen extends ConsumerWidget {
             const SectionHeader('Per spiergroep'),
             if (recent.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                padding: const EdgeInsets.symmetric(horizontal: kPageInset),
                 child: Text(
                   estimates.isEmpty
                       ? 'Nog niets om te herstellen. Na je eerste workout '
@@ -88,7 +89,7 @@ class RecoveryScreen extends ConsumerWidget {
               )
             else ...[
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 child: AppCard(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                   child: Column(
@@ -109,9 +110,9 @@ class RecoveryScreen extends ConsumerWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
+                  kPageInset,
                   AppSpacing.sm,
-                  AppSpacing.lg,
+                  kPageInset,
                   0,
                 ),
                 child: Text(
@@ -173,7 +174,7 @@ class _NextSession extends ConsumerWidget {
       children: [
         Text(
           'Volgende sessie',
-          style: theme.textTheme.labelMedium?.copyWith(
+          style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),

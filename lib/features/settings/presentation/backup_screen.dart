@@ -15,6 +15,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../backup/data/auto_backup.dart';
 import '../../backup/data/backup_service.dart';
 import '../../backup/presentation/backup_providers.dart';
@@ -314,13 +316,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     );
   }
 
-  Widget _list(BuildContext context) => ListView(
-    padding: const EdgeInsets.only(bottom: 32),
+  Widget _list(BuildContext context) => SettingsList(
     children: [
       const SectionHeader('Elke week'),
       _AutomaticTile(onPick: _pickFolder, onStop: _stopAutomatic),
       const SectionHeader('Back-up'),
-      const _LastBackupLine(),
+      const OnPage(child: _LastBackupLine()),
       ListTile(
         leading: const Icon(Icons.enhanced_encryption_outlined),
         title: const Text('Versleutelde back-up maken'),
@@ -344,7 +345,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         onTap: _restore,
       ),
       Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           children: [
             const InfoBanner(
@@ -382,7 +383,6 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         ),
         onTap: _wipe,
       ),
-      const SizedBox(height: AppSpacing.xl),
     ],
   );
 }
@@ -398,9 +398,9 @@ class _LastBackupLine extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
+        AppSpacing.xl,
         0,
-        AppSpacing.lg,
+        AppSpacing.xl,
         AppSpacing.sm,
       ),
       child: Text(
@@ -458,10 +458,11 @@ class _AutomaticTile extends ConsumerWidget {
           value: true,
           onChanged: (_) => onStop(uri),
         ),
+        const Divider(height: 1),
         ListTile(
           leading: const Icon(Icons.folder_open_outlined),
           title: const Text('Andere map kiezen'),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const RowArrow(),
           onTap: onPick,
         ),
       ],

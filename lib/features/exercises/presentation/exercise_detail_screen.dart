@@ -575,7 +575,7 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
         if (points.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: kPageInset),
-            child: _BigNumber(_format(metric, points.last.value, formatters)),
+            child: BigNumber.of(_format(metric, points.last.value, formatters)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -682,45 +682,6 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
 }
 
 /// The number the page is about, with its unit small beside it.
-class _BigNumber extends StatelessWidget {
-  const _BigNumber(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final at = text.lastIndexOf(' ');
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text.rich(
-          TextSpan(
-            text: at < 0 ? text : text.substring(0, at),
-            children: [
-              if (at > 0)
-                TextSpan(
-                  text: ' ${text.substring(at + 1)}',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-            ],
-          ),
-          semanticsLabel: text,
-          style: theme.textTheme.displaySmall?.copyWith(
-            fontSize: 68,
-            height: 1.05,
-            fontWeight: FontWeight.w400,
-            letterSpacing: -3,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RecordsTab extends ConsumerWidget {
   const _RecordsTab({required this.exerciseId});
 

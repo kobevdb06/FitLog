@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/notification_service.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 
 /// A setting whose choices sit under its name instead of beside it.
 ///
@@ -50,25 +52,20 @@ class ChoiceRow<T> extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               subtitle!,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ],
           const SizedBox(height: AppSpacing.sm),
           // The full width, shared evenly: every choice in sight on a
-          // narrow phone with a large font. It used to scroll sideways
-          // there, and a row with its last choice off the edge looks
-          // broken rather than scrollable.
-          SegmentedButton<T>(
-            expandedInsets: EdgeInsets.zero,
-            showSelectedIcon: false,
-            segments: [
-              for (final value in values)
-                ButtonSegment(value: value, label: Text(label(value))),
-            ],
-            selected: {selected},
-            onSelectionChanged: (s) => onChanged(s.first),
+          // narrow phone with a large font.
+          ChoiceBar<T>(
+            values: values,
+            label: label,
+            selected: selected,
+            onChanged: onChanged,
+            onCard: true,
           ),
         ],
       ),
@@ -81,8 +78,8 @@ class ChoiceRow<T> extends StatelessWidget {
 /// Without them the rest timer stays silent when the phone is away and no
 /// standing notification appears during a workout - and nothing else in the
 /// app would ever mention it, which is how it went unnoticed for a fortnight.
-class NotificationsOffBanner extends StatelessWidget {
-  const NotificationsOffBanner({super.key});
+class NotificationsOffBanner extends OnPage {
+  const NotificationsOffBanner({super.key}) : super(child: const SizedBox());
 
   @override
   Widget build(BuildContext context) {
@@ -92,9 +89,9 @@ class NotificationsOffBanner extends StatelessWidget {
         if (snapshot.data != false) return const SizedBox.shrink();
         return const Padding(
           padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
+            AppSpacing.md,
             0,
-            AppSpacing.lg,
+            AppSpacing.md,
             AppSpacing.sm,
           ),
           child: InfoBanner(

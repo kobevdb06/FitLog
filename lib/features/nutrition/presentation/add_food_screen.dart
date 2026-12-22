@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/widgets/rows.dart';
 import '../../chat/data/ai_client.dart' show FoodLookupException, OffProduct;
 import '../../../core/calc/nutrition.dart';
 import '../../../core/db/database.dart';
@@ -445,27 +446,15 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             AppSpacing.lg,
             AppSpacing.sm,
           ),
-          child: SegmentedButton<LogTab>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(
-                value: LogTab.photo,
-                icon: Icon(Icons.add_a_photo_outlined),
-                label: Text('AI-scan'),
-              ),
-              ButtonSegment(
-                value: LogTab.search,
-                icon: Icon(Icons.search),
-                label: Text('Zoek'),
-              ),
-              ButtonSegment(
-                value: LogTab.barcode,
-                icon: Icon(Icons.qr_code_scanner),
-                label: Text('Barcode'),
-              ),
-            ],
-            selected: {_tab},
-            onSelectionChanged: (s) => setState(() => _tab = s.single),
+          child: ChoiceBar<LogTab>(
+            values: const [LogTab.photo, LogTab.search, LogTab.barcode],
+            label: (tab) => switch (tab) {
+              LogTab.photo => 'AI-scan',
+              LogTab.search => 'Zoek',
+              LogTab.barcode => 'Barcode',
+            },
+            selected: _tab,
+            onChanged: (tab) => setState(() => _tab = tab),
           ),
         ),
       ),
@@ -765,7 +754,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                   '${kcalLabel(kcal)} per 100 g'
                 else
                   'kcal niet bekend',
-              ].join(' · '),
+              ].join(', '),
             ),
             onTap: () => _pickOnline(product),
           ),
@@ -829,7 +818,7 @@ class _FoodTile extends StatelessWidget {
                 if (food.source == FoodSource.openFoodFacts) 'Open Food Facts',
                 kcalLabel(food.kcal100g * serving / 100),
                 '${food.servingName ?? 'portie'} (${gramsNumber(serving)} g)',
-              ].join(' · '),
+              ].join(', '),
       ),
       trailing: IconButton(
         icon: const Icon(Icons.edit_outlined),

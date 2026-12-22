@@ -13,6 +13,8 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../../routing/routes.dart';
 import 'settings_tiles.dart';
 
@@ -35,18 +37,23 @@ class TrainingSettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Training')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+      body: SettingsList(
         children: [
           const SectionHeader('Rusttimer'),
           const NotificationsOffBanner(),
-          ListTile(
-            title: const Text('Standaard rusttijd'),
-            subtitle: Text(
-              Formatters.minutesSeconds(settings.defaultRestSeconds),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
+          PickRow<int>(
+            title: 'Standaard rusttijd',
+            subtitle: 'Tussen twee sets',
+            values: {
+              ...const [30, 60, 90, 120, 180, 240],
+              settings.defaultRestSeconds,
+            }.toList()..sort(),
+            label: (v) => v == 0 ? 'Geen rust' : '$v sec',
+            selected: settings.defaultRestSeconds,
+            onChanged: (v) =>
+                update(AppSettingsTableCompanion(defaultRestSeconds: Value(v))),
+            other: 'Andere tijd',
+            onOther: () async {
               final result = await showKeypadSheet(
                 context: context,
                 kind: KeypadFieldKind.duration,
@@ -65,14 +72,11 @@ class TrainingSettingsScreen extends ConsumerWidget {
             },
           ),
           const SectionHeader('Tijdens een training'),
-          ChoiceRow<int>(
-            title: 'Warming-up sets bij een nieuwe oefening',
-            subtitle: settings.defaultWarmupSets == 0
-                ? 'Geen; je voegt ze zelf toe'
-                : '${settings.defaultWarmupSets} bovenaan elke nieuwe '
-                      'oefening',
+          PickRow<int>(
+            title: 'Warming-up sets',
+            subtitle: 'Bij een nieuwe oefening',
             values: const [0, 1, 2, 3, 4, 5],
-            label: (v) => '$v',
+            label: (v) => v == 0 ? 'Geen' : Formatters.amount(v, 'set', 'sets'),
             selected: settings.defaultWarmupSets,
             onChanged: (value) => update(
               AppSettingsTableCompanion(defaultWarmupSets: Value(value)),
@@ -81,8 +85,7 @@ class TrainingSettingsScreen extends ConsumerWidget {
           SwitchListTile(
             title: const Text('RPE bijhouden'),
             subtitle: const Text(
-              'Een extra kolom per set: hoe zwaar die aanvoelde, van 1 tot 10. '
-              'De herstelschatting luistert ernaar.',
+              'Een extra kolom: hoe zwaar een set aanvoelde, van 1 tot 10',
             ),
             value: settings.trackRpe,
             onChanged: (value) =>
@@ -91,9 +94,7 @@ class TrainingSettingsScreen extends ConsumerWidget {
           SwitchListTile(
             title: const Text('Hint per oefening'),
             subtitle: const Text(
-              'Bij elke oefening wat je vandaag probeert: zwaarder als je '
-              'vorige keer alle herhalingen haalde, anders hetzelfde gewicht '
-              'met meer herhalingen.',
+              'Wat je vandaag probeert, op basis van je vorige keer',
             ),
             value: settings.progressionHints,
             onChanged: (value) => update(
@@ -101,22 +102,19 @@ class TrainingSettingsScreen extends ConsumerWidget {
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.battery_charging_full),
             title: const Text('Deload'),
             subtitle: const Text(
               'Hoeveel lichter, hoe lang, en wanneer FitLog er een voorstelt',
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const RowArrow(),
             onTap: () => context.push(Routes.settingsDeload),
           ),
           const SectionHeader('PR-pogingen'),
-          ChoiceRow<int>(
+          PickRow<int>(
             title: 'Opwarmsets in de ladder',
-            subtitle:
-                '${settings.prDefaultWarmupSets} sets tussen 40% en 90% van '
-                'je doel',
+            subtitle: 'Tussen 40% en 90% van je doel',
             values: const [2, 4, 6, 8],
-            label: (v) => '$v',
+            label: (v) => '$v sets',
             selected: const [2, 4, 6, 8].contains(settings.prDefaultWarmupSets)
                 ? settings.prDefaultWarmupSets
                 : 4,
@@ -124,22 +122,30 @@ class TrainingSettingsScreen extends ConsumerWidget {
               AppSettingsTableCompanion(prDefaultWarmupSets: Value(value)),
             ),
           ),
-          ChoiceRow<int>(
+          PickRow<int>(
             title: 'Extra pogingen bij succes',
             subtitle: 'Aanbod na een geslaagde poging',
             values: const [0, 1, 2, 3],
-            label: (v) => '$v',
+            label: (v) => v == 0 ? 'Geen' : '$v',
             selected: settings.prDefaultExtraAttempts.clamp(0, 3),
             onChanged: (value) => update(
               AppSettingsTableCompanion(prDefaultExtraAttempts: Value(value)),
             ),
           ),
           const SectionHeader('Stang en schijven'),
-          ListTile(
-            title: const Text('Gewicht van de stang'),
-            subtitle: Text(formatters.weight(settings.barWeightKg)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
+          PickRow<double>(
+            title: 'Gewicht van de stang',
+            subtitle: 'Voor de schijvenberekening',
+            values: _bars(formatters, settings.barWeightKg),
+            label: formatters.weight,
+            selected: _bars(
+              formatters,
+              settings.barWeightKg,
+            ).firstWhere((b) => samePlate(b, settings.barWeightKg)),
+            onChanged: (v) =>
+                update(AppSettingsTableCompanion(barWeightKg: Value(v))),
+            other: 'Ander gewicht',
+            onOther: () async {
               final result = await showKeypadSheet(
                 context: context,
                 kind: KeypadFieldKind.weight,
@@ -158,11 +164,8 @@ class TrainingSettingsScreen extends ConsumerWidget {
               );
             },
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
-            ),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: _PlateEditor(
               plates: decodePlates(settings.availablePlatesKg),
               formatters: formatters,
@@ -177,6 +180,17 @@ class TrainingSettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The bars most gyms have, lightest first, and yours.
+List<double> _bars(Formatters formatters, double own) {
+  final usual = formatters.weightUnit == WeightUnit.lb
+      ? [
+          for (final lb in const [15.0, 35.0, 45.0])
+            formatters.fromDisplayWeight(lb),
+        ]
+      : const [7.0, 10.0, 15.0, 20.0];
+  return [...usual, if (!usual.any((b) => samePlate(b, own))) own]..sort();
 }
 
 /// The plates in your gym: the standard set for your unit, and any of your
@@ -237,7 +251,7 @@ class _PlateEditor extends StatelessWidget {
       children: [
         Text(
           'Beschikbare schijven per zijde',
-          style: theme.textTheme.bodyMedium,
+          style: theme.textTheme.bodyLarge,
         ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(

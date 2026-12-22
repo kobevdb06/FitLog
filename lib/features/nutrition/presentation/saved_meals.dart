@@ -106,7 +106,7 @@ class _MealEditor extends ConsumerWidget {
                       if (item.grams case final grams?)
                         '${gramsNumber(grams)} g',
                       kcalLabel(item.kcal),
-                    ].join(' · '),
+                    ].join(', '),
                   ),
                   onTap: () async {
                     final grams = await _askGrams(

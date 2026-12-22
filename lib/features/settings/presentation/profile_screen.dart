@@ -17,6 +17,8 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../../routing/routes.dart';
 import '../../measurements/presentation/measurements_screen.dart';
 import '../../history/presentation/history_providers.dart';
@@ -27,7 +29,6 @@ import '../../prompts/presentation/prompt_providers.dart';
 import '../../nutrition/domain/nutrition_format.dart';
 import '../../nutrition/presentation/nutrition_providers.dart';
 import '../../supplements/presentation/supplement_providers.dart';
-import '../../supplements/domain/supplement.dart';
 
 /// The Profiel tab: who you are, what you have lifted, and the way into
 /// settings.
@@ -41,125 +42,188 @@ class ProfileScreen extends ConsumerWidget {
     final streak = ref.watch(streakProvider).value;
     final formatters = ref.watch(formattersProvider);
     final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyLarge?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final records =
+        ref.watch(latestRecordsProvider(limit: 1)).value ??
+        const <RecordWithExercise>[];
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profiel'),
+      appBar: TabHeader(
+        title: 'Profiel',
         actions: [
           IconButton(
             tooltip: 'Instellingen',
             onPressed: () => context.push(Routes.settings),
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.tune),
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
         children: [
           Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(
+              kPageInset,
+              AppSpacing.md,
+              kPageInset,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Text(
-                    (profile?.displayName?.trim().isNotEmpty ?? false)
-                        ? profile!.displayName!.trim()[0].toUpperCase()
-                        : '?',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
+                if (streak != null)
+                  Text(
+                    streak.isActive
+                        ? 'Je traint ${Formatters.amount(streak.weeks, 'week', 'weken')} op rij.'
+                        : 'Nog geen reeks',
+                    style: muted,
                   ),
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        profile?.displayName?.trim().isNotEmpty ?? false
-                            ? profile!.displayName!
-                            : 'Naamloos',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      if (streak != null)
-                        Text(
-                          streak.isActive
-                              ? '${streak.weeks} '
-                                    '${streak.weeks == 1 ? 'week' : 'weken'} op rij'
-                              : 'Nog geen reeks',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
+                const SizedBox(height: AppSpacing.lg),
+                _Totals(stats: stats),
+                if (stats case final stats? when stats.sets > 0) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  Text(
+                    '${formatters.count(stats.sets)} sets in totaal'
+                    '${stats.busiestWeekday == null ? '.' : ', en ${Formatters.weekdayName(stats.busiestWeekday!)} is je drukste dag.'}',
+                    style: muted,
                   ),
-                ),
+                ],
               ],
             ),
           ),
-          const SectionHeader('Totalen'),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: AppCard(
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: StatTile(
-                          value: '${stats?.workouts ?? 0}',
-                          label: 'Workouts',
-                        ),
-                      ),
-                      Expanded(
-                        child: StatTile(
-                          value: '${stats?.sets ?? 0}',
-                          label: 'Sets',
-                        ),
-                      ),
-                      Expanded(
-                        child: StatTile(
-                          value: formatters.volume(stats?.volumeKg ?? 0),
-                          label: 'Totaal getild',
-                          emphasis: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: StatTile(
-                          // Nothing yet is a dash, like the busiest day
-                          // beside it - not "0 s".
-                          value: (stats?.durationSeconds ?? 0) == 0
-                              ? '-'
-                              : Formatters.durationWords(
-                                  stats!.durationSeconds,
-                                ),
-                          label: 'Tijd in de zaal',
-                        ),
-                      ),
-                      Expanded(
-                        child: StatTile(
-                          value: stats?.busiestWeekday == null
-                              ? '-'
-                              : Formatters.weekdayName(stats!.busiestWeekday!),
-                          label: 'Actiefste dag',
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+          // Your records, your weight and what you take: what else is about
+          // you, each with how it stands. The photos are under Voortgang.
+          const SectionHeader('Meer van jou'),
+          SettingsCard(
+            children: [
+              ValueRow(
+                title: 'Persoonlijke records',
+                value: records.firstOrNull?.exercise.name ?? 'Nog geen',
+                spoken: records.isEmpty
+                    ? null
+                    : 'laatste: ${records.first.exercise.name}',
+                onTap: () => context.push(Routes.records),
               ),
-            ),
+              const _WeightTile(),
+              if (ref.watch(nutritionEnabledProvider)) const _NutritionTile(),
+              const _SupplementsTile(),
+            ],
+          ),
+          const SectionHeader('Gegevens'),
+          SettingsCard(
+            children: [
+              ValueRow(
+                title: 'Naam',
+                value: _filled(profile?.displayName),
+                onTap: () async {
+                  final name = await promptForText(
+                    context,
+                    title: 'Naam',
+                    initialValue: profile?.displayName,
+                  );
+                  if (name == null) return;
+                  await ref
+                      .read(databaseProvider)
+                      .settingsDao
+                      .upsertProfile(
+                        displayName: Value(
+                          name.trim().isEmpty ? null : name.trim(),
+                        ),
+                      );
+                },
+              ),
+              ValueRow(
+                title: 'Geboortedatum',
+                value: profile?.birthDate == null
+                    ? 'Niet ingevuld'
+                    : Formatters.date(
+                        DateTime.fromMillisecondsSinceEpoch(
+                          profile!.birthDate!,
+                        ),
+                      ),
+                onTap: () async {
+                  final now = DateTime.now();
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: profile?.birthDate == null
+                        ? DateTime(now.year - 30)
+                        : DateTime.fromMillisecondsSinceEpoch(
+                            profile!.birthDate!,
+                          ),
+                    firstDate: DateTime(now.year - 100),
+                    lastDate: now,
+                  );
+                  if (picked == null) return;
+                  await ref
+                      .read(databaseProvider)
+                      .settingsDao
+                      .upsertProfile(
+                        birthDate: Value(picked.millisecondsSinceEpoch),
+                      );
+                },
+              ),
+              ValueRow(
+                title: 'Geslacht',
+                value: Sex.fromWire(profile?.sex)?.label ?? 'Niet ingevuld',
+                onTap: () async {
+                  final sex = await showAppSheet<Sex>(
+                    context: context,
+                    title: 'Geslacht',
+                    builder: (context) => Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final s in Sex.values)
+                          ListTile(
+                            title: Text(s.label),
+                            selected: profile?.sex == s.wire,
+                            onTap: () => Navigator.of(context).pop(s),
+                          ),
+                      ],
+                    ),
+                  );
+                  if (sex == null) return;
+                  await ref
+                      .read(databaseProvider)
+                      .settingsDao
+                      .upsertProfile(sex: Value(sex.wire));
+                },
+              ),
+              ValueRow(
+                title: 'Lengte',
+                value: profile?.heightCm == null
+                    ? 'Niet ingevuld'
+                    : formatters.length(profile!.heightCm),
+                onTap: () async {
+                  final result = await showKeypadSheet(
+                    context: context,
+                    kind: KeypadFieldKind.distance,
+                    initialValue: KeypadValue.fromNumber(
+                      profile?.heightCm == null
+                          ? null
+                          : formatters.toDisplayLength(profile!.heightCm!),
+                    ),
+                    unitLabel: formatters.lengthUnitLabel,
+                    title: 'Lengte',
+                    steps: const [1, 5],
+                  );
+                  final value = result?.number;
+                  if (value == null) return;
+                  await ref
+                      .read(databaseProvider)
+                      .settingsDao
+                      .upsertProfile(
+                        heightCm: Value(formatters.fromDisplayLength(value)),
+                      );
+                },
+              ),
+              const _GymTile(),
+            ],
           ),
           const SectionHeader('Mijlpalen'),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: _Milestones(stats: stats),
           ),
           if (ref.watch(latestMomentAnswerProvider(CoachMoment.milestone)).value
@@ -171,140 +235,85 @@ class ProfileScreen extends ConsumerWidget {
               title: 'Mijlpaal: ${milestoneLabel(last.subject)}',
               about: 'mijn mijlpaal, ${milestoneLabel(last.subject)}',
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
                 AppSpacing.md,
-                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.md,
                 0,
               ),
             ),
-          const SectionHeader('Gegevens'),
-          ListTile(
-            title: const Text('Naam'),
-            subtitle: Text(profile?.displayName ?? 'Niet ingevuld'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              final name = await promptForText(
-                context,
-                title: 'Naam',
-                initialValue: profile?.displayName,
-              );
-              if (name == null) return;
-              await ref
-                  .read(databaseProvider)
-                  .settingsDao
-                  .upsertProfile(
-                    displayName: Value(
-                      name.trim().isEmpty ? null : name.trim(),
-                    ),
-                  );
-            },
-          ),
-          ListTile(
-            title: const Text('Geboortedatum'),
-            subtitle: Text(
-              profile?.birthDate == null
-                  ? 'Niet ingevuld'
-                  : Formatters.fullDate(
-                      DateTime.fromMillisecondsSinceEpoch(profile!.birthDate!),
-                    ),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              final now = DateTime.now();
-              final picked = await showDatePicker(
-                context: context,
-                initialDate: profile?.birthDate == null
-                    ? DateTime(now.year - 30)
-                    : DateTime.fromMillisecondsSinceEpoch(profile!.birthDate!),
-                firstDate: DateTime(now.year - 100),
-                lastDate: now,
-              );
-              if (picked == null) return;
-              await ref
-                  .read(databaseProvider)
-                  .settingsDao
-                  .upsertProfile(
-                    birthDate: Value(picked.millisecondsSinceEpoch),
-                  );
-            },
-          ),
-          ListTile(
-            title: const Text('Geslacht'),
-            subtitle: Text(
-              Sex.fromWire(profile?.sex)?.label ?? 'Niet ingevuld',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              final sex = await showAppSheet<Sex>(
-                context: context,
-                title: 'Geslacht',
-                builder: (context) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final s in Sex.values)
-                      ListTile(
-                        title: Text(s.label),
-                        selected: profile?.sex == s.wire,
-                        onTap: () => Navigator.of(context).pop(s),
-                      ),
-                  ],
-                ),
-              );
-              if (sex == null) return;
-              await ref
-                  .read(databaseProvider)
-                  .settingsDao
-                  .upsertProfile(sex: Value(sex.wire));
-            },
-          ),
-          ListTile(
-            title: const Text('Lengte'),
-            subtitle: Text(
-              profile?.heightCm == null
-                  ? 'Niet ingevuld'
-                  : formatters.length(profile!.heightCm),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              final result = await showKeypadSheet(
-                context: context,
-                kind: KeypadFieldKind.distance,
-                initialValue: KeypadValue.fromNumber(
-                  profile?.heightCm == null
-                      ? null
-                      : formatters.toDisplayLength(profile!.heightCm!),
-                ),
-                unitLabel: formatters.lengthUnitLabel,
-                title: 'Lengte',
-                steps: const [1, 5],
-              );
-              final value = result?.number;
-              if (value == null) return;
-              await ref
-                  .read(databaseProvider)
-                  .settingsDao
-                  .upsertProfile(
-                    heightCm: Value(formatters.fromDisplayLength(value)),
-                  );
-            },
-          ),
-          const _WeightTile(),
-          const _GymTile(),
-          // What else is about you: your records, here and nowhere else.
-          // Your measurements are under Gegevens, with your weight. The
-          // photos are under Voortgang. The settings are the gear at the
-          // top; a second way to them was all this section used to hold.
-          const SectionHeader('Meer van jou'),
-          ListTile(
-            leading: const Icon(Icons.emoji_events_outlined),
-            title: const Text('Persoonlijke records'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(Routes.records),
-          ),
-          const _SupplementsTile(),
-          if (ref.watch(nutritionEnabledProvider)) const _NutritionTile(),
         ],
       ),
+    );
+  }
+}
+
+String _filled(String? text) =>
+    text == null || text.trim().isEmpty ? 'Niet ingevuld' : text.trim();
+
+/// Everything you ever did, in four numbers.
+class _Totals extends ConsumerWidget {
+  const _Totals({required this.stats});
+
+  final LifetimeStats? stats;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final formatters = ref.watch(formattersProvider);
+    final records = ref.watch(allRecordsProvider()).value?.length ?? 0;
+    final seconds = stats?.durationSeconds ?? 0;
+
+    Widget number(String value, String label) => MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+    Widget pair(Widget a, Widget b) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: a),
+        const SizedBox(width: AppSpacing.lg),
+        Expanded(child: b),
+      ],
+    );
+
+    return Column(
+      children: [
+        pair(
+          number(formatters.count(stats?.workouts ?? 0), 'workouts'),
+          number(formatters.volume(stats?.volumeKg ?? 0), 'getild'),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        pair(
+          number(
+            // Nothing yet is a dash - not "0 s"; hours are whole.
+            seconds == 0
+                ? '-'
+                : seconds >= 3600
+                ? '${formatters.count(seconds ~/ 3600)} uur'
+                : Formatters.durationWords(seconds),
+            'in de zaal',
+          ),
+          number(formatters.count(records), 'records'),
+        ),
+      ],
     );
   }
 }
@@ -425,7 +434,7 @@ class _MilestoneRow extends StatelessWidget {
                 final next when milestone.value == 0 =>
                   'Eerste stap: ${amount(next)}',
                 final next =>
-                  '${amount(milestone.value)} · nog $left tot ${amount(next)}',
+                  '${amount(milestone.value)}, nog $left tot ${amount(next)}',
               }, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
             ],
           ),
@@ -450,15 +459,11 @@ class _WeightTile extends ConsumerWidget {
         .value?[MeasurementType.weight];
     final formatters = ref.watch(formattersProvider);
 
-    return ListTile(
-      title: const Text('Gewicht en maten'),
-      subtitle: Text(
-        latest == null
-            ? 'Nog niets gemeten'
-            : '${formatters.measurement(MeasurementType.weight, latest.value)}'
-                  ' · ${Formatters.relativeDay(DateTime.fromMillisecondsSinceEpoch(latest.measuredAt)).toLowerCase()}',
-      ),
-      trailing: const Icon(Icons.chevron_right),
+    return ValueRow(
+      title: 'Gewicht en maten',
+      value: latest == null
+          ? 'Nog niets gemeten'
+          : formatters.measurement(MeasurementType.weight, latest.value),
       onTap: () => context.push(Routes.measurements),
     );
   }
@@ -475,29 +480,20 @@ class _SupplementsTile extends ConsumerWidget {
     final groups = ref.watch(todayDosesProvider).value ?? const [];
     final doses = [for (final g in groups) ...g.doses];
     final taken = doses.where((d) => d.taken).length;
-    final next = groups
-        .where((g) => !g.afterWorkout && g.doses.any((d) => !d.settled))
-        .firstOrNull;
-
     final String subtitle;
     if (supplements.isEmpty) {
-      subtitle = 'Houd bij wat je neemt, met een herinnering';
+      subtitle = '';
     } else if (doses.isEmpty) {
-      subtitle = 'Vandaag niets te nemen';
+      subtitle = 'Niets vandaag';
     } else if (doses.every((d) => d.settled)) {
-      subtitle = 'Alles afgevinkt vandaag';
+      subtitle = 'Alles afgevinkt';
     } else {
-      subtitle = [
-        '$taken van ${doses.length} vandaag',
-        if (next != null) 'volgende ${clockLabel(next.minute)}',
-      ].join(' · ');
+      subtitle = '$taken van ${doses.length}';
     }
 
-    return ListTile(
-      leading: const Icon(Icons.medication_outlined),
-      title: const Text('Supplementen'),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
+    return ValueRow(
+      title: 'Supplementen',
+      value: subtitle,
       onTap: () => context.push(Routes.supplements),
     );
   }
@@ -512,21 +508,9 @@ class _NutritionTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(nutritionTodayProvider);
     final totals = ref.watch(dayTotalsProvider(today));
-    final targets = ref.watch(nutritionTargetsProvider);
-    final String subtitle;
-    if (totals.entries == 0) {
-      subtitle = 'Houd bij wat je eet';
-    } else {
-      final kcal = targets.kcal == null
-          ? kcalLabel(totals.kcal)
-          : '${kcalNumber(totals.kcal)} / ${kcalLabel(targets.kcal!)}';
-      subtitle = '$kcal · ${macroLabel(totals.protein)} eiwit';
-    }
-    return ListTile(
-      leading: const Icon(Icons.restaurant_outlined),
-      title: const Text('Voeding'),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
+    return ValueRow(
+      title: 'Voeding',
+      value: totals.entries == 0 ? '' : kcalLabel(totals.kcal),
       onTap: () => context.push(Routes.nutrition),
     );
   }
@@ -544,10 +528,9 @@ class _GymTile extends ConsumerWidget {
     final stored = ref.watch(settingsProvider).value?.coachGym;
     final gym = stored == null || stored.trim().isEmpty ? null : stored.trim();
 
-    return ListTile(
-      title: const Text('Waar je traint'),
-      subtitle: Text(gym ?? 'Nog niet beschreven'),
-      trailing: const Icon(Icons.chevron_right),
+    return ValueRow(
+      title: 'Waar je traint',
+      value: gym ?? 'Nog niet beschreven',
       onTap: () async {
         final text = await promptForText(
           context,

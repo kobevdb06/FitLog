@@ -58,6 +58,7 @@ class MorningReportSettings extends ConsumerWidget {
             }
           },
         ),
+        const Divider(height: 1),
         ListTile(
           leading: const Icon(Icons.schedule),
           title: Text('Om $clock'),
@@ -67,7 +68,12 @@ class MorningReportSettings extends ConsumerWidget {
         ),
         if (on && pin)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
             child: Text(
               'Je gebruikt een pincode. Dan blijft je logboek dicht tot jij '
               'het opent: om $clock krijg je een melding, en het rapport staat '
@@ -83,7 +89,7 @@ class MorningReportSettings extends ConsumerWidget {
               AppSpacing.lg,
               AppSpacing.sm,
               AppSpacing.lg,
-              0,
+              AppSpacing.lg,
             ),
             child: InfoBanner(
               message: message,

@@ -153,6 +153,7 @@ abstract final class AppTheme {
         titleTextStyle: text.bodyLarge,
         subtitleTextStyle: text.bodySmall?.copyWith(color: onSurfaceMuted),
         minVerticalPadding: AppSpacing.md,
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       ),
       // One with the page: a thin line above it (in the shell), no slab and
       // no blob behind the tab you are on.
@@ -329,7 +330,8 @@ abstract final class AppTheme {
         overlayColor: onSurface.withValues(alpha: 0.10),
         activeTickMarkColor: background,
         inactiveTickMarkColor: onSurfaceMuted,
-        tickMarkShape: const RoundSliderTickMarkShape(tickMarkRadius: 2),
+        // No dots for the steps: the number above it says where you are.
+        tickMarkShape: SliderTickMarkShape.noTickMark,
         trackShape: const _LevelTrack(),
         thumbShape: _RingThumb(ring: surface),
         valueIndicatorColor: onSurface,

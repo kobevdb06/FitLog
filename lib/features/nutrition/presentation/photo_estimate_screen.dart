@@ -334,7 +334,7 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
             ),
           ] else ...[
             Text(
-              'Schatting door AI, kan er flink naast zitten · '
+              'Schatting door AI, kan er flink naast zitten, '
               '${estimate.confidenceLabel}',
               style: theme.textTheme.titleSmall,
             ),
@@ -362,7 +362,7 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
                     if (item.grams > 0) '${gramsNumber(item.grams)} g',
                     kcalLabel(item.macros.kcal),
                     'eiwit ${entryMacro(item.macros.protein)}',
-                  ].join(' · '),
+                  ].join(', '),
                 ),
                 onTap: item.grams > 0 ? () => _changeGrams(i) : null,
                 trailing: IconButton(
@@ -379,7 +379,7 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Samen ${kcalLabel(total.kcal)} · eiwit ${macroLabel(total.protein)}',
+              'Samen ${kcalLabel(total.kcal)}, eiwit ${macroLabel(total.protein)}',
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: AppSpacing.md),

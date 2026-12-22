@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/db/database.dart';
+import 'package:fitlog/core/widgets/rows.dart';
+import 'package:fitlog/core/widgets/settings_list.dart';
 import 'package:fitlog/core/providers/core_providers.dart';
 import 'package:fitlog/core/widgets/numeric_keypad.dart';
 import 'package:fitlog/core/security/secret_store.dart';
@@ -110,7 +112,7 @@ void main() {
   });
 
   group('training', () {
-    const longest = 'Warming-up sets bij een nieuwe oefening';
+    const longest = 'Extra pogingen bij succes';
 
     testWidgets('the longest title gets a usable width', (tester) async {
       await pump(tester);
@@ -119,7 +121,7 @@ void main() {
       // that is the bug: the text is being wrapped one letter per line.
       expect(
         widthOf(tester, longest),
-        greaterThan(200),
+        greaterThan(150),
         reason: 'the title was squeezed to a column of characters',
       );
     });
@@ -127,13 +129,13 @@ void main() {
     testWidgets('and keeps one at a large system font', (tester) async {
       await pump(tester, textScale: 1.6);
 
-      expect(widthOf(tester, longest), greaterThan(200));
+      expect(widthOf(tester, longest), greaterThan(150));
     });
 
     testWidgets('and on a narrow phone', (tester) async {
       await pump(tester, size: const Size(320, 2400));
 
-      expect(widthOf(tester, longest), greaterThan(180));
+      expect(widthOf(tester, longest), greaterThan(150));
     });
 
     testWidgets('opwarmen en RPE staan niet meer onder de rusttimer', (
@@ -142,12 +144,12 @@ void main() {
       await pump(tester);
 
       double top(String text) => tester.getTopLeft(find.text(text).first).dy;
-      expect(top('Tijdens een training'), lessThan(top(longest)));
+      expect(top('Tijdens een training'), lessThan(top('Warming-up sets')));
       expect(top('Tijdens een training'), lessThan(top('RPE bijhouden')));
       expect(top('Rusttimer'), lessThan(top('Standaard rusttijd')));
     });
 
-    testWidgets('de rusttijd in minuten en seconden', (tester) async {
+    testWidgets('een eigen rusttijd staat er, en in de lijst', (tester) async {
       await tester.runAsync(
         () => db.settingsDao.updateSettings(
           const AppSettingsTableCompanion(defaultRestSeconds: Value(150)),
@@ -155,18 +157,27 @@ void main() {
       );
       await pump(tester);
 
-      expect(find.text('2 min 30 s'), findsOneWidget);
-      expect(find.text('150 seconden'), findsNothing);
+      expect(find.text('150 sec'), findsOneWidget);
+      await tester.tap(find.byTooltip('Standaard rusttijd'));
+      await tester.pumpAndSettle();
+      expect(find.text('150 sec'), findsNWidgets(2));
+      expect(find.text('Andere tijd'), findsOneWidget);
+
+      await tester.tap(find.text('120 sec'));
+      await tester.pumpAndSettle();
+      expect((await settings(tester)).defaultRestSeconds, 120);
     });
 
     testWidgets('the choices are all still there and pick', (tester) async {
       await pump(tester);
 
-      for (final label in ['0', '1', '2', '3', '4', '5']) {
+      await tester.tap(find.byTooltip('Warming-up sets'));
+      await tester.pumpAndSettle();
+      for (final label in ['Geen', '1 set', '2 sets', '3 sets', '5 sets']) {
         expect(find.text(label), findsWidgets);
       }
 
-      await tester.tap(find.text('3').first);
+      await tester.tap(find.text('3 sets').last);
       await tester.pumpAndSettle();
 
       expect((await settings(tester)).defaultWarmupSets, 3);
@@ -484,11 +495,11 @@ void main() {
       );
 
       for (final row in tester.widgetList(
-        find.byWidgetPredicate((w) => w is SegmentedButton),
+        find.byWidgetPredicate((w) => w is ChoiceBar || w is PickPill),
       )) {
         final rect = tester.getRect(find.byWidget(row));
-        expect(rect.left, greaterThanOrEqualTo(15.5));
-        expect(rect.right, lessThanOrEqualTo(360 - 15.5));
+        expect(rect.left, greaterThanOrEqualTo(12));
+        expect(rect.right, lessThanOrEqualTo(360 - 12));
       }
     });
   }

@@ -93,15 +93,15 @@ void main() {
       const AppSettingsTableCompanion(waterTargetMl: Value(2000)),
     );
     await pump(tester, Routes.nutrition);
-    expect(find.text('Water: 0 ml / 2 l'), findsOneWidget);
+    expect(find.text('Water: 0 ml van 2 l'), findsOneWidget);
     await tester.tap(find.byTooltip('Water: 250 ml erbij'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Water: 250 ml erbij'));
     await tester.pumpAndSettle();
-    expect(find.text('Water: 500 ml / 2 l'), findsOneWidget);
+    expect(find.text('Water: 500 ml van 2 l'), findsOneWidget);
     await tester.tap(find.byTooltip('Water: 250 ml minder'));
     await tester.pumpAndSettle();
-    expect(find.text('Water: 250 ml / 2 l'), findsOneWidget);
+    expect(find.text('Water: 250 ml van 2 l'), findsOneWidget);
     expect(await watchWater(db, today).first, 250);
     expect(tester.takeException(), isNull);
   });
@@ -131,7 +131,7 @@ void main() {
     // when it is today's.
     if (nutritionDay(start) == today) {
       expect(find.text('Trainingsdag: +200 kcal'), findsOneWidget);
-      expect(find.text('Doel: 2.600'), findsOneWidget);
+      expect(find.text('doel 2.600'), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
   });

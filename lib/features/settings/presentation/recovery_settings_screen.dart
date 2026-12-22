@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/settings_list.dart';
 
 /// What the recovery screen asks you about, beyond your training.
 class RecoverySettingsScreen extends ConsumerWidget {
@@ -24,8 +24,7 @@ class RecoverySettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Herstel')),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      body: SettingsList(
         children: [
           SwitchListTile(
             title: const Text('Slaapfasen invullen'),

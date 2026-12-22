@@ -170,9 +170,9 @@ class _AmountFormState extends State<_AmountForm> {
           Text(
             values == null
                 ? 'Vul een hoeveelheid in.'
-                : '${kcalLabel(values.kcal)} · eiwit ${entryMacro(values.protein)}'
-                      ' · koolh. ${entryMacro(values.carbs)}'
-                      ' · vet ${entryMacro(values.fat)}',
+                : '${kcalLabel(values.kcal)}, eiwit ${entryMacro(values.protein)}'
+                      ', koolh. ${entryMacro(values.carbs)}'
+                      ', vet ${entryMacro(values.fat)}',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -403,8 +403,8 @@ class _EntryFormState extends ConsumerState<_EntryForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '${kcalLabel(entry.kcal)} · eiwit ${entryMacro(entry.protein)}'
-            ' · koolh. ${entryMacro(entry.carbs)} · vet ${entryMacro(entry.fat)}',
+            '${kcalLabel(entry.kcal)}, eiwit ${entryMacro(entry.protein)}'
+            ', koolh. ${entryMacro(entry.carbs)}, vet ${entryMacro(entry.fat)}',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

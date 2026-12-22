@@ -35,21 +35,21 @@ String macroLabel(MacroSum sum) => sum.complete
 String entryMacro(double? grams) =>
     grams == null ? '?' : '${gramsNumber(grams)} g';
 
-/// The amount and energy of an entry: "250 g · 150 kcal".
+/// The amount and energy of an entry: "250 g, 150 kcal".
 String entryLine(FoodEntryRow entry) => [
   if (entry.grams case final grams?) '${gramsNumber(grams)} g',
   kcalLabel(entry.kcal),
-].join(' · ');
+].join(', ');
 
-/// A food's values per 100 g: "60 kcal · 10 g eiwit per 100 g", and where
+/// A food's values per 100 g: "60 kcal, 10 g eiwit per 100 g", and where
 /// it came from when that was Open Food Facts (its licence asks for it).
 String foodLine(FoodRow food) => [
   if (food.source == FoodSource.openFoodFacts) 'Open Food Facts',
   if (food.brand case final brand? when brand.isNotEmpty) brand,
   '${kcalLabel(food.kcal100g)}'
-      '${food.protein100g == null ? '' : ' · ${gramsNumber(food.protein100g!)} g eiwit'}'
+      '${food.protein100g == null ? '' : ', ${gramsNumber(food.protein100g!)} g eiwit'}'
       ' per 100 g',
-].join(' · ');
+].join(', ');
 
 /// Reads "2,5" and "2.5" alike; null for anything that is not a number of
 /// zero or more. With [above0], zero is not one either.

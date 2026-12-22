@@ -153,7 +153,7 @@ class _DeloadStartSheetState extends ConsumerState<_DeloadStartSheet> {
               for (final (label, day) in choices)
                 ChoiceChip(
                   label: Text(
-                    '$label · ${Formatters.weekdayDayMonthShort(day)}',
+                    '$label, ${Formatters.weekdayDayMonthShort(day)}',
                   ),
                   selected: _from == day,
                   onSelected: (_) => setState(() => _from = day),
@@ -230,10 +230,10 @@ class _DeloadStartSheetState extends ConsumerState<_DeloadStartSheet> {
             ],
           ),
           if (example != null)
-            Card(
-              margin: const EdgeInsets.only(top: AppSpacing.xs),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: SizedBox(
+                width: double.infinity,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -266,7 +266,7 @@ String deloadStartedText(DateTime from, int days, DateTime now) =>
     ? 'Deload gestart, $days ${days == 1 ? 'dag' : 'dagen'}.'
     : 'Deload gepland vanaf ${Formatters.weekdayDayMonthShort(from)}.';
 
-/// `Werksets −50% · gewicht −10% · herhalingen gelijk`.
+/// `Werksets −50%, gewicht −10%, herhalingen gelijk`.
 String deloadPlanSummary(DeloadPlan plan) => [
   plan.setsPercent == 0 ? 'werksets gelijk' : 'werksets −${plan.setsPercent}%',
   plan.weightPercent == 0
@@ -276,7 +276,7 @@ String deloadPlanSummary(DeloadPlan plan) => [
       ? 'herhalingen gelijk'
       : 'herhalingen −${plan.repsPercent}%',
   if (plan.dropHardSets) 'zonder dropsets',
-].join(' · ').replaceFirstMapped(RegExp('^.'), (m) => m[0]!.toUpperCase());
+].join(', ').replaceFirstMapped(RegExp('^.'), (m) => m[0]!.toUpperCase());
 
 /// `Bench Press: 4 × 80 kg × 8 → 2 × 72,5 kg × 8`.
 String deloadExampleText(
@@ -357,7 +357,7 @@ class DeloadPercentSlider extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+            Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
             Text(
               value == 0 ? 'gelijk' : '−$value%',
               style: theme.textTheme.titleSmall,
@@ -365,6 +365,12 @@ class DeloadPercentSlider extends StatelessWidget {
           ],
         ),
         Slider(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.lg,
+          ),
           value: range.snap(value).toDouble(),
           max: range.max.toDouble(),
           divisions: range.divisions,

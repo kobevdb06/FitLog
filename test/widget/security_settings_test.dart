@@ -64,7 +64,9 @@ void main() {
     await store.write('fitlog.dek.pin', 'wrapped');
     await pump(tester);
 
-    await tester.tap(find.text('Na 5 minuten'));
+    await tester.tap(find.byTooltip('Vergrendelen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Na 5 minuten').last);
     await tester.pumpAndSettle();
 
     expect(await lockAfter(tester), 300);
@@ -74,8 +76,10 @@ void main() {
     await pump(tester);
     final before = await lockAfter(tester);
 
-    await tester.tap(find.text('Na 5 minuten'));
+    // The list does not open.
+    await tester.tap(find.byTooltip('Vergrendelen'));
     await tester.pumpAndSettle();
+    expect(find.byType(PopupMenuItem<int>), findsNothing);
 
     expect(await lockAfter(tester), before);
     expect(

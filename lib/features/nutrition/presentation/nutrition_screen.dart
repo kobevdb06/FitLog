@@ -7,6 +7,7 @@ import '../../../core/calc/nutrition.dart';
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../domain/nutrition_format.dart';
 import '../../../core/theme/app_colors.dart';
@@ -19,19 +20,8 @@ import 'entry_sheet.dart';
 import 'nutrition_providers.dart';
 import 'saved_meals.dart';
 
-/// The colour of each macro, in both themes: the bright one on dark, a
-/// darker one on light, for 3:1 as a line (DECISIONS 328).
-Color macroColour(BuildContext context, String macro) {
-  final light = Theme.of(context).brightness == Brightness.light;
-  return switch (macro) {
-    'carbs' => light ? const Color(0xFFC2185B) : const Color(0xFFFF5C8A),
-    'protein' => light ? const Color(0xFF1565C0) : const Color(0xFF4FA3FF),
-    _ => light ? const Color(0xFFC75000) : const Color(0xFFFF8A3D),
-  };
-}
-
 /// One day of what you eat: what you may still eat, what you burned, a
-/// ring per macro, and the four meals (DECISIONS 320, 321, 328).
+/// bar per macro, and the four meals (DECISIONS 320, 321, 328).
 class NutritionScreen extends ConsumerStatefulWidget {
   const NutritionScreen({super.key, this.day});
 
@@ -71,7 +61,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
     final meal = (day == today ? Meal.at(DateTime.now()) : Meal.snack).wire;
     return Scaffold(
       appBar: AppBar(
-        title: Text(dayTitle(day, today)),
+        title: Text(day == today ? 'Voeding' : dayTitle(day, today)),
         actions: [
           IconButton(
             icon: const Icon(Icons.qr_code_scanner),
@@ -92,16 +82,11 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.tune),
             tooltip: 'Doelen en instellingen',
             onPressed: () => context.push(Routes.nutritionSettings),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Voeding toevoegen',
-        onPressed: () => context.push(Routes.nutritionLog(day, meal)),
-        child: const Icon(Icons.add),
       ),
       body: entries.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -110,26 +95,19 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
           onRetry: () => ref.invalidate(dayEntriesProvider(day)),
         ),
         data: (rows) => ListView(
-          padding: const EdgeInsets.only(bottom: 96),
+          padding: EdgeInsets.only(
+            bottom: AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             if (day == today) const AdaptCard(),
             Padding(
               padding: const EdgeInsets.fromLTRB(
+                kPageInset,
+                AppSpacing.md,
+                kPageInset,
                 AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
-                0,
               ),
               child: _DayHeader(day: day),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.lg,
-                0,
-              ),
-              child: WaterRow(day: day),
             ),
             if (rows.isEmpty && yesterdayMeals.isEmpty)
               Padding(
@@ -161,6 +139,28 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                       if (Meal.fromWire(row.meal) == m) row,
                   ],
                 ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                0,
+              ),
+              child: FilledButton.icon(
+                onPressed: () => context.push(Routes.nutritionLog(day, meal)),
+                icon: const Icon(Icons.add),
+                label: const Text('Voeding toevoegen'),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                0,
+              ),
+              child: WaterRow(day: day),
+            ),
           ],
         ),
       ),
@@ -168,8 +168,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   }
 }
 
-/// What you may still eat, a bar, what you ate and the target, what you
-/// burned, and a ring per macro.
+/// What you may still eat, a bar, what you ate and the target, a bar per
+/// macro, and what you burned.
 class _DayHeader extends ConsumerWidget {
   const _DayHeader({required this.day});
 
@@ -183,133 +183,84 @@ class _DayHeader extends ConsumerWidget {
     final targets = ref.watch(dayTargetsProvider(day));
     final goal = targets.kcal;
     final burn = ref.watch(dayBurnProvider(day)).value;
-    final muted = theme.textTheme.bodyMedium?.copyWith(
+    final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-
-    final Widget headline;
-    if (goal == null || goal <= 0) {
-      headline = Text.rich(
-        TextSpan(
-          children: [
-            const TextSpan(text: 'Gegeten: '),
-            TextSpan(
-              text: kcalLabel(totals.kcal),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        style: theme.textTheme.titleMedium,
-      );
-    } else if (totals.kcal <= goal) {
-      headline = Text.rich(
-        TextSpan(
-          children: [
-            const TextSpan(text: 'Je mag nog eten: '),
-            TextSpan(
-              text: kcalLabel(goal - totals.kcal),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        style: theme.textTheme.titleMedium,
-      );
-    } else {
-      headline = Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: kcalLabel(totals.kcal - goal),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const TextSpan(text: ' boven je doel'),
-          ],
-        ),
-        style: theme.textTheme.titleMedium,
-      );
-    }
+    final hasGoal = goal != null && goal > 0;
+    final over = hasGoal && totals.kcal > goal;
+    final (number, after) = !hasGoal
+        ? (totals.kcal, 'kcal gegeten')
+        : over
+        ? (totals.kcal - goal, 'kcal boven je doel')
+        : (goal - totals.kcal, 'kcal mag je nog eten');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        headline,
-        if (goal != null && goal > 0) ...[
-          const SizedBox(height: AppSpacing.sm),
+        BigNumber(kcalNumber(number), after: after, size: 60),
+        if (hasGoal) ...[
+          const SizedBox(height: AppSpacing.md),
           LinearProgressIndicator(
             value: (totals.kcal / goal).clamp(0.0, 1.0),
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(4),
-            color: totals.kcal > goal
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(3),
+            color: over
                 ? AppColors.dangerOf(context)
-                : AppColors.successOf(context),
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                : AppColors.accentOf(context),
+            backgroundColor: AppColors.trackOf(context),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: AppSpacing.md,
             children: [
-              Expanded(
-                child: Text(
-                  '${kcalLabel(totals.kcal)} gegeten',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.successOf(context),
-                  ),
-                ),
-              ),
-              Text('Doel: ${kcalNumber(goal)}', style: muted),
+              Text('${kcalNumber(totals.kcal)} gegeten', style: muted),
+              Text('doel ${kcalNumber(goal)}', style: muted),
             ],
           ),
         ],
-        const SizedBox(height: AppSpacing.md),
-        // No flame for a day still to come.
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (burn != null && burn.state != BurnState.future)
-              _BurnPill(burn: burn),
-            ShiftLabel(day: day),
-          ],
-        ),
         const SizedBox(height: AppSpacing.lg),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: _MacroRing(
-                label: 'Koolhydraten',
-                colour: macroColour(context, 'carbs'),
-                sum: totals.carbs,
-                target: targets.carbs,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _MacroRing(
+              child: _MacroBar(
                 label: 'Eiwit',
-                colour: macroColour(context, 'protein'),
                 sum: totals.protein,
                 target: targets.protein,
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
+            const SizedBox(width: AppSpacing.lg),
             Expanded(
-              child: _MacroRing(
+              child: _MacroBar(
+                label: 'Koolh.',
+                spoken: 'Koolhydraten',
+                sum: totals.carbs,
+                target: targets.carbs,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: _MacroBar(
                 label: 'Vet',
-                colour: macroColour(context, 'fat'),
                 sum: totals.fat,
                 target: targets.fat,
               ),
             ),
           ],
         ),
+        // Nothing burned is said for a day still to come.
+        if (burn != null && burn.state != BurnState.future)
+          _BurnLine(burn: burn),
+        ShiftLabel(day: day),
       ],
     );
   }
 }
 
 /// What the day burned, roughly; a tap says how it is worked out.
-class _BurnPill extends StatelessWidget {
-  const _BurnPill({required this.burn});
+class _BurnLine extends StatelessWidget {
+  const _BurnLine({required this.burn});
 
   final DayBurn burn;
 
@@ -318,20 +269,27 @@ class _BurnPill extends StatelessWidget {
     final theme = Theme.of(context);
     final b = burn;
     final known = b.state == BurnState.known;
-    return OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: theme.colorScheme.onSurface,
+    return InkWell(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(switch (b.state) {
+                BurnState.known => 'Verbrand: ≈ ${kcalLabel(b.kcal)}',
+                BurnState.needsWeight => 'Verbrand: gewicht nodig',
+                _ => 'Nog niets verbrand',
+              }, style: theme.textTheme.bodyMedium),
+            ),
+            Icon(
+              Icons.info_outline,
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
       ),
-      icon: Icon(
-        Icons.local_fire_department_outlined,
-        color: AppColors.recordOf(context),
-      ),
-      label: Text(switch (b.state) {
-        BurnState.known => '≈ ${kcalLabel(b.kcal)}',
-        BurnState.needsWeight => 'Gewicht nodig',
-        _ => 'Geen verbranding',
-      }),
-      onPressed: () => showAppSheet<void>(
+      onTap: () => showAppSheet<void>(
         context: context,
         title: 'Wat je verbrandde',
         builder: (context) => Padding(
@@ -365,18 +323,18 @@ class _BurnPill extends StatelessWidget {
   }
 }
 
-/// One macro: a ring with how much of the target, and how much is left.
-/// An unknown part makes both a bound (DECISIONS 321, 328).
-class _MacroRing extends StatelessWidget {
-  const _MacroRing({
+/// One macro: how much of the target, and a bar. An unknown part makes it a
+/// bound (DECISIONS 321, 328).
+class _MacroBar extends StatelessWidget {
+  const _MacroBar({
     required this.label,
-    required this.colour,
     required this.sum,
+    this.spoken,
     this.target,
   });
 
   final String label;
-  final Color colour;
+  final String? spoken;
   final MacroSum sum;
   final double? target;
 
@@ -385,77 +343,64 @@ class _MacroRing extends StatelessWidget {
     final theme = Theme.of(context);
     final goal = target;
     final hasGoal = goal != null && goal > 0;
-    final share = hasGoal ? sum.known / goal : 0.0;
-    // With an unknown part, a lower bound is rounded down and an upper
-    // bound up: what is said stays true (DECISIONS 328).
-    final exact = sum.complete;
-    final pct = share * 100;
-    final centre = hasGoal
-        ? exact
-              ? '${pct.round()}%'
-              : '≥${pct.floor()}%'
-        : macroLabel(sum);
-    final String below;
-    if (!hasGoal) {
-      below = 'geen doel';
-    } else if (sum.known > goal) {
-      final over = sum.known - goal;
-      below = exact
-          ? '${gramsNumber(over)} g te veel'
-          : '≥ ${over.floor()} g te veel';
-    } else {
-      final left = goal - sum.known;
-      below = exact ? '${gramsNumber(left)} g over' : '≤ ${left.ceil()} g over';
-    }
-    return Column(
-      children: [
-        AspectRatio(
-          aspectRatio: 1,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              CircularProgressIndicator(
-                value: hasGoal ? share.clamp(0.0, 1.0) : 0,
-                strokeWidth: 8,
-                color: colour,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              ),
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          centre,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: colour,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          label,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colour,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    // With an unknown part it is a lower bound, rounded down so it stays
+    // true.
+    final eaten = sum.complete
+        ? gramsNumber(sum.known)
+        : '≥ ${gramsNumber(sum.known.floorToDouble())}';
+    final over = hasGoal && sum.known > goal;
+    return Semantics(
+      container: true,
+      label:
+          '${spoken ?? label}: $eaten gram'
+          '${hasGoal ? ' van ${gramsNumber(goal)}' : ''}',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '$label, g',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.fade,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          below,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(color: colour),
-        ),
-      ],
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text.rich(
+              TextSpan(
+                text: eaten,
+                children: [
+                  if (hasGoal)
+                    TextSpan(
+                      text: ' / ${gramsNumber(goal)}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+              style: rowValueStyle(context),
+            ),
+          ),
+          if (hasGoal) ...[
+            const SizedBox(height: AppSpacing.sm),
+            LinearProgressIndicator(
+              value: (sum.known / goal).clamp(0.0, 1.0),
+              minHeight: 5,
+              borderRadius: BorderRadius.circular(3),
+              color: over
+                  ? AppColors.recordOf(context)
+                  : AppColors.accentOf(context),
+              backgroundColor: AppColors.trackOf(context),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -505,9 +450,9 @@ class _MealSection extends ConsumerWidget {
     final kcal = entries.fold(0.0, (sum, e) => sum + e.kcal);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
         AppSpacing.md,
-        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.md,
         0,
       ),
       child: AppCard(
@@ -520,12 +465,19 @@ class _MealSection extends ConsumerWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(meal.label, style: theme.textTheme.titleSmall),
+                    child: Text(meal.label, style: theme.textTheme.titleMedium),
                   ),
                   if (entries.isNotEmpty)
-                    Text(kcalLabel(kcal), style: theme.textTheme.bodyMedium),
+                    Text(
+                      kcalNumber(kcal),
+                      semanticsLabel: kcalLabel(kcal),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   IconButton(
-                    icon: const Icon(Icons.add),
+                    icon: Icon(Icons.add, color: AppColors.accentOf(context)),
                     tooltip: '${meal.label}: toevoegen',
                     onPressed: () =>
                         context.push(Routes.nutritionAdd(day, meal.wire)),
@@ -556,10 +508,8 @@ class _MealSection extends ConsumerWidget {
                   ),
                 ),
               ),
-            for (final entry in entries) ...[
-              const Divider(height: 1),
-              _EntryTile(entry: entry),
-            ],
+            for (final entry in entries) _EntryTile(entry: entry),
+            if (entries.isNotEmpty) const SizedBox(height: AppSpacing.sm),
           ],
         ),
       ),
@@ -575,6 +525,9 @@ class _EntryTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final quiet = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return Dismissible(
       key: ValueKey(entry.id),
       direction: DismissDirection.endToStart,
@@ -592,15 +545,40 @@ class _EntryTile extends ConsumerWidget {
         ref.read(databaseProvider).nutritionDao,
         entry.id,
       ),
-      child: ListTile(
-        title: Text(entry.name),
-        subtitle: Text(
-          [
-            entryLine(entry),
-            if (entry.source == EntrySource.photo) 'AI-schatting',
-          ].join(' · '),
-        ),
+      child: InkWell(
         onTap: () => showEntrySheet(context, entry),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.xs,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(entry.name, style: quiet),
+                      if (entry.source == EntrySource.photo)
+                        Text('AI-schatting', style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Text(
+                  kcalNumber(entry.kcal),
+                  semanticsLabel: entryLine(entry),
+                  style: quiet?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

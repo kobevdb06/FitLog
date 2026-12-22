@@ -15,6 +15,8 @@ import '../../../core/security/screen_guard.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../lock/presentation/pin_pad.dart';
 
 /// PIN, biometrics, auto-lock and the recovery phrase.
@@ -275,7 +277,7 @@ class _SecuritySettingsScreenState
       appBar: AppBar(title: const Text('Beveiliging')),
       body: AbsorbPointer(
         absorbing: _busy,
-        child: ListView(
+        child: SettingsList(
           children: [
             const SectionHeader('Toegang'),
             SwitchListTile(
@@ -291,7 +293,7 @@ class _SecuritySettingsScreenState
             if (hasPin)
               ListTile(
                 title: const Text('Pincode wijzigen'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const RowArrow(),
                 onTap: _changePin,
               ),
             SwitchListTile(
@@ -305,37 +307,35 @@ class _SecuritySettingsScreenState
               onChanged: _biometricAvailable ? _toggleBiometrics : null,
             ),
             const SectionHeader('Auto-vergrendelen'),
-            RadioGroup<int>(
-              groupValue: settings.autoLockSeconds,
-              onChanged: (value) async {
-                if (value == null || !hasPin) return;
-                await ref
-                    .read(databaseProvider)
-                    .settingsDao
-                    .updateSettings(
-                      AppSettingsTableCompanion(autoLockSeconds: Value(value)),
-                    );
-                ref
-                    .read(appControllerProvider.notifier)
-                    .setAutoLockSeconds(value);
+            PickRow<int>(
+              title: 'Vergrendelen',
+              subtitle: hasPin
+                  ? 'Als je FitLog verlaat'
+                  : 'Werkt alleen met een pincode',
+              values: const [0, 60, 300, 900, -1],
+              label: (v) => switch (v) {
+                0 => 'Meteen',
+                60 => 'Na 1 minuut',
+                -1 => 'Nooit',
+                _ => 'Na ${v ~/ 60} minuten',
               },
-              child: Column(
-                children: [
-                  for (final option in const [
-                    (0, 'Meteen'),
-                    (60, 'Na 1 minuut'),
-                    (300, 'Na 5 minuten'),
-                    (900, 'Na 15 minuten'),
-                    (-1, 'Nooit'),
-                  ])
-                    RadioListTile<int>(
-                      value: option.$1,
-                      title: Text(option.$2),
-                      // Without a PIN there is nothing to lock.
-                      enabled: hasPin,
-                    ),
-                ],
-              ),
+              selected: settings.autoLockSeconds,
+              // Without a PIN there is nothing to lock.
+              onChanged: !hasPin
+                  ? null
+                  : (value) async {
+                      await ref
+                          .read(databaseProvider)
+                          .settingsDao
+                          .updateSettings(
+                            AppSettingsTableCompanion(
+                              autoLockSeconds: Value(value),
+                            ),
+                          );
+                      ref
+                          .read(appControllerProvider.notifier)
+                          .setAutoLockSeconds(value);
+                    },
             ),
             SwitchListTile(
               title: const Text('Ook tijdens een workout'),
@@ -361,7 +361,7 @@ class _SecuritySettingsScreenState
                   : null,
             ),
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.md),
               child: InfoBanner(
                 icon: Icons.timer_outlined,
                 message: !hasPin
@@ -375,11 +375,11 @@ class _SecuritySettingsScreenState
             ListTile(
               title: const Text('Herstelzin tonen'),
               subtitle: const Text('Achter een pincodecontrole'),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const RowArrow(),
               onTap: _showRecoveryPhrase,
             ),
             const Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
+              padding: EdgeInsets.all(AppSpacing.md),
               child: InfoBanner(
                 icon: Icons.shield_outlined,
                 message:
@@ -388,7 +388,6 @@ class _SecuritySettingsScreenState
                     'Argon2id. Er is geen server en geen kopie elders.',
               ),
             ),
-            const SizedBox(height: AppSpacing.xxl),
           ],
         ),
       ),

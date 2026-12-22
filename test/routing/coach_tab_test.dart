@@ -133,7 +133,7 @@ void main() {
 
       await tester.tap(find.text('Profiel'));
       await tester.pumpAndSettle();
-      expect(find.text('Totalen'), findsOneWidget);
+      expect(find.text('Meer van jou'), findsOneWidget);
 
       await tester.runAsync(() => db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg'));
       await tester.pumpAndSettle();
@@ -143,7 +143,7 @@ void main() {
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         4,
       );
-      expect(find.text('Totalen'), findsOneWidget);
+      expect(find.text('Meer van jou'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -168,7 +168,7 @@ void main() {
 
       await tester.tap(find.text('Profiel'));
       await tester.pumpAndSettle();
-      expect(find.text('Totalen'), findsOneWidget);
+      expect(find.text('Meer van jou'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

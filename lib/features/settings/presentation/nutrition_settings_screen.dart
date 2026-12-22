@@ -9,6 +9,8 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../../routing/routes.dart';
 import '../../../core/util/notification_service.dart';
 import '../../health/presentation/nutrition_health_providers.dart';
@@ -57,12 +59,11 @@ class NutritionSettingsScreen extends ConsumerWidget {
     }
 
     String shown(double? value, String unit) =>
-        value == null ? 'Geen doel' : '${fieldNumber(value)} $unit';
+        value == null ? 'Geen doel' : '${gramsNumber(value)} $unit';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Voeding')),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      body: SettingsList(
         children: [
           SwitchListTile(
             title: const Text('Voeding bijhouden'),
@@ -120,18 +121,17 @@ class NutritionSettingsScreen extends ConsumerWidget {
             ),
             const SectionHeader('Doelen per dag'),
             ListTile(
-              leading: const Icon(Icons.calculate_outlined),
               title: const Text('Doelen berekenen'),
               subtitle: const Text(
                 'Uit je gegevens en je training. Je doelen blijven tot je '
                 'Overnemen tikt.',
               ),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const RowArrow(),
               onTap: () => context.push(Routes.nutritionIntake),
             ),
-            ListTile(
-              title: const Text('Energie'),
-              subtitle: Text(shown(settings.targetKcal, 'kcal')),
+            ValueRow(
+              title: 'Energie',
+              value: shown(settings.targetKcal, 'kcal'),
               onTap: () => target(
                 'Energie per dag (kcal)',
                 'kcal',
@@ -139,9 +139,9 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 (v) => AppSettingsTableCompanion(targetKcal: Value(v)),
               ),
             ),
-            ListTile(
-              title: const Text('Eiwit'),
-              subtitle: Text(shown(settings.targetProtein, 'g')),
+            ValueRow(
+              title: 'Eiwit',
+              value: shown(settings.targetProtein, 'g'),
               onTap: () => target(
                 'Eiwit per dag (g)',
                 'g',
@@ -149,9 +149,9 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 (v) => AppSettingsTableCompanion(targetProtein: Value(v)),
               ),
             ),
-            ListTile(
-              title: const Text('Koolhydraten'),
-              subtitle: Text(shown(settings.targetCarbs, 'g')),
+            ValueRow(
+              title: 'Koolhydraten',
+              value: shown(settings.targetCarbs, 'g'),
               onTap: () => target(
                 'Koolhydraten per dag (g)',
                 'g',
@@ -159,9 +159,9 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 (v) => AppSettingsTableCompanion(targetCarbs: Value(v)),
               ),
             ),
-            ListTile(
-              title: const Text('Vet'),
-              subtitle: Text(shown(settings.targetFat, 'g')),
+            ValueRow(
+              title: 'Vet',
+              value: shown(settings.targetFat, 'g'),
               onTap: () => target(
                 'Vet per dag (g)',
                 'g',
@@ -169,18 +169,14 @@ class NutritionSettingsScreen extends ConsumerWidget {
                 (v) => AppSettingsTableCompanion(targetFat: Value(v)),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Text(
-                'Je kan elk doel ook zelf invullen; leeg is geen doel. Met '
-                'Doelen berekenen rekent FitLog ze uit je gegevens.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
+            SettingsNote(
+              'Je kan elk doel ook zelf invullen; leeg is geen doel. Met '
+              'Doelen berekenen rekent FitLog ze uit je gegevens.',
             ),
             // Training days, water and the reminder (DECISIONS 331-333).
-            _DayPlanSettings(settings: settings, update: update),
+            OnPage(
+              child: _DayPlanSettings(settings: settings, update: update),
+            ),
           ],
         ],
       ),
@@ -212,16 +208,11 @@ class _DayPlanSettings extends ConsumerWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+      children: settingsGroups([
         const SectionHeader('Trainingsdagen'),
-        ListTile(
-          title: const Text('Meer op trainingsdagen'),
-          subtitle: Text(
-            extra <= 0
-                ? 'Uit'
-                : '+$extra kcal op een trainingsdag, wat minder op een '
-                      'rustdag: je week blijft gelijk.',
-          ),
+        ValueRow(
+          title: 'Meer op trainingsdagen',
+          value: extra <= 0 ? 'Uit' : '+$extra kcal',
           onTap: () async {
             final picked = await showAppSheet<int>(
               context: context,
@@ -244,20 +235,17 @@ class _DayPlanSettings extends ConsumerWidget {
             );
           },
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Text(
-            'Een trainingsdag is een dag met een afgewerkte workout of een '
-            'geplande sessie. Het verschil zit in de koolhydraten. Zonder '
-            'kcal-doel, of als een rustdag onder de ondergrens zou zakken, '
-            'verschuift er niets.',
-            style: muted,
-          ),
+        SettingsNote(
+          'Op een rustdag iets minder, zodat je week gelijk blijft. '
+          'Een trainingsdag is een dag met een afgewerkte workout of een '
+          'geplande sessie. Het verschil zit in de koolhydraten. Zonder '
+          'kcal-doel, of als een rustdag onder de ondergrens zou zakken, '
+          'verschuift er niets.',
         ),
         const SectionHeader('Water'),
-        ListTile(
-          title: const Text('Doel per dag'),
-          subtitle: Text(water == null ? 'Geen doel' : '$water ml'),
+        ValueRow(
+          title: 'Doel per dag',
+          value: water == null ? 'Geen doel' : '$water ml',
           onTap: () async {
             final text = await promptForText(
               context,
@@ -304,9 +292,9 @@ class _DayPlanSettings extends ConsumerWidget {
           },
         ),
         if (settings.nutritionReminder) ...[
-          ListTile(
-            title: const Text('Uur'),
-            subtitle: Text(time),
+          ValueRow(
+            title: 'Uur',
+            value: time,
             onTap: () async {
               final picked = await showDayTimePicker(
                 context: context,
@@ -324,9 +312,9 @@ class _DayPlanSettings extends ConsumerWidget {
               await replan();
             },
           ),
-          _ReminderNote(style: muted),
+          OnPage(child: _ReminderNote(style: muted)),
         ],
-      ],
+      ]),
     );
   }
 }
@@ -370,9 +358,9 @@ class _ReminderNoteState extends State<_ReminderNote>
     future: _allowed,
     builder: (context, snapshot) => Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
+        kPageInset,
+        AppSpacing.sm,
+        kPageInset,
         AppSpacing.lg,
       ),
       child: Text(

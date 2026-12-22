@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/db/database.dart';
+import 'package:fitlog/core/widgets/rows.dart';
+import 'package:fitlog/core/widgets/settings_list.dart';
 import 'package:fitlog/features/settings/presentation/profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,15 +69,15 @@ void main() {
 
     // One place for your weight: Lichaamsmetingen. Here only the latest,
     // and the way there.
-    final tile = find.widgetWithText(ListTile, 'Gewicht en maten');
+    final tile = find.widgetWithText(ValueRow, 'Gewicht en maten');
     expect(tile, findsOneWidget);
     expect(find.text('Lichaamsgewicht'), findsNothing);
     expect(
-      find.descendant(of: tile, matching: find.text('82,5 kg · vandaag')),
+      find.descendant(of: tile, matching: find.text('82,5 kg')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: tile, matching: find.byIcon(Icons.chevron_right)),
+      find.descendant(of: tile, matching: find.byType(RowArrow)),
       findsOneWidget,
     );
   });
@@ -116,7 +118,7 @@ void main() {
     // The gear at the top is the way in; a list tile saying the same was
     // the only thing under "Meer".
     expect(find.byTooltip('Instellingen'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Instellingen'), findsNothing);
+    expect(find.widgetWithText(ValueRow, 'Instellingen'), findsNothing);
   });
 
   /// A finished session on [at], straight into the table: the controller
@@ -152,8 +154,8 @@ void main() {
 
     expect(find.text('Mijlpalen'), findsOneWidget);
     // The streak ended long ago and still counts: the old badge lost it.
-    expect(find.text('5 weken · nog 7 tot 12 weken'), findsOneWidget);
-    expect(find.text('5 workouts · nog 5 tot 10 workouts'), findsOneWidget);
+    expect(find.text('5 weken, nog 7 tot 12 weken'), findsOneWidget);
+    expect(find.text('5 workouts, nog 5 tot 10 workouts'), findsOneWidget);
     expect(find.text('Eerste stap: 1 record'), findsOneWidget);
   });
 
@@ -168,7 +170,7 @@ void main() {
   testWidgets('zonder trainingen geen "0 s" in de zaal', (tester) async {
     await pump(tester);
 
-    expect(tile(tester, 'Tijd in de zaal'), '-');
+    expect(tile(tester, 'in de zaal'), '-');
     expect(find.text('0 s'), findsNothing);
   });
 }

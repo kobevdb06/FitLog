@@ -496,3 +496,56 @@ class EvenTabBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 }
+
+/// The one number a page is about, large, with its unit or a few words small
+/// after it. Shrinks before it runs off the page.
+class BigNumber extends StatelessWidget {
+  const BigNumber(this.number, {super.key, this.after = '', this.size = 68});
+
+  /// From one text, `107 kg`: what comes after the last space is the unit.
+  factory BigNumber.of(String text) {
+    final at = text.lastIndexOf(' ');
+    return at < 0
+        ? BigNumber(text)
+        : BigNumber(text.substring(0, at), after: text.substring(at + 1));
+  }
+
+  final String number;
+  final String after;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text.rich(
+          TextSpan(
+            text: number,
+            children: [
+              if (after.isNotEmpty)
+                TextSpan(
+                  text: ' $after',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontSize: size > 60 ? null : 18,
+                    letterSpacing: 0,
+                    fontWeight: FontWeight.w400,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+          semanticsLabel: '$number $after'.trim(),
+          style: theme.textTheme.displaySmall?.copyWith(
+            fontSize: size,
+            height: 1.05,
+            fontWeight: FontWeight.w400,
+            letterSpacing: -size / 23,
+          ),
+        ),
+      ),
+    );
+  }
+}

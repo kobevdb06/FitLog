@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../data/day_plan.dart';
@@ -49,16 +50,16 @@ class _AdaptCardState extends ConsumerState<AdaptCard> {
               '${p.kgPerWeek > 0 ? 'aan' : 'af'}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
+        AppSpacing.md,
         AppSpacing.sm,
-        AppSpacing.lg,
+        AppSpacing.md,
         0,
       ),
       child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Doel bijstellen?', style: theme.textTheme.titleSmall),
+            Text('Doel bijstellen?', style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'De laatste 3 weken $trend bij gemiddeld '
@@ -82,17 +83,20 @@ class _AdaptCardState extends ConsumerState<AdaptCard> {
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: AppSpacing.sm,
+            Row(
               children: [
-                TextButton(
-                  onPressed: _busy ? null : () => _answer(dismissProposal),
-                  child: const Text('Niet nu'),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _busy ? null : () => _answer(dismissProposal),
+                    child: const Text('Niet nu'),
+                  ),
                 ),
-                FilledButton(
-                  onPressed: _busy ? null : () => _answer(acceptProposal),
-                  child: const Text('Overnemen'),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _busy ? null : () => _answer(acceptProposal),
+                    child: const Text('Overnemen'),
+                  ),
                 ),
               ],
             ),
@@ -114,18 +118,13 @@ class ShiftLabel extends ConsumerWidget {
     final shift = ref.watch(dayShiftProvider(day)).value ?? 0;
     if (shift == 0) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    return Chip(
-      avatar: Icon(
-        shift > 0 ? Icons.fitness_center : Icons.self_improvement,
-        size: 18,
+    return Text(
+      shift > 0
+          ? 'Trainingsdag: +${kcalLabel(shift)}'
+          : 'Rustdag: −${kcalLabel(-shift)}',
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
       ),
-      label: Text(
-        shift > 0
-            ? 'Trainingsdag: +${kcalLabel(shift)}'
-            : 'Rustdag: −${kcalLabel(-shift)}',
-      ),
-      labelStyle: theme.textTheme.bodyMedium,
-      visualDensity: VisualDensity.compact,
     );
   }
 }
@@ -145,9 +144,6 @@ class WaterRow extends ConsumerWidget {
     final ml = ref.watch(dayWaterProvider(day)).value ?? 0;
     final target = ref.watch(settingsProvider).value?.waterTargetMl;
     final db = ref.watch(databaseProvider);
-    final water = theme.brightness == Brightness.light
-        ? const Color(0xFF00838F)
-        : const Color(0xFF4DD0E1);
     return AppCard(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -157,8 +153,6 @@ class WaterRow extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.water_drop_outlined, color: water),
-          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,7 +160,7 @@ class WaterRow extends ConsumerWidget {
                 Text(
                   target == null || target <= 0
                       ? 'Water: ${_ml(ml)}'
-                      : 'Water: ${_ml(ml)} / ${_ml(target)}',
+                      : 'Water: ${_ml(ml)} van ${_ml(target)}',
                   style: theme.textTheme.bodyLarge,
                 ),
                 if (target != null && target > 0) ...[
@@ -175,8 +169,8 @@ class WaterRow extends ConsumerWidget {
                     value: (ml / target).clamp(0.0, 1.0),
                     minHeight: 6,
                     borderRadius: BorderRadius.circular(3),
-                    color: water,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    color: AppColors.accentOf(context),
+                    backgroundColor: AppColors.trackOf(context),
                   ),
                 ],
               ],
@@ -187,8 +181,8 @@ class WaterRow extends ConsumerWidget {
             tooltip: 'Water: $glass ml minder',
             onPressed: ml <= 0 ? null : () => addWater(db, day, -glass),
           ),
-          IconButton.filledTonal(
-            icon: const Icon(Icons.add),
+          IconButton(
+            icon: Icon(Icons.add, color: AppColors.accentOf(context)),
             tooltip: 'Water: $glass ml erbij',
             onPressed: () => addWater(db, day, glass),
           ),

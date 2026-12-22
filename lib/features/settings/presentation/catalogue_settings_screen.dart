@@ -14,6 +14,7 @@ import '../../../core/db/enums.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../exercises/presentation/exercise_providers.dart';
 
 class CatalogueSettingsScreen extends ConsumerWidget {
@@ -27,14 +28,13 @@ class CatalogueSettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Eigen keuzelijsten')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      body: SettingsList(
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
               0,
             ),
             child: InfoBanner(
@@ -48,7 +48,7 @@ class CatalogueSettingsScreen extends ConsumerWidget {
           ),
           const SectionHeader('Spiergroepen'),
           if (muscles.isEmpty)
-            const _Leeg('Nog geen eigen spiergroepen.')
+            _Leeg('Nog geen eigen spiergroepen.')
           else
             for (final muscle in muscles)
               ListTile(
@@ -61,7 +61,7 @@ class CatalogueSettingsScreen extends ConsumerWidget {
                 ),
               ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: OutlinedButton.icon(
               onPressed: () => _addMuscle(context, ref),
               icon: const Icon(Icons.add),
@@ -70,7 +70,7 @@ class CatalogueSettingsScreen extends ConsumerWidget {
           ),
           const SectionHeader('Materiaal'),
           if (equipment.isEmpty)
-            const _Leeg('Nog geen eigen materiaal.')
+            _Leeg('Nog geen eigen materiaal.')
           else
             for (final kit in equipment)
               ListTile(
@@ -83,7 +83,7 @@ class CatalogueSettingsScreen extends ConsumerWidget {
                 ),
               ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: OutlinedButton.icon(
               onPressed: () => _addEquipment(context, ref),
               icon: const Icon(Icons.add),
@@ -93,9 +93,9 @@ class CatalogueSettingsScreen extends ConsumerWidget {
           const SectionHeader('Categorieën'),
           const Padding(
             padding: EdgeInsets.fromLTRB(
-              AppSpacing.lg,
+              AppSpacing.md,
               0,
-              AppSpacing.lg,
+              AppSpacing.md,
               AppSpacing.sm,
             ),
             child: InfoBanner(
@@ -107,7 +107,7 @@ class CatalogueSettingsScreen extends ConsumerWidget {
             ),
           ),
           if (categories.isEmpty)
-            const _Leeg('Nog geen eigen categorieën.')
+            _Leeg('Nog geen eigen categorieën.')
           else
             for (final category in categories)
               ListTile(
@@ -128,7 +128,7 @@ class CatalogueSettingsScreen extends ConsumerWidget {
                 ),
               ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: OutlinedButton.icon(
               onPressed: () => _addCategory(context, ref),
               icon: const Icon(Icons.add),
@@ -268,25 +268,6 @@ class CatalogueSettingsScreen extends ConsumerWidget {
   }
 }
 
-class _Leeg extends StatelessWidget {
-  const _Leeg(this.message);
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.sm,
-      ),
-      child: Text(
-        message,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-      ),
-    );
-  }
+class _Leeg extends SettingsNote {
+  _Leeg(super.message);
 }

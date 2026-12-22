@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../morning/presentation/morning_settings.dart';
 import '../../review/presentation/review_providers.dart';
 import '../../supplements/presentation/supplement_providers.dart';
@@ -32,14 +32,10 @@ class NotificationSettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Meldingen')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+      body: SettingsList(
         children: [
-          const SizedBox(height: AppSpacing.sm),
           const NotificationsOffBanner(),
           const SectionHeader('Tijdens een training'),
-          const LiveUpdateTile(),
-          const ExactTimerTile(),
           SwitchListTile(
             title: const Text('Geluid bij einde rust'),
             subtitle: const Text(
@@ -63,6 +59,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
             onChanged: (value) =>
                 update(AppSettingsTableCompanion(prAlertEnabled: Value(value))),
           ),
+          const LiveUpdateTile(),
+          const ExactTimerTile(),
           const SectionHeader('Ochtendrapport'),
           const MorningReportSettings(),
           const SectionHeader('Weekoverzicht'),

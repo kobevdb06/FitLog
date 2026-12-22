@@ -8,6 +8,8 @@ import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 import 'deload_start_sheet.dart';
 
 /// Instellingen → Training → Deload: everything a deload does, and when the
@@ -18,7 +20,6 @@ class DeloadSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider).value;
-    final theme = Theme.of(context);
     Future<void> update(AppSettingsTableCompanion change) =>
         ref.read(databaseProvider).settingsDao.updateSettings(change);
 
@@ -26,43 +27,32 @@ class DeloadSettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Deload')),
       body: settings == null
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+          : SettingsList(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  child: Text(
-                    'Een deload is een periode lichter trainen, zodat je '
-                    'lichaam bijkomt. Wat hier staat, stelt het startblad '
-                    'voor; daar pas je het aan voor één keer.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                SettingsNote(
+                  'Een lichtere week om te herstellen. Wat hier staat, stelt '
+                  'het startblad voor; daar pas je het aan voor één keer.',
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
                     AppSpacing.md,
-                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.md,
                     0,
                   ),
-                  child: OutlinedButton.icon(
+                  child: OutlinedButton(
                     onPressed: () =>
                         showDeloadStartSheet(context, source: 'user'),
-                    icon: const Icon(Icons.battery_charging_full),
-                    label: const Text('Deload plannen'),
+                    child: const Text('Deload plannen'),
                   ),
                 ),
                 const SectionHeader('Hoe licht'),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
+                Container(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.sm,
                   ),
                   child: Column(
                     children: [
@@ -99,6 +89,7 @@ class DeloadSettingsScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: AppSpacing.xs),
                 SwitchListTile(
                   title: const Text('Dropsets en sets tot falen weglaten'),
                   subtitle: const Text(
@@ -111,51 +102,38 @@ class DeloadSettingsScreen extends ConsumerWidget {
                 ),
                 SwitchListTile(
                   title: const Text('Recordpogingen toestaan'),
+                  subtitle: const Text('Tijdens een deload.'),
                   value: settings.deloadPrAttempts,
                   onChanged: (v) => update(
                     AppSettingsTableCompanion(deloadPrAttempts: Value(v)),
                   ),
                 ),
-                const SectionHeader('Duur en start'),
-                _StepperTile(
+                const SectionHeader('Standaard starten'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
+                  child: ChoiceBar<String>(
+                    values: const ['today', 'monday'],
+                    label: (v) => v == 'today' ? 'Vandaag' : 'Maandag',
+                    selected: settings.deloadStart,
+                    onChanged: (v) => update(
+                      AppSettingsTableCompanion(deloadStart: Value(v)),
+                    ),
+                  ),
+                ),
+                PickRow<int>(
                   title: 'Standaardduur',
-                  value: settings.deloadDays,
-                  min: kDeloadMinDays,
-                  max: kDeloadMaxDays,
+                  selected: settings.deloadDays,
+                  values: [
+                    for (var v = kDeloadMinDays; v <= kDeloadMaxDays; v++) v,
+                  ],
                   label: (v) => '$v ${v == 1 ? 'dag' : 'dagen'}',
                   onChanged: (v) =>
                       update(AppSettingsTableCompanion(deloadDays: Value(v))),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.xs,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Standaard starten',
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'today', label: Text('Vandaag')),
-                          ButtonSegment(
-                            value: 'monday',
-                            label: Text('Maandag'),
-                          ),
-                        ],
-                        selected: {settings.deloadStart},
-                        onSelectionChanged: (choice) => update(
-                          AppSettingsTableCompanion(
-                            deloadStart: Value(choice.single),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
                 const SectionHeader('Voorstellen'),
                 SwitchListTile(
@@ -177,93 +155,45 @@ class DeloadSettingsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                _StepperTile(
+                PickRow<int>(
                   title: 'Na zoveel weken zonder pauze',
-                  value: settings.deloadSuggestWeeks,
-                  min: 2,
-                  max: 16,
+                  selected: settings.deloadSuggestWeeks,
+                  values: [for (var v = 2; v <= 16; v++) v],
                   label: (v) => '$v weken',
-                  enabled: settings.deloadSuggest,
-                  onChanged: (v) => update(
-                    AppSettingsTableCompanion(deloadSuggestWeeks: Value(v)),
-                  ),
+                  onChanged: !settings.deloadSuggest
+                      ? null
+                      : (v) => update(
+                          AppSettingsTableCompanion(
+                            deloadSuggestWeeks: Value(v),
+                          ),
+                        ),
                 ),
-                _StepperTile(
+                PickRow<int>(
                   title: 'Of als zoveel oefeningen stilstaan',
-                  value: settings.deloadSuggestStalled,
-                  min: 1,
-                  max: 10,
+                  selected: settings.deloadSuggestStalled,
+                  values: [for (var v = 1; v <= 10; v++) v],
                   label: (v) => '$v',
-                  enabled: settings.deloadSuggest,
-                  onChanged: (v) => update(
-                    AppSettingsTableCompanion(deloadSuggestStalled: Value(v)),
-                  ),
+                  onChanged: !settings.deloadSuggest
+                      ? null
+                      : (v) => update(
+                          AppSettingsTableCompanion(
+                            deloadSuggestStalled: Value(v),
+                          ),
+                        ),
                 ),
-                _StepperTile(
+                PickRow<int>(
                   title: 'Later vraagt opnieuw na',
-                  value: settings.deloadLaterDays,
-                  min: 1,
-                  max: 14,
+                  selected: settings.deloadLaterDays,
+                  values: [for (var v = 1; v <= 14; v++) v],
                   label: (v) => '$v ${v == 1 ? 'dag' : 'dagen'}',
-                  enabled: settings.deloadSuggest,
-                  onChanged: (v) => update(
-                    AppSettingsTableCompanion(deloadLaterDays: Value(v)),
-                  ),
+                  onChanged: !settings.deloadSuggest
+                      ? null
+                      : (v) => update(
+                          AppSettingsTableCompanion(deloadLaterDays: Value(v)),
+                        ),
                 ),
               ],
             ),
-    );
-  }
-}
-
-/// A setting that is a number: its name, and the number with a minus and a
-/// plus. The title gets the room it needs; the number moves under it when
-/// both do not fit.
-class _StepperTile extends StatelessWidget {
-  const _StepperTile({
-    required this.title,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.label,
-    required this.onChanged,
-    this.enabled = true,
-  });
-
-  final String title;
-  final int value;
-  final int min;
-  final int max;
-  final String Function(int value) label;
-  final ValueChanged<int> onChanged;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: enabled ? null : theme.disabledColor,
-            ),
-          ),
-          DeloadStepper(
-            value: value,
-            min: enabled ? min : value,
-            max: enabled ? max : value,
-            label: label(value),
-            less: '$title: minder',
-            more: '$title: meer',
-            onChanged: onChanged,
-          ),
-        ],
-      ),
     );
   }
 }

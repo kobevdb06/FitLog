@@ -8,6 +8,8 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/security/key_manager.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../../routing/routes.dart';
 import '../../chat/data/links.dart';
 import '../../chat/domain/answer_report.dart' show kReportAddress;
@@ -25,7 +27,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(title: const Text('Instellingen')),
-      body: ListView(
+      body: SettingsList(
         children: [
           // Grouped by what you are doing when you go looking: training,
           // recovering, or setting up the app itself.
@@ -101,7 +103,7 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: const Text(
               'Versleutelde back-up, CSV, terugzetten, alles wissen',
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const RowArrow(),
             onTap: () => context.push(Routes.settingsBackup),
           ),
           const SectionHeader('Over'),
@@ -132,7 +134,7 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('Over FitLog'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const RowArrow(),
             onTap: () => context.push(Routes.settingsAbout),
           ),
         ],
@@ -184,7 +186,7 @@ class _Entry extends StatelessWidget {
       leading: Icon(icon),
       title: Text(title),
       subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const RowArrow(),
       onTap: () => context.push(route),
     );
   }

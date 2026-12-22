@@ -7984,3 +7984,24 @@ Zes kaarten met een volle tabel onder elkaar was zoeken waar je zat.
 - **De weken van een schema zijn balkjes**, geen ring: je ziet waar de deload
   valt. De sessie van nu heeft *Start* in haar rij; *Lichter* en de oefeningen
   zie je na een tik.
+
+## 351. Voeding, Profiel en instellingen: kaarten met rijen
+
+- **Voeding begint met één getal**: wat je nog mag eten. De drie ringen zijn
+  drie balkjes, in één kleur: welke macro het is, zegt het woord ernaast.
+  Percentages en *over* zijn weg; *105 / 160* zegt hetzelfde. Een waarde die
+  niet volledig is, houdt haar *≥*.
+- **Geen zwevende knop meer**: *Voeding toevoegen* staat onder de maaltijden.
+  Een regel in een maaltijd is een naam en de kcal; de hoeveelheid zie je na
+  een tik. Water staat onder de maaltijden.
+- **Profiel begint met wat je deed**, niet met een letter in een cirkel.
+  *Meer van jou* toont bij elke rij hoe het ervoor staat. Mijlpalen staan
+  onderaan.
+- **Instellingen zijn kaarten per groep** (`SettingsList`): een kop op de
+  pagina begint een nieuwe kaart, zodat een scherm een platte lijst blijft.
+- **Kiezen uit een vaste rij** (`PickRow`) is een pil met een lijst erachter:
+  rusttijd, opwarmsets, stang, vergrendelen en de getallen van de deload. Voor
+  rusttijd en stang staat er onderaan een weg naar het toetsenbord. Twee of
+  drie keuzes blijven naast elkaar staan.
+- Schuifbalken tonen geen puntjes meer per stap: het getal erboven zegt waar
+  je staat.

@@ -240,7 +240,7 @@ void main() {
     await tester.tap(find.text('Toevoegen'));
     await tester.pumpAndSettle();
 
-    expect(find.text('150 g · 90 kcal'), findsOneWidget);
+    expect(find.text('150 g, 90 kcal'), findsOneWidget);
     expect(await db.nutritionDao.entries(from: today, to: today), isEmpty);
     expect(tester.takeException(), isNull);
   });
@@ -299,22 +299,28 @@ void main() {
 
     await pump(tester, at: Routes.nutrition);
 
-    expect(find.text('Vandaag'), findsOneWidget);
+    expect(find.text('Voeding'), findsOneWidget);
     expect(
-      find.textContaining('1.900 kcal', findRichText: true),
+      find.textContaining('1.900 kcal mag je nog', findRichText: true),
       findsOneWidget,
       reason: 'Je mag nog eten: 2400 - 150 - 350',
     );
-    expect(find.text('500 kcal gegeten'), findsOneWidget);
-    expect(find.text('Doel: 2.400'), findsOneWidget);
-    // Protein: 25 g known of 150, one entry without: bounds.
-    // 16.7 % known: a lower bound, rounded down.
-    expect(find.text('≥16%'), findsOneWidget);
-    expect(find.text('≤ 125 g over'), findsOneWidget);
-    // No target for carbs: grams only, no percentage.
-    expect(find.text('geen doel'), findsNWidgets(2));
+    expect(find.text('500 gegeten'), findsOneWidget);
+    expect(find.text('doel 2.400'), findsOneWidget);
+    // Protein: 25 g known of 150, one entry without: a lower bound.
+    expect(find.text('≥ 25 / 150', findRichText: true), findsOneWidget);
+    // No target for carbs: grams only.
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Koolhydraten: ≥ \d+ gram$')),
+      findsOneWidget,
+    );
     expect(find.text('Magere kwark'), findsOneWidget);
-    expect(find.text('250 g · 150 kcal'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && w.semanticsLabel == '250 g, 150 kcal',
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -328,10 +334,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // A portion by default: one pot of 250 g.
-    expect(find.textContaining('150 kcal · eiwit'), findsOneWidget);
+    expect(find.textContaining('150 kcal, eiwit'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, '2');
     await tester.pumpAndSettle();
-    expect(find.textContaining('300 kcal · eiwit'), findsOneWidget);
+    expect(find.textContaining('300 kcal, eiwit'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Toevoegen'));
     await tester.pumpAndSettle();
 
@@ -428,14 +434,14 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Hoeveel'), '100');
     await tester.tap(find.text('Opslaan'));
     await tester.pumpAndSettle();
-    expect(find.text('100 g · 60 kcal'), findsOneWidget);
+    expect(find.text('60'), findsNWidgets(2), reason: 'entry and meal');
 
     await tester.drag(find.text('Magere kwark'), const Offset(-600, 0));
     await tester.pumpAndSettle();
     expect(find.text('Magere kwark'), findsNothing);
     await tester.tap(find.text('Zet terug'));
     await tester.pumpAndSettle();
-    expect(find.text('100 g · 60 kcal'), findsOneWidget);
+    expect(find.text('60'), findsNWidgets(2), reason: 'entry and meal');
   });
 
   testWidgets('Log voeding: the base list under Alles, your own under Mijn '
@@ -454,7 +460,7 @@ void main() {
     await pump(tester, at: Routes.nutritionLog(today, Meal.lunch.wire));
 
     expect(find.text('Ei'), findsOneWidget, reason: 'the base list');
-    expect(find.text('72 kcal · 1 stuk (50 g)'), findsOneWidget);
+    expect(find.text('72 kcal, 1 stuk (50 g)'), findsOneWidget);
     // The chips scroll sideways on a narrow phone.
     await tester.ensureVisible(find.text('Mijn producten'));
     await tester.pumpAndSettle();
@@ -473,7 +479,7 @@ void main() {
 
   testWidgets('the calendar opens another day', (tester) async {
     await pump(tester, at: Routes.nutrition);
-    expect(find.text('Vandaag'), findsOneWidget);
+    expect(find.text('Voeding'), findsOneWidget);
     await tester.tap(find.byTooltip('Kalender'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Vorige maand'));
@@ -481,7 +487,7 @@ void main() {
     await tester.tap(find.text('15'));
     await tester.tap(find.text('Bevestigen'));
     await tester.pumpAndSettle();
-    expect(find.text('Vandaag'), findsNothing);
+    expect(find.text('Voeding'), findsNothing);
     expect(find.text('Niets ingevoerd op deze dag'), findsOneWidget);
   });
 

@@ -87,7 +87,10 @@ void main() {
       await pump(tester, const DeloadSettingsScreen());
 
       await tester.scrollUntilVisible(find.text('7 dagen'), 100);
-      await tester.tap(find.byTooltip('Standaardduur: meer'));
+      await tester.tap(find.byTooltip('Standaardduur'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('8 dagen'));
       await tester.pumpAndSettle();
 
       expect((await settings(tester)).deloadDays, 8);
@@ -140,7 +143,7 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Vandaag ·'), findsOneWidget);
+      expect(find.textContaining('Vandaag,'), findsOneWidget);
       expect(find.text('7 dagen'), findsOneWidget);
       await tester.tap(find.byTooltip('Een dag korter'));
       await tester.pump();
@@ -149,7 +152,7 @@ void main() {
       expect(find.text('5 dagen'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.textContaining('Morgen ·'));
+      await tester.tap(find.textContaining('Morgen,'));
       await tester.pumpAndSettle();
       final start = find.text('Deload starten').last;
       await tester.ensureVisible(start);
@@ -179,7 +182,7 @@ void main() {
     test('wat een deload doet, in één regel', () {
       expect(
         deloadPlanSummary(const DeloadPlan()),
-        'Werksets −50% · gewicht −10% · herhalingen gelijk · zonder dropsets',
+        'Werksets −50%, gewicht −10%, herhalingen gelijk, zonder dropsets',
       );
     });
   });

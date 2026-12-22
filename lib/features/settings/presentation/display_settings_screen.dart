@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/fitlog_mark.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../data/app_icon.dart';
 import 'app_icon_providers.dart';
 import 'settings_tiles.dart';
@@ -30,8 +31,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Weergave en eenheden')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+      body: SettingsList(
         children: [
           const SectionHeader('Weergave'),
           ChoiceRow<String>(
@@ -151,7 +151,7 @@ class _AppIconChoice extends ConsumerWidget {
           const SizedBox(height: 2),
           Text(
             'Op je beginscherm, los van het thema.',
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),

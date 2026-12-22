@@ -350,7 +350,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
           a.birthDate == null
               ? 'Tik om in te vullen'
               : '${a.birthDate!.day}/${a.birthDate!.month}/${a.birthDate!.year}'
-                    ' · ${a.ageAt(now)} jaar',
+                    ', ${a.ageAt(now)} jaar',
         ),
         trailing: const Icon(Icons.edit_calendar_outlined),
         onTap: () async {

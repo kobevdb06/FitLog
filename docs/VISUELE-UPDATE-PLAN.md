@@ -234,7 +234,9 @@ Elke stap is op zichzelf af. *(voorstel: de volgorde is van de ontwerper)*
 - [x] **5. Voortgang** (07, 08) en **Trainen** (09, 19, 24). *(22 december 2026)* Afwijkingen: de keuze
   van maat en periode en de vier tabbladen op de pagina van een oefening zijn gebleven, *Staat stil* staat
   onder de hoofdoefeningen, en elke routine houdt haar startknop.
-- [ ] **6. Voeding, Profiel en instellingen** (10, 11, 20, 21, 25).
+- [x] **6. Voeding, Profiel en instellingen** (10, 11, 20, 21, 25). *(22 december 2026)* Afwijkingen:
+  *Voeding toevoegen* is een knop onder de maaltijden in plaats van zwevend; de mijlpalen blijven,
+  onderaan Profiel; de getallen van de deload kies je uit een lijst in plaats van met − en +.
 - [ ] **7. De coach** (12 tot 18).
 - [ ] **8. De rest nalopen:** elk scherm dat niet getekend is, in donker en licht.
 

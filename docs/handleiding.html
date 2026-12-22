@@ -3,1519 +3,1036 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FitLog — hoe het werkt</title>
-<meta name="description" content="Wat je moet weten over je gegevens, welke handelingen je niet ziet, en wat waar zit in FitLog.">
+<title>Hoe FitLog werkt</title>
+<meta name="description" content="Probeer een workout in FitLog, en zoek op hoe iets werkt: loggen, schema's, herstel, voeding, de coach en je back-up.">
 <meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="stijl.css">
 <style>
-  :root {
-    --bg: #101216;
-    --surface: #181b21;
-    --line: #262a32;
-    --text: #e8eaee;
-    --muted: #9aa1ad;
-    --accent: #3d7dff;
-    --accent-dim: #2a5cbf;
-    --warn: #f5a623;
+  /* The workout to try. The colours are the app's own. */
+  .demo { display: grid; gap: 1.5rem; margin: 2.5rem 0 5rem; }
+  .steps { max-width: 26rem; }
+  .steps h2 { margin-bottom: .75rem; }
+  .steps ol { list-style: none; padding: 0; margin: 0 0 1rem; }
+  .steps li { display: none; }
+  .steps li.now { display: block; }
+  .steps li strong { font-weight: 600; }
+  .steps li span { display: block; color: var(--muted); }
+  .steps .buttons { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+  .steps .buttons button { background: none; border: 0; padding: .5rem 0; color: var(--link); }
+  /* On a phone the task stays in sight above the workout; only its heading
+     scrolls away. */
+  @media (max-width: 59.99rem) {
+    .steps {
+      position: sticky; top: -2.6rem; z-index: 1; max-width: none;
+      background: var(--bg); padding-bottom: .5rem; margin-bottom: -.75rem;
+    }
+    .steps li { margin: 0; }
+    .steps ol { margin-bottom: .25rem; min-height: 6.4rem; }
+    .demo .phone { height: 35rem; }
   }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  main { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
-  h1 { font-size: 1.9rem; margin: .5rem 0 .25rem; letter-spacing: -.02em; }
-  h2 { font-size: 1.2rem; margin: 3rem 0 .5rem; }
-  h3 { font-size: 1rem; margin: 1.75rem 0 .4rem; }
-  p { margin: 0 0 1rem; }
-  a { color: var(--accent); }
-  ul { padding-left: 1.15rem; margin: 0 0 1rem; }
-  li { margin-bottom: .45rem; }
-  code { font-size: .9em; }
-
-  .version { color: var(--muted); font-size: .875rem; margin: 0 0 2rem; }
-  .back { display: inline-block; margin-bottom: 1.5rem; font-size: .9rem; }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: .9rem;
-    padding: 1.15rem 1.15rem .15rem;
-    margin-bottom: 1.25rem;
-  }
-  .card p:last-child { margin-bottom: 1rem; }
-  .card.warn { border-color: var(--warn); }
-  .card.warn h3 { margin-top: 0; color: var(--warn); }
-
-  /* The gestures: what you do on the left, what happens on the right. */
-  .gestures { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
-  .gestures th {
-    text-align: left;
-    font-size: .8rem;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    color: var(--muted);
-    font-weight: 600;
-    padding: 0 .75rem .5rem 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .gestures td {
-    padding: .6rem .75rem .6rem 0;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
-  }
-  .gestures td:first-child { white-space: nowrap; font-weight: 600; }
-  .gestures caption {
-    caption-side: top;
-    text-align: left;
-    color: var(--muted);
-    font-size: .875rem;
-    padding-bottom: .75rem;
-  }
-  /* Narrow screens: two columns of nowrap text do not fit, so stack them. */
-  @media (max-width: 34rem) {
-    .gestures, .gestures tbody, .gestures tr, .gestures td { display: block; }
-    .gestures thead { display: none; }
-    .gestures tr { border-bottom: 1px solid var(--line); padding: .6rem 0; }
-    .gestures td { border: 0; padding: 0; }
-    .gestures td:first-child { white-space: normal; }
-    .gestures td:last-child { color: var(--muted); }
+  @media (min-width: 60rem) {
+    .demo { grid-template-columns: minmax(0, 1fr) 22rem; gap: 4rem; align-items: center; }
+    .steps li { display: block; padding: .3rem 0 .3rem 1.9rem; color: var(--muted); position: relative; }
+    .steps li strong { font-weight: 400; }
+    .steps li::before {
+      content: ""; position: absolute; left: 0; top: .72rem; width: 1rem; height: 1rem;
+      border: 2px solid var(--line); border-radius: 50%;
+    }
+    .steps li.now { color: var(--text); padding-block: .6rem; }
+    .steps li.now::before { top: 1.02rem; border-color: var(--link); }
+    .steps li.now strong { font-weight: 600; font-size: 1.15rem; }
+    .steps li.done::before { background: var(--good); border-color: var(--good); }
   }
 
-  footer {
-    margin-top: 3.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: .875rem;
+  .phone {
+    --d-bg: #10141c; --d-card: #1a202b; --d-high: #28303e; --d-text: #f1f3f7;
+    --d-muted: #a0a9b8; --d-accent: #8db0ff; --d-good: #5bc98c; --d-bad: #ff8a8a;
+    --d-on-good: #10141c; --d-rest: #28303e; --d-field: #28303e; --d-warn: #f5b94f;
+    position: relative; overflow: hidden; width: 100%; max-width: 22rem; height: 41rem;
+    margin: 0 auto; border: 1px solid var(--line); border-radius: 2rem;
+    background: var(--d-bg); color: var(--d-text);
+    font-size: 16px; line-height: 1.3;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
-
   @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #ffffff; --surface: #f5f6f8; --line: #e2e5ea;
-      --text: #14161a; --muted: #5c6470; --warn: #a16207;
+    .phone {
+      --d-bg: #f4f5f8; --d-card: #ffffff; --d-high: #ebeef3; --d-text: #1b2130;
+      --d-muted: #5e6675; --d-accent: #2563eb; --d-good: #1b7f49; --d-bad: #c4282e;
+      --d-on-good: #ffffff; --d-rest: #1b2130; --d-field: #ebeef3; --d-warn: #9a5b00;
     }
   }
+  .phone button { border: 0; background: none; padding: 0; color: inherit; text-align: left; }
+  .phone :focus-visible { outline-color: var(--d-accent); }
+  .d-screen { height: 100%; overflow-y: auto; overflow-x: hidden; padding: 1.25rem .75rem 6rem; scrollbar-width: none; }
+  .d-screen::-webkit-scrollbar { display: none; }
+  .d-title { padding: 0 .75rem 1rem; }
+  .d-title strong { display: block; font-size: 1.5rem; font-weight: 500; }
+  .d-title small { color: var(--d-muted); font-size: .85rem; }
+  .d-exercise { background: var(--d-card); border-radius: 1.15rem; margin-bottom: .5rem; }
+  .d-exercise.held { box-shadow: 0 8px 24px rgb(0 0 0 / .35); position: relative; z-index: 1; }
+  .dragging .d-body { display: none; }
+  .d-head { display: flex; align-items: center; }
+  .phone .d-grip { flex: none; width: 2.75rem; height: 3.6rem; display: grid; place-items: center; cursor: grab; touch-action: none; }
+  .d-grip svg { width: .75rem; stroke: var(--d-muted); stroke-width: 3.2; stroke-linecap: round; }
+  .d-name { flex: 1; min-width: 0; min-height: 3.6rem; }
+  .d-name strong { display: block; font-weight: 500; }
+  .d-name small { color: var(--d-muted); font-size: .85rem; }
+  .d-name small .good { color: var(--d-good); }
+  .open .d-name strong { font-weight: 600; font-size: 1.05rem; }
+  .open .d-name small { display: none; }
+  .d-body { padding: 0 .5rem .5rem; overflow: hidden; }
+  .d-cols, .d-row { display: grid; grid-template-columns: 2rem 1fr 3.9rem 3.3rem 3rem; gap: .35rem; align-items: center; }
+  .d-cols { color: var(--d-muted); font-size: .8rem; text-align: center; padding-bottom: .25rem; }
+  .d-cols span:nth-child(2) { text-align: left; }
+  .d-row { min-height: 3.35rem; border-radius: .6rem; touch-action: pan-y; transition: transform .2s; }
+  .phone .d-number { height: 2.75rem; text-align: center; font-weight: 600; }
+  .settled .d-number, .phone .d-number.warmup { color: var(--d-muted); }
+  .phone .d-number.drop { color: var(--d-accent); }
+  .phone .d-number.failure { color: var(--d-warn); }
+  .phone .d-previous { height: 2.75rem; color: var(--d-muted); font-size: .95rem; white-space: nowrap; }
+  .d-row input, .d-value {
+    width: 100%; height: 2.75rem; line-height: 2.75rem; border: 0; border-radius: .7rem; padding: 0;
+    text-align: center; font-weight: 600; font-size: 1.1rem; font-variant-numeric: tabular-nums;
+  }
+  .d-row input { background: var(--d-field); -webkit-user-select: text; user-select: text; }
+  .d-row input::placeholder { color: var(--d-muted); opacity: 1; font-weight: 400; }
+  .phone .d-check { width: 3rem; height: 3rem; display: grid; place-items: center; }
+  .d-check svg {
+    width: 2rem; height: 2rem; border-radius: .55rem; border: 2px solid var(--d-muted);
+    fill: none; stroke: var(--d-on-good); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .d-check.done svg { background: var(--d-good); border-color: var(--d-good); }
+  .d-check.skipped svg { background: var(--d-bad); border-color: var(--d-bad); }
+  .phone .d-add { display: block; width: 100%; min-height: 2.75rem; text-align: center; color: var(--d-accent); font-weight: 500; }
+
+  .phone .d-rest {
+    position: absolute; inset: auto .75rem .9rem; display: flex; align-items: center; gap: .9rem;
+    padding: .8rem 1.1rem; border-radius: 1.6rem; background: var(--d-rest); color: #f1f3f7;
+  }
+  .d-rest i {
+    width: 2.25rem; aspect-ratio: 1; border-radius: 50%;
+    background: conic-gradient(#8db0ff calc(var(--part, 1) * 360deg), #475063 0);
+    -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 77%);
+    mask: radial-gradient(closest-side, transparent 74%, #000 77%);
+  }
+  .d-rest small { display: block; color: #b8c0cd; font-size: .8rem; }
+  .d-rest strong { font-weight: 500; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .d-message {
+    position: absolute; inset: .75rem .75rem auto; display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem; padding: .85rem 1.1rem; border-radius: 1.15rem; background: var(--d-rest); color: #f1f3f7; font-size: .95rem;
+  }
+  .phone .d-message button { color: #8db0ff; font-weight: 600; white-space: nowrap; }
+
+  .d-sheet { position: absolute; inset: 0; background: rgb(0 0 0 / .5); display: flex; align-items: flex-end; }
+  .d-panel { width: 100%; background: var(--d-card); border-radius: 1.6rem 1.6rem 0 0; padding: 1.25rem 1.25rem 1.5rem; }
+  .d-panel h3 { margin: 0 0 .75rem; }
+  .d-panel [data-type] { display: block; width: 100%; padding: .6rem .75rem; border-radius: .8rem; }
+  .d-panel [aria-pressed="true"] { background: var(--d-high); }
+  .d-panel [data-type] strong { display: block; font-weight: 500; }
+  .d-panel [data-type] small { color: var(--d-muted); }
+  .d-timer { text-align: center; }
+  .d-clock { font-size: 4rem; line-height: 1.2; font-variant-numeric: tabular-nums; margin-bottom: 1rem; }
+  .d-timer div { display: flex; gap: .5rem; }
+  .d-timer .d-clock { display: block; }
+  .phone .d-timer button { flex: 1; min-height: 3rem; border-radius: 999px; background: var(--d-high); text-align: center; }
+  .phone .d-timer .d-close { width: 100%; margin-top: .5rem; background: none; color: var(--d-accent); }
+
+  /* Where the next step is. */
+  .point { outline: 2px solid var(--d-warn); outline-offset: -1px; animation: point 1.4s ease-in-out infinite; }
+  .phone .d-row.point, .phone .d-check.point, .phone .d-grip.point, .phone .d-previous.point, .phone .d-number.point { border-radius: .7rem; }
+  @keyframes point { 50% { outline-color: transparent; } }
+
+  .search { max-width: 42rem; margin-bottom: 1.5rem; }
+  .search label { display: block; font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; margin-bottom: .75rem; }
+  .search input {
+    width: 100%; height: 3.25rem; padding: 0 1.25rem; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); font-size: 1.05rem;
+  }
+  .search input::placeholder { color: var(--muted); opacity: 1; }
+  .search p { margin: .6rem 1.25rem 0; }
+
+  .intro { color: var(--muted); }
+  details { border-top: 1px solid var(--line); }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary {
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    min-height: 3.4rem; padding: .7rem 0; cursor: pointer; font-weight: 500; line-height: 1.35; list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: ""; flex: none; width: .5rem; height: .5rem; margin-right: .35rem;
+    border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s;
+  }
+  details[open] summary::after { transform: rotate(225deg); }
+  details[open] { padding-bottom: .75rem; }
+  details p, details li { color: var(--muted); }
+  details strong { color: var(--text); font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
-  <a class="back" href="./">&larr; Terug naar de downloadpagina</a>
+  <div class="top">
+    <a class="brand" href="./">
+      <svg viewBox="10 10 80 80" aria-hidden="true">
+        <rect class="mark-bar" x="10" y="47" width="80" height="6" rx="3"/>
+        <rect class="mark-plate" x="30" y="36" width="7" height="28" rx="2.5"/>
+        <rect class="mark-plate" x="39" y="28" width="9" height="44" rx="3"/>
+        <rect class="mark-plate" x="50" y="20" width="12" height="60" rx="3.5"/>
+        <rect class="mark-bar" x="64" y="41" width="5" height="18" rx="1.5"/>
+        <path class="mark-spark" d="M79 18 C80 24 80 24 86 25 C80 26 80 26 79 32 C78 26 78 26 72 25 C78 24 78 24 79 18 Z"/>
+      </svg>
+      FitLog
+    </a>
+    <a href="./">Downloaden</a>
+    <a href="privacy.html">Privacy</a>
+  </div>
 
   <h1>Hoe FitLog werkt</h1>
-  <p class="version">Beschrijft versie 1.70. Komt iets hieronder niet overeen
-    met wat je op je scherm ziet, dan loopt deze pagina achter — de app is
-    leidend.</p>
-
-  <p>
-    Het meeste in FitLog wijst zichzelf: je tikt op een routine en je ziet een
-    routine. Deze pagina gaat over de twee dingen die dat niet doen — wat er
-    met je gegevens gebeurt, en de handelingen die je niet kunt zien.
+  <p class="lead">
+    Veel in FitLog zit achter een tik of een veeg. Probeer het hieronder uit,
+    of zoek meteen op wat je wil weten.
   </p>
 
-  <h2>Je gegevens</h2>
+  <div class="demo" id="demo" hidden>
+    <div class="steps">
+      <h2>Probeer een workout</h2>
+      <p class="small" id="d-count" aria-live="polite"></p>
+      <ol id="d-steps"></ol>
+      <div class="buttons">
+        <button id="d-skip">Sla deze over</button>
+        <button id="d-reset">Begin opnieuw</button>
+      </div>
+      <p id="d-said" class="small" aria-live="polite"></p>
+    </div>
+    <div class="phone" role="group" aria-label="Een nagemaakte workout om uit te proberen">
+      <div class="d-screen">
+        <div class="d-title"><strong>Push</strong><small id="d-total"></small></div>
+        <div id="d-list"></div>
+      </div>
+      <button class="d-rest" id="d-rest" hidden><i></i><span><small>Rust</small><strong></strong></span></button>
+      <div class="d-message" id="d-message" role="status" hidden><span></span><button>Zet terug</button></div>
+      <div class="d-sheet" id="d-sheet" hidden></div>
+    </div>
+  </div>
 
-  <div class="card warn">
-    <h3>Lees dit voordat je begint te loggen</h3>
+  <div class="note">
     <p>
-      Je database en je foto's zijn versleuteld en staan alleen op je
-      telefoon. Er is geen
-      server met een kopie en geen "wachtwoord vergeten"-mail, want er is
-      niemand om die te sturen.
-    </p>
-    <p>
-      Heb je een pincode ingesteld, dan betekent dat: <strong>vergeet je die
-      en heb je je herstelzin niet, dan is alles weg.</strong> Niet "moeilijk
-      terug te halen" — onmogelijk, ook voor mij.
+      <strong>Schrijf je herstelzin op voor je begint te loggen.</strong>
+      Je gegevens staan alleen op je gsm. Vergeet je je pincode en heb je die
+      twaalf woorden niet, dan is alles weg, ook voor mij.
+      <a href="#waarvoor-dient-mijn-herstelzin">Meer over de herstelzin</a>
     </p>
   </div>
 
-  <h3>De herstelzin</h3>
-  <p>
-    Bij het instellen krijg je twaalf woorden, of je nu een pincode zet of
-    niet. Die zijn de enige andere sleutel tot je database. Schrijf ze op papier en leg dat ergens waar je het
-    terugvindt; een schermfoto op hetzelfde toestel helpt je niet als je dat
-    toestel kwijt bent.
-  </p>
-  <p>
-    Bij het invoeren maakt het niet uit of je hoofdletters gebruikt of hoeveel
-    spaties je zet — de app haalt dat er zelf uit. De volgorde van de woorden
-    maakt wél uit.
-  </p>
-  <p>
-    De woorden helpen ook als Android de sleutels van FitLog kwijtraakt,
-    bijvoorbeeld na een update. Je gegevens staan dan nog op je telefoon, en
-    FitLog toont <em>Je sleutel is weg, je gegevens niet</em> in plaats van
-    het eerste scherm. Typ je twaalf woorden en alles opent weer; een
-    pincode stel je daarna opnieuw in bij Beveiliging. Kan Android de
-    sleutel even niet lezen, dan staat er ook <em>Opnieuw proberen</em>.
-    FitLog wist zelf nooit iets. Is je database er niet meer terwijl de
-    sleutel er nog is, dan zegt FitLog dat eerst, en begin je pas met lege
-    gegevens als je daarvoor kiest.
-  </p>
+  <div class="search" id="search" hidden>
+    <label for="q">Wat wil je weten?</label>
+    <input id="q" type="search" placeholder="Bijvoorbeeld back-up, pincode of deload" autocomplete="off">
+    <p class="small" id="found" aria-live="polite" hidden></p>
+  </div>
 
-  <h3>Back-ups</h3>
-  <p>
-    Onder <strong>Instellingen &rarr; Back-up en export</strong> maak je een
-    <code>.fitlog</code>-bestand: je hele database plus je voortgangsfoto's,
-    versleuteld met je herstelzin, de twaalf woorden die je bij de start
-    opschreef. Dat bestand kan je bewaren waar je wil. Zonder die woorden is
-    het onleesbaar, ook voor wie het bestand in handen krijgt.
-  </p>
-  <p>
-    Terugzetten vervangt alles wat er op dat moment in de app staat. Een
-    herstel van een groot bestand duurt even; laat het scherm aan staan tot het
-    klaar is. Voor FitLog iets vervangt, controleert het de back-up: dat de
-    sleutel erin past, dat de database heel is en dat ze niet uit een
-    nieuwere versie van FitLog komt. Je gegevens van ervoor blijven staan tot
-    de back-up open is. Stopt het terugzetten halverwege, omdat je gsm
-    uitvalt bijvoorbeeld, dan maakt FitLog het bij de volgende start af, of
-    zet het je oude gegevens terug, zodat je nooit met niets blijft zitten.
-    Een back-up van deze versie opent niet in een oudere versie van FitLog.
-  </p>
-  <p>
-    Bovenaan zet je <em>Automatische back-up</em> aan. Je kiest één keer een
-    map - het liefst een die je gsm naar de cloud kopieert, of een die je
-    soms naar je computer haalt - en FitLog zet er elke week een
-    versleutelde back-up in, met de datum in de naam. De eerste komt er
-    meteen. Het gebeurt kort nadat je de app opent, als de laatste back-up
-    (ook een die je zelf maakte) een week oud is; de laatste drie blijven
-    bewaard, en back-ups die je zelf in die map zette, blijven staan. Is de
-    map weg of mag FitLog er niet meer in schrijven, dan zegt dit scherm
-    dat, en blijft de herinnering op het Start-tabblad staan. Uitzetten geeft
-    de toegang tot de map terug.
-  </p>
-  <p>
-    Helemaal onderaan, onder <em>Gevarenzone</em>, staat
-    <em>Alle gegevens wissen</em>. Dat vraagt het twee keer, de tweede keer
-    door WISSEN te laten typen, want er is geen weg terug.
-  </p>
-  <p>
-    Er staat ook een export naar CSV. Die is niet versleuteld en bedoeld om je
-    cijfers in een rekenblad te bekijken — niet als back-up, want foto's en
-    instellingen gaan er niet in mee.
-  </p>
+  <div class="split">
+    <nav class="toc" aria-label="Onderwerpen">
+      <a href="#workout">Een workout doen</a>
+      <a href="#start">Start</a>
+      <a href="#routines">Routines en oefeningen</a>
+      <a href="#schemas">Schema's en deload</a>
+      <a href="#voortgang">Voortgang en geschiedenis</a>
+      <a href="#herstel">Herstel, slaap en Health Connect</a>
+      <a href="#voeding">Voeding en supplementen</a>
+      <a href="#coach">De AI-coach</a>
+      <a href="#gegevens">Je gegevens</a>
+      <a href="#profiel">Profiel en instellingen</a>
+    </nav>
+    <div class="content">
+    <section id="workout">
+      <h2>Een workout doen</h2>
+      <p class="intro">Wat je in de demo hierboven deed, en wat er nog kan.</p>
+      <details id="hoe-log-ik-een-set">
+        <summary>Hoe log ik een set?</summary>
+        <p>Tijdens een workout staat er één oefening open, met haar sets. Vul
+        je gewicht en herhalingen in en tik op het vakje rechts: de set is af
+        en je rust begint. Na de laatste set gaat de volgende oefening vanzelf
+        open.</p>
+        <p>Wat je vorige keer deed, staat naast elke set. Een tik erop vult
+        het in, zodat je het alleen nog moet bijstellen.</p>
+        <p>FitLog vraagt per oefening wat erbij past: kilo's en herhalingen
+        voor wat je tilt, tijd voor een plank, afstand en tijd voor cardio.
+        Klopt dat niet, dan pas je het type aan via ⋮ op de pagina van de
+        oefening.</p>
+      </details>
+      <details id="welke-gebaren-zijn-er-tijdens-een-workout">
+        <summary>Welke gebaren zijn er tijdens een workout?</summary>
+        <ul>
+          <li><strong>Tik op het vakje</strong>: af. Nog een tik:
+          overgeslagen. Een derde tik: weer leeg.</li>
+          <li><strong>Hou het vakje ingedrukt</strong>: meteen terug naar
+          leeg.</li>
+          <li><strong>Tik op wat je vorige keer deed</strong>: vult de set
+          in.</li>
+          <li><strong>Tik op het setnummer</strong>: kies warming-up, normaal,
+          dropset of tot falen.</li>
+          <li><strong>Veeg een set naar links</strong>: weg.</li>
+          <li><strong>Tik op de naam van de open oefening</strong>: toont hoe
+          je ze uitvoert.</li>
+          <li><strong>Sleep aan het greepje</strong>: verplaatst de oefening.
+          Alles klapt even dicht tot een lijst.</li>
+          <li><strong>Tik op de rustbalk</strong>: de timer groot, met 15
+          seconden meer of minder.</li>
+          <li><strong>Veeg het streepje boven het toetsenblok omlaag</strong>:
+          toetsenblok weg.</li>
+        </ul>
+      </details>
+      <details id="waar-komt-het-gewicht-vandaan-dat-fitlog-voorstelt">
+        <summary>Waar komt het gewicht vandaan dat FitLog voorstelt?</summary>
+        <p>Uit je vorige keer. Haalde je in elke werkset je doel, met een RPE
+        van hoogstens 8,5 of zonder RPE, dan staat er een stap zwaarder, zoals
+        <em>Probeer 82,5 kg × 8</em>. Haalde je het niet, dan blijft het
+        gewicht en mik je op je doel. Bij RPE 9 of meer doe je hetzelfde nog
+        eens.</p>
+        <p>De stap is wat je bij die oefening gewoonlijk bijlegt. Zonder
+        geschiedenis is dat twee keer je kleinste schijf op een stang, 2 kg
+        bij dumbbells en 2,5 kg bij machines en kabels. Zonder gewicht is het
+        een herhaling meer, bij een plank vijf seconden.</p>
+        <p><em>Invullen</em> zet het in je open sets; afvinken doe je zelf.
+        Uitzetten kan onder <em>Instellingen → Training</em>, bij <em>Hint per
+        oefening</em>.</p>
+      </details>
+      <details id="het-toestel-is-bezet-kan-ik-wisselen">
+        <summary>Het toestel is bezet. Kan ik wisselen?</summary>
+        <p>Ja, met <em>Oefening vervangen</em> onder ⋮ bij de oefening.
+        Bovenaan staan hoogstens tien oefeningen voor dezelfde spier: eerst
+        wat je het afgelopen jaar het vaakst deed, dan wat hetzelfde materiaal
+        gebruikt.</p>
+      </details>
+      <details id="kan-ik-links-en-rechts-apart-loggen">
+        <summary>Kan ik links en rechts apart loggen?</summary>
+        <p>Ja, met <em>Eén arm per keer</em> onder ⋮ en dan <em>Meer
+        opties</em>. Elke kant krijgt haar eigen geschiedenis, want wat je met
+        één hand tilt, zegt niets over twee. Daar staan ook <em>Warming-up
+        berekenen</em> en <em>Superset maken</em>.</p>
+      </details>
+      <details id="hoe-stop-ik-een-workout">
+        <summary>Hoe stop ik een workout?</summary>
+        <p>Tik bovenaan op <em>Afronden</em>. Heb je nog niets afgevinkt, dan
+        kan je daar ook <em>Stoppen zonder bewaren</em>.</p>
+        <p>Daarna zie je waarop je sterker werd en welke spieren je trainde.
+        Met de schuifbalk zeg je hoe zwaar het was; dat telt mee in je
+        herstel. Je kan er een notitie toevoegen, je supplementen afvinken of
+        alles <em>Opslaan als routine</em>.</p>
+      </details>
+      <details id="kan-ik-loggen-zonder-de-app-te-openen">
+        <summary>Kan ik loggen zonder de app te openen?</summary>
+        <p>Ja. Je workout staat in je statusbalk en, op een gsm die dat heeft
+        (OnePlus, Samsung of Xiaomi vanaf Android 16), in het eiland bovenaan.
+        Dicht zie je wat je moet tillen of hoelang je nog rust. Open zie je de
+        oefening en drie knoppen:</p>
+        <ul>
+          <li><strong>Klaar</strong> vinkt de set af met wat er staat, en je
+          rust begint.</li>
+          <li><strong>Wijzig</strong> opent een klein venster om het gewicht
+          en de herhalingen aan te passen.</li>
+          <li><strong>Coach</strong> opent hetzelfde venster met de coach. Met
+          een pincode vraagt het die eerst.</li>
+        </ul>
+        <p>Een recordpoging of een loop vul je in de app zelf in. Staat je
+        workout niet in het eiland, kijk dan bij <em>Instellingen → Meldingen
+        → Workout in het eiland</em>. Op een OnePlus moet je live-meldingen
+        zelf aanzetten.</p>
+      </details>
+    </section>
 
-  <h3>Pincode en vergrendelen</h3>
-  <p>
-    Een pincode is aan te raden maar niet verplicht. Sla je hem over, dan
-    opent FitLog meteen: je sleutel blijft beschermd door de Keystore van je
-    toestel, maar wie je ontgrendelde telefoon vasthoudt ziet je trainingen.
-    Je kunt hem later alsnog aanzetten.
-  </p>
-  <p>
-    Met een pincode sluit de app zichzelf af nadat je hem hebt weggelegd. Hoe
-    snel bepaal je onder <strong>Instellingen &rarr; Beveiliging</strong>:
-    meteen, na 1, 5 of 15 minuten, of nooit. Je vingerafdruk is daarbij een
-    snelkoppeling naast je pincode, geen vervanging — je pincode blijft altijd
-    werken.
-  </p>
+    <section id="start">
+      <h2>Start</h2>
+      <p class="intro">Wat er vandaag op het programma staat.</p>
+      <details id="wat-betekenen-de-cirkels-bovenaan">
+        <summary>Wat betekenen de cirkels bovenaan?</summary>
+        <p>Dat zijn de dagen van deze week. Een volle cirkel is een dag dat je
+        trainde, een open cirkel een dag waarop nog iets gepland staat, en het
+        streepje is vandaag. Tik op een dag voor de training of de
+        routine.</p>
+        <p>Een trainingsdag loopt van vier uur 's ochtends tot vier uur de
+        volgende ochtend. Train je om half één 's nachts, dan telt dat nog
+        voor de dag ervoor.</p>
+      </details>
+      <details id="hoe-kiest-fitlog-wat-ik-vandaag-doe">
+        <summary>Hoe kiest FitLog wat ik vandaag doe?</summary>
+        <p>In deze volgorde:</p>
+        <ol>
+          <li><strong>Je volgt een schema</strong>: de volgende sessie ervan,
+          op welke dag ook.</li>
+          <li><strong>Je plande routines in op dagen</strong>: die van
+          vandaag. Meerdere op één dag mag.</li>
+          <li><strong>Vandaag staat er niets, andere dagen wel</strong>: het
+          is een rustdag. Je ziet hoe ver je spieren hersteld zijn en wat er
+          daarna komt.</li>
+          <li><strong>Je hebt geen planning</strong>: je favorieten, de meest
+          gebruikte eerst.</li>
+          <li><strong>Je hebt ook geen favorieten</strong>: de routine die je
+          het langst niet deed.</li>
+        </ol>
+      </details>
+      <details id="waarom-zegt-fitlog-dat-een-sessie-beter-kan-wachten">
+        <summary>Waarom zegt FitLog dat een sessie beter kan wachten?</summary>
+        <p>FitLog kijkt voor elke sessie naar drie dingen, zonder
+        internet:</p>
+        <ul>
+          <li>een spier die de sessie echt werk geeft (drie werksets of meer)
+          en volgens de schatting nog meer dan twaalf uur nodig heeft;</li>
+          <li>een nacht korter dan zes uur, of een slaapscore onder 60;</li>
+          <li>een HRV of rusthartslag die duidelijk van je gewone afwijkt.
+          Daarvoor heb je Health Connect nodig.</li>
+        </ul>
+        <p>Spreekt er niets tegen, dan staat er <em>Klaar voor</em> en de
+        naam. Bij één ding ga je gewoon, met een regel die zegt wat het is.
+        Bij twee of meer staat er dat de sessie beter kan wachten. Dan kan je
+        een andere sessie van deze week doen als er een klaar is, dezelfde
+        <em>lichter</em>, of <em>toch</em> gaan.</p>
+        <p>Tik op de regel en je ziet waar het vandaan komt. Weet FitLog niets
+        over je spieren en je nacht, dan staat er geen regel.</p>
+      </details>
+      <details id="wat-is-een-lichtere-sessie">
+        <summary>Wat is een lichtere sessie?</summary>
+        <p>Een sessie zo licht als je deload-instellingen zeggen, maar alleen
+        die ene keer. Ze krijgt het label <em>Lichter</em>. Je volgende
+        voorstel komt weer uit je laatste gewone sessie.</p>
+      </details>
+      <details id="wat-staat-er-onderaan">
+        <summary>Wat staat er onderaan?</summary>
+        <p>Je voeding, je supplementen en je stappen van vandaag, elk alleen
+        als je het gebruikt. Tik op een rij om het scherm erachter te
+        openen.</p>
+        <p>Loopt er een workout, dan staat die op Start in de plaats van je
+        planning. Op elk tabblad brengt een balk onderaan je er meteen
+        naartoe.</p>
+      </details>
+    </section>
 
-  <h3>Wat de app níét doet</h3>
-  <p>
-    Er gaat niets naar buiten: geen analytics, geen crashrapporten, geen
-    reclame, geen synchronisatie. Verwijder je de app, dan is je data weg —
-    daar is geen kopie van.
-  </p>
+    <section id="routines">
+      <h2>Routines en oefeningen</h2>
+      <p class="intro">Alles onder het tabblad Trainen.</p>
+      <details id="hoe-maak-ik-een-routine-en-plan-ik-ze-in">
+        <summary>Hoe maak ik een routine en plan ik ze in?</summary>
+        <p>Tik in <em>Trainen</em> op het plusje. Een routine is een sjabloon:
+        welke oefeningen, hoeveel sets, en als je wil een doel per set.
+        Bovenaan geef je ze een naam, een kleur, een map en een notitie. Hou
+        een oefening vast om ze te verslepen.</p>
+        <p>Inplannen doe je op de pagina van de routine: tik op de balk met de
+        kalender, of kies <em>Inplannen op dagen</em> onder ⋮. Een routine mag
+        op meerdere dagen staan.</p>
+      </details>
+      <details id="hoe-kies-ik-een-eigen-kleur">
+        <summary>Hoe kies ik een eigen kleur?</summary>
+        <p>Kies bij <em>Kleur</em> een vaste kleur, of tik op het laatste
+        bolletje voor het kleurenwiel. Tik of sleep, zet de helderheid goed en
+        kies <em>Gebruiken</em>. De kleur gaat mee in je back-up en als je de
+        routine deelt.</p>
+      </details>
+      <details id="hoe-start-ik-snel">
+        <summary>Hoe start ik snel?</summary>
+        <p>Met ▶ op de rij van de routine. Een tik op de rij zelf opent ze
+        eerst. <em>Lege training starten</em> begint zonder routine.</p>
+        <p>Geef je favorieten een ster op hun pagina. Hou daarna het app-icoon
+        op je beginscherm ingedrukt: je drie meest gedane favorieten staan er
+        klaar.</p>
+      </details>
+      <details id="hoe-deel-ik-een-routine">
+        <summary>Hoe deel ik een routine?</summary>
+        <p>Met een QR-code, zonder internet. De ander scant ze in FitLog via ⋮
+        rechtsboven in <em>Trainen</em>. Daar staat ook <em>Nieuwe
+        map</em>.</p>
+      </details>
+      <details id="hoe-vind-ik-iets-terug">
+        <summary>Hoe vind ik iets terug?</summary>
+        <p>Met het vergrootglas zoek je op de naam van een routine, van een
+        map of op een spiergroep, ook in mappen die dicht staan. <em>Alle
+        oefeningen</em> opent de catalogus. Oefeningen die je vaak doet, geef
+        je een ster; dan filter je op <em>Favoriet</em>.</p>
+      </details>
+      <details id="mijn-oefening-staat-er-niet-in-wat-nu">
+        <summary>Mijn oefening staat er niet in. Wat nu?</summary>
+        <p>Maak ze zelf. Mis je een spiergroep, toestel of categorie, voeg die
+        dan toe onder <em>Instellingen → Eigen keuzelijsten</em>.</p>
+        <p>Een eigen categorie rekent altijd zoals een van de acht vaste. Zo
+        maak je bijvoorbeeld <em>Slee</em> die als <em>Tijd</em> rekent: je
+        logt ze in minuten, onder jouw naam. Verwijderen kan zolang geen
+        oefening ze gebruikt.</p>
+      </details>
+    </section>
 
-  <h3>Health Connect</h3>
-  <p>
-    Health Connect is de plek op Android waar je horloge, je slimme
-    weegschaal en apps als Samsung Health of Google Health hun gegevens
-    delen. Onder <em>Instellingen → Health Connect</em> verbind je FitLog
-    ermee. Health Connect vraagt dan zelf, per gegeven, wat FitLog mag lezen:
-    je slaap met de fasen, HRV, rusthartslag, gewicht, je loop- en
-    fietssessies, je hartslag tijdens je trainingen en je slaap, je
-    zuurstofsaturatie tijdens je slaap, en je stappen. Wat je weigert,
-    blijft gewoon weg. Het is een verbinding tussen apps op je gsm; ook hier gaat
-    niets over het internet. Op Android 14 en nieuwer zit Health Connect
-    ingebouwd, op oudere toestellen installeer je het uit de Play Store.
-    FitLog vraagt daarom vanaf versie 1.41 minstens Android 8.
-  </p>
-  <p>
-    Wat binnenkomt, zet FitLog in zijn eigen database: de eerste keer een
-    maand terug, daarna telkens je de app opent (hooguit om het kwartier) of
-    op <em>Nu ophalen</em> tikt. Je nachten komen zo vanzelf binnen, en je
-    gewicht staat bij je gewicht en maten. Wat je zelf invult, gaat voor: een
-    nacht of gewicht dat je zelf ingaf, wordt nooit overschreven, en een
-    geïmporteerde nacht die je aanpast, wordt de jouwe. Onder een nacht die
-    van je horloge kwam, staat <em>via Health Connect</em>.
-  </p>
-  <p>
-    Droeg je een horloge tijdens een training in FitLog, dan haalt FitLog de
-    hartslag van precies die minuten op en zet het gemiddelde en het hoogste
-    bij die training in je geschiedenis — ook de coach kan ze dan zien, als
-    je gezondheidsgegevens met hem deelt (zie hieronder). Een
-    horloge geeft zijn metingen soms pas later door; bij het volgende ophalen
-    komen ze er alsnog bij. Verbond je Health Connect vóór versie 1.43, dan
-    vroeg FitLog nog niet om je hartslag: onder <em>Instellingen → Health
-    Connect</em> staat dan wat FitLog nog niet mag lezen, met een knop om het
-    toe te staan.
-  </p>
-  <p>
-    Wil je dat je trainingen ook in die andere apps staan, zet dan
-    <em>Trainingen ook naar Health Connect</em> aan. Een afgewerkte training
-    gaat er dan heen als krachttraining, met de naam, het begin en het einde
-    — geen oefeningen, sets of gewichten. Bij het aanzetten gaat de laatste
-    maand mee. Wis je een training in FitLog, dan verdwijnt ze daar ook.
-  </p>
-  <p>
-    <em>Ontkoppelen</em> stopt alles en geeft FitLog's toegang terug. Wat al
-    binnenkwam, kan je houden of wissen; wat je zelf invulde, blijft altijd
-    staan, en wat FitLog naar Health Connect schreef ook.
-  </p>
-  <p>
-    Onder <em>Instellingen → Meldingen → Ochtendrapport</em> zet je
-    <em>Elke ochtend een rapport</em> aan en kies je een uur (standaard 7:00). Op dat uur, of een paar minuten later
-    als Android dat beter uitkomt, haalt FitLog zelf je nacht
-    uit Health Connect, stelt het rapport op — met de coach als die aanstaat —
-    en stuurt je een melding met je slaapscore en wat er nog herstelt. Tik
-    erop en je komt op <em>Herstel</em>. Health Connect vraagt daarvoor één
-    keer of FitLog ook mag lezen als je de app niet open hebt; zeg je nee, dan
-    komt het rapport er toch, met wat er binnen was toen je de app het laatst
-    opende. Gebruik je een pincode, dan blijft je logboek dicht tot jij het
-    opent: op het uur krijg je een melding dat het rapport klaarstaat, en het
-    wordt gemaakt zodra je FitLog ontgrendelt. Stond je gsm uit op dat uur,
-    dan gebeurt hetzelfde bij het openen.
-  </p>
-  <p>
-    Wat binnenkomt, blijft op je gsm. De AI-coach ziet het alleen als je
-    onder <em>Instellingen → AI-coach</em> <em>Gezondheidsgegevens delen met
-    de coach</em> aanzet; dat staat uit tot jij het aanzet, en de app zegt
-    eerst waar het dan heen gaat. Aan kan hij je nachten, HRV, rusthartslag,
-    gewicht, stappen en lopen opzoeken als je hem iets vraagt, net zoals hij
-    je trainingen kan opzoeken, en onder zijn antwoord staat dan dat hij dat
-    deed. Uit ziet hij alleen nachten en metingen die je zelf invulde, rekent
-    hij je herstel zonder wat het horloge zei, en schrijft hij het
-    ochtendrapport niet als er een nacht van je horloge in staat: dan staat
-    het rapport er in de woorden van de app.
-  </p>
+    <section id="schemas">
+      <h2>Schema's en deload</h2>
+      <p class="intro">Een plan van een paar weken, en een pauze op tijd.</p>
+      <details id="hoe-maak-ik-een-schema">
+        <summary>Hoe maak ik een schema?</summary>
+        <p>Een schema maak je met de coach, dus je hebt een sleutel nodig.
+        Kies in <em>Trainen</em> bovenaan <em>Schema's</em> en tik op het
+        plusje. Je vult in wat je wil bereiken, welke split, op welke dagen,
+        en wie de gewichten bijstelt: <em>FitLog</em>, gratis, of de
+        <em>Coach</em>, voor één vraag per week.</p>
+        <p><em>Bespreek met de coach</em> opent een gesprek. Eerst stelt hij
+        de opzet voor, daarna één sessie per keer. Onder elke stap kies je
+        <em>Goedkeuren</em> of <em>Aanpassen</em>. Pas als alles goedgekeurd
+        is, verschijnt <em>Start schema</em>. Er loopt één schema
+        tegelijk.</p>
+      </details>
+      <details id="moet-ik-me-aan-de-dagen-houden">
+        <summary>Moet ik me aan de dagen houden?</summary>
+        <p>Nee, ze zijn een richtlijn. Een sessie telt in de week dat je ze
+        doet. Sloeg je er een over, dan zet de coach zondagavond een voorstel
+        klaar: inhalen, verschuiven of de week overdoen. Je kiest
+        <em>Aanvaarden</em> of <em>Houden</em>; zonder jou verandert er
+        niets.</p>
+      </details>
+      <details id="hoe-volg-ik-mijn-schema-op">
+        <summary>Hoe volg ik mijn schema op?</summary>
+        <p>Onder <em>Schema's</em> zie je in welke week je zit, wat je al deed
+        en wat er nog komt. Bij de sessie die je nu best doet, staat
+        <em>Start</em>.</p>
+        <p>In het gesprek van het schema opent het icoon rechtsboven een
+        paneel met vier tabbladen: <em>Week</em>, <em>Sessies</em>,
+        <em>Weken</em> en <em>Instellen</em>. Met <em>Bespreek</em> gaat je
+        volgende vraag over één sessie. Bij <em>Instellen</em> verander je je
+        doel en je dagen, zonder dat het een vraag kost.</p>
+      </details>
+      <details id="wat-is-een-deload">
+        <summary>Wat is een deload?</summary>
+        <p>Een periode lichter trainen, zodat je lichaam bijkomt. Je plant er
+        een via ⋮ rechtsboven in <em>Trainen</em>, van één tot eenentwintig
+        dagen.</p>
+        <p>Een sessie in een deload maakt FitLog zelf lichter: standaard de
+        helft van de werksets, 10% minder gewicht en dezelfde herhalingen,
+        zonder dropsets en sets tot falen. Recordpogingen staan uit, tenzij je
+        ze toestaat. Daarna kijkt FitLog over de deload heen, zodat hij niet
+        telt als achteruitgang.</p>
+      </details>
+      <details id="waarom-stelt-fitlog-een-deload-voor">
+        <summary>Waarom stelt FitLog een deload voor?</summary>
+        <p>Standaard na zes weken training zonder pauze, of als twee
+        oefeningen stilstaan. <em>Later</em> legt het voorstel drie dagen weg,
+        het belletje zet voorstellen uit. Alles stel je in onder
+        <em>Instellingen → Training → Deload</em>.</p>
+      </details>
+    </section>
 
-  <h3 id="coach">De AI-coach</h3>
-  <p>
-    De coach gebruikt het internet, en staat uit. Zet je het aan, dan werkt het met een gratis sleutel van jezelf, van
-    <em>Google AI Studio</em>. Onder <em>Instellingen → AI-coach</em> tik je op
-    <strong>Coach aanzetten</strong>, en de app neemt je in drie stappen mee:
-    eerst wat er meegaat, dan <em>Haal mijn gratis sleutel</em> - dat opent
-    AI Studio over de app, waar je inlogt en de sleutel kopieert die er
-    meestal al klaarstaat - en dan plakken. Kom je terug met iets op je
-    klembord, dan zegt de app dat; ze leest het pas als je op
-    <em>Plakken</em> tikt. <em>Testen en bewaren</em> vraagt Google de lijst met
-    modellen - dat kost niets van je daglimiet - en bewaart de sleutel pas als
-    hij werkt. Een sleutel van een andere dienst wordt geweigerd met de reden
-    erbij: FitLog werkt op dit moment alleen met Google. Een andere sleutel
-    plakken doe je later met <em>Vervangen</em> bij <em>Instellingen →
-    AI-coach</em>. Je betaalt per vraag rechtstreeks aan die dienst,
-    niet aan mij. Zonder sleutel maakt de coach geen enkele verbinding.
-  </p>
-  <p>
-    Wat meegaat, is je vraag en wat de coach in je logboek opzoekt om te
-    antwoorden. Met een <strong>gratis</strong> sleutel mag Google dat volgens
-    zijn voorwaarden gebruiken om zijn producten te verbeteren, en kunnen
-    mensen bij Google het daarvoor lezen; met een betaalde sleutel niet.
-    Achter <em>Wat gaat er naar Google?</em> onder <em>Instellingen →
-    AI-coach</em> staat een link naar de
-    <a href="https://ai.google.dev/gemini-api/terms" rel="noopener">voorwaarden
-    van Google</a>. Stuur de coach dus niets wat je liever voor jezelf houdt.
-    Alles over wat er waarheen gaat, staat in de
-    <a href="privacy.html">privacyverklaring</a>; ook in de app, onder
-    <em>Over FitLog</em>.
-  </p>
-  <p>
-    De coach gaat over trainen, oefeningen, herstel en over deze app zelf. Hij
-    krijgt bijna niets over jou mee met je vraag - wat wel, staat hieronder;
-    de rest moet hij opvragen, en hij kan
-    alleen dingen opvragen die de app hem aanbiedt: de oefeningencatalogus, je
-    laatste sessies en de geschiedenis van één oefening (met je notities, je
-    RPE en je PR-pogingen), de training die nu bezig is (ook wat je al
-    invulde maar nog niet afvinkte), je records, je
-    routines, je weekcijfers, je lichaamsmetingen, je nachten met hun
-    slaapscore, je HRV en rusthartslag, je loop- en fietssessies, je herstel
-    per spiergroep, je stappen en je zuurstof tijdens de nacht, welke
-    oefeningen stilstaan, welk materiaal je gebruikt en je glazen per dag.
-    Wat uit Health Connect komt, alleen als je <em>Gezondheidsgegevens delen
-    met de coach</em> aanzette.
-    Het antwoord verschijnt terwijl de coach het schrijft, letter per letter.
-    Zoekt hij eerst iets op in je logboek, dan staat er wat hij bekijkt; een
-    voorstel als kaartje komt erbij zodra het antwoord af is. Valt de
-    verbinding halverwege weg, dan blijft je vraag staan en zegt de app dat;
-    een half antwoord wordt niet bewaard.
-    Onder elk antwoord staat in gewone
-    taal wat hij bekeken heeft, en wat de vraag aan tokens kostte. Van jou
-    zelf kent hij alleen je naam, tenzij je in de instellingen van de coach
-    <em>Je profiel delen</em> aanzet. Dan gaan je leeftijd, geslacht en
-    lengte mee met elke vraag, zo ver je ze bij Profiel invulde, en leest hij
-    hoe je je zaal beschreef bij <em>Profiel → Waar je traint</em> - samen
-    met welke oefeningen en welk materiaal je de laatste weken echt
-    gebruikte, wanneer hij oefeningen voor je kiest. Datums gaan
-    mee als dag, nooit als tijdstip; alleen bij je nachten gaat het uur mee
-    waarop je in slaap viel en wakker werd, want daar gaat slaapadvies over.
-  </p>
-  <p>
-    Open je Chat, dan krijg je een <strong>nieuw gesprek</strong>: bij het
-    opstarten van de app, en als je er langer dan een halfuur uit was. Wissel
-    je even van tabblad, dan blijft je gesprek staan. Loopt er een
-    <strong>workout</strong>, dan opent Chat het gesprek van die workout, met
-    bovenaan welke workout en hoe lang al. Dat is hetzelfde gesprek als dat
-    van de knop <em>Coach</em> in het eiland: wat je daar vroeg, staat hier, en
-    omgekeerd. Na de workout vind je het terug onder haar naam.
-  </p>
-  <p>
-    Een leeg gesprek stelt <strong>vragen voor jou</strong> voor, gemaakt uit
-    wat er nu speelt: de workout die loopt, wat er vandaag gepland staat, een
-    spiergroep die nog herstelt, een oefening die stilstaat, of het tijd is
-    voor een deload, een nieuw record, hoe lang je niet trainde, een korte
-    nacht. Onder elke vraag staat waarom ze er staat, en een tik stelt ze.
-    <em>Andere vragen</em> toont de volgende. Ze worden op je gsm gemaakt: er
-    gaat niets weg tot je er een aantikt.
-  </p>
-  <p>
-    Je eerdere gesprekken staan in het <strong>paneel</strong> achter ☰
-    linksboven: <em>Nieuw gesprek</em>, zoeken (ook in wat erin staat), wat je
-    vastpinde, je mappen, onder <em>Nu</em> het gesprek van de workout die
-    loopt, en de rest per dag. Met ⋮ of lang drukken pin je er een vast, zet
-    je het in een map (of maak je er een), haal je het uit een map, hernoem
-    of verwijder je het. Een tik op een map klapt ze open of dicht; met ⋮
-    hernoem of verwijder je ze, en wat erin zat blijft, zonder map. Open je
-    een gesprek, dan sta je bij het laatste bericht. Onderaan staan <em>Wat
-    de coach onthoudt</em> en <em>Instellingen</em>. Rechtsboven in Chat begin je
-    met het potlood een nieuw gesprek; ⋮ ernaast doet met het gesprek dat open
-    staat hetzelfde als ⋮ in het paneel. Bovenaan het paneel wissel je tussen
-    <em>Chats</em> en <em>Schema's</em>: daar staan je schema's - lopend, in
-    voorbereiding en afgerond - elk met het gesprek waarin het gemaakt werd,
-    en <em>Nieuw schema</em>.
-  </p>
-  <p>
-    Typ <strong>/</strong> in het veld voor de <strong>commando's</strong>:
-    een lijst boven het veld, met wat elk doet en of het <em>gratis</em> is of
-    <em>1 vraag</em> kost. Gratis, op je gsm: <em>/nieuw</em>,
-    <em>/onthoud</em> (iets in het geheugen van de coach), <em>/geheugen</em>,
-    <em>/kosten</em> (wat dit gesprek en vandaag kostten), <em>/pin</em>,
-    <em>/map</em> (dit gesprek in een map, die desnoods gemaakt wordt) en
-    <em>/help</em>. Eén vraag aan de coach: <em>/samenvat</em> begint een
-    nieuw gesprek met een samenvatting van dit, zodat een lang gesprek niet
-    bij elke vraag helemaal meegaat; <em>/workout</em>, <em>/week</em> en
-    <em>/maand</em> stellen je prompt van dat geplande moment, ook als het uit
-    staat, met het antwoord in dit gesprek; en <em>/schema</em> in het gesprek
-    van een schema. Onder <em>Eigen snelle vragen</em> geef je een vraag met
-    de knop / een naam: dan stelt <em>/rug</em> die vraag.
-  </p>
-  <p>
-    De coach heeft een <strong>geheugen</strong>: korte notities over wat je
-    hem zelf vertelde en dat blijft gelden - een doel, een blessure, wanneer
-    je traint, wat je thuis hebt, hoe je je antwoorden wil. Wat in je logboek
-    staat, onthoudt hij niet; dat zoekt hij telkens opnieuw op. En niets uit
-    Health Connect. Zeg "onthoud dat …" en hij doet het. Schrijft hij iets op,
-    dan staat er een kaartje onder zijn antwoord met <em>Aanpassen</em> en
-    <em>Vergeten</em>. De notities gaan mee met elke vraag. Onder
-    <em>Instellingen → AI-coach → Geheugen</em> zie je ze allemaal (hoogstens
-    twintig), pas je ze aan, voeg je er zelf een toe, wis je ze, of zet je het
-    geheugen uit: dan blijven ze bewaard, maar gaan ze niet meer mee.
-  </p>
-  <p>
-    Onder <em>Instellingen → AI-coach → Geplande prompts</em> zeg je in je
-    eigen woorden wat de coach op een vast moment voor je schrijft.
-    <em>Na je workout</em> staat standaard uit. Zet je het aan, dan antwoordt
-    de coach op de samenvatting van elke workout die je afrondt, op wat jij
-    vraagt - bijvoorbeeld "Geef een kritische mening over mijn workout". Hij
-    krijgt die workout set per set, wat de routine vraagt en elke oefening de
-    vorige keer. Zijn antwoord blijft bij de workout, ook in Geschiedenis.
-    <em>Opnieuw</em> vraagt het nog eens; <em>Verder vragen</em> zet het klaar
-    in een nieuw gesprek. Het <em>Ochtendrapport</em> en het
-    <em>Weekoverzicht</em> schreef de coach al: daar vervang je zijn opdracht
-    door de jouwe, of zet je hem uit, en dan schrijft FitLog het zelf. Per
-    prompt kies je hoe lang het antwoord mag zijn, zie je wat de coach krijgt,
-    en probeer je hem uit. Elke geplande prompt is één vraag op je sleutel, en
-    telt mee op je daglimiet.
-  </p>
-  <p>
-    Er zijn er meer, allemaal standaard uit: <em>Voor je workout</em>
-    (bovenaan de workout, tik om het helemaal te lezen), het
-    <em>Maandoverzicht</em> (onder Voortgang, en op de eerste van de maand
-    met een melding), <em>Een oefening staat stil</em> (onder de kaart bij die
-    oefening), <em>Beter wachten</em> (in het blad achter <em>Andere
-    keuzes</em> op Vandaag), <em>Je schema is af</em> (onder Schema's),
-    <em>Een mijlpaal</em> (op de samenvatting en Profiel) en <em>Na een
-    weging</em> (op Gewicht en maten, hoogstens één keer per week).
-    <em>Een tijd niet getraind</em> en <em>Een vrij moment</em> komen met een
-    melding en staan als een gesprek in de chat: na het aantal dagen dat je
-    kiest om 18:00, of op jouw dag en uur. Onder <em>Eigen snelle vragen</em>
-    zet je tot tien vragen die als knopjes in de coach staan: één tik, en de
-    vraag is gesteld.
-  </p>
-  <p>
-    Zegt de coach iets wat gevaarlijk is, kwetsend, of gewoon niet klopt, tik
-    dan onder dat antwoord op <em>Melden</em>. Kies waarom, schrijf er als je
-    wil iets bij, en tik op <em>E-mail opstellen</em>: je mail-app opent met de
-    reden, je vraag en het antwoord erin, aan de maker van FitLog. Er gaat
-    niets weg tot jij het verstuurt, en je kan er nog alles in aanpassen. Heb
-    je geen mail-app, dan zet FitLog het op je klembord.
-  </p>
-  <p>
-    Je kan ook foto's meesturen, tot vier per vraag - bijvoorbeeld van een
-    toestel waarvan je de naam niet kent: tik op het fototoestel naast het
-    invoerveld, en kies er uit je galerij meerdere tegelijk of maak er een met
-    de camera. Wat meegaat, staat boven het veld; met het kruisje haal je er
-    een weg. De coach zegt wat hij ziet en zoekt er oefeningen uit de
-    catalogus bij; met meer dan één foto krijgt elke foto een nummer, zodat hij
-    kan zeggen welke hij bedoelt. Die foto's worden kleiner opgeslagen dan een
-    voortgangsfoto - je betaalt ze per token. Bij een vervolgvraag gaan alleen
-    de foto's van je laatste bericht met foto's nog mee, niet die van eerder.
-  </p>
-  <p>
-    Welk model je gebruikt kies je onder <em>Instellingen → AI-coach →
-    Model</em>. Die lijst komt van Google zelf, opgehaald met jouw sleutel, dus
-    je ziet precies wat jouw sleutel aankan — ook modellen die uitkwamen nadat
-    deze app gebouwd werd. Lukt ophalen niet, dan toont de app de handvol namen
-    die ze zelf kent, met de reden erbij.
-  </p>
-  <p>
-    Bovenaan staat <em>Aanbevolen</em>: de lichte Gemini 3-modellen, zoals
-    <em>3.5 Flash Lite</em> en <em>3.1 Flash Lite</em>. Neem daar een van als
-    je sleutel ze aanbiedt. Ze hebben in de gratis laag veruit de meeste ruimte
-    per dag, en dat telt hier zwaar: één vraag waarbij de coach iets in je
-    logboek opzoekt kost twee of drie aanvragen.
-  </p>
-  <p>
-    Een oefening die nog niet in de app zit, kan de coach
-    <em>voorstellen</em>. Dat verschijnt als een kaartje in het gesprek met de
-    details en een knop. Pas als jij op die knop tikt, wordt ze echt
-    aangemaakt, en een oefening die er al is stelt hij niet nog eens voor.
-  </p>
-  <p>
-    Onder <em>Oefening toevoegen</em> staat ook <strong>Toevoegen met
-    foto's</strong>. Die knop voegt de oefening toe en toont twee prompts die
-    de coach schreef: één voor een foto van de startpositie, één voor de
-    eindpositie. Kopieer de eerste met <em>Kopiëren</em>, tik op <em>Open
-    Gemini</em> en plak ze daar voor de startfoto; vraag daarna in hetzelfde
-    gesprek de eindpositie met de tweede prompt - zo lijken de twee foto's op
-    elkaar. Bewaar de foto's en zet ze op de oefening via
-    <em>Bewerken</em> - of stuur ze naar de coach, die zet ze er voor je op.
-    De prompts blijven op het kaartje staan (<em>Prompts voor de foto's</em>),
-    voor als je de foto's later maakt. FitLog zelf praat niet met Gemini: de
-    app opent Gemini, en wat je daar plakt, plak je zelf.
-  </p>
-  <p>
-    Een <strong>eigen oefening</strong> - een die jij of de coach maakte - kan
-    de coach ook <em>aanpassen</em>: de naam, de spiergroepen, het materiaal,
-    de uitleg of de foto's. Dat verschijnt als kaartje met wat er verandert,
-    en pas als je op <em>Toepassen</em> tikt, gebeurt het. Stuur je hem
-    foto's om op een oefening te zetten - bijvoorbeeld de twee die je in
-    Gemini maakte - dan zegt hij welke de start en welke het eind is, en staan
-    ze op het kaartje met <em>Start</em> en <em>Eind</em> eronder: zo zie je
-    een verwisseling voor je tikt. Op de oefening komt een kopie; de foto's in
-    het gesprek blijven staan. Vraag je om een nieuwe oefening en stuur je de
-    foto's meteen mee, dan krijgt ze die bij het toevoegen. De oefeningen die
-    in de app zitten, past de coach nooit aan.
-  </p>
-  <p>
-    Een <strong>routine</strong> maakt de coach wel zelf. Vraag om een
-    "chest day" en hij stelt er een samen op maat: met oefeningen die in je
-    zaal kunnen (zie <em>Profiel → Waar je traint</em>), en herhalingen en gewichten
-    naar wat je echt tilt. Ze komt in de map <strong>Coach</strong> in
-    Trainen, en in het gesprek staat een kaartje met wat hij maakte en
-    waarom. Wil je iets anders - minder sets, geen dips, zwaarder - zeg het
-    gewoon in het gesprek: hij past de routine aan. Dat kan hij alleen bij
-    routines in de map Coach, nooit bij je andere routines, en alleen met
-    oefeningen die echt in de app bestaan. Hoe de routine was voor elke
-    wijziging, blijft bewaard (<em>Vorige versies</em>). Haal je een routine
-    uit de map, dan is ze weer alleen van jou.
-  </p>
-  <p>
-    Over een <strong>deload</strong> weet de coach wat FitLog weet: hoe je
-    hem instelde, of er een loopt of gepland staat, de vorige, hoeveel weken
-    je zonder pauze traint en wat er stilstaat. Een lichtere sessie in een
-    deload leest hij niet als achteruitgang. Hij kan er ook een voorstellen:
-    een kaartje met de dagen en hoe licht, en twee knoppen. <em>Starten</em>
-    start hem zoals hij er staat; <em>Aanpassen</em> opent het startblad met
-    de cijfers van de coach erin. Zelf start de coach er geen.
-  </p>
-  <p>
-    Onder <em>Instellingen → AI-coach</em> staat een balk met je verbruik van
-    vandaag. Tik erop voor je antwoorden en tokens. Let op wat die balk is: de app telt wat ze zelf verstuurde, niet
-    wat er nog van je tegoed over is — dat laatste geeft geen enkele dienst
-    prijs. Ze telt in <em>calls</em>, niet in vragen: een vraag waarbij de
-    coach eerst iets in je logboek opzoekt is er twee of meer, en een gratis
-    laag telt ook calls. De daglimiet is een getal dat je zelf instelt, en ze
-    geldt voor elke vraag: in de chat, en voor wat de coach vanzelf doet.
-    Elke call telt op het moment dat ze vertrekt, ook een die misliep, en
-    gesprekken wissen geeft de dag niet terug. Bij
-    Google begint de dag om middernacht in Californië, dus hier rond negen uur
-    's ochtends; dat is wanneer hun gratis laag terugspringt. Is je gratis
-    daglimiet op, dan zegt de coach dat, met wanneer het weer kan. Vraag je
-    te veel na elkaar, dan zegt hij hoelang je moet wachten - meestal minder
-    dan een minuut. Wordt je sleutel geweigerd, dan brengt <em>Sleutel opnieuw
-    plakken</em> je meteen naar de stap waar je een andere plakt.
-  </p>
-  <p>
-    Je gesprekken staan in dezelfde versleutelde database als de rest, achter
-    je pincode. Je kan een gesprek of alles in één keer wissen, en de sleutel
-    er op elk moment weer uit halen — dan maakt de coach geen verbinding meer
-    (en met <em>Producten online opzoeken</em> uit is de app weer helemaal
-    offline). Hij
-    is geen arts: bij pijn die niet bij spierpijn hoort, verwijst hij je door,
-    en dat hoort hij ook te doen.
-  </p>
+    <section id="voortgang">
+      <h2>Voortgang en geschiedenis</h2>
+      <p class="intro">Of je sterker wordt, en alles wat je al deed.</p>
+      <details id="wat-zie-ik-op-voortgang">
+        <summary>Wat zie ik op Voortgang?</summary>
+        <p>Bovenaan kies je 4 weken, 3 maanden of 1 jaar. Daaronder:</p>
+        <ul>
+          <li><strong>Hoofdoefeningen</strong>: de vier die je het vaakst
+          deed, met je geschatte 1RM en hoeveel die vooruitging. Dat laatste
+          staat er vanaf vier keer.</li>
+          <li><strong>Training</strong>: je workouts, sets en volume, met een
+          grafiek. Tik op de titel van de grafiek om te kiezen wat ze
+          toont.</li>
+          <li><strong>Sets per spiergroep</strong>: je werksets per week.
+          Oranje is een spiergroep die duidelijk minder kreeg dan ervoor.</li>
+          <li><strong>Meer</strong>: je geschiedenis, weekoverzicht, herstel,
+          gezondheid, gewicht en maten, en foto's.</li>
+        </ul>
+      </details>
+      <details id="wanneer-staat-een-oefening-stil">
+        <summary>Wanneer staat een oefening stil?</summary>
+        <p>Als je beste van een sessie minstens vier weken en drie keer niet
+        met 1% omhoog ging. FitLog kijkt naar je geschatte 1RM; zonder gewicht
+        naar je meeste herhalingen, bij een plank naar je langste tijd.</p>
+        <p>Na een pauze van drie weken telt alleen wat je erna deed.
+        Geassisteerde oefeningen en cardio krijgen geen oordeel. Tik op de
+        oefening en je ziet sinds wanneer, met wat je sindsdien deed en hoe je
+        sliep.</p>
+      </details>
+      <details id="ik-vergat-een-training-te-loggen-kan-dat-nog">
+        <summary>Ik vergat een training te loggen. Kan dat nog?</summary>
+        <p>Ja. Tik in je geschiedenis op +, kies een routine of begin leeg, en
+        vul in wanneer het was. Alleen afgevinkte sets worden bewaard.</p>
+        <p>Een oude training pas je aan met <em>⋮ → Bewerken</em>. Als je
+        bewaart, rekent FitLog je volume, records en herstel opnieuw uit. Gaat
+        FitLog intussen op slot, dan is wat je nog niet bewaarde weg.</p>
+      </details>
+      <details id="hoe-zoek-ik-een-oude-training">
+        <summary>Hoe zoek ik een oude training?</summary>
+        <p>Met het vergrootglas in je geschiedenis: op naam, op oefening en in
+        je notities. Een tik op een dag in de kalender toont alleen die
+        dag.</p>
+        <p>Veeg een training naar links om ze te verwijderen; je kan dat nog
+        even terugnemen. In een training tik je op een set om ze te
+        verbeteren, of hou je ze ingedrukt om ze te verwijderen.</p>
+      </details>
+      <details id="wat-staat-er-in-het-weekoverzicht">
+        <summary>Wat staat er in het weekoverzicht?</summary>
+        <p>Wat je deed tegenover wat gepland stond, je sets per spiergroep, je
+        records, wat stilstaat, en je slaap en stappen. Met de coach aan
+        schrijft hij er een paar zinnen bij, met één voorstel.</p>
+        <p>Elke zondag om 20:00 krijg je een melding. Uitzetten kan onder
+        <em>Instellingen → Meldingen</em>.</p>
+      </details>
+      <details id="hoe-vergelijk-ik-foto-s">
+        <summary>Hoe vergelijk ik foto's?</summary>
+        <p>Tik onder <em>Voortgang</em> bij je foto's op <em>Foto's
+        vergelijken</em> en kies er twee tot vier. Met twee foto's kan je ook
+        <em>Over elkaar</em> kiezen en de naad verslepen. Dat werkt het best
+        als je ze vanaf dezelfde plek nam.</p>
+        <p>Tik op een foto om hem groot te zien; nog een tik maakt hem
+        schermvullend. Via <em>Bewerken</em> pas je de pose, de datum en de
+        notitie aan, of koppel je hem aan een workout. Ingedrukt houden
+        verwijdert hem.</p>
+      </details>
+    </section>
 
-  <h2>Handelingen die je niet ziet</h2>
-  <p>
-    Een paar dingen zitten achter een gebaar in plaats van achter een knop.
-    Dit is de volledige lijst.
-  </p>
+    <section id="herstel">
+      <h2>Herstel, slaap en Health Connect</h2>
+      <p class="intro">Hoe FitLog schat of je klaar bent, en wat je horloge erbij doet.</p>
+      <details id="hoe-werkt-de-herstelschatting">
+        <summary>Hoe werkt de herstelschatting?</summary>
+        <p>FitLog schat per spiergroep hoelang ze nodig heeft, vanaf je
+        laatste sessie en hoe zwaar jij die vond. Korte nachten, alcohol, een
+        lage HRV of een hoge rusthartslag maken de schatting langer. Een loop
+        of fietstocht houdt je benen een tijd tegen. Het is een schatting uit
+        jouw cijfers, geen medisch advies.</p>
+        <p>Weet je het beter, zeg het dan: tik op een spiergroep en kies
+        <em>Fris</em>, <em>Stijf</em> of <em>Pijnlijk</em>. Dat gaat voor op
+        de berekening. Na een paar antwoorden leert FitLog of jij sneller of
+        trager herstelt dan gemiddeld.</p>
+      </details>
+      <details id="hoeveel-tellen-slaap-en-alcohol-mee">
+        <summary>Hoeveel tellen slaap en alcohol mee?</summary>
+        <ul>
+          <li><strong>Slaap</strong>: gemiddeld minder dan zeven uur na een
+          training rekt de schatting, tot een kwart langer. Langer slapen
+          maakt ze niet korter.</li>
+          <li><strong>Alcohol</strong>: alleen als je <em>Alcohol
+          bijhouden</em> aanzet onder <em>Instellingen → Herstel</em>. Het
+          telt op een trainingsdag, vanaf ongeveer een halve gram per kilo.
+          Voor iemand van 75 kilo is dat drie à vier glazen. Tot een vijfde
+          langer.</li>
+          <li><strong>HRV en rusthartslag</strong>: alleen als ze duidelijk
+          slechter zijn dan je gewone van de laatste vier weken. Tot een
+          vijfde langer.</li>
+        </ul>
+        <p>Korte nachten en een slechte ochtend zijn meestal hetzelfde nieuws.
+        Alleen het grootste van de twee telt.</p>
+      </details>
+      <details id="wat-is-de-slaapscore">
+        <summary>Wat is de slaapscore?</summary>
+        <p>Een eigen getal van FitLog, van 0 tot 100. De helft gaat over
+        hoelang je sliep, een kwart over je diepe slaap en REM-slaap, en een
+        kwart over je HRV en rusthartslag. Wat niet gemeten is, laat FitLog
+        weg.</p>
+        <p>Heb je geen horloge, tik dan op <em>Afgelopen nacht invullen</em>:
+        wanneer je in slaap viel en wanneer je wakker werd. Slaapfasen vul je
+        zelf in als je dat aanzet onder <em>Instellingen → Herstel</em>.</p>
+      </details>
+      <details id="wat-is-het-ochtendrapport">
+        <summary>Wat is het ochtendrapport?</summary>
+        <p>Een paar zinnen over je nacht, wat nog herstelt en wat dat betekent
+        voor vandaag. Je maakt het met <em>Rapport opstellen</em> op het
+        herstelscherm, of je krijgt het elke ochtend als melding via
+        <em>Instellingen → Meldingen → Ochtendrapport</em>.</p>
+        <p>Met een pincode wordt het pas gemaakt als je FitLog ontgrendelt.
+        Met de coach aan schrijft hij het, voor één vraag. Anders doet FitLog
+        het zelf.</p>
+      </details>
+      <details id="hoe-koppel-ik-mijn-horloge">
+        <summary>Hoe koppel ik mijn horloge?</summary>
+        <p>Via Health Connect, de plek op Android waar je horloge, je
+        weegschaal en apps als Samsung Health hun gegevens delen. Zet het aan
+        onder <em>Instellingen → Health Connect</em> en kies per gegeven wat
+        FitLog mag lezen: slaap, HRV, rusthartslag, hartslag, zuurstof,
+        stappen, gewicht, en je loop- en fietssessies.</p>
+        <p>De eerste keer haalt FitLog een maand op, daarna telkens je de app
+        opent. Wat je zelf invult, wordt nooit overschreven. Dit gaat van app
+        naar app op je gsm, niet over het internet. Op Android 14 en nieuwer
+        is Health Connect ingebouwd; op een oudere gsm installeer je het uit
+        de Play Store.</p>
+      </details>
+      <details id="mijn-horloge-geeft-geen-rusthartslag-wat-nu">
+        <summary>Mijn horloge geeft geen rusthartslag. Wat nu?</summary>
+        <p>Dan rekent FitLog ze uit je hartslag tijdens je slaap: het laagste
+        halfuur van de nacht. Er staat bij dat ze berekend is. HRV kan FitLog
+        niet zelf berekenen.</p>
+      </details>
+      <details id="kunnen-mijn-trainingen-ook-naar-andere-apps">
+        <summary>Kunnen mijn trainingen ook naar andere apps?</summary>
+        <p>Ja, zet <em>Trainingen ook naar Health Connect</em> aan. Alleen de
+        naam, het begin en het einde gaan mee, geen oefeningen of gewichten.
+        Wis je een training in FitLog, dan verdwijnt ze daar ook.</p>
+        <p>Met <em>Ontkoppelen</em> stopt alles. Je kiest zelf of wat al
+        binnenkwam, blijft of weg mag. Wat FitLog naar Health Connect schreef,
+        blijft daar staan.</p>
+      </details>
+    </section>
 
-  <table class="gestures">
-    <caption>Tijdens een workout</caption>
-    <thead>
-      <tr><th>Wat je doet</th><th>Wat er gebeurt</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>Tik op het vinkje</td>
-        <td>Set afgevinkt. Nog eens tikken geeft een rood kruis: die set heb
-          je bewust overgeslagen. Een derde tik maakt hem weer leeg.</td>
-      </tr>
-      <tr>
-        <td>Hou het vinkje ingedrukt</td>
-        <td>Meteen terug naar leeg, vanuit een vinkje of een kruis.</td>
-      </tr>
-      <tr>
-        <td>Tik op de kolom VORIGE</td>
-        <td>Vult de rij met wat je vorige keer deed. Je vinkt daarna zelf af,
-          zodat je het eerst kunt bijstellen.</td>
-      </tr>
-      <tr>
-        <td>Tik op het setnummer</td>
-        <td>Kies het type: warming-up, dropset of tot falen.</td>
-      </tr>
-      <tr>
-        <td>Veeg een set naar links</td>
-        <td>Set verwijderd.</td>
-      </tr>
-      <tr>
-        <td>Tik op de naam van de open oefening</td>
-        <td>Toont de uitvoering met de bewegende afbeelding, zonder je sessie
-          te verlaten.</td>
-      </tr>
-      <tr>
-        <td>Veeg het streepje boven het toetsenblok omlaag</td>
-        <td>Toetsenblok weg. De terugknop doet hetzelfde.</td>
-      </tr>
-      <tr>
-        <td>Sleep aan het greepje links van een oefening</td>
-        <td>Verplaatst de oefening binnen je sessie. Alle oefeningen klappen
-          even dicht tot een lijst; laat je los, dan gaan ze weer open.</td>
-      </tr>
-      <tr>
-        <td>Tik op een dichte oefening</td>
-        <td>Die gaat open, de andere klappen dicht.</td>
-      </tr>
-      <tr>
-        <td>Tik op de rustbalk</td>
-        <td>De rusttimer groot, met 15 seconden meer of minder.</td>
-      </tr>
-    </tbody>
-  </table>
+    <section id="voeding">
+      <h2>Voeding en supplementen</h2>
+      <p class="intro">Allebei alleen als jij ze gebruikt.</p>
+      <details id="hoe-zet-ik-voeding-aan">
+        <summary>Hoe zet ik voeding aan?</summary>
+        <p>Onder <em>Instellingen → Voeding</em>. De eerste keer vraagt FitLog
+        een paar dingen en rekent het je doelen uit, met <em>Zo komen we
+        eraan</em> erbij. Je kan ze overnemen, de coach laten meekijken of
+        zelf invullen. Daarna vind je Voeding bij <em>Profiel</em>.</p>
+        <p>Onder de 18, zwanger of tijdens borstvoeding, of als je je zorgen
+        maakt over wat je eet, rekent FitLog geen doel uit. Bijhouden kan
+        wel.</p>
+      </details>
+      <details id="hoe-voeg-ik-iets-toe">
+        <summary>Hoe voeg ik iets toe?</summary>
+        <p>Met <em>Voeding toevoegen</em> of het plusje bij een maaltijd. Er
+        zijn drie manieren:</p>
+        <ul>
+          <li><strong>AI-scan</strong>: een foto van je bord, die Gemini
+          schat. Daarvoor heb je de coach nodig.</li>
+          <li><strong>Zoek</strong>: wat je laatst at, ruim 300 basisproducten
+          en je eigen producten.</li>
+          <li><strong>Barcode</strong>: met <em>Producten online opzoeken</em>
+          aan zoekt FitLog ook bij Open Food Facts.</li>
+        </ul>
+        <p>Bestaat een product nog niet, dan maak je het zelf. Met de coach
+        aan leest <em>Foto van het etiket</em> de voedingswaarden voor je. Een
+        waarde die je niet weet, laat je leeg: ze telt niet als nul, en het
+        totaal krijgt dan een ≥.</p>
+      </details>
+      <details id="kan-het-sneller-als-ik-vaak-hetzelfde-eet">
+        <summary>Kan het sneller als ik vaak hetzelfde eet?</summary>
+        <p>Ja. Kies <em>Bewaar als maaltijd</em> in het menu van een maaltijd;
+        daarna log je ze met één tik. Bij een lege maaltijd staat <em>Zelfde
+        als gisteren</em> als je er gisteren iets at.</p>
+      </details>
+      <details id="past-mijn-doel-zich-aan">
+        <summary>Past mijn doel zich aan?</summary>
+        <p>Na drie weken loggen en minstens drie wegingen stelt FitLog één
+        keer per week voor om je doel bij te sturen: hoogstens 200 kcal, nooit
+        onder de ondergrens. Je kiest <em>Overnemen</em> of <em>Niet
+        nu</em>.</p>
+        <p>Met <em>Meer op trainingsdagen</em> eet je wat meer als je traint
+        en wat minder op een rustdag. Je week blijft gelijk.</p>
+      </details>
+      <details id="wat-kan-er-nog">
+        <summary>Wat kan er nog?</summary>
+        <p>Water tellen per glas van 250 ml, een herinnering als je nog niets
+        invulde, en een andere dag bekijken met de kalender. Met <em>Naar
+        Health Connect schrijven</em> gaat wat je eet ook daarheen. Een eigen
+        product deel je als QR-code.</p>
+      </details>
+      <details id="hoe-werken-supplementen">
+        <summary>Hoe werken supplementen?</summary>
+        <p>Je vindt ze bij <em>Profiel</em>. Per supplement vul je in hoeveel
+        je neemt, wanneer (op een vast uur of na je workout), op welke dagen,
+        en als je wil je voorraad en een einddatum.</p>
+        <p>Een tik vinkt af wat je nam. Hou ingedrukt voor een ander uur, een
+        andere hoeveelheid of <em>Overgeslagen</em>. Je ziet ook hoeveel
+        procent je nam en hoeveel dagen je voorraad nog meegaat.</p>
+      </details>
+    </section>
 
-  <table class="gestures">
-    <caption>Elders</caption>
-    <thead>
-      <tr><th>Wat je doet</th><th>Wat er gebeurt</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>Veeg zijwaarts op een tabblad</td>
-        <td>Naar het volgende of vorige tabblad.</td>
-      </tr>
-      <tr>
-        <td>Tik op de ster bij een routine</td>
-        <td>Favoriet. Hou daarna het app-icoon op je startscherm ingedrukt:
-          je drie meest gedane favorieten staan er, klaar om te starten.</td>
-      </tr>
-      <tr>
-        <td>Tik op de ⓘ bij het kiezen van een oefening</td>
-        <td>Toont de oefening zonder je selectie kwijt te raken.</td>
-      </tr>
-      <tr>
-        <td>Veeg een sessie in je geschiedenis naar links</td>
-        <td>Eerst een vraag, dan verwijderd, met een paar seconden om het
-          terug te nemen.</td>
-      </tr>
-      <tr>
-        <td>Hou een set in je geschiedenis ingedrukt</td>
-        <td>Die set verwijderen. Gewoon tikken verbetert hem.</td>
-      </tr>
-      <tr>
-        <td>Tik op een voortgangsfoto</td>
-        <td>Opent hem groot, met de datum, je notitie en de workout die
-          eraan hangt. Nog een tik op de foto zelf maakt hem schermvullend;
-          knijpen zoomt in.</td>
-      </tr>
-      <tr>
-        <td>Hou een voortgangsfoto ingedrukt</td>
-        <td>Foto verwijderen. Het kan ook via <em>Bewerken</em>.</td>
-      </tr>
-      <tr>
-        <td>Tik op een dag in de kalender</td>
-        <td>Toont alleen de sessies van die dag.</td>
-      </tr>
-    </tbody>
-  </table>
+    <section id="coach">
+      <h2>De AI-coach</h2>
+      <p class="intro">Optioneel. Hij staat uit tot je hem een sleutel geeft.</p>
+      <details id="hoe-zet-ik-de-coach-aan">
+        <summary>Hoe zet ik de coach aan?</summary>
+        <p>Tik op <em>Coach aanzetten</em> onder <em>Instellingen →
+        AI-coach</em>. De app neemt je mee in drie stappen: wat er meegaat,
+        <em>Haal mijn gratis sleutel</em> bij Google AI Studio, en plakken.
+        <em>Testen en bewaren</em> controleert de sleutel zonder dat het een
+        vraag kost.</p>
+        <p>FitLog werkt op dit moment alleen met Google. Zonder sleutel maakt
+        de coach geen enkele verbinding.</p>
+      </details>
+      <details id="wat-gaat-er-naar-google">
+        <summary>Wat gaat er naar Google?</summary>
+        <p>Je vraag en wat de coach opzoekt om te antwoorden. Onder elk
+        antwoord staat wat hij bekeek. Je naam gaat mee als je er een invulde.
+        Je leeftijd, geslacht, lengte en zaal alleen met <em>Je profiel
+        delen</em>, en je gegevens uit Health Connect en je supplementen
+        alleen met <em>Gezondheidsgegevens delen met de coach</em>.</p>
+        <p>Met een gratis sleutel mag Google dat gebruiken om zijn producten
+        te verbeteren, en kunnen mensen het lezen. Stuur dus niets wat je
+        liever voor jezelf houdt. Alles staat in de <a
+        href="privacy.html#coach">privacyverklaring</a> en de <a
+        href="https://ai.google.dev/gemini-api/terms"
+        rel="noopener">voorwaarden van Google</a>.</p>
+      </details>
+      <details id="wat-kan-ik-hem-vragen">
+        <summary>Wat kan ik hem vragen?</summary>
+        <p>Alles over trainen, oefeningen, herstel en de app. Hij kan je
+        trainingen, records, routines, nachten en metingen opzoeken, en ook de
+        workout die nu loopt. Een leeg gesprek stelt vragen voor die nu
+        passen; pas als je er een aantikt, gaat er iets weg.</p>
+        <p>Je kan tot vier foto's per vraag meesturen, bijvoorbeeld van een
+        toestel waarvan je de naam niet kent. De coach is geen arts: bij pijn
+        die niet bij spierpijn hoort, verwijst hij je door.</p>
+      </details>
+      <details id="kan-hij-iets-in-mijn-app-veranderen">
+        <summary>Kan hij iets in mijn app veranderen?</summary>
+        <p>Alleen op deze manieren:</p>
+        <ul>
+          <li><strong>Een routine in de map Coach</strong> maakt hij en past
+          hij zelf aan. Elke vorige versie blijft bewaard. Zet jij een eigen
+          routine in die map, dan mag hij die ook aanpassen.</li>
+          <li><strong>Een oefening, een deload of een supplement</strong>
+          stelt hij voor op een kaartje. Er gebeurt niets tot je tikt. Dat
+          geldt ook voor wat je at en voor je voedingsdoelen.</li>
+          <li><strong>Je supplementen van vandaag</strong> vinkt hij af als je
+          het hem zegt en je gezondheidsgegevens met hem deelt. Op het kaartje
+          staat dan <em>Ongedaan maken</em>.</li>
+          <li><strong>Een schema</strong> bouwt hij stap voor stap, met jouw
+          goedkeuring.</li>
+        </ul>
+        <p>Je andere routines en de oefeningen die in de app zitten, past hij
+        nooit aan.</p>
+      </details>
+      <details id="wat-onthoudt-hij">
+        <summary>Wat onthoudt hij?</summary>
+        <p>Korte notities over wat je hem zelf vertelde, zoals een doel, een
+        blessure of wanneer je traint. Zeg "onthoud dat" en hij doet het. Je
+        ziet, wijzigt of wist ze onder <em>Instellingen → AI-coach →
+        Geheugen</em>, hoogstens twintig. Gegevens uit Health Connect komen er
+        niet in.</p>
+      </details>
+      <details id="hoe-werken-gesprekken-en-mappen">
+        <summary>Hoe werken gesprekken en mappen?</summary>
+        <p>Het paneel achter ☰ toont je gesprekken. Met ⋮ pin je er een vast,
+        hernoem je het of zet je het in een map. Tijdens een workout opent
+        <em>Chat</em> het gesprek van die workout, hetzelfde als achter de
+        knop <em>Coach</em> in het eiland.</p>
+        <p>Na een halfuur weg begin je met een nieuw gesprek. Het vorige staat
+        nog in het paneel.</p>
+      </details>
+      <details id="welke-commando-s-zijn-er">
+        <summary>Welke commando's zijn er?</summary>
+        <p>Typ / in het veld en je ziet ze allemaal, met wat ze kosten.</p>
+        <ul>
+          <li><strong>Gratis</strong>: <em>/nieuw</em>, <em>/onthoud</em>,
+          <em>/geheugen</em>, <em>/kosten</em>, <em>/pin</em>, <em>/map</em>
+          en <em>/help</em>.</li>
+          <li><strong>Eén vraag</strong>: <em>/samenvat</em>,
+          <em>/workout</em>, <em>/week</em>, <em>/maand</em> en
+          <em>/schema</em>.</li>
+          <li><strong>Je eigen</strong>: maak onder <em>Eigen snelle
+          vragen</em> een vraag met een naam, en roep ze zo op.</li>
+        </ul>
+      </details>
+      <details id="kan-hij-uit-zichzelf-iets-schrijven">
+        <summary>Kan hij uit zichzelf iets schrijven?</summary>
+        <p>Ja, met <em>Geplande prompts</em> onder <em>Instellingen →
+        AI-coach</em>. Je zegt in je eigen woorden wat hij schrijft,
+        bijvoorbeeld na elke workout, op de eerste van de maand of als een
+        oefening stilstaat.</p>
+        <p>Bijna alles staat uit tot jij het aanzet. Alleen het ochtendrapport
+        en het weekoverzicht schrijft hij zodra de coach aanstaat; ook dat kan
+        je uitzetten. Elke geplande prompt is één vraag.</p>
+      </details>
+      <details id="hoeveel-kost-het">
+        <summary>Hoeveel kost het?</summary>
+        <p>Met een gratis sleutel niets, maar er is een daglimiet. FitLog telt
+        <em>calls</em>: zoekt de coach iets op in je logboek, dan is één vraag
+        er twee of meer. De balk onder <em>Instellingen → AI-coach</em> toont
+        wat FitLog vandaag verstuurde, niet wat je bij Google nog over
+        hebt.</p>
+        <p>De gratis laag begint opnieuw rond negen uur 's ochtends. Kies bij
+        <em>Model</em> een van de aanbevolen lichte modellen: die hebben de
+        meeste ruimte per dag.</p>
+      </details>
+      <details id="hoe-zet-ik-foto-s-bij-een-eigen-oefening">
+        <summary>Hoe zet ik foto's bij een eigen oefening?</summary>
+        <p>Stelt de coach een oefening voor, kies dan <em>Toevoegen met
+        foto's</em>. Hij schrijft twee prompts, voor de startpositie en de
+        eindpositie, die je zelf in Gemini plakt. Stuur de foto's daarna naar
+        de coach, of zet ze erop via <em>Bewerken</em>.</p>
+      </details>
+      <details id="hij-zegt-iets-fout-wat-doe-ik">
+        <summary>Hij zegt iets fout. Wat doe ik?</summary>
+        <p>Tik onder het antwoord op <em>Melden</em> en kies waarom. Je
+        mail-app opent met je vraag en het antwoord erin. Er gaat niets weg
+        tot jij het verstuurt.</p>
+      </details>
+    </section>
 
-  <h2>Wat waar zit</h2>
+    <section id="gegevens">
+      <h2>Je gegevens</h2>
+      <p class="intro">Alles staat versleuteld op je gsm. Dat betekent ook dat jij erop past.</p>
+      <details id="waarvoor-dient-mijn-herstelzin">
+        <summary>Waarvoor dient mijn herstelzin?</summary>
+        <p>De twaalf woorden die je bij de start krijgt, zijn de enige andere
+        sleutel tot je gegevens. Je hebt ze nodig voor een back-up, als je je
+        pincode vergeet, of als Android de sleutel van FitLog kwijtraakt.</p>
+        <p>Schrijf ze op papier. Een schermfoto op dezelfde gsm helpt niet als
+        je die kwijt bent. Hoofdletters en spaties maken niet uit, de volgorde
+        wel.</p>
+      </details>
+      <details id="hoe-maak-ik-een-back-up">
+        <summary>Hoe maak ik een back-up?</summary>
+        <p>Onder <em>Instellingen → Back-up en export</em>. Je krijgt één
+        bestand met alles erin, ook je foto's, versleuteld met je herstelzin.
+        Bewaar het waar je wil.</p>
+        <p>Met <em>Automatische back-up</em> kies je één keer een map en zet
+        FitLog er elke week een nieuwe in. De laatste drie blijven bewaard.
+        Neem het liefst een map die je gsm naar de cloud kopieert.</p>
+      </details>
+      <details id="hoe-zet-ik-een-back-up-terug">
+        <summary>Hoe zet ik een back-up terug?</summary>
+        <p>In hetzelfde scherm, met je herstelzin. Alles wat dan in de app
+        staat, wordt vervangen. FitLog controleert de back-up eerst en houdt
+        je oude gegevens tot de nieuwe open zijn, ook als je gsm halverwege
+        uitvalt.</p>
+        <p>Een back-up opent niet in een oudere versie van FitLog dan die
+        waarmee je ze maakte.</p>
+      </details>
+      <details id="er-staat-je-sleutel-is-weg-je-gegevens-niet">
+        <summary>Er staat "Je sleutel is weg, je gegevens niet"</summary>
+        <p>Android raakte de sleutel kwijt, bijvoorbeeld na een update. Typ je
+        twaalf woorden en alles opent weer. Daarna stel je je pincode opnieuw
+        in. Staat er ook <em>Opnieuw proberen</em>, probeer dat dan eerst.
+        FitLog wist zelf nooit iets.</p>
+      </details>
+      <details id="heb-ik-een-pincode-nodig">
+        <summary>Heb ik een pincode nodig?</summary>
+        <p>Het is aan te raden, niet verplicht. Zonder pincode ziet wie je
+        ontgrendelde gsm vasthoudt, ook je trainingen. Onder <em>Instellingen
+        → Beveiliging</em> kies je hoe snel de app op slot gaat. Je
+        vingerafdruk is een snelkoppeling; je pincode blijft altijd
+        werken.</p>
+      </details>
+      <details id="kan-ik-mijn-cijfers-in-een-rekenblad-bekijken">
+        <summary>Kan ik mijn cijfers in een rekenblad bekijken?</summary>
+        <p>Ja, met de export naar CSV onder <em>Instellingen → Back-up en
+        export</em>. Die is niet versleuteld en is geen back-up: foto's en
+        instellingen gaan niet mee.</p>
+      </details>
+      <details id="hoe-wis-ik-alles">
+        <summary>Hoe wis ik alles?</summary>
+        <p>Met <em>Alle gegevens wissen</em> onder <em>Gevarenzone</em>,
+        helemaal onderaan bij <em>Back-up en export</em>. Je bevestigt twee
+        keer. Ook als je de app verwijdert, is alles weg, behalve wat in een
+        back-up staat.</p>
+      </details>
+    </section>
 
-  <h3>Start</h3>
-  <p>
-    Bovenaan staan de dagen van deze week: een volle cirkel op een dag dat je
-    trainde, een open cirkel op een dag waarop nog iets gepland staat, en een
-    streepje onder vandaag. Tik op zo'n dag voor de training of de routine.
-  </p>
-  <p>
-    Daaronder staat wat vandaag aan de beurt is, met hoe je spieren ervoor
-    staan, wat je vorige keer deed en een lijn van je eerste oefening. Op een
-    rustdag zie je hoe ver je spieren hersteld zijn en wat er daarna komt.
-    Wat er precies staat hangt ervan af
-    wat de app over jouw week weet, in deze volgorde:
-  </p>
-  <ul>
-    <li>
-      <strong>Volg je een schema</strong>, dan staat de volgende sessie ervan
-      er, onder de naam en de week van het schema, met hoeveel je deze week
-      al deed en de rest van de week eronder - op welke dag ook. Is alles van
-      deze week gedaan, dan staat dat er.
-    </li>
-    <li>
-      <strong>Heb je routines op dagen ingepland</strong>, dan staan de
-      routines van vandaag er. Meerdere op één dag mag: heb je drie
-      borstroutines op maandag, dan staan ze er alle drie. Eén die je
-      vandaag al deed staat afgevinkt en wordt niet opnieuw voorgesteld.
-    </li>
-    <li>
-      <strong>Staat er vandaag niets ingepland</strong> maar wel op andere
-      dagen, dan is het een rustdag. De app stelt dan niets voor — een
-      rustdag is een antwoord — maar zegt wel wanneer de volgende keer is,
-      met een knop voor als je toch wil trainen.
-    </li>
-    <li>
-      <strong>Heb je geen planning</strong>, dan krijg je je favorieten: de
-      routines met een ster, de meest gebruikte eerst.
-    </li>
-    <li>
-      <strong>Heb je ook geen favorieten</strong>, dan de routine die je het
-      langst niet gedaan hebt.
-    </li>
-  </ul>
-  <p>
-    Onder de naam staat de <strong>check voor je training</strong>: of de
-    sessie vandaag kan. FitLog rekent dat zelf uit, zonder internet, uit wat
-    het al weet. Er zijn drie soorten seinen, en elke soort telt één keer:
-    een spier die de sessie echt werk geeft (drie werksets of meer) en die
-    volgens je herstelschatting nog meer dan twaalf uur nodig heeft; een nacht
-    korter dan zes uur of met een slaapscore onder 60; en een HRV of
-    rusthartslag die die ochtend duidelijk van je gewone afwijkt - dezelfde
-    grens waarvan je herstelschatting ze meetelt. Zonder Health Connect valt
-    dat laatste weg.
-  </p>
-  <ul>
-    <li><strong>Geen sein</strong>: een groene regel, bijvoorbeeld <em>Klaar:
-      je spieren zijn hersteld, 7 u 40 geslapen</em>.</li>
-    <li><strong>Eén sein</strong>: je gaat gewoon, met een regel die zegt wat
-      er is (<em>Quadriceps nog 14 u</em>).</li>
-    <li><strong>Twee of meer</strong>: <em>Kan beter wachten</em>, onder de
-      naam van de sessie. Volg
-      je een schema, dan stelt FitLog de sessie van deze week voor die het
-      meest klaar is (<em>Doe vandaag Push</em>) - de dagen zijn toch een
-      richtlijn. Daaronder kan je dezelfde sessie <em>lichter</em> doen, of
-      <em>toch</em>. Is geen enkele sessie van de week klaar, dan zegt de
-      check dat: een rustdag, of lichter.</li>
-  </ul>
-  <p>
-    Tik op de regel, of op <em>Andere keuzes</em>, en je ziet waar het
-    vandaan komt: elke spier van de sessie met zijn sets en hoe ver zijn
-    herstel is, en je nacht, HRV en rusthartslag naast je gewone. Met de
-    AI-coach aan staat daar ook <em>Waarom? Vraag de coach</em>: dat zet een
-    vraag voor je klaar in een nieuw gesprek, en pas als je ze verstuurt telt
-    ze als één vraag. Weet FitLog niets - geen recente training van die
-    spieren en geen nacht - dan staat er geen regel. Onder <em>Schema's</em>
-    staat bij elke sessie van deze week die je nog niet deed of ze
-    <em>klaar</em> is, <em>let op</em> of <em>beter wachten</em>, en
-    <em>Start</em> staat bij de sessie die de check voorstelt. Ook het
-    ochtendrapport zegt het, in één zin.
-  </p>
-  <p>
-    <strong>Lichter</strong> is een sessie zoals je deload-instellingen een
-    deload maken, maar alleen die ene keer: er begint geen deload. Ze krijgt
-    het label <em>Lichter</em>, en net als na een deload komen
-    <em>VORIGE</em>, de hint en stilstand uit je laatste gewone sessie. Maar
-    haar week is geen rustweek: haar sets tellen mee bij je sets per
-    spiergroep, en ze is geen pauze in je weken training.
-  </p>
-  <p>
-    Een routine inplan je op de routinepagina: tik op de balk met het
-    kalenderpictogram, of kies <em>Inplannen op dagen</em> in het ⋮-menu.
-    Een routine mag op meerdere dagen staan. Haal je alle dagen weg, dan is ze
-    weer ongepland.
-  </p>
-  <p>
-    Een workout bewerk je op één scherm: bovenaan de naam, en in de kaart
-    eronder de kleur, de map en een notitie. Daaronder staat elke oefening op
-    een regel; tik erop en haar sets klappen open. Hou een kaart vast om ze te
-    verslepen. Bij <em>Kleur</em> kies je een van de vaste kleuren, of je tikt
-    op het laatste bolletje, het <strong>kleurenwiel</strong>: tik of sleep in
-    het wiel, zet de helderheid goed, en je ziet meteen hoe de workout er in je
-    lijst uitziet. Met <em>Gebruiken</em> neem je hem. Een eigen kleur gaat mee
-    in je back-up en als je de routine deelt met een QR-code.
-  </p>
-  <p>
-    Een trainingsdag loopt van vier uur 's ochtends tot vier uur de volgende
-    ochtend. Sta je om half één 's nachts nog in de zaal, dan telt dat
-    nog voor de dag ervoor.
-  </p>
-  <p>
-    Onderaan staan nog je <strong>voeding</strong>, je
-    <strong>supplementen</strong> en je <strong>stappen</strong> van vandaag,
-    elk alleen als je het gebruikt. Tik op een rij om het scherm erachter te
-    openen; je supplementen vink je daar af.
-  </p>
-  <p>
-    Loopt er een sessie, dan staat ze in plaats van dat alles: bij welke
-    oefening en set je bent, en hoeveel sets er al af zijn. Op elk tabblad
-    staat onderaan ook een balk om er meteen in terug te springen.
-  </p>
+    <section id="profiel">
+      <h2>Profiel en instellingen</h2>
+      <p class="intro">Je maten, je mijlpalen en alles wat je kan instellen.</p>
+      <details id="hoe-hou-ik-mijn-gewicht-en-maten-bij">
+        <summary>Hoe hou ik mijn gewicht en maten bij?</summary>
+        <p>Onder <em>Gewicht en maten</em> staat een figuur met elke omtrek
+        naast het lichaamsdeel. Tik op een maat om ze in te vullen of haar
+        verloop te zien. Links en rechts staan zoals in een spiegel.</p>
+      </details>
+      <details id="hoe-stel-ik-mijn-schijven-in">
+        <summary>Hoe stel ik mijn schijven in?</summary>
+        <p>Onder <em>Instellingen → Training</em>, bij <em>Stang en
+        schijven</em>. Vink aan wat je zaal heeft, in kg of lb. Mis je er een,
+        zoals 0,5 kg, kies dan <em>Schijf toevoegen</em>.</p>
+      </details>
+      <details id="de-melding-van-mijn-rust-komt-te-laat">
+        <summary>De melding van mijn rust komt te laat</summary>
+        <p>Zet <em>Rusttimer op de seconde</em> aan onder <em>Instellingen →
+        Meldingen</em>. Android vraagt dan om <em>Wekkers en
+        herinneringen</em> toe te staan voor FitLog. In de app zelf telt de
+        rust altijd op de seconde.</p>
+      </details>
+      <details id="waar-vind-ik-welke-instelling">
+        <summary>Waar vind ik welke instelling?</summary>
+        <ul>
+          <li><strong>Trainen</strong>: rusttijd, warming-up, RPE, hints,
+          recordpogingen, schijven en je eigen keuzelijsten.</li>
+          <li><strong>Herstel</strong>: slaapfasen, alcohol, Health Connect en
+          voeding.</li>
+          <li><strong>App</strong>: meldingen, thema, app-icoon, eenheden, de
+          coach en beveiliging.</li>
+          <li><strong>Gegevens</strong>: back-up en export.</li>
+          <li><strong>Over</strong>: iets melden, een nieuwe versie zoeken en
+          over FitLog.</li>
+        </ul>
+      </details>
+      <details id="kan-ik-het-app-icoon-veranderen">
+        <summary>Kan ik het app-icoon veranderen?</summary>
+        <p>Ja, donker of licht, onder <em>Weergave en eenheden</em>. FitLog
+        start daarna opnieuw op. Verdwijnt het van je beginscherm, dan vind je
+        FitLog nog in je lijst met apps.</p>
+      </details>
+    </section>
 
-  <h3>Trainen</h3>
-  <p>
-    Onder de titel wissel je tussen <em>Workouts</em>, je eigen routines, en
-    <em>Schema's</em>. Met het plusje maak je een nieuwe.
-  </p>
-  <p>
-    Een <strong>schema</strong> is een plan van een paar weken dat de coach
-    voor je maakt en onderweg bijstelt. Je hebt er een sleutel voor nodig.
-    Het plusje rechtsboven, of <em>Nieuw schema</em> onder ⋮ terwijl er een
-    loopt, opent het formulier: wat je wil bereiken, in je eigen
-    woorden; de split - laat de coach kiezen, full body, upper/lower,
-    push/pull/legs, push/pull/legs/push/pull of <em>Custom</em>, waar je je
-    eigen split beschrijft; je trainingsdagen; en wie de gewichten en
-    herhalingen elke week bijstelt: <em>FitLog</em>, gratis en standaard, of
-    de <em>Coach</em>, wat een vraag per week kost. <em>Bespreek met de
-    coach</em> opent een gesprek dat bij het schema hoort, en daar bouwt de
-    coach het stap voor stap. Eerst de <strong>opzet</strong>: hoeveel weken -
-    meestal met een deloadweek op het einde - de sessies van een week met hun
-    dag en waar ze om draaien, en hoeveel werksets per spiergroep per week.
-    Daarna <strong>één sessie per keer</strong>, met elke oefening, de sets,
-    herhalingen, het gewicht en de rust. Onder elke stap staan
-    <em>Goedkeuren</em> - dan begint de coach meteen aan de volgende sessie -
-    en <em>Aanpassen</em>, waar je zegt wat er anders moet; dan maakt hij
-    alleen die stap opnieuw. Zijn alle sessies goedgekeurd, dan verschijnt
-    <em>Start schema</em>; eerder verandert er niets. Onder <em>Schema's</em>
-    zie je hoe ver een schema in de maak is. Week 1 begint deze maandag als je
-    voor donderdag start, anders de volgende - je kiest het zelf. Er loopt
-    maar één schema tegelijk.
-  </p>
-  <p>
-    De dagen zijn een richtlijn: een sessie telt in de week dat je ze doet, op
-    welke dag ook. Onder <em>Schema's</em> staat het schema dat je volgt. De balkjes onder de naam zijn de weken: die tot nu gevuld, de deloadweek in amber, en die van nu zo ver als je bent. Erboven staat in welke week je
-    zit en hoeveel sessies je nog hebt, eronder waar deze week om draait.
-    Daaronder de sessies van deze week in één lijst: elk met de dag waarvoor ze bedoeld is, een gedane met een groen vinkje, en
-    bij de andere wat de check voor je training ervan zegt als dat iets is om
-    op te letten. Bij de sessie die je nu doet, staat <em>Start</em>: de
-    eerste die je nog niet deed, of een andere als de check die voorstelt
-    (zie Start) - op Start staat dezelfde bovenaan. Tik op een sessie en je
-    ziet haar oefeningen, met <em>Lichter</em> naast <em>Start</em>; tik op
-    de oefeningen voor de hele routine. Onder <em>Over dit schema</em> staan
-    je doel, je dagen en wie de cijfers bijstelt; een tik erop en je past ze
-    aan. Schema's in
-    voorbereiding en eerdere schema's staan eronder, één regel per soort die
-    openklapt. Bovenaan rechts opent het icoontje het gesprek van het schema,
-    met een stip als de coach iets voorstelt; onder ⋮ staan <em>Nieuw
-    schema</em>, <em>Over dit schema</em> - de split, wie de cijfers
-    bijstelt, en elke week met waar ze om draait - en <em>Stoppen</em>. Een sessie van een schema is die van deze week: met een
-    set meer of een paar herhalingen minder als de week dat vraagt, en
-    zolang FitLog de cijfers bijstelt het gewicht van de hint - een stap
-    zwaarder als alle sets vorige keer hun doel haalden. In de deloadweek
-    start FitLog een gewone deload. Deed je een sessie niet, dan zet de coach
-    zondagavond een voorstel in het gesprek van het schema - inhalen,
-    verschuiven of de week overdoen - met <em>Aanvaarden</em> en
-    <em>Houden</em>; zonder jou verandert er niets. Laat je de cijfers aan de
-    coach, dan zet hij ze dan ook voor de volgende week. Vraag je de coach
-    één sessie te veranderen, dan blijven de andere zoals ze waren; een
-    sessie gaat alleen weg als je dat zo vraagt. Wat je deze week al deed,
-    blijft gedaan: een workout onthoudt voor welke sessie van het schema hij
-    was, ook als die sessie daarna andere oefeningen of een andere naam
-    krijgt. Een schema dat je stopt, blijft bij je eerdere schema's.
-  </p>
-  <p>
-    In het <strong>gesprek van een schema</strong> staat onder de balk een
-    strook: de naam, de week en hoeveel je deed, of hoe ver het in de maak
-    is, en <em>1 voorstel</em> als de coach iets voorstelt. Een tik erop, of op
-    het icoontje rechtsboven, opent het <strong>schemapaneel</strong> van
-    rechts. Bovenaan staat wat de coach voorstelt, met <em>Aanvaarden</em> en
-    <em>Houden</em>. Daaronder vier tabbladen. <em>Week</em>: blader door de
-    weken, met per sessie de dag en of ze gedaan, open of gemist is, wat die
-    week vraagt, en <em>Start</em> voor wat je deze week nog doet.
-    <em>Sessies</em>: elke sessie met waar ze om draait en hoeveel oefeningen;
-    <em>Bespreek</em> zet ze boven het veld (<em>Over: Push A</em>), en je
-    volgende vraag gaat erover, met de sessie zoals ze staat erbij, zodat de
-    coach ze niet hoeft op te zoeken; <em>Openen</em> opent ze in de editor.
-    <em>Weken</em>: het hele schema, week per week, met de deloadweek en de
-    week van nu. <em>Instellen</em>: je doel, je dagen - de sessies schuiven
-    mee, in hun volgorde - en wie de cijfers bijstelt, meteen bewaard en
-    zonder vraag aan de coach, en <em>Schema stoppen</em>.
-  </p>
-  <p>
-    Je routines, eventueel in mappen. Een routine is een sjabloon: welke
-    oefeningen, hoeveel sets, en optioneel een doel per set. Een routine delen
-    met iemand gaat via een QR-code die de ander scant — er komt geen dienst
-    aan te pas; scannen doe je via ⋮ rechtsboven, waar ook
-    <em>Nieuwe map</em> staat.
-  </p>
-  <p>
-    Bovenaan staat wat je schema vandaag heeft en je nog niet deed, met een
-    knop <em>Start</em>; loopt er al een sessie, dan staat die er met
-    <em>Ga verder</em>. Daaronder <em>Lege training starten</em> voor een sessie
-    zonder routine, en <em>Alle oefeningen</em> voor de catalogus.
-  </p>
-  <p>
-    Elke routine is een rij met haar kleur, haar dagen (zonder dagen: wanneer je
-    ze laatst deed) en het aantal oefeningen; een ster is een favoriet, en die
-    zet je aan op de pagina van de routine. Bij de routine van vandaag staat ook
-    ongeveer hoe lang ze duurt. Die duur is een schatting:
-    40 seconden per set (of de tijd van een plank), de rust uit de routine of
-    je standaardrust, en een minuut om van oefening te wisselen, afgerond op
-    vijf minuten. Met ▶ start je een routine meteen; een tik op de rij
-    opent ze.
-  </p>
-  <p>
-    Een map klap je dicht of open door op haar naam te tikken, en zo blijft
-    ze staan; bij een dichte map staat hoeveel routines erin zitten. Met het
-    vergrootglas zoek je op de naam van een routine, van een map of op een
-    spiergroep - ook in mappen die dicht staan.
-  </p>
-  <p>
-    Heb je de coach, dan kan er in Trainen een map <strong>Coach</strong>
-    staan, met een tekstballon ervoor. Routines daarin mag de coach zelf
-    aanpassen; dat staat ook in het menu van de map. Een routine van jou
-    zet je erin via <em>Verplaatsen naar map</em> of in de editor; dat
-    vraagt eerst of je weet dat de coach ze kan aanpassen en ook kan
-    verknoeien, en pas met het vinkje gaat ze erin. Hoe een routine was voor
-    elke wijziging, blijft bewaard: via <em>Vorige versies</em> in het menu
-    van de routine zet je er een terug, en ook dat terugzetten kan je weer
-    ongedaan maken. Zonder sleutel is de map verborgen; er gaat niets
-    verloren, en met de sleutel komt ze terug. Verwijder je de map, dan
-    komen de routines erin op het hoofdniveau en kan de coach er niet meer
-    aan.
-  </p>
-  <p>
-    Tijdens een sessie staat één oefening open, met haar sets; de andere zijn
-    een regel. Vink je de laatste set af, dan gaat de volgende open. Tik op een
-    andere om die te doen. Oefeningen in een superset staan samen open. In het
-    ⋮-menu van een oefening staat wat je het vaakst nodig hebt; de rest, zoals
-    <em>Warming-up berekenen</em>, <em>Superset maken</em> en <em>Eén arm per
-    keer</em>, staat onder <em>Meer opties</em>. Ben je klaar, tik dan
-    bovenaan op <em>Afronden</em>. Heb je nog niets afgevinkt, dan kun je daar
-    ook <em>Stoppen zonder bewaren</em>.
-  </p>
-  <p>
-    Daarna zie je waarop je sterker werd, met je vorige beste erbij, en welke
-    spieren je trainde. Met de schuifbalk zeg je hoe zwaar het was; dat telt
-    mee in je herstel. Vink er je supplementen van na de training af, en tik op
-    <em>Herstel</em>, <em>Notitie</em> of <em>Opslaan als routine</em>.
-  </p>
-  <p>
-    Tijdens een sessie staat bij elke oefening wat je vandaag probeert, op
-    basis van de vorige keer. Haalde je toen in elke werkset je doel (de
-    herhalingen uit je routine) zonder dat het alles was wat je had - RPE
-    hoogstens 8,5 of niet ingevuld - dan staat er een stap zwaarder, zoals
-    <em>Probeer 82,5 kg × 8</em>. Haalde je het niet in elke set, dan blijft
-    het gewicht en mik je op je doel, zoals <em>80 kg, mik op 8</em>; was het
-    RPE 9 of meer, dan doe je hetzelfde nog eens. De stap is wat je bij die oefening gewoonlijk
-    bijlegt; zonder geschiedenis twee keer je kleinste schijf op een stang,
-    2 kg bij dumbbells en 2,5 kg bij machines en kabels. Zonder gewicht is
-    het een herhaling meer, bij een plank vijf seconden langer.
-    <em>Invullen</em> zet het in je open sets; afvinken doe je zelf. Uit te
-    zetten onder <em>Instellingen → Training</em>, bij
-    <em>Hint per oefening</em>.
-  </p>
-  <p>
-    Tijdens een sessie vraagt elke oefening waarin ze gemeten wordt: kilo's en
-    herhalingen voor wat je tilt, tijd voor een plank, afstand en tijd voor
-    cardio. Klopt dat niet voor een oefening, dan pas je het type aan via het
-    ⋮-menu op de oefeningpagina; die keuze blijft van jou, ook als ik de
-    catalogus later corrigeer.
-  </p>
-  <p>
-    De oefeningen die je echt doet, markeer je met een ster: op de rij in de
-    catalogus, of bovenaan de pagina van de oefening. Zodra je er één hebt,
-    staat er in de filters vooraan <em>Favoriet</em>; tik erop en je ziet
-    alleen je favorieten. Dat werkt ook als je oefeningen kiest voor een
-    routine of een lopende training. Een ster blijft staan als de catalogus
-    wordt bijgewerkt.
-  </p>
-  <p>
-    Een oefening kan je met één arm tegelijk doen. Links en rechts worden dan
-    apart bijgehouden en hebben elk hun eigen geschiedenis, want wat je met één
-    hand tilt zegt niets over twee.
-  </p>
-  <p>
-    Is een toestel bezet? Kies <em>Oefening vervangen</em> in het ⋮-menu van
-    de oefening, in je workout of in een routine. Bovenaan staan dan onder
-    <em>Zelfde spier</em> hoogstens tien oefeningen voor dezelfde hoofdspier:
-    eerst wat je het afgelopen jaar het vaakst deed, dan wat hetzelfde
-    materiaal gebruikt. Zoek of filter je, dan zie je de gewone lijst.
-  </p>
-  <p>
-    Zolang je traint, staat je workout in de statusbalk, en op een gsm met
-    een eiland bovenaan (OnePlus, Samsung, Xiaomi, vanaf Android 16) in dat
-    eiland. Dicht staat er wat je moet tillen, zoals <em>80×8</em>, en
-    tijdens je rust hoe lang die nog duurt. Open zie je de oefening, een
-    balkje per set en drie knoppen:
-  </p>
-  <ul>
-    <li><strong>Klaar</strong> vinkt de set af met wat er staat, en je
-      rust begint. Even staat er <em>Set 3 van 4 afgevinkt</em>, daarna de
-      volgende set. Heeft een set nog niets ingevuld en geen vorige keer, dan
-      staat er wat je net deed bij dezelfde oefening.</li>
-    <li><strong>Wijzig</strong> opent een klein venster boven de app waarin
-      je zit, met een min en een plus voor het gewicht en de herhalingen (of de
-      tijd). Daar vink je ook af met <em>Afvinken</em>; sluit je het, dan
-      blijft wat je aanpaste op de set staan.</li>
-    <li><strong>Coach</strong> opent hetzelfde venster met de coach, die weet
-      bij welke set je zit. Heb je een pincode, dan vraagt hij die eerst, ook
-      al blijft FitLog zelf tijdens een workout open. Het gesprek is dat van
-      de workout: je vindt het ook in Chat (<em>Verder in FitLog</em>).</li>
-  </ul>
-  <p>
-    Een poging op een record en een loop vul je in de app zelf in; daar staat
-    alleen <em>Coach</em>. Heeft Android FitLog intussen gesloten, dan zeggen
-    de knoppen dat en openen ze de app.
-  </p>
-  <p>
-    Staat je workout niet in het eiland maar gewoon tussen je meldingen, kijk
-    dan bij <em>Instellingen → Meldingen → Workout in het eiland</em>. Op een
-    OnePlus staan live-meldingen voor een app uit tot jij ze aanzet, en niets
-    vraagt erom. Tik op de regel en zet ze aan op de pagina van Android; daar
-    zet je ze ook weer uit.
-  </p>
-  <p>
-    Een <strong>deload</strong> is een periode lichter trainen, zodat je
-    lichaam bijkomt. Je plant er een via ⋮ rechtsboven in Trainen
-    (<em>Deload</em>), met <em>Starten</em> op het voorstel op Start, of met
-    <em>Deload plannen</em> in de instellingen. In het startblad kies je
-    wanneer hij begint - vandaag, morgen, maandag of een andere dag - en hoe
-    lang hij duurt, van één tot eenentwintig dagen; onder <em>Hoe licht</em>
-    pas je voor deze ene keer aan hoeveel lichter.
-  </p>
-  <p>
-    Zolang hij loopt, staat er bovenaan Start en Trainen een balk met
-    <em>Dag 2 van 7</em> en tot wanneer, en <em>Stoppen</em>; een geplande
-    deload haal je daar weg met <em>Annuleren</em>. Een sessie die je in een
-    deload begint, maakt FitLog zelf lichter. Standaard is dat de helft van de
-    werksets (naar boven afgerond, minstens één per oefening), 10% minder
-    gewicht - afgerond op de stap die je bij die oefening gewoonlijk bijlegt,
-    en nooit zwaarder - en dezelfde herhalingen, zonder dropsets en sets tot
-    falen. De warming-up blijft. Bij elke oefening staat dan in plaats van de
-    hint wat de deload ervan maakte, met de vorige gewone keer eronder.
-    Recordpogingen kan je niet starten, tenzij je ze toestaat. In de
-    geschiedenis staat zo'n sessie met het label <em>Deload</em>.
-  </p>
-  <p>
-    Daarna kijkt FitLog over de deload heen. <em>VORIGE</em>, de hint en de
-    stap die je gewoonlijk bijlegt komen uit je laatste gewone sessie;
-    stilstand en de lijnen van je hoofdliften slaan deloadsets over; en een
-    spiergroep raakt niet achterop omdat je een week minder deed. Het
-    weekoverzicht zegt van een deloadweek dat minder de bedoeling was.
-  </p>
-  <p>
-    FitLog stelt er ook zelf een voor, met een kaart op Start: standaard na
-    zes weken op rij training zonder pauze, of als twee oefeningen
-    stilstaan. <em>Starten</em> opent het startblad, <em>Later</em> legt het
-    voorstel drie dagen weg, en het belletje met zzz (<em>Melding dempen</em>)
-    zet voorstellen uit tot je ze zelf weer aanzet. Dat alles stel je in
-    onder <em>Instellingen → Training → Deload</em>: hoe licht, de
-    standaardduur, of hij vandaag of maandag begint, of en wanneer FitLog er
-    een voorstelt, en na hoeveel dagen <em>Later</em> opnieuw vraagt.
-  </p>
-
-  <h3>Voortgang</h3>
-  <p>
-    Bovenaan kies je hoe ver Voortgang terugkijkt: <em>4 weken</em>,
-    <em>3 maanden</em> of <em>1 jaar</em>. Alles eronder volgt die keuze; ze
-    blijft staan zolang de app open is, en begint op drie maanden. Alleen
-    <em>Staat stil</em> volgt de keuze niet: dat kijkt altijd naar de laatste
-    weken.
-  </p>
-  <p>
-    Daaronder staat in één zin op hoeveel van je hoofdoefeningen je sterker
-    werd. Onder <strong>Hoofdoefeningen</strong> staan de vier oefeningen die je in
-    die periode het vaakst deed, elk minstens twee keer. Per oefening zie je
-    waar ze nu staat - je geschatte 1RM, zonder gewicht je meeste
-    herhalingen, bij een plank je langste tijd - en daaronder hoeveel ze
-    vooruitging, met een lijntje door al je sessies ernaast. De 1RM staat op
-    een hele kilo: het is een schatting, en een kwart kilo zou preciezer
-    lijken dan ze is. Hoeveel ze vooruitging, staat er als je ze minstens
-    vier keer deed: het beste van je laatste twee sessies tegenover het
-    beste van je eerste twee, zodat één lichte dag aan het eind de hele
-    periode niet ongedaan maakt. Met minder sessies staat er hoe vaak je ze
-    deed. Tik op een oefening voor haar grafieken. Geassisteerde oefeningen,
-    cardio en wat je archiveerde, staan er niet bij.
-  </p>
-  <p>
-    Onder <strong>Training</strong> staan je workouts, sets en volume van die periode
-    bij elkaar, en daaronder een grafiek per week - bij een jaar per maand.
-    Tik op <em>Volume per week</em> om te kiezen wat ze toont:
-    <em>Volume</em>, <em>Workouts</em> of <em>Sets</em>. De lopende week is
-    de felle balk; die is nog niet om. Onder <strong>Sets per spiergroep</strong> staan je
-    werksets per week per spiergroep in die periode - op de spiergroep van de
-    oefening zelf, zonder opwarmsets - met een streepje voor de even lange
-    periode ervoor. Een spiergroep die je toen minstens vier sets per week gaf
-    en nu minder dan zeven tiende daarvan, staat in het oranje; een die je niet
-    meer trainde, staat er met 0. Dat staat ook achter de ⓘ in de kaart.
-  </p>
-  <p>
-    Onderaan, onder <em>Meer</em>, staan je geschiedenis, het weekoverzicht,
-    herstel, gezondheid, gewicht en maten, en je voortgangsfoto's, elk met
-    een regel die zegt hoe het ervoor staat: hoeveel workouts je deed en
-    wanneer de laatste, hoeveel deze week, wat nog herstelt, je laatste
-    gewicht en hoeveel het in de periode veranderde, en hoeveel foto's je
-    hebt. In je geschiedenis kleurt de kalender elke dag waarop je trainde
-    in de kleur van die workout. Je gewicht en je maten
-    staan ook op <em>Profiel</em>, net als je records. Foto's staan per maand en per dag
-    bij elkaar. Tik er een aan om hem groot te zien; via <em>Bewerken</em> pas
-    je de pose, de datum en een notitie aan, en koppel je hem aan een workout
-    van rond die dag — zo weet je later niet alleen wanneer de foto genomen
-    is, maar ook wat je er die dag voor deed. Verwijder je die workout later,
-    dan blijft de foto gewoon staan. De grafieken van een oefening staan op
-    de pagina van die oefening: bovenaan het getal van nu, met hoeveel dat meer
-    of minder is dan aan het begin van de periode die je onder de lijn kiest.
-    Tik op de naam erboven voor een andere maat. Ze volgen wat de oefening meet: voor wat je tilt zijn
-    dat 1RM, volume, beste set en totale reps; voor een plank je langste
-    tijd; voor cardio afstand.
-  </p>
-  <p>
-    Een training vergeten te loggen? Tik in je geschiedenis op de
-    <em>+</em>, kies een routine of begin leeg, en vul in wanneer het was en
-    wat je deed. Alleen de sets die je afvinkt, worden bewaard. Een training
-    die er al staat, pas je aan via <em>⋮ → Bewerken</em>: de dag, de duur,
-    de oefeningen en de sets. Er verandert niets tot je op <em>Bewaren</em>
-    tikt; dan rekent FitLog je volume, je records en je herstel opnieuw uit.
-    Gaat FitLog intussen op slot, dan is wat je nog niet bewaarde weg.
-  </p>
-  <p>
-    Zoek je een oude training? Het vergrootglas in je geschiedenis zoekt in
-    al je trainingen: op naam, op oefening en in je notities. Onder elke
-    training staat wat er paste. Sluit je het zoeken, dan staat de kalender
-    er weer.
-  </p>
-  <p>
-    Staat een oefening stil, dan zie je dat op <strong>Voortgang</strong> onder je
-    hoofdoefeningen, bij <em>Staat stil</em>, met hoeveel weken al en wat je beste was. FitLog kijkt per oefening naar het beste van
-    elke sessie — je geschatte 1RM, zonder gewicht je meeste herhalingen in
-    één set, bij een plank je langste tijd — en noemt een oefening stil als
-    dat minstens vier weken en drie keer niet met minstens 1% omhoog ging.
-    Minder telt niet: 97,5 kg voor zes is geen betere dag dan 100 kg voor
-    vijf. Na een pauze van drie weken telt alleen wat je erna deed — wie
-    opnieuw opbouwt, staat niet stil — en een oefening die je drie weken niet
-    deed, krijgt geen oordeel. Geassisteerde oefeningen en cardio worden niet
-    beoordeeld. Doe je een oefening soms met één arm en soms met twee, dan
-    vergelijkt FitLog alleen sessies die je op dezelfde manier deed als de
-    laatste.
-  </p>
-  <p>
-    Tik op de oefening voor de kaart bovenaan haar grafieken: sinds wanneer
-    ze stilstaat, wat je beste was, en wat je sindsdien deed — hoe vaak per
-    week, hoeveel werksets per keer, je gewone aantal herhalingen, je sets
-    per week voor die spiergroep, je slaap per nacht, en hoe vaak je eraan
-    begon terwijl de spier volgens de herstelschatting nog niet hersteld was.
-    Bij de sets en de slaap staat tussen haakjes hoe het in de even lange
-    periode ervoor was, als die er is. Op de pagina van de oefening zelf staat
-    onder het type <em>Staat … weken stil</em>. Heb je de coach, dan staat er
-    <em>Vraag de coach</em>: dat opent een nieuw gesprek met de vraag al
-    ingevuld, maar verstuurt ze niet — dat doe je zelf. De coach kan dezelfde
-    cijfers opzoeken.
-  </p>
-  <p>
-    Onder <strong>Gezondheid</strong> staan de laatste 30 dagen; vandaag staat
-    op Herstel. Je slaap: hoe lang je gemiddeld sliep, je gemiddelde
-    slaapscore en een balkje per nacht van de laatste week, met de
-    zuurstofsaturatie van de laatste nacht (het gemiddelde en het laagste).
-    Tik op de kaart voor alle dertig nachten en hoe de score werkt. Je
-    stappen van vandaag en je gemiddelde deze week. Je HRV en je
-    rusthartslag met wat gewoon is voor jou en een lijntje; tik erop voor de
-    grafiek van dertig dagen en wat het getal betekent. <em>Hartslag tijdens
-    trainingen</em> opent je trainingen met hun hartslag, een week per keer,
-    en daaronder staan je lopen en ritten. Onderaan leidt <em>Gewicht</em>
-    naar <em>Gewicht en maten</em>. <em>Alle
-    nachten</em> onderaan de slaapkaart opent je nachten, een week per keer;
-    een tik op de stappen opent je stappen per dag, ook een week per keer. Met Health Connect
-    verbonden staat er ook een rij <em>Stappen</em> op Start, met wat je
-    vandaag zette.
-    Wat alleen een horloge meet, staat er zodra Health Connect verbonden is.
-    Trek het scherm naar beneden, of tik op de knop bovenaan, om
-    meteen op te halen. Ernaast staat wanneer het laatst was; een tik daarop
-    brengt je naar de instellingen.
-  </p>
-  <p>
-    Onder Voortgang staat ook het <strong>Weekoverzicht</strong>: je week op
-    een rij, een week per keer. Hoeveel trainingen je deed tegenover wat er
-    gepland stond, en welke geplande routine er niet kwam - een dag telt pas
-    als gemist als hij voorbij is. Je sets per spiergroep tegenover je
-    gemiddelde van de vier weken ervoor, met een streepje voor dat gemiddelde;
-    een spiergroep die duidelijk achterblijft, staat in het oranje. Je records
-    van die week, de oefeningen die stilstaan en die weer vooruitgingen, en
-    je slaap, HRV, rusthartslag en stappen tegenover wat gewoon is voor jou.
-    Heb je de coach, dan schrijft hij er een paar zinnen over, met één
-    voorstel voor volgende week. Met <em>Laat de coach het aanpassen</em>
-    staat dat voorstel klaar in een nieuw gesprek; als je het verstuurt,
-    verwerkt hij het in je routines in de map Coach. Elke zondag om 20:00
-    krijg je er een melding van; tik erop en je ziet die week, ook als je
-    pas maandag tikt. Met een pincode zegt de melding alleen dat het
-    overzicht klaarstaat. Uit te zetten onder
-    <em>Instellingen → Meldingen</em>, bij <em>Weekoverzicht</em>. Krijg je geen melding, kijk dan of meldingen voor
-    FitLog aan staan.
-  </p>
-  <p>
-    Geeft je horloge zelf geen rusthartslag door — veel horloges doen dat
-    niet — dan rekent FitLog ze uit je hartslag tijdens je slaap: het
-    laagste halfuur van de nacht, gemeten aan de middelste waarde van elk
-    halfuur, zodat één vreemde meting niet meetelt. Ze werkt dan net zo
-    mee in je herstelschatting en je slaapscore, en op Gezondheid staat
-    erbij dat FitLog ze berekende. Geeft je horloge er later toch een, dan
-    gaat die voor. HRV kan FitLog niet zelf berekenen: daarvoor is de tijd
-    tussen elke hartslag nodig, en Health Connect geeft alleen slagen per
-    minuut. Zonder HRV van je horloge staat die kaart er niet.
-  </p>
-  <p>
-    Een foto toevoegen doe je met het plusje rechtsboven. Vergelijken begin je
-    met <em>Foto's vergelijken</em> onderaan. Het
-    raster gaat dan in keuzestand: de twee nieuwste van je gebruikelijke pose
-    staan al aangevinkt, en je tikt tegels aan of uit tot het klopt. Twee tot
-    vier foto's tegelijk. Daarboven wordt elke foto een postzegel.
-  </p>
-  <p>
-    Bij twee foto's kies je bovenaan tussen <em>Naast elkaar</em>
-    en <em>Over elkaar</em>: bij dat laatste liggen beide foto's op volle breedte over
-    elkaar en sleep je de naad ertussen. Dat werkt alleen goed als je ze vanaf
-    ongeveer dezelfde plek genomen hebt. Tik op een foto om hem apart en
-    schermvullend te zien.
-  </p>
-  <p>
-    Er staat ook een herstelschatting: hoe lang elke spiergroep vermoedelijk
-    nodig heeft, gerekend vanaf je laatste sessie en hoe zwaar je die zelf
-    beoordeelde. Het is een schatting op basis van jouw eigen cijfers, geen
-    medisch advies.
-  </p>
-  <p>
-    Het herstelscherm gaat over vandaag. Bovenaan staat je <em>volgende
-    sessie</em> met wat de check ervan zegt (tik erop voor waarom), en
-    daaronder het <strong>ochtendrapport</strong>: je nacht, wat nog
-    herstelt en wat klaar is, en wat dat betekent voor vandaag, in een paar
-    zinnen. Wat het herstelscherm is, staat achter de ⓘ rechtsboven. Tik op
-    <em>Rapport opstellen</em>
-    en FitLog haalt eerst op wat je horloge vannacht aan Health Connect gaf,
-    en maakt dan het rapport. Staat de AI-coach aan, dan schrijft de coach
-    het in zijn woorden — uit de cijfers van FitLog, zonder er iets bij te
-    verzinnen, en het telt als één vraag op je dagteller. Zonder coach zegt
-    FitLog het zelf, in gewone zinnen. <em>Alle rapporten</em> opent ze
-    allemaal, een week per keer: bovenaan staat de week (bijvoorbeeld
-    28/9 – 4/10), met pijltjes naar de week ervoor en erna.
-  </p>
-  <p>
-    De slaapscore is FitLog's eigen getal van 0 tot 100, want Health Connect
-    geeft de score van je horloge niet door. De helft gaat over hoe lang je
-    sliep (niets onder vier uur, alles vanaf acht), een kwart over je diepe en
-    REM-slaap als die gemeten zijn, en een kwart over je HRV en rusthartslag
-    die ochtend tegenover je gewone. Wat de app niet weet, laat ze weg in
-    plaats van het te raden. Je ziet de score ook bij elke nacht.
-  </p>
-  <p>
-    Tik op een rustdag op de spieren op Start, of op <em>Herstel</em>
-    onder Voortgang, en je komt op het herstelscherm. Daar staat per
-    spiergroep die je de laatste dagen trainde een regel met hoe ver ze is.
-    Tik op een spiergroep: je ziet waarom de schatting is wat ze is, en
-    <strong>Fris</strong>, <strong>Stijf</strong> en
-    <strong>Pijnlijk</strong>. Tik aan hoe die spier vandaag voelt: het blad
-    schuift meteen door naar de volgende spiergroep van de lijst, zodat je ze
-    met één tik per spier allemaal doet, en na de laatste gaat het dicht. Met
-    ‹ en › ga je terug of sla je er een over; nog eens op hetzelfde antwoord
-    tikken neemt het terug. In de lijst staat dan bijvoorbeeld <em>vandaag
-    stijf</em>. Dat is het
-    enige wat de app echt meet — al de rest leidt ze af uit je logboek — en het
-    gaat voor op de rekensom: pijnlijk houdt een spier nog een dag tegen, stijf
-    een halve, en fris zet ze op klaar. Fris telt pas een dag na je training:
-    spierpijn komt meestal de dag erna, niet op de avond zelf. Na een paar
-    antwoorden leert de app per spiergroep of jij sneller of trager herstelt
-    dan gemiddeld, en past ze de schatting daarop aan.
-  </p>
-  <p>
-    Onder het rapport staat afgelopen nacht in één regel: wanneer, hoe lang,
-    de slaapscore en de fasen als je die hebt. Tik erop om ze aan te passen.
-    Staat die er nog niet, tik dan op <em>Afgelopen nacht invullen</em> en vul
-    in hoe laat je in slaap viel en wanneer je
-    wakker werd — twee tijden, meer niet; de app weet zelf dat half twaalf de
-    avond ervoor was. <em>Alle nachten</em> opent al je nachten, een week
-    per keer, met hun slaapscore, hun fasen als balk, en of ze van je horloge
-    kwamen; tik op een nacht om ze aan te passen. Sliep je de nachten na een
-    training gemiddeld minder dan zeven uur, dan rekt dat de schatting, tot
-    een kwart langer bij heel korte nachten. Langer slapen maakt ze niet
-    korter: daar is te weinig bewijs voor. Heb je een horloge dat lichte,
-    REM- en diepe slaap meet, zet dan onder <em>Instellingen → Herstel</em>
-    <em>Slaapfasen invullen</em> aan. Je kan
-    ze dan invullen als <code>1:20</code> of als <code>80</code>; ze worden
-    bewaard en getoond, maar de schatting kijkt alleen naar hoe lang je sliep
-    — horloges schatten die fasen te onnauwkeurig om er een herstelschatting
-    op te laten leunen.
-  </p>
-  <p>
-    Wil je ook bijhouden hoeveel je dronk, zet dan onder
-    <em>Instellingen → Herstel</em> <em>Alcohol bijhouden</em> aan. Op het
-    herstelscherm staan dan twee tellers, vandaag en gisteren, in
-    standaardglazen: een pint, een glas wijn of een borrel is er één, een
-    zwaar speciaalbier bijna twee. Het telt alleen mee op een dag waarop je
-    trainde, en pas vanaf ongeveer een halve gram alcohol per kilo
-    lichaamsgewicht — voor iemand van 75 kilo zo'n drie à vier glazen. Daar
-    onder vond het onderzoek geen verschil in herstel; daarboven rekt het de
-    schatting, tot een vijfde langer. Je lichaamsgewicht haalt de app uit je
-    laatste meting.
-  </p>
-  <p>
-    Is Health Connect verbonden, dan kijkt de schatting ook naar je horloge.
-    Lag je HRV de ochtenden na een training duidelijk onder je gewone, of je
-    rusthartslag duidelijk erboven, dan rekt dat de schatting, tot een vijfde
-    langer. Je gewone is het midden van de vier weken ervoor, en telt pas
-    vanaf een week aan metingen. Gewone schommelingen van dag tot dag
-    veranderen niets, en een goede ochtend maakt de schatting niet korter.
-    Korte nachten en een slechte ochtend zijn meestal hetzelfde nieuws, dus
-    telt alleen het grootste van de twee.
-  </p>
-  <p>
-    Een loop of fietstocht na een training houdt de spieren die hij raakt
-    minstens een tijd tegen, gerekend vanaf het einde: een loop je hele
-    benen een dag (anderhalve bij meer dan een uur), een fietstocht je dijen
-    en bilspieren een halve dag (een hele bij meer dan een uur). Een loop
-    maakt een schatting nooit korter, en zeg je daarna dat je benen fris zijn,
-    dan zijn ze fris.
-  </p>
-  <p>
-    Train je dezelfde spier opnieuw voor de vorige keer verwerkt was, dan telt
-    de helft van wat er nog openstond mee. Onder elke spiergroep staat waarom
-    de schatting is wat ze is: wat er van de vorige sessie bijkwam, korte
-    nachten of een lage HRV, een loop of fietstocht, of jij hier sneller of
-    trager herstelt, en wat je vandaag zei.
-  </p>
-
-  <h3>Profiel</h3>
-  <p>
-    Je profiel begint met wat je al deed: je workouts, wat je in totaal
-    tilde, je uren in de zaal en je records. Onder <em>Meer van jou</em>
-    staan je persoonlijke records, je gewicht en maten (je laatste weging), je voeding en je supplementen. Onder
-    <em>Gegevens</em> staan je naam, geboortedatum, geslacht, lengte en waar
-    je traint, in je eigen woorden. Of de coach dat mag zien, beslis je bij
-    de coach, met <em>Je profiel delen</em>. Je voortgangsfoto's vind je
-    onder <em>Voortgang</em>.
-  </p>
-  <p>
-    <strong>Gewicht en maten</strong> begint met je gewicht en zijn lijn, dan
-    je vetpercentage, en daaronder een figuur met elke omtrek naast het lichaamsdeel
-    waar je ze meet: nek, borst, armen, taille, heupen, dijen en kuiten.
-    Links en rechts staan zoals in een spiegel: <em>Arm links</em> staat links van de
-    figuur. Een maat die je al mat, toont haar laatste waarde; een die je nog
-    niet mat, zegt <em>Meten</em>. Tik op een maat die
-    je nog niet mat en je vult ze meteen in. Tik op een die je al mat en je
-    ziet haar verloop: de laatste waarde, hoeveel ze veranderde sinds je
-    eerste meting, de grafiek en elke meting, met <em>Meting toevoegen</em>
-    eronder. Een meting verwijder je daar met het prullenbakje.
-  </p>
-  <p>
-    De <em>mijlpalen</em> onderaan tellen vier dingen: je workouts, je langste reeks
-    weken op rij (ook als die voorbij is), hoeveel je in totaal tilde en je
-    records. Bij elk zie je hoeveel stappen je haalde, een balk naar de
-    volgende, en hoeveel er nog ontbreekt.
-  </p>
-  <p>
-    Via het icoon met de schuifjes rechtsboven kom je bij de
-    <em>Instellingen</em>, gegroepeerd naar wat je aan het doen bent. Waar
-    je uit een paar waarden kiest, zoals de rusttijd, tik je op de waarde en
-    opent de lijst; <em>Andere tijd</em> onderaan laat je zelf iets
-    intikken.
-  </p>
-  <ul>
-    <li><strong>Trainen</strong>: <em>Training</em> (rusttijd, warming-upsets
-      bij een nieuwe oefening, RPE, de hint per oefening, PR-pogingen, de
-      stang en schijven voor de schijvenberekening) en <em>Eigen
-      keuzelijsten</em>.</li>
-    <li>Bij <em>Stang en schijven</em> vink je aan welke schijven je zaal
-      heeft. Train je in lb, dan zie je de lb-schijven (45, 35, 25, 10, 5 en
-      2,5 lb); heb je een schijf die er niet bij staat, zoals een
-      microschijf van 0,5 kg, dan zet je die erbij met <em>Schijf
-      toevoegen</em>. Wissel je van eenheid, dan zet <em>Standaardset
-      terugzetten</em> de schijven van die eenheid terug.</li>
-    <li><strong>Herstel</strong>: <em>Herstel</em> (slaapfasen en alcohol
-      bijhouden), <em>Health Connect</em> en <em>Voeding</em> (aanzetten,
-      je doelen per dag, en producten online opzoeken).</li>
-    <li><strong>App</strong>: <em>Meldingen</em> (alles wat piept of meldt:
-      einde rust, het klikje bij een set, records, het ochtendrapport en het
-      weekoverzicht). Daar staat ook <em>Rusttimer op de seconde</em>: staat
-      die op <em>Uit</em>, dan komt de melding dat je rust voorbij is soms
-      wat later als je gsm in je zak zit. Tik erop en zet in het scherm van
-      Android <em>Wekkers en herinneringen</em> aan voor FitLog. Op het scherm
-      in de app telt de rust altijd op de seconde. <em>Weergave en eenheden</em> (thema, app-icoon, kg of
-      lb, cm of inch, km of mi), de <em>AI-coach</em> en
-      <em>Beveiliging</em>.</li>
-    <li><strong>Gegevens</strong>: <em>Back-up en export</em>.</li>
-    <li><strong>Over</strong>: <em>Iets melden</em> opent je mail-app met een
-      e-mail aan de maker, met de versie van de app en je gsm erin; jij
-      beslist of hij vertrekt. Is er geen mail-app, dan staat de tekst op je
-      klembord. <em>Nieuwe versie zoeken</em> opent de downloadpagina in je
-      browser, met de nieuwste versie en wat erin veranderde; de app zelf maakt
-      daarvoor geen verbinding. En <em>Over FitLog</em>.</li>
-  </ul>
-  <p>
-    Onder <em>Weergave en eenheden</em> kies je ook het <strong>app-icoon</strong>
-    op je beginscherm: donker of licht, los van het thema - Android heeft één
-    icoon voor dag en nacht. FitLog vraagt het eerst, en start daarna opnieuw
-    op met het nieuwe icoon; heb je een pincode, dan vraagt het die opnieuw.
-    Meestal blijft het icoon op dezelfde plek op je beginscherm staan. Haalt
-    je telefoon het toch weg, dan staat FitLog nog in je app-lijst, en zet je
-    het er van daaruit weer op.
-  </p>
-  <p>
-    Staat een spiergroep, een toestel of een categorie niet in de app, dan zet
-    je die er zelf bij onder <em>Instellingen → Eigen keuzelijsten</em>. Wat
-    je toevoegt staat daarna gewoon tussen de rest wanneer je een eigen
-    oefening maakt of in de bibliotheek filtert; een spiergroep krijgt een
-    eigen kleur. Verwijderen kan zolang geen enkele oefening het nog gebruikt;
-    de app zegt welke oefeningen dat zijn.
-  </p>
-  <p>
-    Een categorie is wel iets anders dan een spiergroep of een toestel. De acht
-    die de app kent zijn geen namen maar manieren van meten: ze bepalen of een
-    set je om gewicht en herhalingen vraagt, of om tijd, of om afstand. Een
-    eigen categorie kan daar geen negende bij verzinnen, dus kiest ze er een
-    van die acht om mee te rekenen, en krijgt ze jouw naam. Je maakt
-    bijvoorbeeld <em>Slee</em> die als <em>Tijd</em> rekent: de oefening heet
-    dan Slee in je bibliotheek en in de filters, en je logt ze in minuten. Je
-    kan een categorie ook meteen toevoegen terwijl je een oefening maakt,
-    onderaan het keuzelijstje.
-  </p>
-
-  <h3>Voeding</h3>
-  <p>
-    Voeding staat uit. Zet je het aan onder <em>Instellingen → Voeding</em>,
-    dan staat er bij Profiel, onder <em>Meer van jou</em>, een regel
-    <strong>Voeding</strong>. De eerste keer vraagt FitLog een paar dingen:
-    je geslacht, geboortedatum, lengte en gewicht (wat het al weet, staat al
-    ingevuld), hoe vaak je traint (voorgesteld uit je laatste vier weken), hoe
-    actief je bent buiten de gym, en of je wil afvallen, op gewicht blijven of
-    aankomen. Daaruit rekent het je doelen per dag uit, met <em>Zo komen we
-    eraan</em> erbij. Je kan ze <em>Overnemen</em>, de coach laten meekijken,
-    of zelf invullen. Onder de 18, zwanger of tijdens borstvoeding, of als je
-    je zorgen maakt over wat je eet, rekent FitLog geen doel uit; bijhouden
-    kan wel. <em>Doelen berekenen</em> in de instellingen doet het opnieuw.
-  </p>
-  <p>
-    <strong>Voeding</strong> zegt wat je vandaag nog mag eten, met een balk,
-    wat je al at en je doel. Daaronder staan eiwit, koolhydraten en vet
-    tegenover je doel, elk met een balkje, en wat je vandaag naar schatting
-    verbrandde met je workouts en je stappen: alleen ter info, het telt niet
-    bij je doel. Een maaltijd toont per regel wat je at en hoeveel kcal; tik
-    erop voor de hoeveelheid. Rechtsboven scan je een barcode, of open je de
-    <strong>kalender</strong> om een andere dag te bekijken; een stipje onder
-    een dag wil zeggen dat je er iets invulde.
-  </p>
-  <p>
-    <strong>Voeding toevoegen</strong>, of het plusje bij een maaltijd, opent
-    <strong>Log voeding</strong>, met onderaan drie
-    tabbladen. <em>Zoek</em> toont wat je laatst at en de ruim 300
-    basisproducten, en zoekt terwijl je typt in je eigen producten en de
-    basislijst; met <em>Producten online opzoeken</em> aan zoekt Enter ook bij
-    Open Food Facts. <em>Snel</em> en <em>Nieuw product</em> staan er altijd.
-    <em>Barcode</em> scant binnen het kader. Kent Open Food Facts een product
-    niet - wat bij Belgische winkelmerken vaak gebeurt - dan opent <em>Nieuw
-    product</em> met de barcode al ingevuld; met de coach aan tik je op
-    <em>Foto van het etiket</em> en leest Gemini de voedingswaarden voor je.
-    Kijk ze na en tik <em>Opslaan</em>: daarna vindt een scan het altijd terug. <em>AI-scan</em> opent meteen de
-    camera van FitLog, als de coach aanstaat: zet je bord in het kader, maak
-    de foto en tik <em>Scan</em>, en Gemini schat ze meteen. Linksonder kies
-    je een foto uit je galerij, rechtsonder zet je de lamp aan. Kijk de
-    schatting na en tik <em>Toevoegen</em>. Een regel tik je aan om
-    hem te veranderen; naar links vegen verwijdert hem, met <em>Zet
-    terug</em>. Een waarde die je niet weet, laat je leeg: ze telt niet als
-    nul, en het totaal staat er dan als <em>≥</em>.
-  </p>
-  <p>
-    <strong>Maaltijden.</strong> In het menu van een maaltijd op Vandaag
-    kies je <em>Bewaar als maaltijd</em>; onder <em>Log voeding → Zoek →
-    Maaltijden</em> log je ze daarna met één tik, of pas je ze aan met het
-    potlood. Een lege maaltijd toont <em>Zelfde als gisteren</em> als je ze
-    gisteren at; <em>Zet terug</em> haalt het weer weg.
-  </p>
-  <p>
-    <strong>Doelen die meegaan.</strong> Na drie weken loggen en minstens drie
-    wegingen stelt FitLog één keer per week voor je kcal-doel bij te sturen:
-    uit wat je at en hoe je gewicht ging, rekent het je verbruik uit. Hoogstens
-    200 kcal per keer, nooit onder de ondergrens. <em>Overnemen</em> of
-    <em>Niet nu</em>. Met <em>Meer op trainingsdagen</em> krijg je op een dag
-    met een workout of een geplande sessie extra, en op een rustdag wat minder,
-    zodat je week gelijk blijft. Op het overzicht van een workout zie je
-    hoeveel eiwit je sindsdien at, en het ochtendrapport zegt het als je na
-    een trainingsdag ver onder je eiwitdoel bleef.
-  </p>
-  <p>
-    <strong>Water</strong> tel je op Vandaag met <em>+</em> per glas van 250
-    ml, tegenover een doel dat je zelf instelt. Een
-    <strong>herinnering</strong> om te loggen komt op het uur dat je kiest,
-    alleen als je die dag nog niets invulde. Met <em>Naar Health Connect
-    schrijven</em> gaat wat je eet ook naar Health Connect (de laatste 30
-    dagen en elke wijziging); uitzetten laat staan wat er al staat. Onder
-    <em>Voortgang</em> staat met voeding aan een sectie <strong>Voeding</strong>:
-    kcal en eiwit per dag tegenover je doel, en je gewicht. Een eigen product
-    deel je met <em>Delen</em> als QR-code; het andere toestel scant ze in
-    <em>Log voeding → Barcode</em>, zonder internet.
-  </p>
-
-  <h2>Iets onduidelijk?</h2>
-  <p>
-    Vraag het via een <a id="issues" href="#" rel="noopener">melding op
-    GitHub</a>, of mail naar
-    <a href="mailto:kobe.vandenberk@gmail.com">kobe.vandenberk@gmail.com</a>.
-    Staat er iets op deze pagina dat niet klopt met de app, dan is dat een
-    fout van mij en hoor ik het graag.
-  </p>
+    <h2>Staat je vraag er niet bij?</h2>
+    <p>
+      Stel ze via een <a id="issues" href="#" rel="noopener">melding op
+      GitHub</a>, of mail naar
+      <a href="mailto:kobe.vandenberk@gmail.com">kobe.vandenberk@gmail.com</a>.
+      Klopt er iets niet met wat je in de app ziet, dan hoor ik dat graag.
+      Deze pagina beschrijft versie 1.79.
+    </p>
+    </div>
+  </div>
 
   <footer>
-    <p>
-      <a href="./">Downloadpagina</a> ·
-      <a href="privacy.html">Privacy</a> ·
-      <a id="source" href="#" rel="noopener">Broncode</a> ·
-      MIT-licentie
-    </p>
-    <p>Kobe Vandenberk, België</p>
+    <nav aria-label="Meer">
+      <a href="./">Downloadpagina</a>
+      <a href="privacy.html">Privacy</a>
+      <a id="source" href="#" rel="noopener">Broncode (MIT)</a>
+    </nav>
+    <p>Gemaakt door Kobe Vandenberk, België.</p>
   </footer>
 </main>
 
+<script src="demo.js"></script>
+<script src="inhoud.js"></script>
 <script>
   // Same trick as the download page: work out the repository from this page's
   // own address, so the links keep working if the site ever moves.
-  const REPO = (function () {
+  (function () {
     const host = location.hostname.split(".");
     const path = location.pathname.split("/").filter(Boolean);
-    if (host.length > 2 && host[1] === "github" && path.length) {
-      return host[0] + "/" + path[0];
+    const known = host.length > 2 && host[1] === "github" && path.length;
+    for (const [id, end] of [["issues", "/issues"], ["source", ""]]) {
+      const link = document.getElementById(id);
+      // A local preview: a link that goes nowhere is worse than plain text.
+      if (known) link.href = "https://github.com/" + host[0] + "/" + path[0] + end;
+      else link.removeAttribute("href");
     }
-    return null;
   })();
 
-  if (REPO) {
-    const base = "https://github.com/" + REPO;
-    document.getElementById("issues").href = base + "/issues";
-    document.getElementById("source").href = base;
-  } else {
-    // A local preview: a link that goes nowhere is worse than plain text.
-    for (const id of ["issues", "source"]) {
-      document.getElementById(id).removeAttribute("href");
+  // Searching: only the questions that hold every word stay.
+  (function () {
+    const field = document.getElementById("q");
+    const found = document.getElementById("found");
+    const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/-/g, "");
+    const questions = [...document.querySelectorAll(".content details")]
+      .map((element) => ({ element, text: plain(element.textContent) }));
+    document.getElementById("search").hidden = false;
+
+    field.addEventListener("input", () => {
+      const words = plain(field.value).split(/\s+/).filter(Boolean);
+      let count = 0;
+      for (const { element, text } of questions) {
+        const fits = words.every((word) => text.includes(word));
+        element.hidden = !fits;
+        if (fits) count++;
+      }
+      for (const { element } of questions) {
+        element.open = words.length > 0 && count <= 3 && !element.hidden;
+      }
+      for (const section of document.querySelectorAll(".content section")) {
+        const empty = !section.querySelector("details:not([hidden])");
+        section.hidden = empty;
+        document.querySelector(`.toc a[href="#${section.id}"]`).hidden = empty;
+      }
+      found.hidden = !words.length;
+      found.textContent = count === 0 ? "Niets gevonden. Probeer een ander woord."
+        : count === 1 ? "1 antwoord" : count + " antwoorden";
+    });
+
+    // A link to one question opens it.
+    function openLinked() {
+      const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (!target || !target.closest(".content")) return;
+      if (field.value) { field.value = ""; field.dispatchEvent(new Event("input")); }
+      if (target.tagName === "DETAILS") target.open = true;
+      target.scrollIntoView({ behavior: "instant" });
     }
-  }
+    window.addEventListener("hashchange", openLinked);
+    openLinked();
+  })();
 </script>
 </body>
 </html>

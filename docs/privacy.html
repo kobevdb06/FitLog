@@ -3,84 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacyverklaring — FitLog</title>
+<title>Privacyverklaring van FitLog</title>
 <meta name="description" content="Wat FitLog met je gegevens doet: alles blijft versleuteld op je toestel. Alleen de AI-coach en het opzoeken van producten, als je ze zelf aanzet, sturen iets weg.">
 <meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="stijl.css">
 <style>
-  :root {
-    --bg: #101216;
-    --surface: #181b21;
-    --line: #262a32;
-    --text: #e8eaee;
-    --muted: #9aa1ad;
-    --accent: #3d7dff;
-    --mark-bar: #7ba9ff;
-    --mark-spark: #f5a623;
-  }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  main { max-width: 40rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
-  header { display: flex; align-items: center; gap: .9rem; margin-bottom: .5rem; }
-  header a { display: flex; }
-  .mark-bar { fill: var(--mark-bar); }
-  .mark-plate { fill: var(--accent); }
-  .mark-spark { fill: var(--mark-spark); }
-  h1 { font-size: 1.9rem; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
-  .updated { color: var(--muted); font-size: .875rem; margin: 0 0 2rem; }
-  h2 { font-size: 1.15rem; margin: 2.5rem 0 .75rem; text-wrap: balance; }
-  h3 { font-size: 1rem; margin: 1.75rem 0 .5rem; color: var(--muted); }
-  p { margin: 0 0 1rem; }
-  a { color: var(--accent); }
-  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
-  ul { padding-left: 1.25rem; margin: 0 0 1rem; }
-  li { margin-bottom: .4rem; }
+  .updated { color: var(--muted); margin: 0 0 2rem; }
+  .content section > h2 { margin-bottom: 1rem; }
 
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: .9rem;
-    padding: 1.25rem 1.25rem .25rem;
+  /* What leaves the phone, for the switches someone turns on. */
+  .leaves { display: grid; gap: 1.5rem 4rem; margin: 3rem 0 4.5rem; }
+  .leaves h2, .leaves > p { grid-column: 1 / -1; margin: 0; max-width: 42rem; }
+  .leaves > p { color: var(--muted); }
+  .switches { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .switches label {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    min-height: 3.4rem; border-bottom: 1px solid var(--line); cursor: pointer; line-height: 1.35;
   }
-  .card p:last-child, .card ul:last-child { margin-bottom: 1rem; }
-
-  .table { overflow-x: auto; margin: 0 0 1rem; }
-  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-  th, td { text-align: left; vertical-align: top; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 600; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; }
-  td:first-child { white-space: nowrap; font-weight: 600; padding-right: 1rem; }
-
-  footer {
-    margin-top: 3.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: .875rem;
-    text-align: center;
+  .switches label.off { color: var(--muted); }
+  .switches small { display: block; color: var(--muted); }
+  .switches input {
+    appearance: none; -webkit-appearance: none; flex: none; margin: 0; cursor: pointer;
+    width: 3.1rem; height: 1.8rem; border-radius: 999px; background: var(--high);
+    border: 2px solid var(--muted); position: relative; transition: background .15s;
   }
-
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #ffffff; --surface: #f5f6f8; --line: #e2e5ea;
-      --text: #14161a; --muted: #5c6470;
-      --mark-bar: #2a5bd7; --mark-spark: #e8940a;
-    }
+  .switches input::after {
+    content: ""; position: absolute; left: .2rem; top: 50%; width: 1rem; height: 1rem;
+    margin-top: -.5rem; border-radius: 50%; background: var(--muted); transition: transform .15s;
   }
-  @media (max-width: 30rem) {
-    td:first-child { white-space: normal; }
-  }
+  .switches input:checked { background: var(--button); border-color: var(--button); }
+  .switches input:checked::after { transform: translateX(1.3rem); background: var(--on-button); }
+  .to { background: var(--surface); border-radius: 1.25rem; padding: 1.4rem 1.5rem; }
+  .to h3 { margin: 1.25rem 0 .35rem; }
+  .to h3:first-child { margin-top: 0; }
+  .to ul { margin: 0; padding-left: 1.15rem; }
+  .to p { margin: 0; color: var(--muted); }
+  .to .none { color: var(--good); }
+  @media (min-width: 60rem) { .leaves { grid-template-columns: 1fr 1fr; align-items: start; } }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <a href="./" aria-label="FitLog, naar de startpagina">
-      <svg width="44" height="44" viewBox="10 10 80 80" aria-hidden="true">
+  <div class="top">
+    <a class="brand" href="./">
+      <svg viewBox="10 10 80 80" aria-hidden="true">
         <rect class="mark-bar" x="10" y="47" width="80" height="6" rx="3"/>
         <rect class="mark-plate" x="30" y="36" width="7" height="28" rx="2.5"/>
         <rect class="mark-plate" x="39" y="28" width="9" height="44" rx="3"/>
@@ -88,12 +54,16 @@
         <rect class="mark-bar" x="64" y="41" width="5" height="18" rx="1.5"/>
         <path class="mark-spark" d="M79 18 C80 24 80 24 86 25 C80 26 80 26 79 32 C78 26 78 26 72 25 C78 24 78 24 79 18 Z"/>
       </svg>
+      FitLog
     </a>
-    <h1>Privacyverklaring</h1>
-  </header>
-  <p class="updated">FitLog voor Android · bijgewerkt op 3 november 2026, voor versie 1.70</p>
+    <a href="./">Downloaden</a>
+    <a href="handleiding.html">Hoe het werkt</a>
+  </div>
 
-  <div class="card">
+  <h1>Privacyverklaring</h1>
+  <p class="updated">Voor FitLog 1.79 op Android, bijgewerkt op 22 december 2026</p>
+
+  <div class="note content">
     <p>
       <strong>FitLog verzamelt niets.</strong> Er is geen account, geen
       server, geen analytics en geen reclame. Wat je logt, staat versleuteld
@@ -108,17 +78,56 @@
     </p>
   </div>
 
+  <div class="leaves" id="leaves" hidden>
+    <h2>Kijk wat er vertrekt</h2>
+    <p>
+      In de app staat dit allemaal uit. Zet hier iets aan en je ziet wat er dan
+      naar wie gaat. De knoppen op deze pagina veranderen niets in je app.
+    </p>
+    <fieldset class="switches" aria-label="Wat je aanzet">
+      <label><span>AI-coach<small>Met je eigen sleutel van Google</small></span><input type="checkbox" role="switch" name="coach"></label>
+      <label><span>Je profiel delen<small>Met de coach</small></span><input type="checkbox" role="switch" name="profiel" data-coach></label>
+      <label><span>Gezondheidsgegevens delen<small>Met de coach</small></span><input type="checkbox" role="switch" name="gezondheid" data-coach></label>
+      <label><span>Een foto van je eten schatten<small>Met de coach</small></span><input type="checkbox" role="switch" name="foto" data-coach></label>
+      <label><span>Producten online opzoeken<small>Bij Voeding</small></span><input type="checkbox" role="switch" name="producten"></label>
+    </fieldset>
+    <div class="to" id="to" aria-live="polite"></div>
+  </div>
+
+  <div class="split">
+    <nav class="toc" aria-label="Inhoud">
+      <a href="#wie">Wie</a>
+      <a href="#toestel">Wat er op je toestel staat</a>
+      <a href="#health-connect">Health Connect</a>
+      <a href="#coach">De AI-coach</a>
+      <a href="#voeding">Voeding en Open Food Facts</a>
+      <a href="#voedingsdoelen">Je voedingsdoelen, en de coach</a>
+      <a href="#foto">Een foto van je eten schatten</a>
+      <a href="#antwoord-melden">Een antwoord melden</a>
+      <a href="#melden">Iets melden</a>
+      <a href="#delen">Een routine delen</a>
+      <a href="#back-ups">Back-ups</a>
+      <a href="#toestemmingen">Toestemmingen</a>
+      <a href="#wissen">Bewaren en wissen</a>
+      <a href="#rechten">Je rechten</a>
+      <a href="#wijzigingen">Wijzigingen</a>
+    </nav>
+    <div class="content">
+  <section id="wie">
   <h2>Wie</h2>
   <p>
     FitLog is gemaakt door Kobe Vandenberk, België. Vragen over deze
     verklaring of over je gegevens:
     <a href="mailto:kobe.vandenberk@gmail.com">kobe.vandenberk@gmail.com</a>.
   </p>
+  </section>
 
+  <section id="toestel">
   <h2>Wat er op je toestel staat</h2>
   <p>
     Je trainingen, routines, eigen oefeningen, records, lichaamsmetingen,
-    voortgangsfoto's, nachten, glazen per dag, je profiel (naam,
+    voortgangsfoto's, nachten, glazen per dag, supplementen, wat je eet en
+    drinkt, je profiel (naam,
     geboortedatum, geslacht en lengte, voor zover je die invult), je
     instellingen en je gesprekken met de coach. Het staat in één versleutelde
     database in de privémap van de app, die andere apps niet kunnen lezen. Je
@@ -128,7 +137,9 @@
     hele galerij. Of je maakt ze met de camera van FitLog zelf, zonder geluid;
     een foto die je niet gebruikt, wordt meteen gewist.
   </p>
+  </section>
 
+  <section id="health-connect">
   <h2>Health Connect</h2>
   <p>
     Health Connect is de plek op Android waar apps als Samsung Health, Google
@@ -186,7 +197,9 @@
     wat binnenkwam. Wat je zelf invulde, blijft staan. Je kan de toegang ook
     intrekken in Health Connect zelf.
   </p>
+  </section>
 
+  <section id="coach">
   <h2>De AI-coach</h2>
   <p>
     De coach staat uit. Hij werkt alleen met een API-sleutel die je zelf
@@ -210,8 +223,11 @@
       Geheugen</em>;</li>
     <li>gegevens uit Health Connect alleen als je <em>Gezondheidsgegevens
       delen met de coach</em> aanzet. De app zegt dan eerst waar ze heen gaan.
-      Uit ziet de coach alleen nachten en metingen die je zelf invulde.</li>
+      Uit ziet de coach alleen nachten en metingen die je zelf invulde;</li>
+    <li>je supplementen, en wat je eet als je Voeding bijhoudt, ook alleen
+      met die schakelaar aan.</li>
   </ul>
+  <h3>Wat Google ermee mag</h3>
   <p>
     Hetzelfde geldt voor het ochtendrapport en het weekoverzicht, als de coach
     die voor je schrijft. Voor het ochtendrapport is dat je nacht en
@@ -225,6 +241,7 @@
     antwoorden gebruiken om zijn producten te verbeteren, en kunnen mensen ze
     daarvoor lezen. Stuur de coach dus niets wat je liever voor jezelf houdt.
   </p>
+  <h3>Wat de coach uit zichzelf vraagt</h3>
   <p>
     Wat de coach op die momenten gevraagd wordt, kies je zelf onder
     <em>Instellingen → AI-coach → Geplande prompts</em>. Zet je daar
@@ -250,6 +267,7 @@
     als je dat deelt. De antwoorden blijven op je toestel; die van een tijd
     niet getraind en een vrij moment als gesprek in de chat.
   </p>
+  <h3>Commando's en schema's</h3>
   <p>
     Met een <strong>commando</strong> in de coach gaat alleen iets naar Google
     als er <em>1 vraag</em> bij staat. <em>/workout</em>, <em>/week</em> en
@@ -278,12 +296,15 @@
     naar Google. Zijn antwoord staat in het gesprek van het schema, met eronder
     wat hij opzocht.
   </p>
+  <h3>Je sleutel</h3>
   <p>
     Je sleutel staat versleuteld op je toestel en in je back-up. Haal je hem
     weg onder <em>Instellingen → AI-coach</em>, dan maakt de coach opnieuw
     geen verbinding.
   </p>
+  </section>
 
+  <section id="voeding">
   <h2>Voeding en Open Food Facts</h2>
   <p>
     Voeding staat uit. Zet je het aan onder <em>Instellingen → Voeding</em>,
@@ -309,7 +330,9 @@
     privacybeleid</a>; wat eenmaal verstuurd is, valt onder hun voorwaarden.
     De productgegevens vallen onder de Open Database License (ODbL).
   </p>
+  </section>
 
+  <section id="voedingsdoelen">
   <h2>Je voedingsdoelen, en de coach</h2>
   <p>
     Bij de eerste keer Voeding vraagt FitLog je geslacht, geboortedatum,
@@ -325,7 +348,9 @@
     vraag wordt bewaard als iets over je voeding: zet je een van beide
     schakelaars uit, dan gaat ze niet meer mee met een volgende vraag.
   </p>
+  </section>
 
+  <section id="foto">
   <h2>Een foto van je eten schatten</h2>
   <p>
     Heb je de coach aan met een sleutel van Google, dan kan je bij Voeding
@@ -360,7 +385,9 @@
     gebruiken om zijn diensten te verbeteren; in de EER, Zwitserland en het VK
     gelden andere voorwaarden.
   </p>
+  </section>
 
+  <section id="antwoord-melden">
   <h2>Een antwoord melden</h2>
   <p>
     Onder elk antwoord van de coach staat <em>Melden</em>. Dat opent je eigen
@@ -369,7 +396,9 @@
     niets weg tot jij het verstuurt, en je kan er eerst alles in aanpassen. Ik
     gebruik zo'n melding alleen om de coach te verbeteren.
   </p>
+  </section>
 
+  <section id="melden">
   <h2>Iets melden</h2>
   <p>
     In de instellingen staat <em>Iets melden</em>. Dat opent je eigen mail-app
@@ -383,7 +412,9 @@
     app zelf maakt daarvoor geen verbinding en kijkt nergens na welke versie
     de nieuwste is.
   </p>
+  </section>
 
+  <section id="delen">
   <h2>Een routine delen</h2>
   <p>
     Een routine deel je als QR-code op je scherm, die iemand anders met FitLog
@@ -391,7 +422,9 @@
     zelf. Erin staan de naam, de notitie bij de routine en de oefeningen met
     hun sets; niets over je trainingen of over jou.
   </p>
+  </section>
 
+  <section id="back-ups">
   <h2>Back-ups</h2>
   <p>
     Een back-up is een bestand dat jij maakt en zelf bewaart, versleuteld met
@@ -399,7 +432,9 @@
     komt het in een map die jij kiest. Waar die map staat, bijvoorbeeld in je
     eigen cloudopslag, bepaal jij; FitLog stuurt het nergens anders heen.
   </p>
+  </section>
 
+  <section id="toestemmingen">
   <h2>Toestemmingen</h2>
   <div class="table">
     <table>
@@ -421,7 +456,9 @@
       </tbody>
     </table>
   </div>
+  </section>
 
+  <section id="wissen">
   <h2>Bewaren en wissen</h2>
   <p>
     Alles blijft op je toestel tot jij het wist: per onderdeel in de app, met
@@ -429,7 +466,9 @@
     export</em>, of door FitLog te verwijderen. Gesprekken met de coach wis je
     in de chat. Wat al naar Google ging, valt onder het beleid van Google.
   </p>
+  </section>
 
+  <section id="rechten">
   <h2>Je rechten</h2>
   <p>
     Omdat ik niets van je bewaar, heb ik niets om in te zien of te wissen,
@@ -438,24 +477,75 @@
     je gegevens omga, dan kan je klacht indienen bij de
     <a href="https://www.gegevensbeschermingsautoriteit.be" rel="noopener">Gegevensbeschermingsautoriteit</a>.
   </p>
+  </section>
 
+  <section id="wijzigingen">
   <h2>Wijzigingen</h2>
   <p>
     Verandert wat FitLog met je gegevens doet, dan verandert deze pagina mee,
     met de datum bovenaan. De broncode van de app is openbaar, dus wat hier
     staat, kan iedereen nagaan.
   </p>
+  </section>
+    </div>
+  </div>
 
   <footer>
-    <p>
-      <a href="./">FitLog</a> ·
+    <nav aria-label="Meer">
+      <a href="./">Downloadpagina</a>
       <a href="handleiding.html">Hoe het werkt</a>
-    </p>
+    </nav>
     <p>
-      Kobe Vandenberk, België ·
+      Kobe Vandenberk, België.
       <a href="mailto:kobe.vandenberk@gmail.com">kobe.vandenberk@gmail.com</a>
     </p>
   </footer>
 </main>
+
+<script src="inhoud.js"></script>
+<script>
+  // The switches at the top say in short what the text below says in full.
+  (function () {
+    const box = document.getElementById("leaves");
+    const to = document.getElementById("to");
+    const on = (name) => box.querySelector(`[name="${name}"]`).checked;
+    const list = (items) => "<ul>" + items.map((i) => `<li>${i}</li>`).join("") + "</ul>";
+
+    function draw() {
+      const coach = on("coach");
+      for (const input of box.querySelectorAll("[data-coach]")) {
+        input.disabled = !coach;
+        if (!coach) input.checked = false;
+        input.closest("label").classList.toggle("off", !coach);
+      }
+      const google = [];
+      if (coach) {
+        google.push("je vraag en de vorige berichten van dat gesprek",
+          "wat de coach in je logboek opzoekt om te antwoorden",
+          "je naam, als je er een invulde",
+          "wat je de coach liet onthouden, zolang Geheugen aan staat",
+          "de foto's die je zelf meestuurt",
+          "de cijfers voor je ochtendrapport en weekoverzicht, als de coach ze schrijft");
+      }
+      if (on("profiel")) google.push("je leeftijd, geslacht, lengte en waar je traint");
+      if (on("gezondheid")) google.push("wat hij opzoekt in Health Connect, zoals je nachten, HRV en stappen", "je supplementen, en wat je eet als je Voeding bijhoudt");
+      if (on("foto")) google.push("de foto van je bord, verkleind en zonder plaats, tijdstip of toestel");
+
+      let html = "";
+      if (google.length) html += "<h3>Naar Google</h3>" + list(google);
+      if (on("producten")) html += "<h3>Naar Open Food Facts</h3>" + list([
+        "de barcode die je scant, of de zoekterm die je typt",
+        "je IP-adres, zoals bij elke verbinding",
+        "de naam en versie van de app"]);
+      if (!html) html = '<h3 class="none">Er vertrekt niets</h3><p>De app maakt geen enkele verbinding met het internet.</p>';
+      to.innerHTML = html + "<h3>Naar mij, de maker</h3><p>Niets. Ik krijg alleen de e-mails die je zelf verstuurt.</p>";
+    }
+    box.addEventListener("change", draw);
+    box.reset = () => box.querySelectorAll("input").forEach((i) => { i.checked = false; });
+    box.reset();
+    box.hidden = false;
+    draw();
+  })();
+</script>
 </body>
 </html>

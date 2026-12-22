@@ -23,10 +23,16 @@ Color checkColor(BuildContext context, CheckVerdict verdict) =>
 
 /// The check's one line on a card, with a tap for where it comes from.
 class CheckLine extends StatelessWidget {
-  const CheckLine({super.key, required this.check, required this.onTap});
+  const CheckLine({
+    super.key,
+    required this.check,
+    required this.onTap,
+    this.maxLines = 1,
+  });
 
   final TrainingCheck check;
   final VoidCallback onTap;
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +57,7 @@ class CheckLine extends StatelessWidget {
             Expanded(
               child: Text(
                 check.line,
-                maxLines: 1,
+                maxLines: maxLines,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(color: colour),
               ),

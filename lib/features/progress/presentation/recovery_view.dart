@@ -1,81 +1,112 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/calc/calendar.dart';
 import '../../../core/calc/recovery.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 
-/// One muscle group's line: how long it still needs, and how far along it is.
+/// One muscle group's line: how far along it is, and when it is ready.
 class RecoveryRow extends StatelessWidget {
-  const RecoveryRow({super.key, required this.estimate, this.now});
+  const RecoveryRow({
+    super.key,
+    required this.estimate,
+    this.now,
+    this.dayOnly = false,
+  });
 
   final RecoveryEstimate estimate;
 
   /// Fixed by the caller where several rows must agree on the moment.
   final DateTime? now;
 
+  /// `Morgen` rather than `nog 22 u`: where a glance is enough.
+  final bool dayOnly;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final moment = now ?? DateTime.now();
     final ready = estimate.isReadyAt(moment);
-    final colour = AppColors.forMuscle(estimate.muscle);
+    final colour = ready
+        ? AppColors.successOf(context)
+        : theme.colorScheme.primary;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  Formatters.muscle(estimate.muscle),
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-              // May take a second line: at text 2.0 it took the whole width,
-              // and the muscle's name none (DECISIONS 307).
-              Flexible(
-                child: Text(
-                  ready
-                      ? 'klaar'
-                      : Formatters.remainingWords(estimate.remainingAt(moment)),
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: ready
-                        ? theme.colorScheme.onSurfaceVariant
-                        : theme.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              if (estimate.provisional) ...[
-                const SizedBox(width: AppSpacing.xs),
-                Tooltip(
-                  message:
-                      'Nog te weinig sessies voor deze spiergroep om met je '
-                      'eigen gemiddelde te vergelijken.',
-                  child: Icon(
-                    Icons.help_outline,
-                    size: 14,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            child: LinearProgressIndicator(
-              value: estimate.progressAt(moment),
-              minHeight: 4,
-              backgroundColor: colour.withValues(alpha: 0.18),
-              valueColor: AlwaysStoppedAnimation(colour),
-            ),
-          ),
-        ],
+    final name = Text(
+      Formatters.muscle(estimate.muscle),
+      style: theme.textTheme.bodyMedium,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+    final bar = LinearProgressIndicator(
+      value: estimate.progressAt(moment),
+      minHeight: 5,
+      borderRadius: BorderRadius.circular(3),
+      color: colour,
+    );
+    final when = Text(
+      ready ? 'Hersteld' : _when(moment),
+      textAlign: TextAlign.end,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: ready ? colour : theme.colorScheme.onSurfaceVariant,
       ),
+    );
+
+    // Three next to each other where the words are short and the letters
+    // ordinary; else the bar goes under them.
+    if (dayOnly && MediaQuery.textScalerOf(context).scale(1) <= 1.15) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 30),
+        child: Row(
+          children: [
+            Expanded(flex: 9, child: name),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(flex: 11, child: bar),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(flex: 8, child: when),
+          ],
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(child: name),
+            const SizedBox(width: AppSpacing.sm),
+            // May take a second line: at text 2.0 it took the whole width,
+            // and the muscle's name none (DECISIONS 307).
+            Flexible(child: when),
+            if (estimate.provisional && !dayOnly) ...[
+              const SizedBox(width: AppSpacing.xs),
+              Tooltip(
+                message:
+                    'Nog te weinig sessies voor deze spiergroep om met je '
+                    'eigen gemiddelde te vergelijken.',
+                child: Icon(
+                  Icons.help_outline,
+                  size: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 6),
+        bar,
+      ],
+    );
+  }
+
+  String _when(DateTime now) {
+    if (!dayOnly) return Formatters.remainingWords(estimate.remainingAt(now));
+    final days = calendarDays(now, estimate.readyAt);
+    if (days <= 0) return 'Vandaag';
+    if (days == 1) return 'Morgen';
+    return Formatters.capitalised(
+      Formatters.weekdayName(estimate.readyAt.weekday),
     );
   }
 }

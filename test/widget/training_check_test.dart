@@ -1,12 +1,12 @@
 import 'dart:io';
 
+import 'package:fitlog/features/readiness/presentation/check_sheet.dart';
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/plan_weeks.dart';
 import 'package:fitlog/core/calc/recovery.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/core/util/paths.dart';
-import 'package:fitlog/core/widgets/common.dart';
 import 'package:fitlog/app.dart';
 import 'package:fitlog/features/chat/presentation/chat_providers.dart';
 import 'package:fitlog/features/dashboard/presentation/dashboard_screen.dart';
@@ -219,8 +219,7 @@ void main() {
         'start Push', (tester) async {
       await pump(tester, estimates: [sore()], nights: [night(shortNight)]);
 
-      expect(find.text('Legs'), findsOneWidget);
-      expect(find.text('Kan beter wachten'), findsOneWidget);
+      expect(find.text('Legs kan beter wachten'), findsOneWidget);
       expect(
         find.textContaining('Quadriceps nog 40 u · 5 u 10 geslapen'),
         findsOneWidget,
@@ -238,43 +237,46 @@ void main() {
       expect(find.text('de workout'), findsOneWidget);
     });
 
-    testWidgets('Andere keuzes toont waar het vandaan komt, en lichter start '
-        'Legs lichter', (tester) async {
-      await pump(tester, estimates: [sore()], nights: [night(shortNight)]);
+    testWidgets(
+      'tik op de check: die toont waar het vandaan komt, en lichter start '
+      'Legs lichter',
+      (tester) async {
+        await pump(tester, estimates: [sore()], nights: [night(shortNight)]);
 
-      await tester.tap(find.byTooltip('Andere keuzes'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byType(CheckLine));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Check voor Legs'), findsOneWidget);
-      expect(find.text('Beter wachten'), findsOneWidget);
-      // In the sheet: the recovery block on Start behind it names the
-      // muscle too.
-      expect(
-        find.descendant(
-          of: find.byType(BottomSheet),
-          matching: find.text('Quadriceps'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('4 sets'), findsOneWidget);
-      expect(find.textContaining('nog 40 u'), findsWidgets);
-      expect(find.textContaining('5 u 10 · score'), findsOneWidget);
-      expect(find.text('Doe vandaag Push'), findsWidgets);
+        expect(find.text('Check voor Legs'), findsOneWidget);
+        expect(find.text('Beter wachten'), findsOneWidget);
+        // In the sheet: the recovery block on Start behind it names the
+        // muscle too.
+        expect(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text('Quadriceps'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('4 sets'), findsOneWidget);
+        expect(find.textContaining('nog 40 u'), findsWidgets);
+        expect(find.textContaining('5 u 10 · score'), findsOneWidget);
+        expect(find.text('Doe vandaag Push'), findsWidgets);
 
-      final lighter = find.widgetWithText(OutlinedButton, 'Legs, lichter');
-      await tester.ensureVisible(lighter);
-      await tester.tap(lighter);
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+        final lighter = find.widgetWithText(OutlinedButton, 'Legs, lichter');
+        await tester.ensureVisible(lighter);
+        await tester.tap(lighter);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
 
-      final workout = await started(tester);
-      expect(workout?.routineId, ids['Legs']);
-      expect(workout?.isLight, isTrue);
-      expect(workout?.isDeload, isTrue);
-      // And into it, as every Start does.
-      expect(find.text('de workout'), findsOneWidget);
-    });
+        final workout = await started(tester);
+        expect(workout?.routineId, ids['Legs']);
+        expect(workout?.isLight, isTrue);
+        expect(workout?.isDeload, isTrue);
+        // And into it, as every Start does.
+        expect(find.text('de workout'), findsOneWidget);
+      },
+    );
 
     testWidgets('Waarom? zet een vraag klaar voor de coach, niet verstuurd', (
       tester,
@@ -282,7 +284,7 @@ void main() {
       await tester.runAsync(() => db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg'));
       await pump(tester, estimates: [sore()], nights: [night(shortNight)]);
 
-      await tester.tap(find.byTooltip('Andere keuzes'));
+      await tester.tap(find.byType(CheckLine));
       await tester.pumpAndSettle();
       final why = find.text('Waarom? Vraag de coach');
       await tester.ensureVisible(why);
@@ -307,21 +309,22 @@ void main() {
 
       expect(find.text('Legs'), findsOneWidget);
       expect(find.text('Quadriceps nog 40 u'), findsOneWidget);
-      expect(find.text('Start workout'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
       expect(
-        find.text('Volgende in je schema · 0 van 3 gedaan deze week'),
+        find.textContaining('week 1 van 3, 0 van 3 gedaan.'),
         findsOneWidget,
       );
     });
 
-    testWidgets('klaar: één groene regel', (tester) async {
+    testWidgets('klaar: Klaar voor Legs, en waarom', (tester) async {
       await pump(tester, estimates: [rested()], nights: [night(goodNight)]);
 
+      expect(find.text('Klaar voor Legs'), findsOneWidget);
       expect(
-        find.text('Klaar: je spieren zijn hersteld, 7 u 40 geslapen'),
+        find.textContaining('Je quadriceps is hersteld en je sliep 7 u 40.'),
         findsOneWidget,
       );
-      expect(find.text('Start workout'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
     });
 
     testWidgets('weet de check niets, dan zegt hij niets', (tester) async {
@@ -329,7 +332,7 @@ void main() {
 
       expect(find.text('Legs'), findsOneWidget);
       expect(find.textContaining('Klaar'), findsNothing);
-      expect(find.text('Start workout'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
     });
 
     testWidgets('past op een smalle gsm met grote letters', (tester) async {
@@ -342,25 +345,9 @@ void main() {
         size: const Size(360, 800),
       );
       expect(tester.takeException(), isNull);
-      expect(find.text('Kan beter wachten'), findsOneWidget);
-      expect(find.byTooltip('Andere keuzes'), findsOneWidget);
-      // No room for the choices below: then no heading over nothing.
-      final card = tester.getRect(
-        find
-            .ancestor(
-              of: find.text('Kan beter wachten'),
-              matching: find.byType(AppCard),
-            )
-            .first,
-      );
-      if (tester.getRect(find.text('Of')).top < card.bottom) {
-        expect(
-          tester.getRect(find.text('Legs, lichter')).bottom,
-          lessThanOrEqualTo(card.bottom),
-        );
-      }
+      expect(find.text('Legs kan beter wachten'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Andere keuzes'));
+      await tester.tap(find.byType(CheckLine));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Check voor Legs'), findsOneWidget);
@@ -372,7 +359,7 @@ void main() {
       await pump(tester, estimates: [sore()], size: const Size(360, 800));
       expect(tester.takeException(), isNull);
       expect(find.text('Quadriceps nog 40 u'), findsOneWidget);
-      expect(find.text('Start workout'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
     });
   });
 

@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
 
-/// The card at the top of the Start tab, and the heading it dares to use.
+/// What Start says today is for, and the title it dares to use.
 ///
 /// The weekday itself is pinned in `test/dashboard/today_plan_test.dart`, which
 /// takes the moment as an argument. Here the clock is the real one, so a case
@@ -98,9 +98,9 @@ void main() {
   testWidgets('a planned day says so, and names the routine', (tester) async {
     await pump(tester, scheduled: [routine('Chest day 2', days: everyDay())]);
 
-    expect(find.text('Vandaag'), findsOneWidget);
     expect(find.text('Chest day 2'), findsOneWidget);
-    expect(find.text('Start workout'), findsOneWidget);
+    expect(find.text('Nog nooit gedaan.'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
   });
 
   testWidgets('every routine on that day is on the card', (tester) async {
@@ -124,8 +124,8 @@ void main() {
       ],
     );
 
-    expect(find.text('Vandaag - alles gedaan'), findsOneWidget);
-    expect(find.text('Vandaag al gedaan'), findsOneWidget);
+    expect(find.text('Chest day 2 is gedaan'), findsOneWidget);
+    expect(find.text('Alles van vandaag is gedaan.'), findsOneWidget);
     expect(find.text('Nog een keer'), findsOneWidget);
   });
 
@@ -145,7 +145,7 @@ void main() {
       suggested: routine('Iets ouds'),
     );
 
-    expect(find.text('Je favorieten'), findsOneWidget);
+    expect(find.textContaining('Een van je favorieten.'), findsOneWidget);
     expect(find.text('Arms'), findsOneWidget);
     expect(find.text('Of een van deze'), findsOneWidget);
     expect(find.text('Legs'), findsOneWidget);
@@ -156,7 +156,10 @@ void main() {
     // vandaag". It is still the last rung, but it no longer claims the day.
     await pump(tester, suggested: routine('Chest day 2'));
 
-    expect(find.text('Hier was je het langst niet mee bezig'), findsOneWidget);
+    expect(
+      find.textContaining('Hier was je het langst niet mee bezig.'),
+      findsOneWidget,
+    );
     expect(find.text('Chest day 2'), findsOneWidget);
     expect(find.text('Workout van vandaag'), findsNothing);
   });
@@ -217,7 +220,7 @@ void main() {
       );
       await pumpLive(tester);
       expect(
-        find.text('Hier was je het langst niet mee bezig'),
+        find.textContaining('Hier was je het langst niet mee bezig.'),
         findsOneWidget,
       );
       expect(find.text('Chest day 2'), findsOneWidget);
@@ -233,12 +236,12 @@ void main() {
         const RoutineDraft(name: 'Chest day 2', exercises: []),
       );
       await pumpLive(tester);
-      expect(find.text('Nog nooit gedaan'), findsOneWidget);
+      expect(find.textContaining('Nog nooit gedaan.'), findsOneWidget);
 
       await finish(tester, chest);
 
-      expect(find.text('Vandaag al gedaan'), findsOneWidget);
-      expect(find.text('Nog nooit gedaan'), findsNothing);
+      expect(find.text('Vandaag al gedaan.'), findsOneWidget);
+      expect(find.textContaining('Nog nooit gedaan.'), findsNothing);
     });
   });
 }

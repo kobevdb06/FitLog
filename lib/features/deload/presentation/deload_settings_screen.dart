@@ -52,7 +52,7 @@ class DeloadSettingsScreen extends ConsumerWidget {
                     AppSpacing.lg,
                     0,
                   ),
-                  child: FilledButton.tonalIcon(
+                  child: OutlinedButton.icon(
                     onPressed: () =>
                         showDeloadStartSheet(context, source: 'user'),
                     icon: const Icon(Icons.battery_charging_full),

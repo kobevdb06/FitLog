@@ -416,10 +416,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    expect(find.text('Kracht en massa · week 1 van 3'), findsOneWidget);
     expect(find.text('Sessie 2'), findsOneWidget);
     expect(
-      find.text('Volgende in je schema · 1 van 3 gedaan deze week'),
+      find.textContaining('Kracht en massa, week 1 van 3, 1 van 3 gedaan.'),
       findsOneWidget,
     );
     expect(find.text('Nog deze week'), findsOneWidget);

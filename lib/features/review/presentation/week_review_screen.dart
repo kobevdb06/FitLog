@@ -471,7 +471,7 @@ class _CoachCard extends ConsumerWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
             children: [
-              FilledButton.tonalIcon(
+              OutlinedButton.icon(
                 onPressed: () => _handToCoach(context, ref, review),
                 icon: const Icon(Icons.chat_bubble_outline, size: 18),
                 label: const Text('Laat de coach het aanpassen'),
@@ -502,7 +502,7 @@ class _CoachCard extends ConsumerWidget {
             Text(error, style: muted),
             const SizedBox(height: AppSpacing.sm),
           ],
-          FilledButton.tonalIcon(
+          OutlinedButton.icon(
             onPressed: write,
             icon: const Icon(Icons.chat_bubble_outline, size: 18),
             label: const Text('Laat de coach erover schrijven'),

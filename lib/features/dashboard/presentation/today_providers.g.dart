@@ -8,196 +8,100 @@ part of 'today_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Where every block on the Start tab is, and how big. Until you arranged
-/// it: steps only with a watch, the coach only with a key.
 
-@ProviderFor(homeLayout)
-final homeLayoutProvider = HomeLayoutProvider._();
+@ProviderFor(startWeek)
+final startWeekProvider = StartWeekProvider._();
 
-/// Where every block on the Start tab is, and how big. Until you arranged
-/// it: steps only with a watch, the coach only with a key.
-
-final class HomeLayoutProvider
-    extends $FunctionalProvider<HomeLayout, HomeLayout, HomeLayout>
-    with $Provider<HomeLayout> {
-  /// Where every block on the Start tab is, and how big. Until you arranged
-  /// it: steps only with a watch, the coach only with a key.
-  HomeLayoutProvider._()
+final class StartWeekProvider
+    extends $FunctionalProvider<List<StartDay>, List<StartDay>, List<StartDay>>
+    with $Provider<List<StartDay>> {
+  StartWeekProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'homeLayoutProvider',
+        name: r'startWeekProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$homeLayoutHash();
+  String debugGetCreateSourceHash() => _$startWeekHash();
 
   @$internal
   @override
-  $ProviderElement<HomeLayout> $createElement($ProviderPointer pointer) =>
+  $ProviderElement<List<StartDay>> $createElement($ProviderPointer pointer) =>
       $ProviderElement(pointer);
 
   @override
-  HomeLayout create(Ref ref) {
-    return homeLayout(ref);
+  List<StartDay> create(Ref ref) {
+    return startWeek(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(HomeLayout value) {
+  Override overrideWithValue(List<StartDay> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<HomeLayout>(value),
+      providerOverride: $SyncValueProvider<List<StartDay>>(value),
     );
   }
 }
 
-String _$homeLayoutHash() => r'8712215ed506a1d31a9d92a4345a70cec0515c03';
+String _$startWeekHash() => r'9956f7e25c76f3d4dd92b3faf16ced53fe1484ca';
 
-/// Someone asked, from somewhere else in the app, to arrange the Start tab.
-///
-/// Arranging happens on the Start tab itself now, so Instellingen cannot show
-/// it - it can only send you there. The tab is already built and sitting in
-/// the pager, so it hears this and switches itself on.
+/// The finished workouts of the seven training days from [monday].
 
-@ProviderFor(HomeArrangeRequest)
-final homeArrangeRequestProvider = HomeArrangeRequestProvider._();
+@ProviderFor(weekWorkouts)
+final weekWorkoutsProvider = WeekWorkoutsFamily._();
 
-/// Someone asked, from somewhere else in the app, to arrange the Start tab.
-///
-/// Arranging happens on the Start tab itself now, so Instellingen cannot show
-/// it - it can only send you there. The tab is already built and sitting in
-/// the pager, so it hears this and switches itself on.
-final class HomeArrangeRequestProvider
-    extends $NotifierProvider<HomeArrangeRequest, bool> {
-  /// Someone asked, from somewhere else in the app, to arrange the Start tab.
-  ///
-  /// Arranging happens on the Start tab itself now, so Instellingen cannot show
-  /// it - it can only send you there. The tab is already built and sitting in
-  /// the pager, so it hears this and switches itself on.
-  HomeArrangeRequestProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'homeArrangeRequestProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+/// The finished workouts of the seven training days from [monday].
 
-  @override
-  String debugGetCreateSourceHash() => _$homeArrangeRequestHash();
-
-  @$internal
-  @override
-  HomeArrangeRequest create() => HomeArrangeRequest();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$homeArrangeRequestHash() =>
-    r'f2e446fd3fde445152ee3ccc42b0dd97ac1f01aa';
-
-/// Someone asked, from somewhere else in the app, to arrange the Start tab.
-///
-/// Arranging happens on the Start tab itself now, so Instellingen cannot show
-/// it - it can only send you there. The tab is already built and sitting in
-/// the pager, so it hears this and switches itself on.
-
-abstract class _$HomeArrangeRequest extends $Notifier<bool> {
-  bool build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-/// Whether a block has anything to say right now.
-///
-/// A block with nothing in it draws nothing, and a slot on the grid for
-/// nothing is a hole between two cards. The grid asks this before it makes
-/// room and the block asks it before it draws, so the rule stays in one place.
-
-@ProviderFor(homeBlockFilled)
-final homeBlockFilledProvider = HomeBlockFilledFamily._();
-
-/// Whether a block has anything to say right now.
-///
-/// A block with nothing in it draws nothing, and a slot on the grid for
-/// nothing is a hole between two cards. The grid asks this before it makes
-/// room and the block asks it before it draws, so the rule stays in one place.
-
-final class HomeBlockFilledProvider
-    extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
-  /// Whether a block has anything to say right now.
-  ///
-  /// A block with nothing in it draws nothing, and a slot on the grid for
-  /// nothing is a hole between two cards. The grid asks this before it makes
-  /// room and the block asks it before it draws, so the rule stays in one place.
-  HomeBlockFilledProvider._({
-    required HomeBlockFilledFamily super.from,
-    required HomeBlock super.argument,
+final class WeekWorkoutsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<WorkoutRow>>,
+          List<WorkoutRow>,
+          Stream<List<WorkoutRow>>
+        >
+    with $FutureModifier<List<WorkoutRow>>, $StreamProvider<List<WorkoutRow>> {
+  /// The finished workouts of the seven training days from [monday].
+  WeekWorkoutsProvider._({
+    required WeekWorkoutsFamily super.from,
+    required DateTime super.argument,
   }) : super(
          retry: null,
-         name: r'homeBlockFilledProvider',
+         name: r'weekWorkoutsProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$homeBlockFilledHash();
+  String debugGetCreateSourceHash() => _$weekWorkoutsHash();
 
   @override
   String toString() {
-    return r'homeBlockFilledProvider'
+    return r'weekWorkoutsProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $StreamProviderElement<List<WorkoutRow>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
-  bool create(Ref ref) {
-    final argument = this.argument as HomeBlock;
-    return homeBlockFilled(ref, argument);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
+  Stream<List<WorkoutRow>> create(Ref ref) {
+    final argument = this.argument as DateTime;
+    return weekWorkouts(ref, argument);
   }
 
   @override
   bool operator ==(Object other) {
-    return other is HomeBlockFilledProvider && other.argument == argument;
+    return other is WeekWorkoutsProvider && other.argument == argument;
   }
 
   @override
@@ -206,36 +110,116 @@ final class HomeBlockFilledProvider
   }
 }
 
-String _$homeBlockFilledHash() => r'4a765742da1d91f7c00da0f1d320178b21444a40';
+String _$weekWorkoutsHash() => r'6d9daa7c73071c72aa1a097898e70d866c0c7f21';
 
-/// Whether a block has anything to say right now.
-///
-/// A block with nothing in it draws nothing, and a slot on the grid for
-/// nothing is a hole between two cards. The grid asks this before it makes
-/// room and the block asks it before it draws, so the rule stays in one place.
+/// The finished workouts of the seven training days from [monday].
 
-final class HomeBlockFilledFamily extends $Family
-    with $FunctionalFamilyOverride<bool, HomeBlock> {
-  HomeBlockFilledFamily._()
+final class WeekWorkoutsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<WorkoutRow>>, DateTime> {
+  WeekWorkoutsFamily._()
     : super(
         retry: null,
-        name: r'homeBlockFilledProvider',
+        name: r'weekWorkoutsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  /// Whether a block has anything to say right now.
-  ///
-  /// A block with nothing in it draws nothing, and a slot on the grid for
-  /// nothing is a hole between two cards. The grid asks this before it makes
-  /// room and the block asks it before it draws, so the rule stays in one place.
+  /// The finished workouts of the seven training days from [monday].
 
-  HomeBlockFilledProvider call(HomeBlock block) =>
-      HomeBlockFilledProvider._(argument: block, from: this);
+  WeekWorkoutsProvider call(DateTime monday) =>
+      WeekWorkoutsProvider._(argument: monday, from: this);
 
   @override
-  String toString() => r'homeBlockFilledProvider';
+  String toString() => r'weekWorkoutsProvider';
+}
+
+/// The first exercise of the routine that has a line to show. Read again
+/// after every workout.
+
+@ProviderFor(todayLift)
+final todayLiftProvider = TodayLiftFamily._();
+
+/// The first exercise of the routine that has a line to show. Read again
+/// after every workout.
+
+final class TodayLiftProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<TodayLift?>,
+          TodayLift?,
+          FutureOr<TodayLift?>
+        >
+    with $FutureModifier<TodayLift?>, $FutureProvider<TodayLift?> {
+  /// The first exercise of the routine that has a line to show. Read again
+  /// after every workout.
+  TodayLiftProvider._({
+    required TodayLiftFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'todayLiftProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$todayLiftHash();
+
+  @override
+  String toString() {
+    return r'todayLiftProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<TodayLift?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<TodayLift?> create(Ref ref) {
+    final argument = this.argument as String;
+    return todayLift(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is TodayLiftProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$todayLiftHash() => r'048f48e3d8356b1da890c1079278e265c903691c';
+
+/// The first exercise of the routine that has a line to show. Read again
+/// after every workout.
+
+final class TodayLiftFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<TodayLift?>, String> {
+  TodayLiftFamily._()
+    : super(
+        retry: null,
+        name: r'todayLiftProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The first exercise of the routine that has a line to show. Read again
+  /// after every workout.
+
+  TodayLiftProvider call(String routineId) =>
+      TodayLiftProvider._(argument: routineId, from: this);
+
+  @override
+  String toString() => r'todayLiftProvider';
 }
 
 /// Every routine that is planned on at least one weekday.

@@ -1,4 +1,6 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:fitlog/core/calc/schedule.dart';
+import 'package:fitlog/features/progress/presentation/recovery_view.dart';
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/app/app_state.dart';
 import 'package:fitlog/core/calc/recovery.dart' show kBaseRecoveryHours;
@@ -324,7 +326,7 @@ void main() {
       expect(find.byType(StepsWeekScreen), findsOneWidget);
     });
 
-    testWidgets('en zonder Health Connect staat dat blok er niet', (
+    testWidgets('en zonder Health Connect staat die rij er niet', (
       tester,
     ) async {
       await pumpApp(tester);
@@ -332,13 +334,23 @@ void main() {
       expect(find.text('Stappen'), findsNothing);
     });
 
-    testWidgets('en vanaf het blok op het startscherm', (tester) async {
-      // Het blok staat er pas als er iets te herstellen valt.
+    testWidgets('en op een rustdag vanaf Start', (tester) async {
       await trainedLegs();
+      // Een routine op elke andere dag: dan is het vandaag een rustdag.
+      final id = await db.routinesDao.createRoutine(
+        const RoutineDraft(name: 'Boven', exercises: []),
+      );
+      final today = trainingWeekday(DateTime.now());
+      await db.routinesDao.setScheduledDays(
+        id,
+        WeekdaySet.of([
+          for (var day = 1; day <= 7; day++)
+            if (day != today) day,
+        ]),
+      );
       await pumpApp(tester);
       await tester.pumpAndSettle();
 
-      // De blokken schrijven hun titel in hoofdletters.
       final block = find.descendant(
         of: find.byType(DashboardScreen),
         matching: find.text('Herstel'),
@@ -353,7 +365,14 @@ void main() {
             )
             .first,
       );
-      await tester.tap(block);
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(DashboardScreen),
+              matching: find.byType(RecoveryRow),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(RecoveryScreen), findsOneWidget);

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/calc/nutrition.dart';
 import 'package:fitlog/core/db/database.dart';
-import 'package:fitlog/features/dashboard/domain/home_layout.dart';
 import 'package:fitlog/features/morning/data/morning_reporter.dart';
 import 'package:fitlog/features/morning/domain/morning_facts.dart';
 import 'package:fitlog/features/review/data/week_facts_builder.dart';
@@ -128,20 +127,5 @@ void main() {
       );
       expect(week.nutrition, isNull);
     });
-  });
-
-  test('Start has no Voeding block until you say yes to it', () {
-    expect(HomeBlock.nutrition.onByDefault, isFalse);
-    expect(defaultHomeLayout().shows(HomeBlock.nutrition), isFalse);
-    expect(
-      parseHomeLayout('["vandaag"]').shows(HomeBlock.nutrition),
-      isFalse,
-      reason: 'a stored layout that never heard of it',
-    );
-    final shown = defaultHomeLayout().withShown(HomeBlock.nutrition);
-    expect(
-      parseHomeLayout(encodeHomeLayout(shown)).shows(HomeBlock.nutrition),
-      isTrue,
-    );
   });
 }

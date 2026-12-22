@@ -520,7 +520,7 @@ class _WeekSession extends StatelessWidget {
             ),
       trailing: onStart == null
           ? null
-          : FilledButton.tonal(onPressed: onStart, child: const Text('Start')),
+          : OutlinedButton(onPressed: onStart, child: const Text('Start')),
     );
   }
 }

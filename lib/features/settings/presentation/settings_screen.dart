@@ -12,7 +12,6 @@ import '../../../routing/routes.dart';
 import '../../chat/data/links.dart';
 import '../../chat/domain/answer_report.dart' show kReportAddress;
 import '../../chat/presentation/chat_providers.dart';
-import '../../dashboard/presentation/today_providers.dart';
 import '../../health/presentation/health_providers.dart';
 import '../data/feedback_mail.dart';
 import 'about_screen.dart';
@@ -80,21 +79,6 @@ class SettingsScreen extends ConsumerWidget {
             title: 'Weergave en eenheden',
             subtitle: 'Thema, kg of lb, cm of inch, km of mi',
             route: Routes.settingsDisplay,
-          ),
-          ListTile(
-            leading: const Icon(Icons.dashboard_customize_outlined),
-            title: const Text('Startscherm'),
-            subtitle: const Text(
-              'Opent het Start-tabblad om je blokken te schikken',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            // You arrange the Start tab on the Start tab: a list of words
-            // here could never show what the screen would look like, and it
-            // could not offer the sizes at all.
-            onTap: () {
-              ref.read(homeArrangeRequestProvider.notifier).ask();
-              context.go(Routes.dashboard);
-            },
           ),
           _Entry(
             icon: Icons.chat_bubble_outline,

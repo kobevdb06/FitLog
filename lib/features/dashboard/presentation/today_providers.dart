@@ -3,75 +3,148 @@ library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../nutrition/presentation/nutrition_providers.dart';
 import '../../../core/app/app_controller.dart';
+import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
+import '../../../core/db/models.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../chat/presentation/chat_providers.dart';
-import '../../health/presentation/health_providers.dart';
+import '../../exercises/presentation/exercise_providers.dart';
+import '../../history/presentation/history_providers.dart';
 import '../../plans/presentation/plan_providers.dart';
-import '../../progress/presentation/progress_providers.dart';
-import '../../progress/presentation/recovery_providers.dart';
 import '../../routines/presentation/routine_providers.dart';
-import '../domain/home_layout.dart';
 import '../domain/today_plan.dart';
 
 part 'today_providers.g.dart';
 
-/// Where every block on the Start tab is, and how big. Until you arranged
-/// it: steps only with a watch, the coach only with a key.
-@riverpod
-HomeLayout homeLayout(Ref ref) => parseHomeLayout(
-  ref.watch(settingsProvider).value?.homeLayout,
-  health: ref.watch(healthConnectEnabledProvider),
-  coach: ref.watch(coachEnabledProvider),
-);
+/// The week you are in, seven days from Monday: where you trained and what
+/// is still planned. A day that starts at four, like everywhere else.
+class StartDay {
+  const StartDay({
+    required this.date,
+    required this.isToday,
+    this.workouts = const [],
+    this.planned = const [],
+  });
 
-/// Someone asked, from somewhere else in the app, to arrange the Start tab.
-///
-/// Arranging happens on the Start tab itself now, so Instellingen cannot show
-/// it - it can only send you there. The tab is already built and sitting in
-/// the pager, so it hears this and switches itself on.
-@Riverpod(keepAlive: true)
-class HomeArrangeRequest extends _$HomeArrangeRequest {
-  @override
-  bool build() => false;
+  final DateTime date;
+  final bool isToday;
 
-  void ask() => state = true;
+  /// Finished on this day, the first one first.
+  final List<WorkoutRow> workouts;
 
-  void taken() => state = false;
+  /// Planned on this day and still to come.
+  final List<RoutineRow> planned;
+
+  bool get trained => workouts.isNotEmpty;
 }
 
-/// Whether a block has anything to say right now.
-///
-/// A block with nothing in it draws nothing, and a slot on the grid for
-/// nothing is a hole between two cards. The grid asks this before it makes
-/// room and the block asks it before it draws, so the rule stays in one place.
 @riverpod
-bool homeBlockFilled(Ref ref, HomeBlock block) => switch (block) {
-  HomeBlock.favourites =>
-    (ref.watch(favouriteRoutinesProvider).value ?? const []).isNotEmpty &&
-        // With no schedule, "Vandaag" already falls through to your
-        // favourites, and the same three routines twice is not a layout
-        // anybody chose.
-        !(ref.watch(homeLayoutProvider).shows(HomeBlock.today) &&
-            ref.watch(todayPlanProvider).kind == TodayPlanKind.favourites),
-  HomeBlock.records =>
-    (ref.watch(latestRecordsProvider()).value ?? const []).isNotEmpty,
-  HomeBlock.recovery =>
-    (ref.watch(recoveryEstimatesProvider).value ?? const []).isNotEmpty,
-  // No key, no coach: the block is not a place to advertise one.
-  HomeBlock.coach => ref.watch(coachEnabledProvider),
-  // Nothing to count without a watch.
-  HomeBlock.steps => ref.watch(healthConnectEnabledProvider),
-  // Off is nowhere: the block keeps its place, and draws nothing.
-  HomeBlock.nutrition => ref.watch(nutritionEnabledProvider),
-  // Without any it invites you to add one.
-  HomeBlock.today ||
-  HomeBlock.week ||
-  HomeBlock.volume ||
-  HomeBlock.supplements => true,
-};
+List<StartDay> startWeek(Ref ref) {
+  final today = ref.watch(currentDayProvider);
+  final monday = DateTime(
+    today.year,
+    today.month,
+    today.day - (today.weekday - DateTime.monday),
+  );
+  final workouts = ref.watch(weekWorkoutsProvider(monday)).value ?? const [];
+  final planned = {
+    for (final routine
+        in ref.watch(scheduledRoutinesProvider).value ?? const <RoutineRow>[])
+      routine.id: routine,
+    for (final session
+        in ref.watch(planTodayProvider)?.sessions ?? const <RoutineRow>[])
+      session.id: session,
+  };
+  return [
+    for (var i = 0; i < DateTime.daysPerWeek; i++)
+      () {
+        final date = DateTime(monday.year, monday.month, monday.day + i);
+        return StartDay(
+          date: date,
+          isToday: date == today,
+          workouts: [
+            for (final workout in workouts)
+              if (trainingDay(
+                    DateTime.fromMillisecondsSinceEpoch(workout.startedAt),
+                  ) ==
+                  date)
+                workout,
+          ],
+          planned: [
+            if (!date.isBefore(today))
+              for (final routine in planned.values)
+                if (WeekdaySet(routine.scheduledDays).has(date.weekday))
+                  routine,
+          ],
+        );
+      }(),
+  ];
+}
+
+/// The finished workouts of the seven training days from [monday].
+@riverpod
+Stream<List<WorkoutRow>> weekWorkouts(Ref ref, DateTime monday) => ref
+    .watch(databaseProvider)
+    .workoutsDao
+    .watchWorkoutsBetween(
+      DateTime(monday.year, monday.month, monday.day, kDayStartHour),
+      DateTime(monday.year, monday.month, monday.day + 7, kDayStartHour),
+    );
+
+/// The exercise a session is about, and how it went lately: the line on
+/// Start under what today is.
+class TodayLift {
+  const TodayLift({
+    required this.exercise,
+    required this.points,
+    required this.lastBestKg,
+  });
+
+  final ExerciseRow exercise;
+
+  /// Your estimated maximum, one point a session. At least two.
+  final List<ChartPoint> points;
+
+  /// The heaviest set of the last session.
+  final double? lastBestKg;
+}
+
+/// How many sessions the line on Start goes back.
+const int kTodayLiftSessions = 13;
+
+/// The first exercise of the routine that has a line to show. Read again
+/// after every workout.
+@riverpod
+Future<TodayLift?> todayLift(Ref ref, String routineId) async {
+  ref.watch(finishedWorkoutDatesProvider);
+  final detail = await ref.watch(routineDetailProvider(routineId).future);
+  if (detail == null) return null;
+  final dao = ref.watch(databaseProvider).workoutsDao;
+  for (final planned in detail.exercises) {
+    final category = ExerciseCategory.fromWire(planned.exercise.category);
+    if (!category.hasWeight || !category.hasReps) continue;
+    final sessions = await dao.exerciseSessions(
+      planned.exercise.id,
+      limit: kTodayLiftSessions,
+    );
+    final points = buildExerciseSeries(
+      sessions: sessions,
+      metric: ExerciseMetric.oneRm,
+      range: ChartRange.all,
+    );
+    if (points.length < 2) continue;
+    return TodayLift(
+      exercise: planned.exercise,
+      points: points,
+      lastBestKg: buildExerciseSeries(
+        sessions: sessions,
+        metric: ExerciseMetric.bestSet,
+        range: ChartRange.all,
+      ).lastOrNull?.value,
+    );
+  }
+  return null;
+}
 
 /// Every routine that is planned on at least one weekday.
 @riverpod

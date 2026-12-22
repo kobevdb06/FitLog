@@ -569,3 +569,131 @@ double _niceStep(double range) {
   }
   return 10 * magnitude;
 }
+
+/// One line from the left edge of the screen to a dot near the right one,
+/// without axes: how something went, at a glance.
+///
+/// The numbers belong to a chart you open. This one only says up, down or
+/// level, and stands on the page itself rather than in a card.
+class EdgeLineChart extends StatelessWidget {
+  const EdgeLineChart({
+    super.key,
+    required this.values,
+    required this.said,
+    this.height = 120,
+  });
+
+  /// At least two, the oldest first.
+  final List<double> values;
+
+  /// The chart in words, for a screen reader.
+  final String said;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      label: said,
+      excludeSemantics: true,
+      child: CustomPaint(
+        size: Size(double.infinity, height),
+        painter: _EdgeLinePainter(
+          values: values,
+          line: theme.colorScheme.primary,
+          dot: theme.brightness == Brightness.dark
+              ? Colors.white
+              : theme.colorScheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
+class _EdgeLinePainter extends CustomPainter {
+  const _EdgeLinePainter({
+    required this.values,
+    required this.line,
+    required this.dot,
+  });
+
+  final List<double> values;
+  final Color line;
+  final Color dot;
+
+  /// Where the last point stands, from the right.
+  static const _right = 42.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+    final low = values.reduce(math.min);
+    final high = values.reduce(math.max);
+    final top = 12.0;
+    final bottom = size.height - 38;
+    final end = size.width - _right;
+    double y(double value) => high == low
+        ? (top + bottom) / 2
+        : bottom - (value - low) / (high - low) * (bottom - top);
+    final points = [
+      for (final (i, value) in values.indexed)
+        Offset(end * i / (values.length - 1), y(value)),
+    ];
+
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      final from = points[i - 1];
+      final to = points[i];
+      // Flat at every point: soft, and never past a value.
+      final bend = (to.dx - from.dx) * 0.35;
+      path.cubicTo(from.dx + bend, from.dy, to.dx - bend, to.dy, to.dx, to.dy);
+    }
+
+    // Under the line a glow that runs out downwards and towards the dot.
+    final fill = Path.from(path)
+      ..lineTo(end, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    final area = Offset.zero & size;
+    canvas
+      ..saveLayer(area, Paint())
+      ..drawPath(
+        fill,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [line.withValues(alpha: 0.28), line.withValues(alpha: 0)],
+          ).createShader(area),
+      )
+      ..drawRect(
+        area,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = LinearGradient(
+            colors: const [Colors.white, Colors.white, Colors.transparent],
+            stops: [0, 0.55, end / size.width],
+          ).createShader(area),
+      )
+      ..restore()
+      ..drawPath(
+        path,
+        Paint()
+          ..color = line
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawCircle(
+        points.last,
+        9,
+        Paint()..color = line.withValues(alpha: 0.25),
+      )
+      ..drawCircle(points.last, 4.5, Paint()..color = dot);
+  }
+
+  @override
+  bool shouldRepaint(_EdgeLinePainter old) =>
+      old.values != values || old.line != line || old.dot != dot;
+}

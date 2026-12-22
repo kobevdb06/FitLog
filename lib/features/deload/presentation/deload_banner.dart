@@ -32,15 +32,11 @@ class DeloadBanner extends ConsumerWidget {
       margin:
           margin ??
           const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
             AppSpacing.md,
-            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.md,
             0,
           ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        side: BorderSide(color: AppColors.accentOf(context)),
-      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.md,
@@ -144,14 +140,10 @@ class DeloadSuggestionCard extends ConsumerWidget {
 
     return Card(
       margin: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
         AppSpacing.md,
-        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.md,
         0,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        side: BorderSide(color: AppColors.recordOf(context)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -193,8 +185,10 @@ class DeloadSuggestionCard extends ConsumerWidget {
                 // Two halves and the bell: on one line, as high as each
                 // other, also with large text on a narrow phone.
                 Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
+                  // Not the main action of the page: that is the session of
+                  // today, under it.
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, height),
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,
@@ -234,7 +228,7 @@ class DeloadSuggestionCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                IconButton.outlined(
+                IconButton.filledTonal(
                   tooltip: 'Melding dempen',
                   constraints: const BoxConstraints.tightFor(
                     width: height,

@@ -669,7 +669,7 @@ class _TryMoment extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             if (thread != null)
-              FilledButton.tonalIcon(
+              OutlinedButton.icon(
                 onPressed: () {
                   ref
                       .read(coachSessionControllerProvider.notifier)

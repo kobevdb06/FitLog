@@ -7900,3 +7900,26 @@ alle schermen en maten staat in `docs/VISUELE-UPDATE-PLAN.md` en
 - Het logo en het icoon houden hun eigen blauw (`AppColors.brand`).
 - De grenzen voor leesbaarheid uit 305 bleven gelijk; de test kreeg er de
   nieuwe vlakken bij.
+
+## 347. Start is een vast scherm
+
+Het raster met blokken die je zelf schikt (118, 122, 219, 290) werd bijna niet
+gebruikt. Start is nu voor iedereen hetzelfde: de dagen van de week, wat er
+vandaag is, en een rij voor voeding, supplementen en stappen.
+
+- **Elke rij alleen als je ze gebruikt.** De vraag *Ook op Start?* uit 318 en
+  325 is weg: er valt niets meer te kiezen. De kolommen `homeLayout` en
+  `nutritionHomeOffered` blijven in de database staan, zodat er geen migratie
+  nodig is en oude back-ups blijven werken.
+- **De dagen** tellen vanaf vier uur 's ochtends, zoals overal. Een volle
+  cirkel is getraind, een open cirkel is gepland en nog te doen.
+- **"Klaar voor Push"** staat er alleen als de check dat zegt. Weet hij niets,
+  dan staat er gewoon *Push*.
+- De lijn is de geschatte 1RM van de eerste oefening van de routine die er een
+  heeft, over de laatste dertien sessies. Een routine zonder zo'n oefening
+  heeft geen lijn.
+- **Wat er stond, staat elders:** favorieten op Trainen, records op Profiel,
+  volume en herstel op Voortgang, de coach op zijn eigen tabblad. De reeks
+  weken staat op Profiel.
+- Een supplement afvinken op Start kan niet meer rechtstreeks: de rij opent de
+  lijst.

@@ -247,12 +247,12 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final heights = {
-        tester.getSize(find.widgetWithText(FilledButton, 'Starten')).height,
+        tester.getSize(find.widgetWithText(OutlinedButton, 'Starten')).height,
         tester.getSize(find.widgetWithText(OutlinedButton, 'Later')).height,
         tester.getSize(find.byTooltip('Melding dempen')).height,
       };
       final tops = {
-        tester.getCenter(find.widgetWithText(FilledButton, 'Starten')).dy,
+        tester.getCenter(find.widgetWithText(OutlinedButton, 'Starten')).dy,
         tester.getCenter(find.widgetWithText(OutlinedButton, 'Later')).dy,
         tester.getCenter(find.byTooltip('Melding dempen')).dy,
       };

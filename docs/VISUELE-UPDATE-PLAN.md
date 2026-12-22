@@ -228,7 +228,9 @@ Elke stap is op zichzelf af. *(voorstel: de volgorde is van de ontwerper)*
   *Klaar als:* heel de app de nieuwe kleuren en letters heeft en geen scherm stuk is.
 - [x] **2. De schil.** *(22 december 2026)* Tabbladen onderaan en de balk van een lopende training (05).
 - [x] **3. Start** *(22 december 2026)* (01, 02) als vast scherm, zie *Start wordt vast*.
-- [ ] **4. De workout** (03, 04, 22, 23) en **na de training** (06).
+- [x] **4. De workout** (03, 04, 22, 23) en **na de training** (06). *(22 december 2026)* Afwijkingen: het
+  pijltje naar beneden bleef in de kop, slepen toont geen gestippelde plek, en −15/+15 staat alleen op het grote
+  scherm van de rusttimer.
 - [ ] **5. Voortgang** (07, 08) en **Trainen** (09, 19, 24).
 - [ ] **6. Voeding, Profiel en instellingen** (10, 11, 20, 21, 25).
 - [ ] **7. De coach** (12 tot 18).

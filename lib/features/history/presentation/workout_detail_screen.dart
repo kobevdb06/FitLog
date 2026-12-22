@@ -72,7 +72,7 @@ class WorkoutDetailScreen extends ConsumerWidget {
                 icon: Icons.edit_outlined,
                 label: 'Naam wijzigen',
               ),
-              const PopupMenuDivider(),
+              menuLine(context),
               menuItem(
                 value: 'delete',
                 icon: Icons.delete_outline,

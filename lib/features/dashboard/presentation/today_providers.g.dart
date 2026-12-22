@@ -48,7 +48,7 @@ final class StartWeekProvider
   }
 }
 
-String _$startWeekHash() => r'9956f7e25c76f3d4dd92b3faf16ced53fe1484ca';
+String _$startWeekHash() => r'037cb0a308b539aebf05186cbdf236b7f5e4ea94';
 
 /// The finished workouts of the seven training days from [monday].
 

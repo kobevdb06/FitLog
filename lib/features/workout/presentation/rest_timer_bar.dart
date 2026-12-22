@@ -68,74 +68,93 @@ class _RestTimerBarState extends ConsumerState<RestTimerBar> {
     final notifier = ref.read(restTimerProvider.notifier);
     final done = remaining <= 0;
 
-    return Material(
-      color: theme.colorScheme.surface,
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            LinearProgressIndicator(
-              value: state.progress(),
-              minHeight: 3,
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              color: done
-                  ? AppColors.successOf(context)
-                  : AppColors.accentOf(context),
-            ),
-            InkWell(
-              onTap: () => context.push(Routes.restTimer),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.sm,
-                  AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      done ? Icons.check_circle : Icons.timer_outlined,
-                      color: done
-                          ? AppColors.successOf(context)
-                          : AppColors.accentOf(context),
+    // Dark in both modes, like the bar of a running workout: it floats over
+    // the page as the one thing that is going on.
+    final ground = theme.brightness == Brightness.dark
+        ? AppColors.darkSurfaceHigh
+        : AppColors.lightOnSurface;
+    const text = AppColors.darkOnSurface;
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        child: Material(
+          color: ground,
+          borderRadius: BorderRadius.circular(26),
+          clipBehavior: Clip.antiAlias,
+          // Shorter, longer and the big clock are on the screen behind it.
+          child: InkWell(
+            onTap: () => context.push(Routes.restTimer),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 10, 10, 10),
+              child: Row(
+                children: [
+                  SizedBox.square(
+                    dimension: 36,
+                    child: CircularProgressIndicator(
+                      value: state.progress(),
+                      strokeWidth: 4,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: const Color(0xFF475063),
+                      color: done ? AppColors.success : AppColors.accent,
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      done ? 'Rust voorbij' : Formatters.duration(remaining),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: done ? AppColors.successOf(context) : null,
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
+                  Expanded(
+                    child: done
+                        ? Text(
+                            'Rust voorbij',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: AppColors.success,
+                            ),
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Rust',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: const Color(0xFFB8C0CD),
+                                  height: 1.2,
+                                ),
+                              ),
+                              Text(
+                                Formatters.duration(remaining),
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  color: text,
+                                  height: 1.15,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                  // Once it is over there is nothing to skip: only closing it.
+                  if (done)
+                    IconButton(
+                      tooltip: 'Sluiten',
+                      onPressed: notifier.skip,
+                      icon: const Icon(Icons.close, color: text),
+                    )
+                  else
+                    OutlinedButton(
+                      onPressed: notifier.skip,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: const Color(0xFF3B4456),
+                        foregroundColor: text,
                       ),
+                      child: const Text('Overslaan'),
                     ),
-                    const Spacer(),
-                    // Once it is over there is nothing to shorten or
-                    // lengthen, and nothing to skip: only closing it.
-                    if (done)
-                      IconButton(
-                        tooltip: 'Sluiten',
-                        onPressed: notifier.skip,
-                        icon: const Icon(Icons.close),
-                      )
-                    else ...[
-                      TextButton(
-                        onPressed: () => notifier.adjust(-15),
-                        child: const Text('-15'),
-                      ),
-                      TextButton(
-                        onPressed: () => notifier.adjust(15),
-                        child: const Text('+15'),
-                      ),
-                      IconButton(
-                        tooltip: 'Overslaan',
-                        onPressed: notifier.skip,
-                        icon: const Icon(Icons.skip_next),
-                      ),
-                    ],
-                  ],
-                ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -211,6 +211,41 @@ class RecordWithExercise {
   PrType get type => PrType.fromWire(record.recordType);
 }
 
+/// A record a workout set, next to the set it beat: how the summary says what
+/// you got better at.
+class BeatenRecord {
+  const BeatenRecord({
+    required this.exercise,
+    required this.type,
+    required this.now,
+    required this.before,
+  });
+
+  final ExerciseRow exercise;
+  final PrType type;
+  final RecordSet now;
+
+  /// Null when this was the first time.
+  final RecordSet? before;
+}
+
+/// The set behind a record, and what it is worth as one.
+class RecordSet {
+  const RecordSet({
+    required this.value,
+    this.weightKg,
+    this.reps,
+    this.durationSeconds,
+    this.distanceM,
+  });
+
+  final double value;
+  final double? weightKg;
+  final int? reps;
+  final int? durationSeconds;
+  final double? distanceM;
+}
+
 /// The aggregated numbers shown on the dashboard.
 class WeekStats {
   const WeekStats({

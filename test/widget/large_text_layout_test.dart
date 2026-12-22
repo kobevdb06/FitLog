@@ -159,7 +159,7 @@ void main() {
     // "SET" stood as "SE" over "T" on the emulator.
     await pumpAt(tester, const ActiveWorkoutScreen(), 2.0);
 
-    for (final label in ['Set', 'Vorige', 'kg', 'Reps']) {
+    for (final label in ['Set', 'Vorige', 'Kg', 'Keer']) {
       final paragraph = tester.renderObject<RenderParagraph>(
         find.text(label).first,
       );

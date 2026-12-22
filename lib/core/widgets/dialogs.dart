@@ -898,6 +898,18 @@ String exerciseCategoryDescription(ExerciseCategory category) {
   return 'Gewicht en herhalingen';
 }
 
+/// The line in a menu before what throws something away. Lighter than the one
+/// on a page: a menu is lighter than a page, and there that line vanishes.
+PopupMenuDivider menuLine(BuildContext context) => PopupMenuDivider(
+  height: 1,
+  color: Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF384255)
+      : null,
+);
+
+/// The icon of a line in a menu.
+const double kMenuIcon = 22;
+
 /// One line in an overflow menu.
 ///
 /// Every menu in the app is built from this, so they are the same height and
@@ -912,7 +924,6 @@ PopupMenuItem<T> menuItem<T>({
 }) {
   return PopupMenuItem<T>(
     value: value,
-    height: 44,
     child: Builder(
       builder: (context) {
         final colour = destructive
@@ -922,7 +933,7 @@ PopupMenuItem<T> menuItem<T>({
           children: [
             Icon(
               icon,
-              size: 20,
+              size: kMenuIcon,
               color: destructive
                   ? AppColors.dangerOf(context)
                   : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -931,7 +942,7 @@ PopupMenuItem<T> menuItem<T>({
             Expanded(
               child: Text(
                 label,
-                style: Theme.of(context).textTheme.bodyMedium
+                style: Theme.of(context).textTheme.bodyLarge
                     ?.copyWith(color: colour),
               ),
             ),

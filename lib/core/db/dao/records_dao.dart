@@ -132,6 +132,7 @@ class RecordsDao extends DatabaseAccessor<AppDatabase> with _$RecordsDaoMixin {
       'SELECT ws.id AS set_id, ws.weight_kg AS weight_kg, ws.reps AS reps, '
       'ws.duration_seconds AS duration_seconds, ws.distance_m AS distance_m, '
       'ws.set_type AS set_type, we.exercise_id AS exercise_id, '
+      'we.workout_id AS workout_id, '
       'COALESCE(ws.completed_at, w.started_at) AS achieved_at '
       'FROM workout_sets ws '
       'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
@@ -320,6 +321,83 @@ class RecordsDao extends DatabaseAccessor<AppDatabase> with _$RecordsDaoMixin {
           (r) => RecordWithExercise(record: r, exercise: byId[r.exerciseId]!),
         )
         .toList();
+  }
+
+  /// One record per exercise that [workoutId] set, with the best before it.
+  ///
+  /// A heavier set usually beats four kinds at once, and four lines about one
+  /// set say nothing more: the one people mean by "stronger" goes first. The
+  /// table keeps only the best of now, so the one before is read from the
+  /// sets themselves.
+  Future<List<BeatenRecord>> beatenRecords(String workoutId) async {
+    const order = [
+      PrType.maxWeight,
+      PrType.maxDistance,
+      PrType.maxDuration,
+      PrType.est1rm,
+      PrType.maxReps,
+      PrType.maxSetVolume,
+    ];
+    final byExercise = <String, RecordWithExercise>{};
+    for (final record in await recordsForWorkout(workoutId)) {
+      final kept = byExercise[record.exercise.id];
+      if (kept == null ||
+          order.indexOf(record.type) < order.indexOf(kept.type)) {
+        byExercise[record.exercise.id] = record;
+      }
+    }
+    if (byExercise.isEmpty) return const [];
+
+    final sets = await _setsOf(byExercise.keys.toSet());
+    RecordSet? worth(QueryRow row, PrType type) {
+      final weightKg = row.read<double?>('weight_kg');
+      final reps = row.read<int?>('reps');
+      final durationSeconds = row.read<int?>('duration_seconds');
+      final distanceM = row.read<double?>('distance_m');
+      final value = prCandidatesForSet(
+        setType: SetType.fromWire(row.read<String>('set_type')),
+        isCompleted: true,
+        weightKg: weightKg,
+        reps: reps,
+        durationSeconds: durationSeconds,
+        distanceM: distanceM,
+      ).where((c) => c.type == type).firstOrNull?.value;
+      return value == null
+          ? null
+          : RecordSet(
+              value: value,
+              weightKg: weightKg,
+              reps: reps,
+              durationSeconds: durationSeconds,
+              distanceM: distanceM,
+            );
+    }
+
+    return [
+      for (final MapEntry(key: exerciseId, value: record) in byExercise.entries)
+        () {
+          RecordSet? now;
+          RecordSet? before;
+          for (final row in sets) {
+            if (row.read<String>('exercise_id') != exerciseId) continue;
+            final set = worth(row, record.type);
+            if (set == null) continue;
+            if (row.read<String>('set_id') == record.record.workoutSetId) {
+              now = set;
+            } else if (row.read<String>('workout_id') != workoutId &&
+                row.read<int>('achieved_at') < record.record.achievedAt &&
+                (before == null || set.value > before.value)) {
+              before = set;
+            }
+          }
+          return BeatenRecord(
+            exercise: record.exercise,
+            type: record.type,
+            now: now ?? RecordSet(value: record.record.value),
+            before: before,
+          );
+        }(),
+    ];
   }
 
   /// The ids of sets that produced a record, for the badge on the set row.

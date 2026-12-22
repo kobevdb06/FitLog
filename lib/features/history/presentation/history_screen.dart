@@ -570,7 +570,7 @@ class _WorkoutTile extends ConsumerWidget {
         // The same menu as on the workout itself, icons and all.
         itemBuilder: (context) => [
           menuItem(value: 'repeat', icon: Icons.replay, label: 'Opnieuw doen'),
-          const PopupMenuDivider(),
+          menuLine(context),
           menuItem(
             value: 'delete',
             icon: Icons.delete_outline,

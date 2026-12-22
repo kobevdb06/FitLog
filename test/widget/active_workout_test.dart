@@ -8,8 +8,6 @@ import 'package:fitlog/features/workout/presentation/active_workout_screen.dart'
 import 'package:fitlog/features/workout/presentation/rest_timer_bar.dart';
 import 'package:fitlog/features/workout/presentation/workout_summary_screen.dart';
 import 'package:fitlog/core/widgets/numeric_keypad.dart';
-import 'package:fitlog/core/widgets/exercise_avatar.dart';
-import 'package:fitlog/core/theme/app_colors.dart';
 import 'package:fitlog/features/workout/presentation/workout_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -124,7 +122,7 @@ void main() {
     expect(find.byType(SetRow), findsOneWidget);
     // Column headers of the set table.
     expect(find.text('Vorige'), findsOneWidget);
-    expect(find.text('Reps'), findsOneWidget);
+    expect(find.text('Keer'), findsOneWidget);
   });
 
   group('een set wegvegen (DECISIONS 280)', () {
@@ -222,19 +220,6 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
-  });
-
-  testWidgets('the card has the picture before the name, in plain text', (
-    tester,
-  ) async {
-    // As in the routine editor. The name was in the accent colour, which made
-    // every card start with what looked like a link.
-    await pumpScreen(tester);
-
-    final avatar = tester.getRect(find.byType(ExerciseAvatar));
-    final name = find.text('Barbell Bench Press');
-    expect(avatar.right, lessThan(tester.getRect(name).left));
-    expect(tester.widget<Text>(name).style?.color, isNot(AppColors.accent));
   });
 
   testWidgets('checking a set off writes it and starts the rest timer', (
@@ -513,10 +498,13 @@ void main() {
     await pumpScreen(tester);
 
     // The bench press still has its own two columns...
-    expect(find.text('kg'), findsOneWidget);
-    expect(find.text('Reps'), findsOneWidget);
+    expect(find.text('Kg'), findsOneWidget);
+    expect(find.text('Keer'), findsOneWidget);
     // ...and the plank asks for seconds instead.
+    await tester.tap(find.text('Plank'));
+    await tester.pumpAndSettle();
     expect(find.text('Tijd'), findsOneWidget);
+    expect(find.text('Kg'), findsNothing);
   });
 
   testWidgets('a swiped set is gone', (tester) async {
@@ -533,7 +521,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester);
-    expect(find.text('kg'), findsOneWidget);
+    expect(find.text('Kg'), findsOneWidget);
     expect(find.text('Tijd'), findsNothing);
 
     // The same call the "Type wijzigen" menu makes.
@@ -615,7 +603,7 @@ void main() {
       );
       await pumpScreen(tester);
 
-      await tester.tap(find.text('80 kg × 8'));
+      await tester.tap(find.text('80 × 8'));
       await settle(tester);
 
       final stored = await db.workoutsDao.getSet(setId);
@@ -891,7 +879,7 @@ void main() {
       );
       final reps = tester.getSize(
         find
-            .ancestor(of: find.text('Reps'), matching: find.byType(Expanded))
+            .ancestor(of: find.text('Keer'), matching: find.byType(Expanded))
             .first,
       );
 
@@ -1053,7 +1041,10 @@ void main() {
         const CategoryChoice(ExerciseCategory.bodyweight),
       );
       await openMenu(tester);
+      await tester.tap(find.text('Meer opties'));
+      await tester.pumpAndSettle();
 
+      expect(find.text('Sets overnemen'), findsOneWidget);
       expect(find.text('Warming-up berekenen'), findsNothing);
     });
 
@@ -1072,6 +1063,8 @@ void main() {
           .write(const WorkoutSetsTableCompanion(isCompleted: Value(true)));
       await openMenu(tester);
 
+      await tester.tap(find.text('Meer opties'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Omzetten naar PR-poging'));
       await tester.pumpAndSettle();
 
@@ -1089,38 +1082,123 @@ void main() {
       );
     });
 
-    testWidgets('sets first, then the exercise, then removing it', (
+    testWidgets('what you need often first, the rest under Meer opties', (
       tester,
     ) async {
       await openMenu(tester);
+      List<double> tops(List<String> labels) => [
+        for (final label in labels) tester.getRect(find.text(label)).top,
+      ];
 
-      final order = [
-        'Rusttimer instellen',
-        'Volgende sets invullen als de afgevinkte',
-        'Warming-up berekenen',
-        'Notitie',
+      final short = tops([
         'Oefening vervangen',
+        'Notitie',
+        'Rusttimer instellen',
+        'Oefening overslaan',
+        'Meer opties',
+        'Verwijderen',
+      ]);
+      expect(short, orderedEquals([...short]..sort()));
+      // A line before what throws it away.
+      final line = tester.getRect(find.byType(PopupMenuDivider)).top;
+      expect(line, greaterThan(short[4]));
+      expect(line, lessThan(short[5]));
+      expect(find.text('Superset maken'), findsNothing);
+
+      await tester.tap(find.text('Meer opties'));
+      await tester.pumpAndSettle();
+      final rest = tops([
+        'Meer opties',
+        'Warming-up berekenen',
+        'Sets overnemen',
         'Superset maken',
         'Eén arm per keer',
-        'Oefening overslaan',
         'Omzetten naar PR-poging',
-        'Verwijderen',
-      ];
-      final tops = [
-        for (final label in order) tester.getRect(find.text(label)).top,
-      ];
-      expect(tops, orderedEquals([...tops]..sort()));
-      expect(find.byType(PopupMenuDivider), findsNWidgets(2));
+      ]);
+      expect(rest, orderedEquals([...rest]..sort()));
+      expect(find.text('Verwijderen'), findsNothing);
 
-      // The dividers sit after the warm-up and before removing.
-      final dividers = [
-        for (final e in find.byType(PopupMenuDivider).evaluate())
-          tester.getRect(find.byElementPredicate((x) => x == e)).top,
-      ]..sort();
-      expect(dividers.first, greaterThan(tops[2]));
-      expect(dividers.first, lessThan(tops[3]));
-      expect(dividers.last, greaterThan(tops[8]));
-      expect(dividers.last, lessThan(tops[9]));
+      // And back to the short one.
+      await tester.tap(find.text('Meer opties'));
+      await tester.pumpAndSettle();
+      expect(find.text('Verwijderen'), findsOneWidget);
+    });
+  });
+
+  group('one exercise open', () {
+    /// A second and a third exercise, one set each.
+    Future<void> more() async {
+      for (final (id, name) in [('ex-row', 'Barbell Row'), ('ex-ohp', 'OHP')]) {
+        await db
+            .into(db.exercisesTable)
+            .insert(
+              ExercisesTableCompanion.insert(
+                id: id,
+                name: name,
+                primaryMuscle: 'schouders',
+                category: 'barbell',
+                createdAt: 0,
+              ),
+            );
+      }
+      await db.workoutsDao.addExercises(workoutId, [
+        'ex-row',
+        'ex-ohp',
+      ], defaultRestSeconds: 0);
+    }
+
+    testWidgets('the one you are at, the others on one row', (tester) async {
+      await more();
+      await pumpScreen(tester);
+
+      expect(find.byType(SetRow), findsOneWidget);
+      expect(find.text('1 set'), findsNWidgets(2));
+
+      await tester.tap(find.text('OHP'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SetRow), findsOneWidget);
+      expect(find.text('1 set, 100 kg'), findsOneWidget);
+    });
+
+    testWidgets('done, the next one opens; the done one folds once you '
+        'start there', (tester) async {
+      await more();
+      await pumpScreen(tester);
+
+      await tester.tap(find.bySemanticsLabel('Set afvinken'));
+      await settle(tester);
+
+      // Still open: its last number can be corrected, its RPE given.
+      expect(find.byType(SetRow), findsNWidgets(2));
+      expect(find.bySemanticsLabel('Set voltooid'), findsOneWidget);
+
+      final before = tester.getRect(find.byType(SetRow).last);
+      await tester.tap(find.bySemanticsLabel('Set afvinken'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('1 set gedaan'), findsOneWidget);
+      // It did not jump away from under your finger, as far as there is a
+      // list to hold it.
+      expect(
+        tester.getRect(find.byType(SetRow).first).top,
+        lessThanOrEqualTo(before.top),
+      );
+      await settle(tester);
+    });
+
+    testWidgets('a superset is open together', (tester) async {
+      await more();
+      final detail = (await db.workoutsDao.getWorkoutDetail(workoutId))!;
+      for (final exercise in detail.exercises.take(2)) {
+        await db.workoutsDao.updateWorkoutExercise(
+          exercise.workoutExercise.id,
+          supersetGroup: const Value(0),
+        );
+      }
+      await pumpScreen(tester);
+
+      expect(find.byType(SetRow), findsNWidgets(2));
+      expect(find.text('Superset A'), findsNWidgets(2));
     });
   });
 
@@ -1241,8 +1319,11 @@ void main() {
           );
       await tester.tap(find.byElementPredicate((e) => e == cardMenu));
       await tester.pumpAndSettle();
-      expect(find.text('Omzetten naar PR-poging'), findsNothing);
       expect(find.text('Rusttimer instellen'), findsOneWidget);
+      await tester.tap(find.text('Meer opties'));
+      await tester.pumpAndSettle();
+      expect(find.text('Superset maken'), findsOneWidget);
+      expect(find.text('Omzetten naar PR-poging'), findsNothing);
     });
   });
 }

@@ -18,11 +18,13 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/feedback_service.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/dashed_button.dart';
 import '../../../core/widgets/dialogs.dart';
-import '../../../core/widgets/exercise_avatar.dart';
 import '../../../core/widgets/keypad_value.dart';
+import '../../../core/widgets/more_menu.dart';
 import '../../../core/widgets/numeric_keypad.dart';
 import '../../../core/widgets/reorderable_cards.dart';
+import '../../../core/widgets/tick_box.dart';
 import '../../../routing/routes.dart';
 import '../../deload/presentation/deload_providers.dart';
 import '../../deload/presentation/deload_widgets.dart';
@@ -87,6 +89,122 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     setCheckSoundEnabled: settings?.setCheckSoundEnabled ?? true,
   );
 
+  // --- Which exercise is open ------------------------------------------------
+
+  /// The exercise you are at. Its card shows its sets; the others are folded
+  /// to a row, so what comes next is in sight (DECISIONS 348).
+  String? _openId;
+
+  /// Whether that one still had sets to do when the screen last looked.
+  bool _openHadWork = false;
+
+  /// The one just finished. It stays open until you start on the next:
+  /// correcting the last set, or giving it an RPE, comes after the tick.
+  String? _doneId;
+
+  static bool _hasWork(WorkoutExerciseDetail exercise) =>
+      exercise.sets.any((s) => !s.isCompleted && !s.isSkipped);
+
+  /// [id] with the rest of its superset: you go back and forth between those.
+  static List<WorkoutExerciseDetail> _together(
+    WorkoutDetail workout,
+    String? id,
+  ) {
+    for (final exercise in workout.exercises) {
+      if (exercise.workoutExercise.id != id) continue;
+      final group = exercise.workoutExercise.supersetGroup;
+      return group == null ? [exercise] : workout.supersetMembers(group);
+    }
+    return const [];
+  }
+
+  /// Moves on once the open exercise is done, whoever ticked its last set:
+  /// this screen, or the panel over another app.
+  void _followSession(WorkoutDetail workout) {
+    final open = _together(workout, _openId);
+    final busy = open.any(_hasWork);
+    if (open.isNotEmpty && (busy || !_openHadWork)) {
+      _openHadWork = busy;
+      return;
+    }
+
+    // The next one with something left: after this one first, then from the
+    // top, for what you put off.
+    final all = workout.exercises;
+    final from = open.isEmpty
+        ? 0
+        : all.indexWhere(
+                (e) => e.workoutExercise.id == open.last.workoutExercise.id,
+              ) +
+              1;
+    final next = [
+      ...all.skip(from),
+      ...all.take(from),
+    ].where(_hasWork).firstOrNull;
+    if (next != null) {
+      _doneId = open.isEmpty ? null : _openId;
+      _openId = next.workoutExercise.id;
+      _openHadWork = true;
+    } else {
+      if (open.isEmpty) _openId = all.lastOrNull?.workoutExercise.id;
+      _openHadWork = false;
+    }
+  }
+
+  bool _isOpen(WorkoutDetail workout, String id) =>
+      _together(workout, _openId).any((e) => e.workoutExercise.id == id) ||
+      _together(workout, _doneId).any((e) => e.workoutExercise.id == id);
+
+  void _openCard(BuildContext card, WorkoutExerciseDetail exercise) =>
+      _keepInPlace(card, () {
+        _target = null;
+        _doneId = null;
+        _openId = exercise.workoutExercise.id;
+        _openHadWork = _hasWork(exercise);
+      });
+
+  /// You start on this exercise: the finished one above it folds.
+  void _startOn(
+    BuildContext card,
+    WorkoutDetail workout,
+    WorkoutExerciseDetail exercise,
+  ) {
+    if (_doneId == null) return;
+    final isDone = _together(
+      workout,
+      _doneId,
+    ).any((e) => e.workoutExercise.id == exercise.workoutExercise.id);
+    if (!isDone) _keepInPlace(card, () => _doneId = null);
+  }
+
+  /// Folds or opens cards with [card] staying where it is on the screen: one
+  /// above it that folds would pull it away from under your finger.
+  void _keepInPlace(BuildContext card, VoidCallback change) {
+    double? top() {
+      if (!card.mounted) return null;
+      final box = card.findRenderObject();
+      return box is RenderBox && box.attached && box.hasSize
+          ? box.localToGlobal(Offset.zero).dy
+          : null;
+    }
+
+    final before = top();
+    setState(change);
+    if (before == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final after = top();
+      if (after == null || !card.mounted) return;
+      final position = Scrollable.maybeOf(card)?.position;
+      if (position == null || (after - before).abs() < 1) return;
+      position.jumpTo(
+        (position.pixels + after - before).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        ),
+      );
+    });
+  }
+
   // --- Keypad ---------------------------------------------------------------
 
   void _focus(WorkoutSetRow row, KeypadFieldKind kind, Formatters formatters) {
@@ -98,7 +216,16 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       return;
     }
 
+    // The next key can lead into an exercise that is still folded.
+    final workout = _lastSeen;
+    final owner = workout == null ? null : _ownerOf(workout, row.id);
+
     setState(() {
+      if (owner != null && !_isOpen(workout!, owner.workoutExercise.id)) {
+        _doneId = null;
+        _openId = owner.workoutExercise.id;
+        _openHadWork = _hasWork(owner);
+      }
       _target = _KeypadTarget(row.id, kind);
       _keypadValue = switch (kind) {
         KeypadFieldKind.weight => KeypadValue.fromNumber(
@@ -517,6 +644,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
         if (live != null) _lastSeen = live;
         // On the way out, keep showing what was there until the page is gone.
         final workout = live ?? (_leaving ? _lastSeen : null);
+        if (workout != null) _followSession(workout);
 
         if (workout == null) {
           return Scaffold(
@@ -563,6 +691,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
           },
           child: Scaffold(
             appBar: AppBar(
+              toolbarHeight: 72,
+              titleSpacing: 0,
               leading: IconButton(
                 icon: const Icon(Icons.keyboard_arrow_down),
                 tooltip: 'Verbergen',
@@ -586,7 +716,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                   children: [
                     Text(
                       workout.workout.name,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(height: 1.2),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -602,7 +733,12 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                             DeloadTag(light: workout.workout.isLight),
                             const SizedBox(width: AppSpacing.xs),
                           ],
-                          _ElapsedLabel(startedAt: workout.workout.startedAt),
+                          _ElapsedLabel(
+                            startedAt: workout.workout.startedAt,
+                            // What you skipped is no longer to do.
+                            sets: workout.totalSets - workout.skippedSets,
+                            done: workout.completedSets,
+                          ),
                         ],
                       ),
                     ),
@@ -610,32 +746,29 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                 ),
               ),
               actions: [
-                TextButton(
+                OutlinedButton(
                   onPressed: () => _finish(workout),
-                  child: const Text('Klaar'),
+                  child: const Text('Afronden'),
                 ),
-                PopupMenuButton<String>(
-                  onSelected: (value) {
-                    if (value == 'cancel') _cancel(workout);
-                  },
-                  itemBuilder: (context) => [
-                    menuItem(
-                      value: 'cancel',
-                      icon: Icons.delete_outline,
-                      label: 'Workout weggooien',
-                      destructive: true,
-                    ),
-                  ],
-                ),
+                const SizedBox(width: AppSpacing.lg),
               ],
             ),
             body: workout.exercises.isEmpty
-                ? EmptyState(
-                    icon: Icons.add_circle_outline,
-                    title: 'Nog geen oefeningen',
-                    message: 'Voeg de eerste oefening toe en begin te loggen.',
-                    actionLabel: 'Oefening toevoegen',
-                    onAction: () => _addExercises(workout),
+                ? Column(
+                    children: [
+                      Expanded(
+                        child: EmptyState(
+                          icon: Icons.add_circle_outline,
+                          title: 'Nog geen oefeningen',
+                          message:
+                              'Voeg de eerste oefening toe en begin te loggen.',
+                          actionLabel: 'Oefening toevoegen',
+                          onAction: () => _addExercises(workout),
+                        ),
+                      ),
+                      _DiscardButton(onPressed: () => _cancel(workout)),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
                   )
                 // The same cards as the routine editor's, put in order the
                 // same way; the "add exercise" button sits under them
@@ -645,11 +778,9 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                       itemCount: workout.exercises.length,
                       keyOf: (index) =>
                           ValueKey(workout.exercises[index].workoutExercise.id),
-                      itemPadding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md,
-                        AppSpacing.sm,
-                        AppSpacing.md,
-                        AppSpacing.sm,
+                      itemPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.xs,
                       ),
                       onOrder: (keys) =>
                           ref.read(workoutControllerProvider).reorderExercises([
@@ -669,54 +800,57 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                           AppSpacing.md,
                           AppSpacing.sm,
                           AppSpacing.md,
-                          0,
+                          AppSpacing.xs,
                         ),
                       ),
-                      summaryOf: (index) {
+                      summaryOf: (index) => _summaryOf(
+                        context,
+                        workout.exercises[index],
+                        formatters,
+                      ),
+                      cardBuilder: (context, index, handle) {
                         final exercise = workout.exercises[index];
-                        final group = exercise.workoutExercise.supersetGroup;
-                        return ReorderSummary(
-                          leading: ExerciseAvatar(
-                            exercise: exercise.exercise,
-                            size: 32,
-                          ),
-                          title: exercise.exercise.name,
-                          subtitle: Formatters.amount(
-                            exercise.sets.length,
-                            'set',
-                            'sets',
-                          ),
-                          accent: group == null
-                              ? null
-                              : AppColors.supersets[group %
-                                    AppColors.supersets.length],
+                        void starting() => _startOn(context, workout, exercise);
+                        return _ExerciseCard(
+                          workout: workout,
+                          detail: exercise,
+                          handle: handle,
+                          open: _isOpen(workout, exercise.workoutExercise.id),
+                          onOpen: () => _openCard(context, exercise),
+                          formatters: formatters,
+                          settings: settings,
+                          previous: previous,
+                          trackRpe: trackRpe,
+                          recordSetIds: recordSetIds,
+                          activeTarget: _target,
+                          onFocus: (row, kind) {
+                            starting();
+                            _focus(row, kind, formatters);
+                          },
+                          onToggle: (row) {
+                            starting();
+                            _toggleSet(row, settings);
+                          },
+                          onReset: (row) => _resetSet(row, settings),
                         );
                       },
-                      cardBuilder: (context, index, handle) => _ExerciseCard(
-                        workout: workout,
-                        detail: workout.exercises[index],
-                        handle: handle,
-                        formatters: formatters,
-                        settings: settings,
-                        previous: previous,
-                        trackRpe: trackRpe,
-                        recordSetIds: recordSetIds,
-                        activeTarget: _target,
-                        onFocus: (row, kind) => _focus(row, kind, formatters),
-                        onToggle: (row) => _toggleSet(row, settings),
-                        onReset: (row) => _resetSet(row, settings),
-                      ),
                       footer: Padding(
                         padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg,
-                          AppSpacing.lg,
-                          AppSpacing.lg,
-                          32,
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                          AppSpacing.md,
+                          AppSpacing.xl,
                         ),
-                        child: OutlinedButton.icon(
-                          onPressed: () => _addExercises(workout),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Oefening toevoegen'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            DashedButton(
+                              label: 'Oefening toevoegen',
+                              onPressed: () => _addExercises(workout),
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            _DiscardButton(onPressed: () => _cancel(workout)),
+                          ],
                         ),
                       ),
                     ),
@@ -795,10 +929,65 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       title: 'Oefening toevoegen',
     );
     if (picked == null || picked.isEmpty) return;
+    // With everything else done, what you add is what you do now.
+    if (!_openHadWork) _openId = null;
     await ref
         .read(workoutControllerProvider)
         .addExercises(workout.workout.id, picked);
   }
+}
+
+/// An exercise on one row: what is planned, or how far you are.
+ReorderSummary _summaryOf(
+  BuildContext context,
+  WorkoutExerciseDetail exercise,
+  Formatters formatters, {
+  Widget? trailing,
+}) {
+  final group = exercise.workoutExercise.supersetGroup;
+  final sets = exercise.sets.where((s) => !s.isSkipped).toList();
+  final done = sets.where((s) => s.isCompleted).length;
+  final heaviest = [
+    for (final s in sets)
+      if (SetType.fromWire(s.setType) != SetType.warmup) s.weightKg ?? 0,
+  ].fold<double>(0, (a, b) => a > b ? a : b);
+  final finished = done > 0 && done == sets.length;
+  final count = Formatters.amount(sets.length, 'set', 'sets');
+
+  return ReorderSummary(
+    title: exercise.exercise.name,
+    subtitle: sets.isEmpty && exercise.sets.isNotEmpty
+        ? 'Overgeslagen'
+        : finished
+        ? '$count gedaan'
+        : done > 0
+        ? '$done van $count gedaan'
+        : heaviest > 0
+        ? '$count, ${formatters.weight(heaviest)}'
+        : count,
+    subtitleColor: finished ? AppColors.successOf(context) : null,
+    trailing: trailing,
+    accent: group == null
+        ? null
+        : AppColors.supersets[group % AppColors.supersets.length],
+  );
+}
+
+/// At the very end, away from what you tap all the time.
+class _DiscardButton extends StatelessWidget {
+  const _DiscardButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      foregroundColor: AppColors.dangerOf(context),
+      minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
+    ),
+    child: const Text('Workout weggooien'),
+  );
 }
 
 // --- Exercise card ----------------------------------------------------------
@@ -866,10 +1055,17 @@ class _AfterTheSlideState extends State<_AfterTheSlide> {
 /// of work per second while you are logging, and a one in three chance of
 /// landing in the middle of a page transition.
 class _ElapsedLabel extends StatefulWidget {
-  const _ElapsedLabel({required this.startedAt});
+  const _ElapsedLabel({
+    required this.startedAt,
+    required this.sets,
+    required this.done,
+  });
 
   /// Unix millis.
   final int startedAt;
+
+  final int sets;
+  final int done;
 
   @override
   State<_ElapsedLabel> createState() => _ElapsedLabelState();
@@ -899,7 +1095,10 @@ class _ElapsedLabelState extends State<_ElapsedLabel> {
         .inSeconds;
 
     return Text(
-      Formatters.duration(elapsed),
+      [
+        Formatters.duration(elapsed),
+        if (widget.sets > 0) '${widget.done} van ${widget.sets} sets',
+      ].join(', '),
       style: Theme.of(context).textTheme.bodySmall
           ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
     );
@@ -911,6 +1110,8 @@ class _ExerciseCard extends ConsumerWidget {
     required this.workout,
     required this.detail,
     required this.handle,
+    required this.open,
+    required this.onOpen,
     required this.formatters,
     required this.settings,
     required this.previous,
@@ -927,6 +1128,10 @@ class _ExerciseCard extends ConsumerWidget {
 
   /// What picks the card up to put it somewhere else.
   final Widget handle;
+
+  /// Its sets in sight, or folded to a row that [onOpen] opens.
+  final bool open;
+  final VoidCallback onOpen;
   final Formatters formatters;
   final AppSettingsRow? settings;
 
@@ -948,6 +1153,24 @@ class _ExerciseCard extends ConsumerWidget {
     final groupColor = group == null
         ? null
         : AppColors.supersets[group % AppColors.supersets.length];
+
+    final menu = _ExerciseMenu(
+      detail: detail,
+      prAttempts: _prAttemptsAllowed(ref),
+      // Assisted is a weight taken off, and warming up to less help
+      // than you will use is not a warm-up.
+      warmup:
+          detail.category.hasWeight &&
+          detail.category != ExerciseCategory.assistedBodyweight,
+      onMenu: (value) => _onMenu(context, ref, value),
+    );
+    if (!open) {
+      return FoldedCard(
+        summary: _summaryOf(context, detail, formatters, trailing: menu),
+        handle: handle,
+        onTap: onOpen,
+      );
+    }
 
     // One history per side that is actually on screen. Both hands is one
     // list; one at a time is two, and they do not mix.
@@ -986,13 +1209,7 @@ class _ExerciseCard extends ConsumerWidget {
           handle: handle,
           groupColor: groupColor,
           group: group,
-          prAttempts: _prAttemptsAllowed(ref),
-          // Assisted is a weight taken off, and warming up to less help
-          // than you will use is not a warm-up.
-          warmup:
-              detail.category.hasWeight &&
-              detail.category != ExerciseCategory.assistedBodyweight,
-          onMenu: (value) => _onMenu(context, ref, value),
+          menu: menu,
         ),
         _NoteField(
           detail: detail,
@@ -1009,9 +1226,8 @@ class _ExerciseCard extends ConsumerWidget {
             formatters: formatters,
             onApply: () => _applyHint(context, ref, hint),
           ),
-        const Divider(height: 1),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          padding: const EdgeInsets.only(right: AppSpacing.xs),
           child: Column(
             children: [
               _ColumnHeaders(formatters: formatters, columns: columns),
@@ -1048,14 +1264,13 @@ class _ExerciseCard extends ConsumerWidget {
                         .setSetType(detail.sets[i].id, type),
                   ),
                 ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
                   onPressed: () => ref
                       .read(workoutControllerProvider)
                       .addSet(detail.workoutExercise.id),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Set toevoegen'),
+                  child: const Text('Set toevoegen'),
                 ),
               ),
             ],
@@ -1414,35 +1629,20 @@ class _CardHeader extends ConsumerWidget {
     required this.handle,
     required this.groupColor,
     required this.group,
-    this.prAttempts = true,
-    this.warmup = true,
-    required this.onMenu,
+    required this.menu,
   });
 
   final WorkoutExerciseDetail detail;
   final Widget handle;
   final Color? groupColor;
   final int? group;
-
-  /// False in a deload that leaves records alone.
-  final bool prAttempts;
-
-  /// Whether there is a working weight to warm up to.
-  final bool warmup;
-  final ValueChanged<String> onMenu;
-
-  bool get isPrAttempt => detail.workoutExercise.isPrAttempt;
+  final Widget menu;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.xs,
-        0,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xs, 6, 2, 0),
       child: Row(
         children: [
           // Only the handle starts a drag. The card is full of tappable set
@@ -1461,125 +1661,151 @@ class _CardHeader extends ConsumerWidget {
                 onOpenFull: () =>
                     context.push(Routes.exerciseDetail(detail.exercise.id)),
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                // The picture and the name, as in the routine editor. The
-                // name used to be in the accent colour, which made every card
-                // start with what looked like a link.
-                child: Row(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSpacing.minTouch,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ExerciseAvatar(exercise: detail.exercise, size: 32),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            detail.exercise.name,
-                            style: theme.textTheme.titleSmall,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (group != null)
-                            Text(
-                              'Superset ${String.fromCharCode(65 + group!)}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: groupColor,
-                              ),
-                            ),
-                        ],
+                    Text(
+                      detail.exercise.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 17,
                       ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                    if (group != null)
+                      Text(
+                        'Superset ${String.fromCharCode(65 + group!)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: groupColor,
+                        ),
+                      ),
                   ],
                 ),
               ),
             ),
           ),
-          PopupMenuButton<String>(
-            onSelected: onMenu,
-            // What you do with the sets, then with the exercise, then
-            // removing it. The plate calculator is not here: the pad offers
-            // it on the weight of a bar, with the number you are typing.
-            itemBuilder: (context) => [
-              menuItem(
-                value: 'rest',
-                icon: Icons.timer_outlined,
-                label: 'Rusttimer instellen',
-              ),
-              menuItem(
-                value: 'fill',
-                icon: Icons.content_copy_outlined,
-                label: 'Volgende sets invullen als de afgevinkte',
-              ),
-              if (warmup)
-                menuItem(
-                  value: 'warmup',
-                  icon: Icons.stairs_outlined,
-                  label: 'Warming-up berekenen',
-                ),
-              const PopupMenuDivider(),
-              menuItem(
-                value: 'note',
-                icon: Icons.sticky_note_2_outlined,
-                label: 'Notitie',
-              ),
-              menuItem(
-                value: 'replace',
-                icon: Icons.swap_horiz,
-                label: 'Oefening vervangen',
-              ),
-              menuItem(
-                value: 'superset',
-                icon: Icons.link,
-                label: group == null ? 'Superset maken' : 'Superset opheffen',
-              ),
-              menuItem(
-                value: 'unilateral',
-                icon: Icons.back_hand_outlined,
-                label: detail.workoutExercise.isUnilateral
-                    ? 'Terug naar twee handen'
-                    : 'Eén arm per keer',
-              ),
-              menuItem(
-                value: 'skip',
-                icon: Icons.next_plan_outlined,
-                label: detail.sets.any((s) => !s.isCompleted && !s.isSkipped)
-                    ? 'Oefening overslaan'
-                    : 'Oefening toch doen',
-              ),
-              if (isPrAttempt) ...[
-                menuItem(
-                  value: 'pr_failed',
-                  icon: Icons.close,
-                  label: 'Poging niet gelukt',
-                ),
-                menuItem(
-                  value: 'pr_abandon',
-                  icon: Icons.stop_circle_outlined,
-                  label: 'Poging afbreken',
-                ),
-                menuItem(
-                  value: 'pr_clear',
-                  icon: Icons.undo,
-                  label: 'Terug naar gewone oefening',
-                ),
-              ] else if (prAttempts)
-                menuItem(
-                  value: 'pr_start',
-                  icon: Icons.emoji_events_outlined,
-                  label: 'Omzetten naar PR-poging',
-                ),
-              const PopupMenuDivider(),
-              menuItem(
-                value: 'remove',
-                icon: Icons.delete_outline,
-                label: 'Verwijderen',
-                destructive: true,
-              ),
-            ],
-          ),
+          menu,
         ],
       ),
+    );
+  }
+}
+
+/// What you can do with an exercise: what you need during a session first,
+/// the rest behind "Meer opties". The plate calculator is not here: the pad
+/// offers it on the weight of a bar, with the number you are typing.
+class _ExerciseMenu extends StatelessWidget {
+  const _ExerciseMenu({
+    required this.detail,
+    required this.prAttempts,
+    required this.warmup,
+    required this.onMenu,
+  });
+
+  final WorkoutExerciseDetail detail;
+
+  /// False in a deload that leaves records alone.
+  final bool prAttempts;
+
+  /// Whether there is a working weight to warm up to.
+  final bool warmup;
+  final ValueChanged<String> onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final isPrAttempt = detail.workoutExercise.isPrAttempt;
+    return MoreMenuButton(
+      onSelected: onMenu,
+      items: [
+        // During an attempt this is what the menu is opened for.
+        if (isPrAttempt) ...[
+          menuItem(
+            value: 'pr_failed',
+            icon: Icons.close,
+            label: 'Poging niet gelukt',
+          ),
+          menuItem(
+            value: 'pr_abandon',
+            icon: Icons.stop_circle_outlined,
+            label: 'Poging afbreken',
+          ),
+        ],
+        menuItem(
+          value: 'replace',
+          icon: Icons.swap_horiz,
+          label: 'Oefening vervangen',
+        ),
+        menuItem(
+          value: 'note',
+          icon: Icons.sticky_note_2_outlined,
+          label: 'Notitie',
+        ),
+        menuItem(
+          value: 'rest',
+          icon: Icons.timer_outlined,
+          label: 'Rusttimer instellen',
+        ),
+        menuItem(
+          value: 'skip',
+          icon: Icons.skip_next_outlined,
+          label: detail.sets.any((s) => !s.isCompleted && !s.isSkipped)
+              ? 'Oefening overslaan'
+              : 'Oefening toch doen',
+        ),
+      ],
+      more: [
+        if (warmup)
+          menuItem(
+            value: 'warmup',
+            icon: Icons.stairs_outlined,
+            label: 'Warming-up berekenen',
+          ),
+        menuItem(
+          value: 'fill',
+          icon: Icons.content_copy_outlined,
+          label: 'Sets overnemen',
+        ),
+        menuItem(
+          value: 'superset',
+          icon: Icons.link,
+          label: detail.workoutExercise.supersetGroup == null
+              ? 'Superset maken'
+              : 'Superset opheffen',
+        ),
+        menuItem(
+          value: 'unilateral',
+          icon: Icons.back_hand_outlined,
+          label: detail.workoutExercise.isUnilateral
+              ? 'Terug naar twee handen'
+              : 'Eén arm per keer',
+        ),
+        if (isPrAttempt)
+          menuItem(
+            value: 'pr_clear',
+            icon: Icons.undo,
+            label: 'Terug naar gewone oefening',
+          )
+        else if (prAttempts)
+          menuItem(
+            value: 'pr_start',
+            icon: Icons.emoji_events_outlined,
+            label: 'Omzetten naar PR-poging',
+          ),
+      ],
+      last: [
+        menuItem(
+          value: 'remove',
+          icon: Icons.delete_outline,
+          label: 'Verwijderen',
+          destructive: true,
+        ),
+      ],
     );
   }
 }
@@ -1646,9 +1872,9 @@ class _NoteFieldState extends State<_NoteField> {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
+        _kTextLeft,
         0,
-        AppSpacing.md,
+        AppSpacing.lg,
         AppSpacing.sm,
       ),
       child: TextField(
@@ -1695,12 +1921,21 @@ String? _cellValue(
   KeypadFieldKind.rpe => row.rpe == null ? null : formatters.rpeValue(row.rpe),
 };
 
+/// Where the name in a card starts, and what stands under it.
+const double _kTextLeft = 44;
+
+/// How wide the column with the set's number is, and the one of the tick.
+const double _kSetColumn = 40;
+
 /// How much room the previous column gets next to [columns].
 ///
 /// Three value columns and a wide history do not both fit on a phone, and the
 /// numbers you are typing matter more than the ones from last time.
 int previousFlex(List<KeypadFieldKind> columns) =>
-    columns.where(isWideColumn).length > 2 ? 2 : 3;
+    columns.where(isWideColumn).length > 2 ? 7 : 11;
+
+/// Repetitions are two digits; a weight, a time or a distance are more.
+int columnFlex(KeypadFieldKind kind) => kind == KeypadFieldKind.reps ? 6 : 7;
 
 /// Whether a column needs a share of the row or a fixed sliver of it.
 ///
@@ -1781,80 +2016,52 @@ class _HintLine extends StatelessWidget {
     final theme = Theme.of(context);
     final colour = _forward
         ? theme.colorScheme.primary
-        : theme.colorScheme.onSurfaceVariant;
+        : theme.colorScheme.onSurface;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
+        _kTextLeft,
         0,
-        AppSpacing.sm,
-        AppSpacing.sm,
+        AppSpacing.xs,
+        AppSpacing.md,
       ),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.xs,
-          AppSpacing.xs,
-          AppSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: _forward
-              ? theme.colorScheme.primary.withValues(alpha: 0.12)
-              : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-        ),
-        // "Invullen" beside the title, and what the hint is based on under
-        // both, the whole width. Beside the basis it broke that over two
-        // lines with "RPE 10" alone on the second; beside a long title it
-        // broke the title. The titles are short now, so they keep the line.
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  _forward ? Icons.trending_up : Icons.repeat,
-                  size: _iconSize,
-                  color: colour,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    _title,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: _forward ? colour : null,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: onApply,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: const Text('Invullen'),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(
-                left: _iconSize + AppSpacing.sm,
-                right: AppSpacing.sm,
-              ),
-              child: Text(
-                _basis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+      // "Invullen" beside the title, and what the hint is based on under
+      // both, the whole width: beside the basis it broke that over two
+      // lines with "RPE 10" alone on the second.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _title,
+                  style: theme.textTheme.titleSmall?.copyWith(color: colour),
                 ),
               ),
+              TextButton(
+                onPressed: onApply,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Invullen'),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.md),
+            child: Text(
+              _basis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
-
-  static const double _iconSize = 20;
 }
 
 class _ColumnHeaders extends StatelessWidget {
@@ -1865,28 +2072,30 @@ class _ColumnHeaders extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall
-        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
+      fontSize: 13,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: const EdgeInsets.only(bottom: 2),
       child: Row(
         children: [
           SizedBox(
-            width: 36,
+            width: _kSetColumn,
+            child: ColumnLabel('Set', style: style),
+          ),
+          Expanded(
+            flex: previousFlex(columns),
             child: ColumnLabel(
-              'Set',
+              'Vorige',
               style: style,
               alignment: AlignmentDirectional.centerStart,
             ),
           ),
-          Expanded(
-            flex: previousFlex(columns),
-            child: ColumnLabel('Vorige', style: style),
-          ),
           for (final kind in columns)
             if (isWideColumn(kind))
               Expanded(
-                flex: 2,
+                flex: columnFlex(kind),
                 child: ColumnLabel(columnLabel(kind, formatters), style: style),
               )
             else
@@ -1894,14 +2103,7 @@ class _ColumnHeaders extends StatelessWidget {
                 width: kRpeColumnWidth,
                 child: ColumnLabel(columnLabel(kind, formatters), style: style),
               ),
-          SizedBox(
-            width: AppSpacing.setCheckbox,
-            child: Icon(
-              Icons.check,
-              size: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
+          const SizedBox(width: AppSpacing.setCheckbox),
         ],
       ),
     );
@@ -2047,129 +2249,135 @@ class SetRow extends StatelessWidget {
         child: Icon(Icons.delete_outline, color: AppColors.dangerOf(context)),
       ),
       onDismissed: (_) => onDelete(),
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 1),
-        decoration: BoxDecoration(
-          color: row.isCompleted
-              ? AppColors.success.withValues(alpha: 0.12)
-              : row.isSkipped
-              ? AppColors.danger.withValues(alpha: 0.10)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 40,
-              child: Semantics(
-                label: 'Set ${label.text}, type ${setType.label}',
-                button: true,
-                child: InkWell(
-                  // Tapping is the primary route to the set type; long press
-                  // still works for anyone who learned that first.
-                  onTap: () => _chooseType(context, setType),
-                  onLongPress: () => _chooseType(context, setType),
-                  child: SizedBox(
-                    height: AppSpacing.setCheckbox,
-                    child: Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            label.text,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: setTypeColor(context, setType),
-                            ),
+      // No colour behind a finished row: its tick says it, and its numbers
+      // lose the field around them. What is left to do stands out.
+      child: Row(
+        children: [
+          SizedBox(
+            width: _kSetColumn,
+            child: Semantics(
+              label: 'Set ${label.text}, type ${setType.label}',
+              button: true,
+              child: InkWell(
+                // Tapping is the primary route to the set type; long press
+                // still works for anyone who learned that first.
+                onTap: () => _chooseType(context, setType),
+                onLongPress: () => _chooseType(context, setType),
+                child: SizedBox(
+                  height: AppSpacing.setCheckbox,
+                  child: Center(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          label.text,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color:
+                                setType == SetType.normal &&
+                                    (row.isCompleted || row.isSkipped)
+                                ? theme.colorScheme.onSurfaceVariant
+                                : setTypeColor(context, setType),
                           ),
-                          if (isRecord) ...[
-                            const SizedBox(width: 2),
-                            Icon(
-                              Icons.emoji_events,
-                              size: 11,
-                              color: AppColors.recordOf(context),
-                            ),
-                          ],
+                        ),
+                        if (isRecord) ...[
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.emoji_events,
+                            size: 11,
+                            color: AppColors.recordOf(context),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
-            Expanded(
-              flex: previousFlex(columns),
-              // Plain text, but tapping it puts those numbers in the row -
-              // otherwise last session sits there being unreachable while you
-              // type it over by hand. No button styling: it has to stay
-              // readable at a glance, which is what it is mostly for.
-              child: InkWell(
-                onTap: onCopyPrevious,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+          ),
+          Expanded(
+            flex: previousFlex(columns),
+            // Plain text, but tapping it puts those numbers in the row -
+            // otherwise last session sits there being unreachable while you
+            // type it over by hand. No button styling: it has to stay
+            // readable at a glance, which is what it is mostly for.
+            child: InkWell(
+              onTap: onCopyPrevious,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              child: SizedBox(
+                height: AppSpacing.minTouch,
+                // Smaller rather than cut off: half of what you did last
+                // time says nothing.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    previous == null
-                        ? '-'
-                        : previous!.isSkipped
-                        // Last time you left this one out on purpose. A dash
-                        // would read as "no data"; this says which of the two
-                        // it is.
-                        ? 'Overgeslagen'
-                        : formatters.setSummary(
-                            weightKg: previous!.weightKg,
-                            reps: previous!.reps,
-                            durationSeconds: previous!.durationSeconds,
-                            distanceM: previous!.distanceM,
-                          ),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    _previousText(previous, formatters),
+                    maxLines: 1,
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
             ),
-            for (final kind in columns)
-              if (isWideColumn(kind))
-                Expanded(
-                  flex: 2,
-                  child: _Cell(
-                    text: _cellValue(kind, row, formatters),
-                    // Nothing to suggest from a set that was skipped: there
-                    // are no numbers in it to copy.
-                    placeholder: previous == null || previous!.isSkipped
-                        ? '-'
-                        : _cellValue(kind, previous!, formatters) ?? '-',
-                    active: activeKind == kind,
-                    onTap: () => onFocus(kind),
-                  ),
-                )
-              else
-                SizedBox(
-                  width: kRpeColumnWidth,
-                  child: _Cell(
-                    text: _cellValue(kind, row, formatters),
-                    // No suggestion from last time here: how hard a set felt
-                    // is about this set, not about the one before it.
-                    placeholder: '-',
-                    active: activeKind == kind,
-                    onTap: () => onFocus(kind),
-                  ),
+          ),
+          for (final kind in columns)
+            if (isWideColumn(kind))
+              Expanded(
+                flex: columnFlex(kind),
+                child: _Cell(
+                  text: _cellValue(kind, row, formatters),
+                  // Nothing to suggest from a set that was skipped: there
+                  // are no numbers in it to copy.
+                  placeholder: previous == null || previous!.isSkipped
+                      ? '-'
+                      : _cellValue(kind, previous!, formatters) ?? '-',
+                  active: activeKind == kind,
+                  settled: row.isCompleted || row.isSkipped,
+                  onTap: () => onFocus(kind),
                 ),
-            _CheckBox(
-              completed: row.isCompleted,
-              skipped: row.isSkipped,
-              onTap: onToggle,
-              onLongPress: onReset,
-            ),
-          ],
-        ),
+              )
+            else
+              SizedBox(
+                width: kRpeColumnWidth,
+                child: _Cell(
+                  text: _cellValue(kind, row, formatters),
+                  // No suggestion from last time here: how hard a set felt
+                  // is about this set, not about the one before it.
+                  placeholder: '-',
+                  active: activeKind == kind,
+                  settled: row.isCompleted || row.isSkipped,
+                  onTap: () => onFocus(kind),
+                ),
+              ),
+          _CheckBox(
+            completed: row.isCompleted,
+            skipped: row.isSkipped,
+            onTap: onToggle,
+            onLongPress: onReset,
+          ),
+        ],
       ),
     );
   }
+}
+
+/// What you did last time, without the unit: the column beside it says it.
+String _previousText(WorkoutSetRow? previous, Formatters formatters) {
+  if (previous == null) return '-';
+  // Last time you left this one out on purpose. A dash would read as "no
+  // data"; this says which of the two it is.
+  if (previous.isSkipped) return 'Overgeslagen';
+  if (previous.weightKg != null && previous.reps != null) {
+    return '${formatters.weightValue(previous.weightKg)} × ${previous.reps}';
+  }
+  return formatters.setSummary(
+    weightKg: previous.weightKg,
+    reps: previous.reps,
+    durationSeconds: previous.durationSeconds,
+    distanceM: previous.distanceM,
+  );
 }
 
 class _Cell extends StatelessWidget {
@@ -2177,6 +2385,7 @@ class _Cell extends StatelessWidget {
     required this.text,
     required this.placeholder,
     required this.active,
+    required this.settled,
     required this.onTap,
   });
 
@@ -2187,21 +2396,27 @@ class _Cell extends StatelessWidget {
   final String placeholder;
 
   final bool active;
+
+  /// Done or skipped: a number, no longer a field asking for one. A tap
+  /// still changes it.
+  final bool settled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
       child: Material(
         color: active
-            ? AppColors.accent.withValues(alpha: 0.18)
+            ? theme.colorScheme.primaryContainer
+            : settled
+            ? Colors.transparent
             : theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        borderRadius: BorderRadius.circular(_radius),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          borderRadius: BorderRadius.circular(_radius),
           child: SizedBox(
             height: AppSpacing.minTouch,
             child: Center(
@@ -2213,6 +2428,7 @@ class _Cell extends StatelessWidget {
                 child: Text(
                   text ?? placeholder,
                   style: theme.textTheme.bodyLarge?.copyWith(
+                    fontSize: 18,
                     color: text == null
                         ? theme.colorScheme.onSurfaceVariant
                         : theme.colorScheme.onSurface,
@@ -2228,6 +2444,8 @@ class _Cell extends StatelessWidget {
       ),
     );
   }
+
+  static const double _radius = 10;
 }
 
 /// The set button, which cycles through the three states it can show.
@@ -2248,13 +2466,6 @@ class _CheckBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final filled = completed
-        ? AppColors.successOf(context)
-        : skipped
-        ? AppColors.dangerOf(context)
-        : null;
-
     return Semantics(
       label: completed
           ? 'Set voltooid'
@@ -2270,22 +2481,7 @@ class _CheckBox extends StatelessWidget {
           onLongPress: onLongPress,
           radius: 28,
           child: Center(
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: filled ?? theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                border: Border.all(color: filled ?? theme.colorScheme.outline),
-              ),
-              child: Icon(
-                skipped ? Icons.close : Icons.check,
-                size: 20,
-                color: filled == null
-                    ? theme.colorScheme.onSurfaceVariant
-                    : Colors.white,
-              ),
-            ),
+            child: TickBox(done: completed, skipped: skipped),
           ),
         ),
       ),

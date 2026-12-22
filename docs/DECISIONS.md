@@ -7923,3 +7923,42 @@ vandaag is, en een rij voor voeding, supplementen en stappen.
   weken staat op Profiel.
 - Een supplement afvinken op Start kan niet meer rechtstreeks: de rij opent de
   lijst.
+
+## 348. Eén oefening open tijdens je workout
+
+Zes kaarten met een volle tabel onder elkaar was zoeken waar je zat.
+
+- **Eén oefening staat open**, de andere zijn een regel met hoeveel sets en
+  welk gewicht. Een tik opent een andere. Oefeningen in een superset staan
+  samen open, want die wissel je af.
+- **Na de laatste set gaat de volgende open.** De oefening die af is, blijft
+  staan tot je aan de volgende begint: je kan nog iets verbeteren zonder dat
+  de kaart onder je vinger dichtklapt.
+- **Het menu van een oefening heeft twee stappen.** Vervangen, notitie,
+  rusttimer, overslaan en verwijderen staan meteen; de rest onder *Meer
+  opties*. Er is niets verdwenen.
+- **Klaar heet nu Afronden**, omdat ook een set klaar kan zijn. *Workout
+  weggooien* staat onderaan, onder de laatste oefening, ver van Afronden.
+- De foto van de oefening staat niet meer in de kaart. Een tik op de naam
+  toont de uitvoering nog altijd.
+- De rusttimer is een balk met de tijd en *Overslaan*. Korter of langer doe je
+  op het grote scherm, na een tik op de balk.
+- Kolommen heten *Kg* en *Keer*, en de vorige keer staat er zonder eenheid: die
+  staat al boven de kolom.
+
+## 349. Na de training: waarop je sterker werd
+
+- **De titel zegt op hoeveel oefeningen je sterker werd.** Een eerste keer telt
+  daar niet mee: die staat bij de records als *Je eerste keer*, maar er was
+  niets om te verslaan.
+- **Eén regel per oefening met een record.** Eén zwaardere set verbreekt er
+  vaak vier tegelijk (gewicht, 1RM, volume, reps). Het gewicht gaat voor, dan
+  afstand, tijd, 1RM, reps en volume.
+- **De vorige beste komt uit de sets zelf** (`RecordsDao.beatenRecords`): de
+  tabel met records bewaart alleen de beste van nu.
+- **Hoe zwaar het was is een schuifbalk** met vijf standen. Het antwoord weer
+  leegmaken kan niet meer; niets invullen en *Normaal* tellen hetzelfde mee.
+- Bij *Getrainde spieren* staan alleen sets die meetellen, geen warming-up.
+  Hulpspieren staan er in één regel onder.
+- Herstel is één zin met de spieren die het langst duren; een tik toont ze
+  allemaal. Notitie is een rij die je opent.

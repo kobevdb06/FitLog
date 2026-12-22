@@ -62,22 +62,22 @@ void main() {
     return container;
   }
 
-  testWidgets('while resting, the time can be shortened or lengthened', (
+  testWidgets('while resting, what is left and a way to skip it', (
     tester,
   ) async {
-    await pumpBar(tester, const Duration(seconds: 10));
+    final container = await pumpBar(tester, const Duration(seconds: 10));
 
-    expect(find.text('-15'), findsOneWidget);
-    expect(find.text('+15'), findsOneWidget);
-    expect(find.byTooltip('Overslaan'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^0?1:(20|19)$')), findsOneWidget);
+    await tester.tap(find.text('Overslaan'));
+    await tester.pump();
+    expect(container.read(restTimerProvider).isActive, isFalse);
   });
 
   testWidgets('once it is over, only closing it is left', (tester) async {
     final container = await pumpBar(tester, const Duration(seconds: 95));
 
     expect(find.text('Rust voorbij'), findsOneWidget);
-    expect(find.text('-15'), findsNothing);
-    expect(find.text('+15'), findsNothing);
+    expect(find.text('Overslaan'), findsNothing);
 
     await tester.tap(find.byTooltip('Sluiten'));
     await tester.pump();

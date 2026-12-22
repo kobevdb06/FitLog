@@ -7,7 +7,7 @@ import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/core/util/supplement_ticks.dart';
 import 'package:fitlog/features/supplements/data/supplement_reminders.dart';
 import 'package:fitlog/features/supplements/domain/reminder_plan.dart';
-import 'package:fitlog/features/supplements/presentation/after_workout_supplements.dart';
+import 'package:fitlog/features/workout/presentation/after_workout_food.dart';
 import 'package:fitlog/features/supplements/presentation/supplement_detail_screen.dart';
 import 'package:fitlog/features/supplements/presentation/supplement_edit_screen.dart';
 import 'package:fitlog/features/supplements/presentation/supplement_providers.dart';
@@ -185,7 +185,7 @@ void main() {
     await pump(tester);
 
     expect(find.text('Vandaag · 0 van 1'), findsOneWidget);
-    expect(find.text('Ochtend · 08:00 · bij het eten'), findsOneWidget);
+    expect(find.text('Ochtend · 08:00, bij het eten'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Creatine: genomen'));
     await tester.pumpAndSettle();
@@ -226,7 +226,12 @@ void main() {
           container!,
           Scaffold(
             body: ListView(
-              children: [AfterWorkoutSupplements(startedAt: startedAt)],
+              children: [
+                AfterWorkoutFood(
+                  startedAt: startedAt.millisecondsSinceEpoch,
+                  endedAt: startedAt.millisecondsSinceEpoch,
+                ),
+              ],
             ),
           ),
         ),
@@ -253,7 +258,7 @@ void main() {
       });
       await pumpSummaryPart(tester, DateTime.now());
 
-      expect(find.text('Na je workout'), findsOneWidget);
+      expect(find.text('Supplementen'), findsOneWidget);
       expect(find.text('Eiwitshake'), findsOneWidget);
       expect(find.text('1 schep'), findsOneWidget);
     });
@@ -274,7 +279,7 @@ void main() {
         DateTime.now().subtract(const Duration(days: 3)),
       );
 
-      expect(find.text('Na je workout'), findsNothing);
+      expect(find.text('Supplementen'), findsNothing);
     });
   });
 

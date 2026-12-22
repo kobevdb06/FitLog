@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/recovery.dart';
+import '../../../core/calc/calendar.dart';
 import '../../../core/calc/volume.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/enums.dart';
@@ -19,22 +21,25 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/muscle_map.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
-import '../../nutrition/presentation/day_plan_widgets.dart'
-    show ProteinSinceWorkout;
 import '../../progress/presentation/recovery_providers.dart';
 import '../../prompts/data/moment_facts.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import '../../prompts/presentation/prompt_providers.dart';
 import '../../progress/presentation/recovery_view.dart';
 import 'workout_providers.dart';
-import '../../supplements/presentation/after_workout_supplements.dart';
+import 'after_workout_food.dart';
 
 part 'workout_summary_screen.g.dart';
 
 @riverpod
 Future<WorkoutDetail?> finishedWorkout(Ref ref, String workoutId) =>
     ref.watch(databaseProvider).workoutsDao.getWorkoutDetail(workoutId);
+
+@riverpod
+Future<List<BeatenRecord>> beatenRecords(Ref ref, String workoutId) =>
+    ref.watch(databaseProvider).recordsDao.beatenRecords(workoutId);
 
 /// Share of the workout's volume per muscle group, used by the silhouette.
 Map<String, double> muscleIntensity(WorkoutDetail detail) {
@@ -80,7 +85,28 @@ Map<String, double> muscleIntensity(WorkoutDetail detail) {
   return {for (final e in totals.entries) e.key: e.value / max};
 }
 
-/// What the user sees the moment they hit "Klaar".
+/// Sets done per muscle, the most first: warming up is not training it.
+List<MapEntry<String, int>> setsPerMuscle(WorkoutDetail detail) {
+  final sets = <String, int>{};
+  for (final exercise in detail.exercises) {
+    final done = exercise.sets
+        .where(
+          (s) =>
+              s.isCompleted && SetType.fromWire(s.setType).countsTowardsVolume,
+        )
+        .length;
+    if (done == 0) continue;
+    sets.update(
+      exercise.exercise.primaryMuscle,
+      (n) => n + done,
+      ifAbsent: () => done,
+    );
+  }
+  return sets.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+}
+
+/// What you see the moment a session is over: what it came to, and what is
+/// still worth saying about it.
 class WorkoutSummaryScreen extends ConsumerWidget {
   const WorkoutSummaryScreen({super.key, required this.workoutId});
 
@@ -89,384 +115,572 @@ class WorkoutSummaryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(finishedWorkoutProvider(workoutId));
-    final records =
-        ref.watch(workoutRecordsProvider(workoutId)).value ?? const [];
-    final formatters = ref.watch(formattersProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('Samenvatting'),
-        actions: [
-          TextButton(
-            onPressed: () => context.go(Routes.dashboard),
-            child: const Text('Sluiten'),
+      body: SafeArea(
+        bottom: false,
+        child: detail.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => ErrorState(
+            error: error,
+            onRetry: () => ref.invalidate(finishedWorkoutProvider(workoutId)),
           ),
-        ],
-      ),
-      body: detail.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(finishedWorkoutProvider(workoutId)),
+          data: (workout) => workout == null
+              ? const EmptyState(
+                  icon: Icons.help_outline,
+                  title: 'Workout niet gevonden',
+                  message: 'Deze sessie bestaat niet meer.',
+                )
+              : _Summary(workout: workout),
         ),
-        data: (workout) {
-          if (workout == null) {
-            return const EmptyState(
-              icon: Icons.help_outline,
-              title: 'Workout niet gevonden',
-              message: 'Deze sessie bestaat niet meer.',
-            );
-          }
-
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              Text(
-                workout.workout.name,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              Text(
-                Formatters.relativeDayTime(
-                  DateTime.fromMillisecondsSinceEpoch(
-                    workout.workout.startedAt,
-                  ),
-                ),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Row(
-                children: [
-                  Expanded(
-                    child: StatTile(
-                      value: Formatters.durationWords(
-                        workout.workout.durationSeconds,
-                      ),
-                      label: 'Duur',
-                    ),
-                  ),
-                  Expanded(
-                    child: StatTile(
-                      value: formatters.volume(workout.workout.totalVolumeKg),
-                      label: 'Volume',
-                    ),
-                  ),
-                  Expanded(
-                    child: StatTile(
-                      value: '${workout.workout.totalSets}',
-                      label: 'Sets',
-                    ),
-                  ),
-                ],
-              ),
-              if (workout.workout.endedAt case final ended?)
-                ProteinSinceWorkout(
-                  startedAt: workout.workout.startedAt,
-                  endedAt: ended,
-                ),
-              // Right under the numbers: it is what this screen is read for
-              // when it is on.
-              MomentAnswerCard(
-                moment: CoachMoment.workout,
-                subject: workoutId,
-                askNow: true,
-                about: 'mijn workout "${workout.workout.name}"',
-                padding: const EdgeInsets.only(top: AppSpacing.xl),
-              ),
-              if (ref.watch(milestoneReachedProvider(workoutId)).value
-                  case final milestone?)
-                MomentAnswerCard(
-                  moment: CoachMoment.milestone,
-                  subject: milestone,
-                  askNow: true,
-                  title: 'Mijlpaal: ${milestoneLabel(milestone)}',
-                  about: 'mijn mijlpaal, ${milestoneLabel(milestone)}',
-                  padding: const EdgeInsets.only(top: AppSpacing.md),
-                ),
-              if (records.isNotEmpty) ...[
-                const SectionHeader(
-                  'Nieuwe records',
-                  padding: EdgeInsets.only(
-                    top: AppSpacing.xl,
-                    bottom: AppSpacing.sm,
-                  ),
-                ),
-                for (final record in records)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const PrBadge(),
-                    title: Text(record.exercise.name),
-                    subtitle: Text(record.type.label),
-                    trailing: Text(
-                      _recordValue(record, formatters),
-                      style: Theme.of(context).textTheme.titleSmall
-                          ?.copyWith(color: AppColors.recordOf(context)),
-                    ),
-                  ),
-              ],
-              const SectionHeader(
-                'Getrainde spiergroepen',
-                padding: EdgeInsets.only(
-                  top: AppSpacing.xl,
-                  bottom: AppSpacing.sm,
-                ),
-              ),
-              AppCard(
-                child: Column(
-                  children: [
-                    MuscleMap(intensityByMuscle: muscleIntensity(workout)),
-                    const SizedBox(height: AppSpacing.md),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        for (final muscle in muscleIntensity(
-                          workout,
-                        ).keys.toList()..sort())
-                          Chip(
-                            visualDensity: VisualDensity.compact,
-                            avatar: CircleAvatar(
-                              backgroundColor: AppColors.forMuscle(muscle),
-                              radius: 6,
-                            ),
-                            label: Text(Formatters.muscle(muscle)),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Not asked when you are already scoring sets. Both questions
-              // are "how hard was that", and the per-set answer is the one the
-              // recovery estimate listens to - see lib/core/calc/recovery.dart,
-              // where an RPE replaces this rating rather than stacking with it.
-              // Asking anyway would be asking twice and using one.
-              if (!(ref.watch(settingsProvider).value?.trackRpe ?? false)) ...[
-                const SectionHeader(
-                  'Hoe zwaar was het?',
-                  padding: EdgeInsets.only(
-                    top: AppSpacing.xl,
-                    bottom: AppSpacing.xs,
-                  ),
-                ),
-                Text(
-                  'Het enige aan een sessie dat de app niet kan meten. Je '
-                  'antwoord verschuift de hersteltijd hieronder.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _EffortPicker(
-                  workoutId: workoutId,
-                  initial: PerceivedEffort.fromWire(
-                    workout.workout.perceivedEffort,
-                  ),
-                ),
-              ],
-              AfterWorkoutSupplements(
-                startedAt: DateTime.fromMillisecondsSinceEpoch(
-                  workout.workout.startedAt,
-                ),
-              ),
-              const SectionHeader(
-                'Herstel',
-                padding: EdgeInsets.only(
-                  top: AppSpacing.xl,
-                  bottom: AppSpacing.sm,
-                ),
-              ),
-              _RecoveryCard(workoutId: workoutId),
-              const SectionHeader(
-                'Notitie',
-                padding: EdgeInsets.only(
-                  top: AppSpacing.xl,
-                  bottom: AppSpacing.sm,
-                ),
-              ),
-              _NotesField(
-                workoutId: workoutId,
-                initial: workout.workout.notes ?? '',
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              OutlinedButton.icon(
-                onPressed: () => _saveAsRoutine(context, ref, workout),
-                icon: const Icon(Icons.bookmark_add_outlined),
-                label: const Text('Opslaan als routine'),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final text = await ref
-                      .read(workoutControllerProvider)
-                      .shareText(workoutId);
-                  if (text.isEmpty) return;
-                  await SharePlus.instance.share(
-                    ShareParams(text: text, subject: workout.workout.name),
-                  );
-                },
-                icon: const Icon(Icons.ios_share),
-                label: const Text('Delen als tekst'),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-            ],
-          );
-        },
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: FilledButton(
+            onPressed: () => context.go(Routes.dashboard),
+            child: const Text('Klaar'),
+          ),
+        ),
       ),
     );
   }
+}
 
-  String _recordValue(RecordWithExercise record, Formatters formatters) {
-    switch (record.type) {
-      case PrType.maxReps:
-        return '${record.record.value.round()} reps';
-      case PrType.maxWeight:
-      case PrType.est1rm:
-        return formatters.weight(record.record.value);
-      case PrType.maxSetVolume:
-        return formatters.volume(record.record.value);
-      case PrType.maxDuration:
-        return Formatters.duration(record.record.value.round());
-      case PrType.maxDistance:
-        return formatters.distance(record.record.value);
-    }
+/// Above a heading, and between it and what it is about.
+const _heading = EdgeInsets.fromLTRB(
+  kPageInset,
+  AppSpacing.xl,
+  kPageInset,
+  AppSpacing.sm,
+);
+
+/// Around a card, under another one.
+const _card = EdgeInsets.fromLTRB(
+  AppSpacing.md,
+  0,
+  AppSpacing.md,
+  AppSpacing.md,
+);
+
+class _Summary extends ConsumerWidget {
+  const _Summary({required this.workout});
+
+  final WorkoutDetail workout;
+
+  String get _id => workout.workout.id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final row = workout.workout;
+    final formatters = ref.watch(formattersProvider);
+    final records = ref.watch(beatenRecordsProvider(_id)).value ?? const [];
+    // Better than before: a first time beats nothing.
+    final stronger = records.where((r) => r.before != null).length;
+    final muted = theme.colorScheme.onSurfaceVariant;
+
+    return ListView(
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.lg),
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+            left: kPageInset,
+            right: AppSpacing.md,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${row.name}, ${Formatters.weekdayDayMonth(DateTime.fromMillisecondsSinceEpoch(row.startedAt))}',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Delen als tekst',
+                onPressed: () => unawaited(_share(ref)),
+                icon: const Icon(Icons.ios_share),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.md,
+            kPageInset,
+            AppSpacing.xl,
+          ),
+          child: PageTitle(
+            stronger > 0
+                ? 'Sterker op ${Formatters.amount(stronger, 'oefening', 'oefeningen')}'
+                : 'Goed gedaan',
+            style: theme.textTheme.displaySmall,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Figure(
+                value: Formatters.durationWords(row.durationSeconds),
+                label: 'Duur',
+              ),
+              _Figure(
+                value: formatters.volume(row.totalVolumeKg),
+                label: 'Volume',
+              ),
+              _Figure(value: '${row.totalSets}', label: 'Sets', flex: 2),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        // Right under the numbers: it is what this screen is read for when it
+        // is on.
+        MomentAnswerCard(
+          moment: CoachMoment.workout,
+          subject: _id,
+          askNow: true,
+          about: 'mijn workout "${row.name}"',
+          padding: _card,
+        ),
+        if (ref.watch(milestoneReachedProvider(_id)).value
+            case final milestone?)
+          MomentAnswerCard(
+            moment: CoachMoment.milestone,
+            subject: milestone,
+            askNow: true,
+            icon: Icons.emoji_events_outlined,
+            actionsOnTap: true,
+            title: 'Mijlpaal: ${milestoneLabel(milestone)}',
+            about: 'mijn mijlpaal, ${milestoneLabel(milestone)}',
+            padding: _card,
+          ),
+        if (records.isNotEmpty) ...[
+          const SectionHeader(
+            'Nieuwe records',
+            padding: EdgeInsets.fromLTRB(
+              kPageInset,
+              AppSpacing.sm,
+              kPageInset,
+              0,
+            ),
+          ),
+          RowList(
+            children: [
+              for (final record in records)
+                LooseRow(
+                  title: record.exercise.name,
+                  subtitle: _before(record, formatters),
+                  value: _worth(record, record.now, formatters),
+                  valueColor: AppColors.successOf(context),
+                  onTap: () => unawaited(
+                    context.push(Routes.exerciseDetail(record.exercise.id)),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        const SectionHeader('Getrainde spieren', padding: _heading),
+        Padding(
+          padding: _card,
+          child: _TrainedMuscles(workout: workout),
+        ),
+        // Not asked when you are already scoring sets. Both questions are
+        // "how hard was that", and the per-set answer is the one the recovery
+        // estimate listens to - see lib/core/calc/recovery.dart, where an RPE
+        // replaces this rating rather than stacking with it. Asking anyway
+        // would be asking twice and using one.
+        if (!(ref.watch(settingsProvider).value?.trackRpe ?? false))
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: _EffortSlider(
+              workoutId: _id,
+              initial: PerceivedEffort.fromWire(row.perceivedEffort),
+            ),
+          ),
+        AfterWorkoutFood(startedAt: row.startedAt, endedAt: row.endedAt),
+        const SizedBox(height: AppSpacing.lg),
+        RowList(
+          lineAbove: true,
+          children: [
+            _RecoveryRow(workoutId: _id),
+            LooseRow(
+              title: 'Notitie',
+              subtitle: (row.notes ?? '').isEmpty
+                  ? 'Hoe voelde het?'
+                  : row.notes,
+              trailing: const RowArrow(),
+              onTap: () => unawaited(_note(context, ref)),
+            ),
+            LooseRow(
+              title: 'Opslaan als routine',
+              subtitle: 'Met de oefeningen van vandaag',
+              trailing: const RowArrow(),
+              onTap: () => unawaited(_saveAsRoutine(context, ref)),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 
-  Future<void> _saveAsRoutine(
-    BuildContext context,
-    WidgetRef ref,
-    WorkoutDetail workout,
-  ) async {
+  /// "Vorige beste 87,5 kg × 5", and what kind of record it is when it is
+  /// not simply the weight.
+  String _before(BeatenRecord record, Formatters formatters) {
+    final before = record.before;
+    final kind = record.type == PrType.maxWeight ? null : record.type.label;
+    if (before == null) {
+      return kind == null ? 'Je eerste keer' : '$kind, je eerste keer';
+    }
+    final was = _worth(record, before, formatters);
+    return kind == null ? 'Vorige beste $was' : '$kind, eerst $was';
+  }
+
+  String _worth(BeatenRecord record, RecordSet set, Formatters formatters) =>
+      switch (record.type) {
+        PrType.maxWeight => formatters.setSummary(
+          weightKg: set.weightKg ?? set.value,
+          reps: set.reps,
+        ),
+        PrType.maxReps => '${set.value.round()} reps',
+        PrType.est1rm => formatters.weight(set.value),
+        PrType.maxSetVolume => formatters.volume(set.value),
+        PrType.maxDuration => Formatters.duration(set.value.round()),
+        PrType.maxDistance => formatters.distance(set.value),
+      };
+
+  Future<void> _share(WidgetRef ref) async {
+    final text = await ref.read(workoutControllerProvider).shareText(_id);
+    if (text.isEmpty) return;
+    await SharePlus.instance.share(
+      ShareParams(text: text, subject: workout.workout.name),
+    );
+  }
+
+  Future<void> _note(BuildContext context, WidgetRef ref) async {
+    final note = await promptForText(
+      context,
+      title: 'Notitie',
+      initialValue: workout.workout.notes,
+      hintText: 'Hoe voelde het?',
+      maxLines: 4,
+    );
+    if (note == null) return;
+    await ref
+        .read(databaseProvider)
+        .workoutsDao
+        .setWorkoutNotes(_id, note.trim().isEmpty ? null : note.trim());
+    ref.invalidate(finishedWorkoutProvider(_id));
+  }
+
+  Future<void> _saveAsRoutine(BuildContext context, WidgetRef ref) async {
     final name = await promptForText(
       context,
       title: 'Opslaan als routine',
       initialValue: workout.workout.name,
     );
     if (name == null || name.trim().isEmpty) return;
-    await ref
-        .read(workoutControllerProvider)
-        .saveAsRoutine(workoutId, name.trim());
+    await ref.read(workoutControllerProvider).saveAsRoutine(_id, name.trim());
     if (context.mounted) showSnack(context, 'Routine opgeslagen');
   }
 }
 
-class _NotesField extends ConsumerStatefulWidget {
-  const _NotesField({required this.workoutId, required this.initial});
+class _Figure extends StatelessWidget {
+  const _Figure({required this.value, required this.label, this.flex = 5});
 
-  final String workoutId;
-  final String initial;
-
-  @override
-  ConsumerState<_NotesField> createState() => _NotesFieldState();
-}
-
-class _NotesFieldState extends ConsumerState<_NotesField> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.initial,
-  );
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  final String value;
+  final String label;
+  final int flex;
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: _controller,
-      maxLines: 4,
-      textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(hintText: 'Hoe voelde het?'),
-      onChanged: (value) => ref
-          .read(databaseProvider)
-          .workoutsDao
-          .setWorkoutNotes(
-            widget.workoutId,
-            value.trim().isEmpty ? null : value.trim(),
-          ),
+    final theme = Theme.of(context);
+    return Expanded(
+      flex: flex,
+      child: Padding(
+        padding: const EdgeInsets.only(right: AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value, style: theme.textTheme.titleLarge),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-/// The five-step rating, written straight through on every tap.
+/// The body with what you trained filled in, and how many sets each got.
+class _TrainedMuscles extends StatelessWidget {
+  const _TrainedMuscles({required this.workout});
+
+  final WorkoutDetail workout;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final sets = setsPerMuscle(workout);
+    final intensity = muscleIntensity(workout);
+    final most = sets.isEmpty ? 1 : sets.first.value;
+    final along = [
+      for (final muscle in intensity.keys)
+        if (!sets.any((e) => e.key == muscle)) Formatters.muscle(muscle),
+    ]..sort();
+
+    final list = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final MapEntry(key: muscle, value: count) in sets)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Row(
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: Color.lerp(
+                      theme.colorScheme.surfaceContainerHighest,
+                      theme.colorScheme.primary,
+                      0.35 + 0.65 * count / most,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        Formatters.muscle(muscle),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          height: 1.3,
+                        ),
+                      ),
+                      Text(
+                        Formatters.amount(count, 'set', 'sets'),
+                        style: muted?.copyWith(height: 1.3),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.15;
+    final map = MuscleMap(intensityByMuscle: intensity, height: 186);
+
+    return AppCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.lg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Under each other where a name no longer fits beside the body.
+          if (MediaQuery.textScalerOf(context).scale(1) > 1.5) ...[
+            map,
+            const SizedBox(height: AppSpacing.md),
+            list,
+          ] else
+            Row(
+              children: [
+                // Larger letters need more of the card for the names.
+                Expanded(flex: large ? 50 : 58, child: map),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(flex: large ? 50 : 42, child: list),
+              ],
+            ),
+          if (along.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text('Ook mee: ${along.join(', ').toLowerCase()}', style: muted),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// How heavy it was, on five fixed stops, written away when you let go.
 ///
-/// It keeps its own copy of the choice so the chips answer immediately; the
-/// recovery card below re-reads the database on its own.
-class _EffortPicker extends ConsumerStatefulWidget {
-  const _EffortPicker({required this.workoutId, required this.initial});
+/// It keeps its own copy of the choice so the knob answers immediately; the
+/// recovery row below re-reads the database on its own.
+class _EffortSlider extends ConsumerStatefulWidget {
+  const _EffortSlider({required this.workoutId, required this.initial});
 
   final String workoutId;
   final PerceivedEffort? initial;
 
   @override
-  ConsumerState<_EffortPicker> createState() => _EffortPickerState();
+  ConsumerState<_EffortSlider> createState() => _EffortSliderState();
 }
 
-class _EffortPickerState extends ConsumerState<_EffortPicker> {
+class _EffortSliderState extends ConsumerState<_EffortSlider> {
   late PerceivedEffort? _choice = widget.initial;
+
+  void _show(double at) =>
+      setState(() => _choice = PerceivedEffort.values[at.round()]);
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.xs,
-      children: [
-        for (final effort in PerceivedEffort.values)
-          ChoiceChip(
-            label: Text(effort.label),
-            selected: _choice == effort,
-            onSelected: (selected) {
-              // Tapping the chosen one again clears it, back to unrated.
-              final next = selected ? effort : null;
-              setState(() => _choice = next);
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    // Said nothing yet, it stands in the middle: that is also what the
+    // recovery counts with then.
+    final shown = _choice ?? PerceivedEffort.normal;
+    return AppCard(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Hoe zwaar was het?',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                _choice?.label ?? 'Kies',
+                style: rowValueStyle(context)?.copyWith(
+                  color: _choice == null
+                      ? theme.colorScheme.onSurfaceVariant
+                      : null,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Slider(
+            value: shown.index.toDouble(),
+            max: (PerceivedEffort.values.length - 1).toDouble(),
+            divisions: PerceivedEffort.values.length - 1,
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            semanticFormatterCallback: (at) =>
+                PerceivedEffort.values[at.round()].label,
+            onChanged: _show,
+            // Also for a tap on where it already stands.
+            onChangeEnd: (at) {
+              _show(at);
               unawaited(
-                ref.read(recoveryActionsProvider).rate(widget.workoutId, next),
+                ref
+                    .read(recoveryActionsProvider)
+                    .rate(widget.workoutId, PerceivedEffort.values[at.round()]),
               );
             },
           ),
-      ],
+          Row(
+            children: [
+              Expanded(
+                child: Text(PerceivedEffort.values.first.label, style: muted),
+              ),
+              Expanded(
+                child: Text(
+                  PerceivedEffort.values.last.label,
+                  textAlign: TextAlign.end,
+                  style: muted,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// The estimate for the muscles this session left behind.
-class _RecoveryCard extends ConsumerWidget {
-  const _RecoveryCard({required this.workoutId});
+/// When the muscles this session left behind are ready again, in a sentence;
+/// each of them behind it.
+class _RecoveryRow extends ConsumerWidget {
+  const _RecoveryRow({required this.workoutId});
 
   final String workoutId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final estimates = ref.watch(workoutRecoveryProvider(workoutId));
-    if (estimates == null) {
-      return const AppCard(
-        child: Padding(
-          padding: EdgeInsets.all(AppSpacing.md),
-          child: Center(child: CircularProgressIndicator()),
+    if (estimates == null || estimates.isEmpty) {
+      return LooseRow(
+        title: 'Herstel',
+        subtitle: estimates == null
+            ? 'Wordt berekend'
+            : 'Te weinig belasting om iets op te schatten',
+      );
+    }
+    return LooseRow(
+      title: 'Herstel',
+      subtitle: recoverySentence(estimates, DateTime.now()),
+      trailing: const RowArrow(),
+      onTap: () => unawaited(
+        showAppSheet<void>(
+          context: context,
+          title: 'Herstel',
+          builder: (context) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final estimate in estimates)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                    child: RecoveryRow(estimate: estimate),
+                  ),
+                const RecoveryDisclaimer(),
+              ],
+            ),
+          ),
         ),
-      );
-    }
-    if (estimates.isEmpty) {
-      return const InfoBanner(
-        icon: Icons.info_outline,
-        message:
-            'Deze sessie leverde geen belasting op waar een schatting op te '
-            'baseren valt.',
-      );
-    }
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final estimate in estimates) RecoveryRow(estimate: estimate),
-          const SizedBox(height: AppSpacing.sm),
-          const RecoveryDisclaimer(),
-        ],
       ),
     );
   }
+}
+
+/// "Borst en schouders zijn zaterdag klaar": the ones that take longest.
+String recoverySentence(List<RecoveryEstimate> estimates, DateTime now) {
+  final open = estimates.where((e) => !e.isReadyAt(now)).toList();
+  if (open.isEmpty) return 'Alles is al hersteld';
+  final last = open.map((e) => calendarDays(now, e.readyAt)).reduce(max);
+  final slowest = [
+    for (final e in open)
+      if (calendarDays(now, e.readyAt) == last)
+        Formatters.muscle(e.muscle).toLowerCase(),
+  ];
+  final day = switch (last) {
+    <= 0 => 'vandaag',
+    1 => 'morgen',
+    < 7 => Formatters.weekdayName(now.add(Duration(days: last)).weekday),
+    _ => 'over $last dagen',
+  };
+  if (slowest.length > 2) return 'Alles is $day hersteld';
+  final who = Formatters.capitalised(slowest.join(' en '));
+  return '$who ${slowest.length > 1 ? 'zijn' : 'is'} $day klaar';
 }

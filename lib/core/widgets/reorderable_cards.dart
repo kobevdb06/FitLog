@@ -10,15 +10,21 @@ import '../theme/app_spacing.dart';
 /// What a card shows of itself while the cards are being put in order.
 class ReorderSummary {
   const ReorderSummary({
-    required this.leading,
+    this.leading,
     required this.title,
     this.subtitle,
+    this.subtitleColor,
+    this.trailing,
     this.accent,
   });
 
-  final Widget leading;
+  final Widget? leading;
   final String title;
   final String? subtitle;
+  final Color? subtitleColor;
+
+  /// At the end of the row: the menu of the card.
+  final Widget? trailing;
 
   /// The colour of its border, as on the card itself: a superset.
   final Color? accent;
@@ -333,7 +339,7 @@ class _ReorderableCardsState extends State<ReorderableCards> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (_folded)
-                        _FoldedCard(
+                        FoldedCard(
                           summary: widget.summaryOf(source),
                           handle: handle,
                         ),
@@ -372,11 +378,12 @@ class ReorderHandle extends StatelessWidget {
       child: Listener(
         onPointerDown: onPointerDown,
         behavior: HitTestBehavior.opaque,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
+        child: SizedBox(
+          width: 40,
+          height: AppSpacing.minTouch,
           child: Icon(
             Icons.drag_indicator,
-            size: 20,
+            size: 22,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -385,11 +392,19 @@ class ReorderHandle extends StatelessWidget {
   }
 }
 
-class _FoldedCard extends StatelessWidget {
-  const _FoldedCard({required this.summary, required this.handle});
+/// A card folded to its name: while the cards are put in order, and in a
+/// session every exercise you are not at.
+class FoldedCard extends StatelessWidget {
+  const FoldedCard({
+    super.key,
+    required this.summary,
+    required this.handle,
+    this.onTap,
+  });
 
   final ReorderSummary summary;
   final Widget handle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -397,16 +412,18 @@ class _FoldedCard extends StatelessWidget {
     final lifted = context.dependOnInheritedWidgetOfExactType<_LiftedScope>();
     final radius = BorderRadius.circular(AppSpacing.radiusLg);
 
-    return DecoratedBox(
+    final card = DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: lifted == null
+            ? theme.colorScheme.surface
+            : theme.colorScheme.surfaceContainerHighest,
         borderRadius: radius,
         border: lifted != null || summary.accent != null
             ? Border.all(
                 color: lifted != null
                     ? theme.colorScheme.primary
                     : summary.accent!,
-                width: lifted != null ? 1.5 : 1,
+                width: lifted != null ? 2 : 1,
               )
             : null,
         boxShadow: [
@@ -414,52 +431,70 @@ class _FoldedCard extends StatelessWidget {
             ...AppColors.cardShadowOf(context)
           else
             BoxShadow(
-              color: theme.colorScheme.shadow.withValues(alpha: 0.25),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              color: theme.colorScheme.shadow.withValues(alpha: 0.35),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
             ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xs,
-          AppSpacing.sm,
-          AppSpacing.md,
-          AppSpacing.sm,
-        ),
-        child: Row(
-          children: [
-            handle,
-            const SizedBox(width: AppSpacing.xs),
-            summary.leading,
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    summary.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  if (summary.subtitle != null)
-                    Text(
-                      summary.subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 58),
+          child: Row(
+            children: [
+              const SizedBox(width: AppSpacing.xs),
+              handle,
+              if (summary.leading case final leading?) ...[
+                leading,
+                const SizedBox(width: AppSpacing.sm),
+              ],
+              Expanded(
+                child: InkWell(
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
                     ),
-                ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          summary.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            height: 1.35,
+                          ),
+                        ),
+                        if (summary.subtitle != null)
+                          Text(
+                            summary.subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color:
+                                  summary.subtitleColor ??
+                                  theme.colorScheme.onSurfaceVariant,
+                              height: 1.35,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ],
+              summary.trailing ?? const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: 2),
+            ],
+          ),
         ),
       ),
     );
+    // A little off straight: it is in your hand.
+    return lifted == null ? card : Transform.rotate(angle: -0.012, child: card);
   }
 }
 

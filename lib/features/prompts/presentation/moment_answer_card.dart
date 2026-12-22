@@ -28,6 +28,8 @@ class MomentAnswerCard extends ConsumerStatefulWidget {
     this.about,
     this.title = 'Coach',
     this.onlyAnswered = false,
+    this.icon = Icons.chat_bubble_outline,
+    this.actionsOnTap = false,
   });
 
   final CoachMoment moment;
@@ -59,6 +61,12 @@ class MomentAnswerCard extends ConsumerStatefulWidget {
   /// Nothing until something was asked: for what is not the moment itself,
   /// like an older schema in a list.
   final bool onlyAnswered;
+
+  final IconData icon;
+
+  /// The whole answer in sight, and what you can do with it after a tap: for
+  /// a card beside another one of the coach.
+  final bool actionsOnTap;
 
   @override
   ConsumerState<MomentAnswerCard> createState() => _MomentAnswerCardState();
@@ -103,27 +111,18 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
     );
     void ask() => ref.read(_ask.notifier).ask();
 
+    final folds = widget.compact || widget.actionsOnTap;
     final card = AppCard(
-      borderColor: theme.colorScheme.primary.withValues(alpha: 0.4),
-      onTap: widget.compact ? () => setState(() => _open = !_open) : null,
+      onTap: folds ? () => setState(() => _open = !_open) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                Icons.chat_bubble_outline,
-                size: 20,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: AppSpacing.sm),
+              CoachMark(icon: widget.icon),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(
-                  widget.title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
+                child: Text(widget.title, style: theme.textTheme.titleMedium),
               ),
               if (widget.compact && row?.coachText != null)
                 Icon(
@@ -154,7 +153,7 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
             if (row.coachText case final text?)
               Text(
                 text,
-                style: theme.textTheme.bodyMedium,
+                style: theme.textTheme.bodyLarge,
                 maxLines: widget.compact && !_open ? 3 : null,
                 overflow: widget.compact && !_open
                     ? TextOverflow.ellipsis
@@ -165,11 +164,11 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
                 row.coachError ?? 'De coach schreef niets.',
                 style: muted?.copyWith(color: theme.colorScheme.error),
               ),
-            if (!widget.compact || _open) ...[
+            if (!folds || _open) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Jouw prompt: ${row.prompt}',
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: muted,
               ),
@@ -183,30 +182,34 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
                 style: muted?.copyWith(color: theme.colorScheme.error),
               ),
             ),
-          if (!state.busy &&
-              widget.actions &&
-              (!widget.compact || _open || row == null))
+          if (!state.busy && widget.actions && (!folds || _open || row == null))
             Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              padding: const EdgeInsets.only(top: AppSpacing.md),
               // Side by side where they fit, the one under the other on a
               // narrow phone with large text.
               child: Wrap(
                 spacing: AppSpacing.sm,
                 children: [
-                  TextButton.icon(
-                    onPressed: ask,
-                    icon: Icon(
-                      row == null ? Icons.chat_bubble_outline : Icons.refresh,
-                      size: 18,
+                  if (row == null)
+                    OutlinedButton(
+                      onPressed: ask,
+                      child: const Text('Vraag de coach'),
+                    )
+                  else ...[
+                    if (row.coachText case final text?)
+                      OutlinedButton(
+                        onPressed: () => _askOn(text),
+                        child: const Text('Verder vragen'),
+                      ),
+                    TextButton(
+                      onPressed: ask,
+                      style: TextButton.styleFrom(
+                        foregroundColor: theme.colorScheme.onSurfaceVariant,
+                        minimumSize: const Size(0, AppSpacing.minTouch),
+                      ),
+                      child: const Text('Opnieuw'),
                     ),
-                    label: Text(row == null ? 'Vraag de coach' : 'Opnieuw'),
-                  ),
-                  if (row?.coachText case final text?)
-                    TextButton.icon(
-                      onPressed: () => _askOn(text),
-                      icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                      label: const Text('Verder vragen'),
-                    ),
+                  ],
                 ],
               ),
             ),
@@ -225,6 +228,27 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
         .read(coachDraftProvider.notifier)
         .put('Over $about schreef je: "$text" ');
     context.go(Routes.chat);
+  }
+}
+
+/// The coach's sign: a small round one in the colour of the accent.
+class CoachMark extends StatelessWidget {
+  const CoachMark({super.key, this.icon = Icons.chat_bubble_outline});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = Theme.of(context).colorScheme;
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        color: colours.primaryContainer,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 17, color: colours.onPrimaryContainer),
+    );
   }
 }
 

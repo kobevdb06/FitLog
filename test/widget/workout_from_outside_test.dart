@@ -108,7 +108,7 @@ void main() {
   ) async {
     await pumpAlone(tester);
 
-    await tester.tap(find.byTooltip('Menu tonen').first);
+    await tester.ensureVisible(find.text('Workout weggooien'));
     await frames(tester);
     await tester.tap(find.text('Workout weggooien'));
     await frames(tester);

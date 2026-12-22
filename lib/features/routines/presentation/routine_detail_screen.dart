@@ -77,7 +77,7 @@ class RoutineDetailScreen extends ConsumerWidget {
                 icon: Icons.copy_all_outlined,
                 label: 'Dupliceren',
               ),
-              const PopupMenuDivider(),
+              menuLine(context),
               menuItem(
                 value: 'delete',
                 icon: Icons.delete_outline,

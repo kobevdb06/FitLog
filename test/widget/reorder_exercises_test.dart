@@ -227,8 +227,8 @@ void main() {
       });
 
       expect(folded, 3);
-      // And open again once it is down.
-      expect(find.text('10 sets'), findsNothing);
+      // And open again once it is down: the one you are at.
+      expect(find.byType(SetRow), findsWidgets);
     });
 
     testWidgets('ver naar beneden gescrold: ingeklapt staat alles in beeld, '
@@ -248,9 +248,7 @@ void main() {
       // down: folded, the rows lie far above, out of what is laid out.
       await tester.ensureVisible(handles.last);
       await tester.pumpAndSettle();
-      list.position.jumpTo(list.position.pixels - 300);
-      await tester.pumpAndSettle();
-      expect(list.position.pixels, greaterThan(800));
+      expect(list.position.pixels, greaterThan(150));
 
       // The last exercise, picked up at the bottom of a long session. Folded,
       // the rows it was scrolled past lie far above: they were not even laid
@@ -282,7 +280,7 @@ void main() {
       }
       await drag.up();
       await tester.pumpAndSettle();
-      expect(find.text('10 sets'), findsNothing);
+      expect(find.byType(SetRow), findsWidgets);
 
       // And the next one still folds, and still moves.
       list.position.jumpTo(0);

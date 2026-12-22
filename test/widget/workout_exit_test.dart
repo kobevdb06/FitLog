@@ -123,7 +123,7 @@ void main() {
     await pumpScreen(tester);
     expect(find.text('Bankdrukken'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.more_vert).last);
+    await tester.ensureVisible(find.text('Workout weggooien'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Workout weggooien'));
     await tester.pumpAndSettle();
@@ -149,7 +149,7 @@ void main() {
   ) async {
     await pumpScreen(tester);
 
-    await tester.tap(find.byIcon(Icons.more_vert).last);
+    await tester.ensureVisible(find.text('Workout weggooien'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Workout weggooien'));
     await tester.pumpAndSettle();
@@ -166,7 +166,7 @@ void main() {
   group('finishing with a set that was not ticked off', () {
     Future<void> openFinish(WidgetTester tester) async {
       await pumpScreen(tester);
-      await tester.tap(find.text('Klaar'));
+      await tester.tap(find.text('Afronden'));
       await tester.pumpAndSettle();
     }
 

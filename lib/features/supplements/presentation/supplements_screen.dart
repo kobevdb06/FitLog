@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/tick_box.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
 import 'supplement_providers.dart';
@@ -150,34 +151,35 @@ class _SupplementTile extends ConsumerWidget {
 
 /// The doses of one moment of today, under its heading.
 class DoseGroupCard extends ConsumerWidget {
-  const DoseGroupCard({super.key, required this.group, this.showTitle = true});
+  const DoseGroupCard({super.key, required this.group});
 
   final DoseGroup group;
-  final bool showTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final food = group.withFood;
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.sm,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (showTitle)
-            Text(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.xs,
+              AppSpacing.lg,
+              0,
+            ),
+            child: Text(
               food == WithFood.any
                   ? group.title
-                  : '${group.title} · ${food.note}',
-              style: theme.textTheme.labelLarge?.copyWith(
+                  : '${group.title}, ${food.note}',
+              style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+          ),
           for (final dose in group.doses) DoseRow(dose: dose),
         ],
       ),
@@ -213,7 +215,12 @@ class DoseRow extends ConsumerWidget {
       onLongPress: () => _more(context, ref, day),
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.xs,
+          AppSpacing.sm,
+          AppSpacing.xs,
+        ),
         child: Row(
           children: [
             Expanded(
@@ -241,11 +248,7 @@ class DoseRow extends ConsumerWidget {
                   ? '${dose.supplement.name}: niet genomen'
                   : '${dose.supplement.name}: genomen',
               onPressed: () => actions.toggle(dose, day: day),
-              icon: dose.taken
-                  ? Icon(Icons.check_circle, color: AppColors.accentOf(context))
-                  : dose.skipped
-                  ? Icon(Icons.remove_circle_outline, color: muted)
-                  : Icon(Icons.radio_button_unchecked, color: muted),
+              icon: TickBox(done: dose.taken, skipped: dose.skipped),
             ),
           ],
         ),

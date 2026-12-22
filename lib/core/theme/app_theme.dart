@@ -297,6 +297,12 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
         ),
       ),
+      // Its height is fixed, for buttons of Material's own size.
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: surface,
+        cancelButtonStyle: _pickerButton(accent, text),
+        confirmButtonStyle: _pickerButton(accent, text),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: isDark ? surfaceHigh : onSurface,
@@ -367,6 +373,14 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  static ButtonStyle _pickerButton(Color accent, TextTheme text) =>
+      TextButton.styleFrom(
+        foregroundColor: accent,
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        textStyle: text.labelLarge?.copyWith(fontSize: 13),
+      );
 
   /// Every number in this app is rendered with tabular figures so that columns
   /// do not dance while the user types.

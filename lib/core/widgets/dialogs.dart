@@ -1185,14 +1185,6 @@ Future<TimeOfDay?> showDayTimePicker({
   helpText: helpText,
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-    // The dialog has a fixed height, made for buttons of Material's own size.
-    child: TextButtonTheme(
-      data: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: Theme.of(context).colorScheme.primary,
-        ),
-      ),
-      child: child!,
-    ),
+    child: child!,
   ),
 );

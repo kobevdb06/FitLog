@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../core/formatting/formatters.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
+import '../core/widgets/line_icon.dart';
 import '../features/chat/presentation/chat_providers.dart';
 import '../features/workout/presentation/workout_providers.dart';
 import 'pages.dart';
@@ -22,16 +23,12 @@ import 'tab_pager.dart';
 /// pager and the router agreeing on which number means which tab.
 
 /// What every tab looks like on the bar, in the router's branch order.
-const List<({IconData icon, IconData selected, String label})> _tabs = [
-  (icon: Icons.home_outlined, selected: Icons.home, label: 'Start'),
-  (
-    icon: Icons.fitness_center_outlined,
-    selected: Icons.fitness_center,
-    label: 'Trainen',
-  ),
-  (icon: Icons.insights_outlined, selected: Icons.insights, label: 'Voortgang'),
-  (icon: Icons.chat_bubble_outline, selected: Icons.chat_bubble, label: 'Chat'),
-  (icon: Icons.person_outline, selected: Icons.person, label: 'Profiel'),
+const List<({LineIcons icon, String label})> _tabs = [
+  (icon: LineIcons.home, label: 'Start'),
+  (icon: LineIcons.barbell, label: 'Trainen'),
+  (icon: LineIcons.trend, label: 'Voortgang'),
+  (icon: LineIcons.chat, label: 'Chat'),
+  (icon: LineIcons.person, label: 'Profiel'),
 ];
 
 class AppShell extends ConsumerWidget {
@@ -43,12 +40,14 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final visible = visibleBranches(coach: ref.watch(coachEnabledProvider));
 
+    final theme = Theme.of(context);
     return Scaffold(
       // The shell is the pager: swiping between the tabs lives in TabPager.
       body: shell,
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Divider(height: 1, color: theme.colorScheme.outline),
           const _ActiveWorkoutBar(),
           // The bar follows the pager rather than the router, so dragging a
           // tab into view moves the highlight with you instead of leaving it
@@ -71,8 +70,7 @@ class AppShell extends ConsumerWidget {
                 destinations: [
                   for (final branch in visible)
                     NavigationDestination(
-                      icon: Icon(_tabs[branch].icon),
-                      selectedIcon: Icon(_tabs[branch].selected),
+                      icon: LineIcon(_tabs[branch].icon),
                       label: _tabs[branch].label,
                     ),
                 ],
@@ -217,53 +215,143 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
     _tickWhile(workout != null && _showing);
     if (workout == null || !_showing) return const SizedBox.shrink();
 
+    // What you skipped is no longer to do.
+    final sets = workout.totalSets - workout.skippedSets;
+    final done = workout.completedSets;
     final elapsed = DateTime.now()
         .difference(
           DateTime.fromMillisecondsSinceEpoch(workout.workout.startedAt),
         )
         .inSeconds;
 
-    return Material(
-      color: AppColors.accentFill,
-      child: InkWell(
-        onTap: () => context.push(Routes.workout),
-        child: SizedBox(
-          height: 48,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Row(
-              children: [
-                const Icon(Icons.timer_outlined, color: Colors.white, size: 18),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    workout.workout.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+    final theme = Theme.of(context);
+    // Dark in both modes: it floats over the page as the one thing that is
+    // going on.
+    final ground = theme.brightness == Brightness.dark
+        ? AppColors.darkSurfaceHigh
+        : AppColors.lightOnSurface;
+    const text = AppColors.darkOnSurface;
+    const muted = Color(0xFFB8C0CD);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.xs,
+      ),
+      child: Material(
+        color: ground,
+        borderRadius: BorderRadius.circular(26),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push(Routes.workout),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  const _Dot(),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          workout.workout.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: text,
+                            height: 1.25,
+                          ),
+                        ),
+                        // Left out when it does not fit, rather than cut off
+                        // halfway a number.
+                        if (sets > 0)
+                          _WhenItFits(
+                            '$done van $sets sets',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: muted,
+                              height: 1.25,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                ),
-                Text(
-                  Formatters.duration(elapsed),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    Formatters.duration(elapsed),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: text,
+                      fontSize: 20,
+                      letterSpacing: 0,
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                const Icon(
-                  Icons.keyboard_arrow_up,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ],
+                  const SizedBox(width: AppSpacing.sm),
+                  const Icon(Icons.keyboard_arrow_up, color: muted, size: 24),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// The dot with a glow that says something is going on. It does not blink.
+class _Dot extends StatelessWidget {
+  const _Dot();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 20,
+    height: 20,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: AppColors.accent.withValues(alpha: 0.22),
+    ),
+    child: Container(
+      width: 10,
+      height: 10,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.accent,
+      ),
+    ),
+  );
+}
+
+/// One line of text, or nothing when it is wider than the room there is.
+class _WhenItFits extends StatelessWidget {
+  const _WhenItFits(this.text, {this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final fits = painter.width <= box.maxWidth;
+      painter.dispose();
+      return fits ? Text(text, style: style, maxLines: 1) : const SizedBox();
+    },
+  );
 }

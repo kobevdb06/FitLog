@@ -1,7 +1,7 @@
 # Plan: visuele update van heel de app
 
-Status op 22 december 2026: **ontworpen, nog niets gebouwd.** De eigenaar koos de stijl en liet
-vier rondes schermen bijwerken. Hij heeft nog niet gezegd dat het bouwen mag beginnen.
+Status op 22 december 2026: **in aanbouw.** De eigenaar koos de stijl, liet vier
+rondes schermen bijwerken en gaf op 22 december het sein om alles te bouwen.
 
 ## Begin hier (nieuwe sessie)
 
@@ -221,12 +221,12 @@ schema, een training die beter wacht, en een andere routine kiezen. Alleen in de
 
 Elke stap is op zichzelf af. *(voorstel: de volgorde is van de ontwerper)*
 
-- [ ] **1. Het thema.** Geist als lokaal bestand in de app (de app werkt offline, dus geen
+- [x] **1. Het thema.** *(22 december 2026)* Geist als lokaal bestand in de app (de app werkt offline, dus geen
   `google_fonts` dat downloadt), met de licentie erbij in `LicenseRegistry`. Kleuren, letters,
   vormen, knoppen, schakelaars, schuifbalken en menu's in `lib/core/theme/`, daarna de gedeelde
   bouwstenen in `lib/core/widgets/` (`common.dart`, `charts.dart`).
   *Klaar als:* heel de app de nieuwe kleuren en letters heeft en geen scherm stuk is.
-- [ ] **2. De schil.** Tabbladen onderaan en de balk van een lopende training (05).
+- [x] **2. De schil.** *(22 december 2026)* Tabbladen onderaan en de balk van een lopende training (05).
 - [ ] **3. Start** (01, 02) als vast scherm, zie *Start wordt vast*.
 - [ ] **4. De workout** (03, 04, 22, 23) en **na de training** (06).
 - [ ] **5. Voortgang** (07, 08) en **Trainen** (09, 19, 24).

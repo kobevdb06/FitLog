@@ -202,7 +202,7 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
     final picked = await ExerciseLibraryScreen.pick(
       context,
       excludeIds: draft.exercises.map((e) => e.exercise.id).toSet(),
-      title: 'Oefening toevoegen',
+      title: 'Oefeningen',
     );
     if (picked == null || picked.isEmpty || !mounted) return;
     final rows = await ref.read(databaseProvider).exercisesDao.getByIds(picked);

@@ -183,14 +183,14 @@ void main() {
       await openFinish(tester);
 
       expect(find.textContaining('1 set is niet afgevinkt'), findsOneWidget);
-      expect(find.text('Weglaten en afronden'), findsOneWidget);
-      expect(find.text('Bewaren en afronden'), findsOneWidget);
+      expect(find.text('Weglaten'), findsOneWidget);
+      expect(find.text('Bewaren'), findsOneWidget);
       expect(find.text('Terug'), findsOneWidget);
     });
 
     testWidgets('leaving it out removes it', (tester) async {
       await openFinish(tester);
-      await tester.tap(find.text('Weglaten en afronden'));
+      await tester.tap(find.text('Weglaten'));
       await tester.pumpAndSettle();
 
       expect(await sets(), isEmpty);
@@ -199,7 +199,7 @@ void main() {
 
     testWidgets('keeping it stores it as not done', (tester) async {
       await openFinish(tester);
-      await tester.tap(find.text('Bewaren en afronden'));
+      await tester.tap(find.text('Bewaren'));
       await tester.pumpAndSettle();
 
       final kept = await sets();

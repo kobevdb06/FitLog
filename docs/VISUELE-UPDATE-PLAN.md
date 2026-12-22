@@ -1,17 +1,15 @@
 # Plan: visuele update van heel de app
 
-Status op 22 december 2026: **in aanbouw.** De eigenaar koos de stijl, liet vier
-rondes schermen bijwerken en gaf op 22 december het sein om alles te bouwen.
+Status op 22 december 2026: **gebouwd.** De acht stappen uit *Bouwvolgorde* zitten in de app,
+elk in een eigen commit, en zijn op de emulator bekeken. Nog niet gedaan: een nieuwe versie op de
+telefoon van de eigenaar en op GitHub. Dat gebeurt pas als hij erom vraagt.
 
 ## Begin hier (nieuwe sessie)
 
-1. Lees dit bestand helemaal. Bekijk daarna de afbeeldingen in `docs/ontwerp/schermen/`: die zijn
-   het voorbeeld, dit bestand legt uit wat je er niet aan ziet.
-2. Heeft de eigenaar in deze chat nog niet gevraagd om te bouwen, vraag het dan eerst.
-3. Zoek in *Bouwvolgorde* de eerste stap die niet is afgevinkt. Bouw en controleer één stap per
-   keer en laat ze zien voor je aan de volgende begint.
-4. Lees *Open punten* voor je aan de stap begint waar ze bij horen.
-5. Vink de stap hier af als ze klaar is, met de datum en wat er anders werd dan hier staat.
+1. Er is niets meer te bouwen uit dit plan. Bij elke stap in *Bouwvolgorde* staat wat er anders
+   werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 353.
+2. Wil de eigenaar iets veranderen, pas het dan aan in de app en noteer het bij die stap.
+3. Terug naar het uiterlijk van voor de update: commit `082eccb`.
 
 ## Waarom en voor wie
 

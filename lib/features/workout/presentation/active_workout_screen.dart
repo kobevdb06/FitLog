@@ -535,11 +535,11 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop('keep'),
-              child: const Text('Bewaren en afronden'),
+              child: const Text('Bewaren'),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop('discard'),
-              child: const Text('Weglaten en afronden'),
+              child: const Text('Weglaten'),
             ),
           ],
         ),
@@ -926,7 +926,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     final picked = await ExerciseLibraryScreen.pick(
       context,
       excludeIds: workout.exercises.map((e) => e.exercise.id).toSet(),
-      title: 'Oefening toevoegen',
+      title: 'Oefeningen',
     );
     if (picked == null || picked.isEmpty) return;
     // With everything else done, what you add is what you do now.

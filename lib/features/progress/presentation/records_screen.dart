@@ -117,7 +117,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           }
 
           return ListView.builder(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            padding: EdgeInsets.only(
+              top: AppSpacing.sm,
+              bottom: AppSpacing.sm + MediaQuery.paddingOf(context).bottom,
+            ),
             itemCount: sorted.length,
             itemBuilder: (context, index) {
               final record = sorted[index];

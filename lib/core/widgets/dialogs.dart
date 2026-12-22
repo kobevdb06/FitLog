@@ -428,6 +428,9 @@ Future<T?> showAppSheet<T>({
 }) {
   return showModalBottomSheet<T>(
     context: context,
+    // Over the whole screen: in a tab, the bar of a running workout floated
+    // over the sheet (DECISIONS 362).
+    useRootNavigator: true,
     isScrollControlled: isScrollControlled,
     useSafeArea: true,
     builder: (context) => Padding(

@@ -85,7 +85,9 @@ class HealthOverviewScreen extends ConsumerWidget {
         onRefresh: () =>
             ref.read(healthSyncProvider.notifier).sync(force: true),
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(
+            bottom: 32 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             if (connected) const _Synced() else const _NotConnected(),
             const SizedBox(height: AppSpacing.md),

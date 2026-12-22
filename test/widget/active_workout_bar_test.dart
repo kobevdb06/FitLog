@@ -39,7 +39,10 @@ void main() {
 
   /// The shell on its own, with a throwaway branch, so the bar can be watched
   /// without the whole app around it.
-  Future<void> pumpShell(WidgetTester tester) async {
+  Future<void> pumpShell(
+    WidgetTester tester, {
+    Widget page = const SizedBox.shrink(),
+  }) async {
     final router = GoRouter(
       initialLocation: '/een',
       routes: [
@@ -49,10 +52,7 @@ void main() {
             for (final path in ['/een', '/twee', '/drie', '/vier'])
               StatefulShellBranch(
                 routes: [
-                  GoRoute(
-                    path: path,
-                    builder: (context, state) => const SizedBox.shrink(),
-                  ),
+                  GoRoute(path: path, builder: (context, state) => page),
                 ],
               ),
           ],
@@ -136,5 +136,51 @@ void main() {
 
     // Nothing to hide behind here: you did not just start it.
     expect(bar, findsOneWidget);
+  });
+
+  group('de pagina loopt door achter de balk (DECISIONS 362)', () {
+    const page = Key('pagina');
+    late double under;
+    final body = Builder(
+      builder: (context) {
+        under = MediaQuery.paddingOf(context).bottom;
+        return const SizedBox.expand(key: page);
+      },
+    );
+
+    testWidgets('tot aan het menu, en weet hoe hoog de balk is', (
+      tester,
+    ) async {
+      await controller.startEmpty(name: 'Losse workout');
+      await pumpShell(tester, page: body);
+
+      final menu = tester.getTopLeft(find.byType(NavigationBar)).dy;
+      final end = tester.getBottomLeft(find.byKey(page)).dy;
+      expect(end, menu - 1, reason: 'the line above the menu');
+      final pill = tester.getRect(
+        find.ancestor(of: bar, matching: find.byType(InkWell)),
+      );
+      expect(pill.top, greaterThan(end - under));
+      expect(pill.bottom, lessThan(end));
+    });
+
+    testWidgets('zonder training is er onderaan niets vrij te houden', (
+      tester,
+    ) async {
+      await pumpShell(tester, page: body);
+      final menu = tester.getTopLeft(find.byType(NavigationBar)).dy;
+      expect(tester.getBottomLeft(find.byKey(page)).dy, menu - 1);
+      expect(under, 0);
+    });
+
+    testWidgets('ook boven de balk die Android tekent', (tester) async {
+      tester.view.padding = const FakeViewPadding(bottom: 72);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 72);
+      addTearDown(tester.view.reset);
+      await pumpShell(tester, page: body);
+      final menu = tester.getTopLeft(find.byType(NavigationBar)).dy;
+      expect(tester.getBottomLeft(find.byKey(page)).dy, menu - 1);
+      expect(under, 0);
+    });
   });
 }

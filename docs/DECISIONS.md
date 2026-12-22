@@ -8148,3 +8148,13 @@ Zes kaarten met een volle tabel onder elkaar was zoeken waar je zat.
 - **Een lijst langer dan het scherm** begint bovenaan als de kaart dan in beeld
   blijft, anders zo hoog als kan.
 - Met *minder beweging* gebeurt het meteen.
+
+## 362. De balk van een lopende training zweeft los
+
+- **De pagina loopt door achter de balk.** Ze stond in een strook met de
+  achtergrond van het menu; het leek of het menu omhoog was gekomen. De lijn
+  boven het menu staat nu weer vlak boven het menu.
+- **Elk scherm schuift ver genoeg door** om de laatste regel boven de balk te
+  zetten.
+- **Een venster van onderaan komt over het hele scherm**, ook over het menu.
+  Anders zweefde de balk over het venster.

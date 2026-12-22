@@ -67,7 +67,9 @@ class _Workouts extends ConsumerWidget {
               .reduce((a, b) => a > b ? a : b);
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
+      padding: EdgeInsets.only(
+        bottom: 32 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         OpeningSentence(
           measured.isEmpty

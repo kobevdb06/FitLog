@@ -119,7 +119,9 @@ class RoutineDetailScreen extends ConsumerWidget {
           }
 
           return ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+            padding: EdgeInsets.only(
+              bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               _Heading(
                 routine: routine,

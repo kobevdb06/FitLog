@@ -75,7 +75,9 @@ class MeasurementsScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: EdgeInsets.only(
+          bottom: 32 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           _Weight(latest: latest[MeasurementType.weight]),
           if (weighing != null)
@@ -438,6 +440,7 @@ Future<void> showMeasurementHistory(
 ) async {
   final again = await showModalBottomSheet<bool>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (context) => SingleChildScrollView(child: _History(type: type)),
@@ -539,6 +542,7 @@ Future<void> showAddMeasurementSheet(
 
   await showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (context) => StatefulBuilder(
@@ -546,7 +550,10 @@ Future<void> showAddMeasurementSheet(
         padding: EdgeInsets.only(
           left: AppSpacing.lg,
           right: AppSpacing.lg,
-          bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
+          bottom:
+              MediaQuery.viewInsetsOf(context).bottom +
+              MediaQuery.paddingOf(context).bottom +
+              AppSpacing.lg,
         ),
         child: SingleChildScrollView(
           child: Column(

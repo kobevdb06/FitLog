@@ -22,6 +22,7 @@ Future<KeypadValue?> showKeypadSheet({
 }) {
   return showModalBottomSheet<KeypadValue>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: false,

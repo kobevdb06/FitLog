@@ -14,6 +14,7 @@ Future<int?> showDayCalendar(
   required int today,
 }) => showModalBottomSheet<int>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

@@ -42,13 +42,21 @@ class AppShell extends ConsumerWidget {
 
     final theme = Theme.of(context);
     return Scaffold(
+      // The page runs on behind the bar of a running workout, which floats
+      // over it; the navigation bar itself stays the end of the page
+      // (DECISIONS 362).
+      extendBody: true,
       // The shell is the pager: swiping between the tabs lives in TabPager.
-      body: shell,
+      body: _AboveNavigation(
+        // Read here: inside the scaffold it is gone.
+        android: MediaQuery.paddingOf(context).bottom,
+        child: shell,
+      ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Divider(height: 1, color: theme.colorScheme.outline),
           const _ActiveWorkoutBar(),
+          Divider(height: _lineHeight, color: theme.colorScheme.outline),
           // The bar follows the pager rather than the router, so dragging a
           // tab into view moves the highlight with you instead of leaving it
           // behind until the page lands. Halfway across is where it goes over,
@@ -78,6 +86,44 @@ class AppShell extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The line above the navigation bar.
+const double _lineHeight = 1;
+
+/// The page, ending where the navigation bar begins.
+///
+/// The scaffold lets it run on under everything at the bottom, and says how
+/// high that is. What is left of it without the navigation bar is the bar of
+/// a running workout: the page is told of that as bottom padding, the way it
+/// is told of the bar Android draws, so its last row can scroll clear of it.
+class _AboveNavigation extends StatelessWidget {
+  const _AboveNavigation({required this.android, required this.child});
+
+  /// How high the bar is that Android draws at the bottom. The navigation
+  /// bar adds it to its own height.
+  final double android;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final below = media.padding.bottom;
+    final navigation = math.min(
+      below,
+      (NavigationBarTheme.of(context).height ?? 80) + _lineHeight + android,
+    );
+    return Padding(
+      padding: EdgeInsets.only(bottom: navigation),
+      child: MediaQuery(
+        data: media.copyWith(
+          padding: media.padding.copyWith(bottom: below - navigation),
+        ),
+        child: child,
       ),
     );
   }
@@ -238,7 +284,7 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
         AppSpacing.md,
         AppSpacing.sm,
         AppSpacing.md,
-        AppSpacing.xs,
+        AppSpacing.sm,
       ),
       child: Material(
         color: ground,

@@ -28,11 +28,15 @@ class DashboardScreen extends ConsumerWidget {
     final profile = ref.watch(userProfileProvider).value;
     return Scaffold(
       body: SafeArea(
+        // The page runs on behind the bar of a running workout.
+        bottom: false,
         // A column that is always built, not a list that builds what is in
         // view: scrolled down, a list lets go of what is above it, and the
         // page jumps on the way back up while that loads again.
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+          padding: EdgeInsets.only(
+            bottom: AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

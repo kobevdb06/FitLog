@@ -121,7 +121,9 @@ class WorkoutDetailScreen extends ConsumerWidget {
           ];
 
           return ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+            padding: EdgeInsets.only(
+              bottom: AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: kPageInset),

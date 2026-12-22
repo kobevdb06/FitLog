@@ -260,6 +260,7 @@ Future<void> _showMuscles(
   int start,
 ) => showModalBottomSheet<void>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   builder: (context) => SingleChildScrollView(
@@ -379,7 +380,7 @@ class _MuscleSheetState extends ConsumerState<_MuscleSheet> {
                   _answer(muscle, level, _saidToday(found, now)),
             ),
           ),
-        const SizedBox(height: AppSpacing.xl),
+        SizedBox(height: AppSpacing.xl + MediaQuery.paddingOf(context).bottom),
       ],
     );
   }

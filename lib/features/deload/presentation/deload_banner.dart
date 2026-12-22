@@ -58,9 +58,9 @@ class DeloadBanner extends ConsumerWidget {
                   Text('Deload', style: theme.textTheme.titleSmall),
                   Text(
                     going
-                        ? 'Dag ${deload.dayAt(now)} van ${deload.days} · tot en '
+                        ? 'Dag ${deload.dayAt(now)} van ${deload.days}, tot en '
                               'met ${Formatters.weekdayDayMonthShort(deload.lastDay)}'
-                        : 'Vanaf ${Formatters.weekdayDayMonthShort(deload.from)} · '
+                        : 'Vanaf ${Formatters.weekdayDayMonthShort(deload.from)}, '
                               '${deload.days} ${deload.days == 1 ? 'dag' : 'dagen'}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,

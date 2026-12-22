@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../db/models.dart';
 import '../formatting/formatters.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 
@@ -19,6 +20,7 @@ class TrendLineChart extends StatelessWidget {
     this.emptyMessage = 'Nog geen gegevens',
     this.displayScale = 1,
     this.dateRange,
+    this.edgeToEdge = false,
   });
 
   final List<ChartPoint> points;
@@ -29,6 +31,10 @@ class TrendLineChart extends StatelessWidget {
 
   /// Optional fixed axis range that also lets a single point be shown.
   final ({DateTime start, DateTime end})? dateRange;
+
+  /// From one side of the screen to the other, without numbers on the left:
+  /// where the page already says the number, and a touch says the others.
+  final bool edgeToEdge;
 
   /// Formats the value shown in the tooltip and on the left axis.
   final String Function(double value)? valueLabel;
@@ -91,7 +97,10 @@ class TrendLineChart extends StatelessWidget {
     final minValue = values.reduce((a, b) => a < b ? a : b);
     final maxValue = values.reduce((a, b) => a > b ? a : b);
     final padding = ((maxValue - minValue) * 0.15).clamp(1.0, double.infinity);
-    final step = ((last - first) / 3).clamp(1, double.infinity).toDouble();
+    // Four dates, or three where the letters are large: the outer two stand
+    // inside the chart and need the room.
+    final steps = MediaQuery.textScalerOf(context).scale(1) > 1.2 ? 2 : 3;
+    final step = ((last - first) / steps).clamp(1, double.infinity).toDouble();
     // The numbers on the left are round and evenly apart, and the top and
     // bottom of the chart are on them. Left to the chart, the lowest and
     // highest value were labels too: "62.4" over "52.0", or "58" over a
@@ -107,8 +116,10 @@ class TrendLineChart extends StatelessWidget {
     final maxY =
         ((maxValue + padding) * scale / shown).ceilToDouble() * shown / scale;
 
-    return SizedBox(
+    return Container(
       height: height,
+      // The line comes in from the left and stops at now, short of the edge.
+      padding: edgeToEdge ? const EdgeInsets.only(right: 24) : null,
       child: LineChart(
         LineChartData(
           minX: first,
@@ -120,7 +131,7 @@ class TrendLineChart extends StatelessWidget {
           minY: minY,
           maxY: maxY,
           gridData: FlGridData(
-            show: true,
+            show: !edgeToEdge,
             drawVerticalLine: false,
             horizontalInterval: tick,
             getDrawingHorizontalLine: (_) =>
@@ -132,7 +143,7 @@ class TrendLineChart extends StatelessWidget {
             rightTitles: const AxisTitles(),
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
-                showTitles: true,
+                showTitles: !edgeToEdge,
                 // As wide as the numbers are at this text size: "12.500" at
                 // 1,4 did not fit in 44 (DECISIONS 293).
                 reservedSize: MediaQuery.textScalerOf(context).scale(44),
@@ -157,8 +168,17 @@ class TrendLineChart extends StatelessWidget {
                   if (value != meta.max && meta.max - value < step / 2) {
                     return const SizedBox.shrink();
                   }
-                  return Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  return SideTitleWidget(
+                    meta: meta,
+                    space: AppSpacing.xs,
+                    // The first and the last inside the card or the screen,
+                    // not half over its edge.
+                    fitInside: SideTitleFitInsideData.fromTitleMeta(
+                      meta,
+                      distanceFromEdge: edgeToEdge && value == meta.min
+                          ? 24
+                          : 0,
+                    ),
                     child: Text(
                       Formatters.dayMonth(
                         DateTime.fromMillisecondsSinceEpoch(value.round()),
@@ -262,8 +282,9 @@ class SimpleBarChart extends StatelessWidget {
   /// Formats a particular bar when its label depends on more than its value.
   final String Function(int index, double value)? barLabel;
 
-  /// Whether the newest bar is a week or month still going. Drawn lighter,
-  /// so half a week does not read as a dip.
+  /// Whether the newest bar is a week or month still going. It stands out in
+  /// the accent and the ones before it are quieter: half a week reads as now,
+  /// not as a dip.
   final bool lastUnfinished;
 
   /// A label under every so many bars, counted back from the newest so the
@@ -344,8 +365,13 @@ class SimpleBarChart extends StatelessWidget {
                       (labels.length - 1 - index) % labelEvery != 0) {
                     return const SizedBox.shrink();
                   }
-                  return Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  return SideTitleWidget(
+                    meta: meta,
+                    space: AppSpacing.xs,
+                    fitInside: SideTitleFitInsideData.fromTitleMeta(
+                      meta,
+                      distanceFromEdge: 0,
+                    ),
                     child: Text(
                       labels[index],
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -386,8 +412,8 @@ class SimpleBarChart extends StatelessWidget {
                         ? Colors.transparent
                         : value <= 0
                         ? theme.colorScheme.surfaceContainerHighest
-                        : lastUnfinished && i == values.length - 1
-                        ? color.withValues(alpha: 0.4)
+                        : lastUnfinished && i != values.length - 1
+                        ? AppColors.pastBarOf(context)
                         : color,
                     width: barWidth,
                     borderRadius: BorderRadius.circular(4),

@@ -1,7 +1,6 @@
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/schedule.dart';
 import 'package:fitlog/core/db/database.dart';
-import 'package:fitlog/core/theme/app_spacing.dart';
 import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/features/routines/presentation/routines_screen.dart';
 import 'package:fitlog/features/workout/presentation/workout_providers.dart';
@@ -111,28 +110,8 @@ void main() {
     await tester.runAsync(() => routine('Kort', [exercise('ex-bench', 1)]));
     await pump(tester);
 
-    expect(find.textContaining('1 oefening ·'), findsOneWidget);
+    expect(find.text('Nog niet gedaan, 1 oefening'), findsOneWidget);
     expect(find.textContaining('1 oefeningen'), findsNothing);
-  });
-
-  testWidgets('een kaart zegt wat ze traint en hoe lang ze duurt', (
-    tester,
-  ) async {
-    await tester.runAsync(
-      () => routine('Push', [
-        exercise('ex-dip', 2),
-        exercise('ex-bench', 3),
-        exercise('ex-fly', 3),
-      ]),
-    );
-    await pump(tester);
-
-    // Six sets of chest before two of triceps, whatever the order in it.
-    expect(find.text('Borst · Triceps'), findsOneWidget);
-    // 8 sets of 40 s, 7 rests of 90 s, two changes of a minute: nearly 18, so 20.
-    expect(find.textContaining('3 oefeningen · ±20 min'), findsOneWidget);
-    // The sets stay on the routine page.
-    expect(find.textContaining('8 sets'), findsNothing);
   });
 
   testWidgets('the play button starts the routine without opening it', (
@@ -190,34 +169,6 @@ void main() {
     expect(play.onPressed, isNull);
   });
 
-  testWidgets('ruimte tussen de bovenkant en de eerste kaart', (tester) async {
-    await tester.runAsync(() => routine('Push', [exercise('ex-bench', 3)]));
-    await pump(tester);
-
-    Rect card() => tester.getRect(
-      find
-          .ancestor(of: find.text('Push'), matching: find.byType(Material))
-          .first,
-    );
-
-    // No folders, so no header in between: the buttons need their own room.
-    final buttons = tester.getRect(
-      find.ancestor(
-        of: find.text('Lege training'),
-        matching: find.byType(OutlinedButton),
-      ),
-    );
-    expect(card().top - buttons.bottom, greaterThanOrEqualTo(AppSpacing.md));
-
-    await tester.tap(find.byTooltip('Routine zoeken'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'push');
-    await tester.pumpAndSettle();
-
-    final field = tester.getRect(find.byType(TextField));
-    expect(card().top - field.bottom, greaterThanOrEqualTo(AppSpacing.sm));
-  });
-
   testWidgets('fits a phone with large text', (tester) async {
     await tester.runAsync(() async {
       final id = await routine(
@@ -270,7 +221,7 @@ void main() {
       await pumpRouted(tester);
 
       expect(find.text('Vandaag gepland'), findsOneWidget);
-      expect(find.text('Borst · Triceps · ±10 min'), findsOneWidget);
+      expect(find.text('2 oefeningen, ±10 min'), findsOneWidget);
       expect(find.text('Ook gepland: Pull'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(FilledButton, 'Start'));
@@ -285,8 +236,8 @@ void main() {
       await pump(tester);
 
       expect(find.text('Vandaag gepland'), findsNothing);
-      expect(find.text('Lege training'), findsOneWidget);
-      expect(find.text('Oefeningen'), findsOneWidget);
+      expect(find.text('Lege training starten'), findsOneWidget);
+      expect(find.text('Alle oefeningen'), findsOneWidget);
     });
 
     testWidgets('een lopende workout gaat voor op het plan', (tester) async {
@@ -317,7 +268,7 @@ void main() {
       await tester.runAsync(() => routine('Push', [exercise('ex-bench', 3)]));
       await pumpRouted(tester);
 
-      await tester.tap(find.text('Lege training'));
+      await tester.tap(find.text('Lege training starten'));
       await tester.pumpAndSettle();
 
       expect(find.text('Sessie'), findsOneWidget);
@@ -368,7 +319,7 @@ void main() {
       await tester.tap(find.byTooltip('Routine zoeken'));
       await tester.pumpAndSettle();
       // While searching, the top of the tab makes room for the field.
-      expect(find.text('Lege training'), findsNothing);
+      expect(find.text('Lege training starten'), findsNothing);
 
       await search(tester, 'push');
 
@@ -400,6 +351,7 @@ void main() {
       await search(tester, 'triceps');
 
       expect(find.text('Armen'), findsOneWidget);
+      expect(find.text('Triceps, 1 oefening'), findsOneWidget);
       expect(find.text('Push'), findsNothing);
       // A folder with nothing that matches is not in the way.
       expect(find.text('Met Jan'), findsNothing);
@@ -418,7 +370,7 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       expect(find.text('Push'), findsOneWidget);
       expect(find.text('Armen'), findsOneWidget);
-      expect(find.text('Lege training'), findsOneWidget);
+      expect(find.text('Lege training starten'), findsOneWidget);
     });
   });
 
@@ -441,11 +393,12 @@ void main() {
     Future<RoutineFolderRow> folder(WidgetTester tester) async =>
         (await tester.runAsync(db.routinesDao.getFolders))!.single;
 
-    testWidgets('een map zegt hoeveel erin zit', (tester) async {
+    testWidgets('een open map telt haar routines niet', (tester) async {
       await pump(tester);
 
       expect(find.text('Met Jan'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
+      // Open, you see them; the number is for a folder that is shut.
+      expect(find.text('2'), findsNothing);
       expect(find.byIcon(Icons.chat_bubble_outline), findsNothing);
     });
 

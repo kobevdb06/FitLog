@@ -232,6 +232,7 @@ class ChoiceBar<T> extends StatelessWidget {
     required this.label,
     required this.onChanged,
     this.icon,
+    this.onCard = false,
   });
 
   final List<T> values;
@@ -242,12 +243,23 @@ class ChoiceBar<T> extends StatelessWidget {
   final ValueChanged<T>? onChanged;
   final IconData Function(T value)? icon;
 
+  /// On a card rather than on the page: the track takes the other one's
+  /// colour, or it would not be there to see.
+  final bool onCard;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colours = theme.colorScheme;
     final style = theme.textTheme.labelLarge!.copyWith(fontSize: 14);
     final scaler = MediaQuery.textScalerOf(context);
+    final dark = theme.brightness == Brightness.dark;
+    final track = !dark
+        ? colours.surfaceContainerHighest
+        : onCard
+        ? theme.scaffoldBackgroundColor
+        : colours.surface;
+    final pill = dark ? colours.surfaceContainerHighest : colours.surface;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -270,7 +282,7 @@ class ChoiceBar<T> extends StatelessWidget {
         final fits = widest <= room ? 1.0 : max(room / widest * 0.98, 0.4);
 
         return Material(
-          color: colours.surfaceContainerHighest,
+          color: track,
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: Row(
@@ -294,9 +306,7 @@ class ChoiceBar<T> extends StatelessWidget {
                           padding: const EdgeInsets.all(AppSpacing.xs),
                           child: DecoratedBox(
                             decoration: ShapeDecoration(
-                              color: value == selected
-                                  ? colours.onSurface
-                                  : null,
+                              color: value == selected ? pill : null,
                               shape: const StadiumBorder(),
                             ),
                             child: Padding(
@@ -311,22 +321,28 @@ class ChoiceBar<T> extends StatelessWidget {
                                       icon(value),
                                       size: 18,
                                       color: value == selected
-                                          ? colours.surface
+                                          ? colours.onSurface
                                           : colours.onSurfaceVariant,
                                     ),
                                     const SizedBox(width: AppSpacing.xs),
                                   ],
-                                  Text(
-                                    label(value),
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: style.copyWith(
-                                      fontSize: style.fontSize! * fits,
-                                      color: value == selected
-                                          ? colours.surface
-                                          : onChanged == null
-                                          ? colours.onSurfaceVariant
-                                          : colours.onSurface,
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        label(value),
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: style.copyWith(
+                                          fontSize: style.fontSize! * fits,
+                                          fontWeight: value == selected
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                          color: value == selected
+                                              ? colours.onSurface
+                                              : colours.onSurfaceVariant,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -340,6 +356,141 @@ class ChoiceBar<T> extends StatelessWidget {
                 ),
             ],
           ),
+        );
+      },
+    );
+  }
+}
+
+/// The top of a tab: its name, large, with what you can do on the right.
+class TabHeader extends StatelessWidget implements PreferredSizeWidget {
+  const TabHeader({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    this.bottom,
+  });
+
+  final String title;
+  final List<Widget> actions;
+  final PreferredSizeWidget? bottom;
+
+  static const double _height = 64;
+
+  @override
+  Size get preferredSize =>
+      Size.fromHeight(_height + (bottom?.preferredSize.height ?? 0));
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    automaticallyImplyLeading: false,
+    toolbarHeight: _height,
+    titleSpacing: kPageInset,
+    title: PageTitle(title, maxLines: 1),
+    actions: [
+      ...actions,
+      const SizedBox(width: AppSpacing.sm),
+    ],
+    actionsPadding: EdgeInsets.zero,
+    bottom: bottom,
+  );
+}
+
+/// What is shown, and with a tap what could be: for a choice made now and
+/// then, which does not need a row of buttons.
+class QuietPicker<T> extends StatelessWidget {
+  const QuietPicker({
+    super.key,
+    required this.values,
+    required this.selected,
+    required this.label,
+    required this.shown,
+    required this.tooltip,
+    required this.onChanged,
+  });
+
+  final List<T> values;
+  final T selected;
+  final String Function(T value) label;
+
+  /// The words on the page itself, which may say more than the menu.
+  final String shown;
+  final String tooltip;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colour = theme.colorScheme.onSurfaceVariant;
+    return PopupMenuButton<T>(
+      tooltip: tooltip,
+      initialValue: selected,
+      position: PopupMenuPosition.under,
+      onSelected: onChanged,
+      itemBuilder: (context) => [
+        for (final value in values)
+          PopupMenuItem(value: value, child: Text(label(value))),
+      ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                shown,
+                style: theme.textTheme.bodySmall?.copyWith(color: colour),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Icon(Icons.expand_more, size: 20, color: colour),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tabs that share the width, all in the same size of letters: the largest at
+/// which the longest name fits, rather than one name smaller than the others.
+class EvenTabBar extends StatelessWidget implements PreferredSizeWidget {
+  const EvenTabBar({super.key, required this.names});
+
+  final List<String> names;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kTextTabBarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelLarge!;
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final room = constraints.maxWidth / names.length - AppSpacing.md;
+        var widest = 1.0;
+        for (final name in names) {
+          final painter = TextPainter(
+            text: TextSpan(text: name, style: style),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+          )..layout();
+          widest = max(widest, painter.width);
+          painter.dispose();
+        }
+        final fits = widest <= room ? 1.0 : max(room / widest * 0.98, 0.4);
+        final size = style.fontSize! * fits;
+        return TabBar(
+          labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          labelStyle: style.copyWith(fontSize: size),
+          unselectedLabelStyle: style.copyWith(
+            fontSize: size,
+            fontWeight: FontWeight.w500,
+          ),
+          tabs: [
+            for (final name in names)
+              Tab(child: Text(name, maxLines: 1, softWrap: false)),
+          ],
         );
       },
     );

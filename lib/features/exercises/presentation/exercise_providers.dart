@@ -227,6 +227,9 @@ String formatExerciseMetric(
   ExerciseMetric.longestHold => Formatters.duration(value.round()),
   ExerciseMetric.furthest ||
   ExerciseMetric.totalDistance => formatters.distance(value),
+  // An estimate is not precise to the quarter of a kilo.
+  ExerciseMetric.oneRm ||
+  ExerciseMetric.rpeOneRm when withUnit => formatters.estimate(value),
   ExerciseMetric.oneRm || ExerciseMetric.bestSet || ExerciseMetric.rpeOneRm =>
     withUnit ? formatters.weight(value) : formatters.weightValue(value),
 };

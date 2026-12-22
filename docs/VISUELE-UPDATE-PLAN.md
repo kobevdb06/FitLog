@@ -231,7 +231,9 @@ Elke stap is op zichzelf af. *(voorstel: de volgorde is van de ontwerper)*
 - [x] **4. De workout** (03, 04, 22, 23) en **na de training** (06). *(22 december 2026)* Afwijkingen: het
   pijltje naar beneden bleef in de kop, slepen toont geen gestippelde plek, en −15/+15 staat alleen op het grote
   scherm van de rusttimer.
-- [ ] **5. Voortgang** (07, 08) en **Trainen** (09, 19, 24).
+- [x] **5. Voortgang** (07, 08) en **Trainen** (09, 19, 24). *(22 december 2026)* Afwijkingen: de keuze
+  van maat en periode en de vier tabbladen op de pagina van een oefening zijn gebleven, *Staat stil* staat
+  onder de hoofdoefeningen, en elke routine houdt haar startknop.
 - [ ] **6. Voeding, Profiel en instellingen** (10, 11, 20, 21, 25).
 - [ ] **7. De coach** (12 tot 18).
 - [ ] **8. De rest nalopen:** elk scherm dat niet getekend is, in donker en licht.

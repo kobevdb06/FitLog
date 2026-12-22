@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fitlog/core/widgets/rows.dart';
 import 'package:fitlog/features/readiness/presentation/check_sheet.dart';
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/plan_weeks.dart';
@@ -371,32 +372,34 @@ void main() {
       nights: [night(shortNight)],
       screen: const RoutinesScreen(),
     );
-    await tester.tap(find.byTooltip("Schema's"));
+    await tester.tap(find.text("Schema's"));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
     Finder row(String name) =>
-        find.ancestor(of: find.text(name), matching: find.byType(ListTile));
+        find.ancestor(of: find.text(name), matching: find.byType(LooseRow));
     expect(
       find.descendant(of: row('Legs'), matching: find.text('beter wachten')),
       findsOneWidget,
     );
-    // Push is open, with Start under its name.
-    final start = find.widgetWithText(FilledButton, 'Start');
-    expect(start, findsOneWidget);
+    // Push is the one to do: Start is in its row.
     expect(
-      tester.getTopLeft(start).dy,
-      greaterThan(tester.getTopLeft(find.text('Push')).dy),
+      find.descendant(
+        of: row('Push'),
+        matching: find.widgetWithText(FilledButton, 'Start'),
+      ),
+      findsOneWidget,
     );
-    expect(
-      tester.getTopLeft(start).dy,
-      lessThan(tester.getTopLeft(find.text('Pull')).dy),
-    );
+    expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
+    await tester.tap(find.text('Push'));
+    await tester.pump();
     expect(
       find.byWidgetPredicate(
         // Read as it shows: the spaces in it do not break.
-        (w) => w is Text && w.data?.replaceAll(' ', ' ') == 'Bench Press 4 × 8',
+        (w) =>
+            w is Text &&
+            w.data?.replaceAll('\u00a0', ' ') == 'Bench Press 4 × 8',
       ),
       findsOneWidget,
     );

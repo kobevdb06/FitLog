@@ -7962,3 +7962,25 @@ Zes kaarten met een volle tabel onder elkaar was zoeken waar je zat.
   Hulpspieren staan er in één regel onder.
 - Herstel is één zin met de spieren die het langst duren; een tik toont ze
   allemaal. Notitie is een rij die je opent.
+
+## 350. Voortgang en Trainen: rijen in plaats van tegels
+
+- **Voortgang begint met een zin**: op hoeveel van je hoofdoefeningen je
+  sterker werd. *Staat stil* komt na die oefeningen, niet meer bovenaan: eerst
+  hoe het gaat, dan wat aandacht vraagt.
+- **Wat de balken tonen kies je in een menu** achter *Volume per week*. Drie
+  tegels die ook knoppen waren, vielen niet op als keuze.
+- **De felle balk is de week van nu**, de vorige zijn stiller. Vroeger was het
+  omgekeerd, en las een halve week als een dip.
+- **Een geschatte 1RM staat overal op een hele kilo**, ook op de pagina van de
+  oefening. *Laatste* is daar het grote getal; *Beste* en *Keer gedaan* zijn
+  rijen eronder.
+- **Trainen heeft geen zwevende knop meer.** Een nieuwe routine of een nieuw
+  schema is het plusje rechtsboven. *Workouts* en *Schema's* zijn woorden onder
+  de titel in plaats van twee icoontjes die je moest leren.
+- **Een routine is één rij**: wanneer en hoeveel oefeningen. De duur staat bij
+  die van vandaag, de spiergroepen als je zoekt en verder op haar pagina. De
+  ster zet je op die pagina; in de lijst zie je ze alleen.
+- **De weken van een schema zijn balkjes**, geen ring: je ziet waar de deload
+  valt. De sessie van nu heeft *Start* in haar rij; *Lichter* en de oefeningen
+  zie je na een tik.

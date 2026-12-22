@@ -72,6 +72,12 @@ abstract final class AppColors {
   static Color onSuccessOf(BuildContext context) =>
       _light(context) ? const Color(0xFFFFFFFF) : darkBackground;
 
+  /// The bars of a chart that are behind you, next to the one of now.
+  static Color pastBarOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF40598F)
+      : const Color(0xFFB9CEFB);
+
   /// The empty part of a bar or a slider, in the theme of [context].
   static Color trackOf(BuildContext context) =>
       _light(context) ? lightTrack : darkTrack;

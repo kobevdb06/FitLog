@@ -14,6 +14,8 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/line_icon.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../dashboard/domain/today_plan.dart';
@@ -26,7 +28,6 @@ import '../../deload/presentation/deload_start_sheet.dart';
 import '../../plans/presentation/plan_providers.dart';
 import '../../plans/presentation/plans_view.dart';
 import 'coach_folder.dart';
-import 'favourite_star.dart';
 import 'routine_providers.dart';
 import 'routine_start.dart';
 
@@ -45,7 +46,8 @@ bool routineMatches(
 }
 
 /// The Trainen tab: what is planned today, the two ways in, and every
-/// routine, in folders - or, switched at the top right, the schema's.
+/// routine, in folders - or, with the two words under the title, the
+/// schema's.
 class RoutinesScreen extends ConsumerStatefulWidget {
   const RoutinesScreen({super.key});
 
@@ -82,50 +84,28 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
     final running = ref.watch(runningPlanProvider);
 
     return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(kToolbarHeight),
-        child: Stack(
-          children: [
-            AppBar(
-              // Clear of the switch in the middle, also with large text on a
-              // narrow phone: then the title gets a little smaller rather
-              // than running into it.
-              title: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth:
-                      MediaQuery.sizeOf(context).width / 2 -
-                      _ShelfTabs.width / 2 -
-                      AppSpacing.lg -
-                      AppSpacing.sm,
-                ),
-                child: const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text('Trainen'),
-                ),
-              ),
-              // Search and the menu are about your own routines.
-              actions: workouts
-                  ? _workoutActions()
-                  : const [PlanShelfActions()],
-            ),
-            // Exactly in the middle of the screen, whatever stands left and
-            // right of it.
-            Positioned.fill(
-              child: SafeArea(
-                bottom: false,
-                child: Center(
-                  child: _ShelfTabs(
-                    shelf: shelf,
-                    onPick: (picked) {
-                      if (_searching) _toggleSearch();
-                      ref.read(trainShelfChoiceProvider.notifier).show(picked);
-                    },
+      appBar: TabHeader(
+        title: 'Trainen',
+        // Search and the menu are about your own routines.
+        actions: workouts
+            ? _workoutActions()
+            : [
+                // While a schema is followed, a new one is under ⋮. Nor
+                // while that is not known yet: it would come and go again.
+                if (running.hasValue && running.value == null)
+                  IconButton(
+                    tooltip: 'Nieuw schema',
+                    onPressed: () => context.push(Routes.planNew),
+                    icon: const Icon(Icons.add),
                   ),
-                ),
-              ),
-            ),
-          ],
+                const PlanShelfActions(),
+              ],
+        bottom: _ShelfTabs(
+          shelf: shelf,
+          onPick: (picked) {
+            if (_searching) _toggleSearch();
+            ref.read(trainShelfChoiceProvider.notifier).show(picked);
+          },
         ),
       ),
       body: AnimatedSwitcher(
@@ -158,22 +138,6 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
                 child: PlansView(),
               ),
       ),
-      floatingActionButton: workouts
-          ? FloatingActionButton.extended(
-              onPressed: () => context.push(Routes.routineNew),
-              icon: const Icon(Icons.add),
-              label: const Text('Routine'),
-            )
-          // While a schema is followed, a new one is under ⋮: a button
-          // floating over this week's sessions was in the way of the last.
-          // Nor while that is not known yet: it would come and go again.
-          : !running.hasValue || running.value != null
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => context.push(Routes.planNew),
-              icon: const Icon(Icons.add),
-              label: const Text('Schema'),
-            ),
     );
   }
 
@@ -183,6 +147,11 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
       onPressed: _toggleSearch,
       icon: Icon(_searching ? Icons.search_off : Icons.search),
     ),
+    IconButton(
+      tooltip: 'Nieuwe routine',
+      onPressed: () => context.push(Routes.routineNew),
+      icon: const Icon(Icons.add),
+    ),
     PopupMenuButton<_Menu>(
       tooltip: 'Meer',
       onSelected: (item) => switch (item) {
@@ -190,30 +159,21 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
         _Menu.scan => scanAndImportRoutine(context, ref),
         _Menu.deload => showDeloadStartSheet(context, source: 'user'),
       },
-      itemBuilder: (context) => const [
-        PopupMenuItem(
+      itemBuilder: (context) => [
+        menuItem(
           value: _Menu.folder,
-          child: ListTile(
-            leading: Icon(Icons.create_new_folder_outlined),
-            title: Text('Nieuwe map'),
-            contentPadding: EdgeInsets.zero,
-          ),
+          icon: Icons.create_new_folder_outlined,
+          label: 'Nieuwe map',
         ),
-        PopupMenuItem(
+        menuItem(
           value: _Menu.scan,
-          child: ListTile(
-            leading: Icon(Icons.qr_code_scanner),
-            title: Text('Routine scannen'),
-            contentPadding: EdgeInsets.zero,
-          ),
+          icon: Icons.qr_code_scanner,
+          label: 'Routine scannen',
         ),
-        PopupMenuItem(
+        menuItem(
           value: _Menu.deload,
-          child: ListTile(
-            leading: Icon(Icons.battery_charging_full),
-            title: Text('Deload'),
-            contentPadding: EdgeInsets.zero,
-          ),
+          icon: Icons.battery_charging_full,
+          label: 'Deload',
         ),
       ],
     ),
@@ -267,16 +227,18 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
           : sections.where((s) => s.routines.isNotEmpty).toList();
 
       return ListView(
-        padding: const EdgeInsets.only(bottom: 120),
+        padding: EdgeInsets.only(
+          bottom: AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           if (_searching)
             Padding(
               // Room below of its own: the first thing under it can be a
               // card, with no folder header in between.
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
                 AppSpacing.md,
               ),
               child: TextField(
@@ -299,8 +261,24 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
               searching: query.isNotEmpty,
             ),
           if (loose.isNotEmpty) ...[
-            if (shown.isNotEmpty) const SectionHeader('Losse routines'),
-            for (final routine in loose) _RoutineTile(summary: routine),
+            if (shown.isNotEmpty)
+              const SectionHeader(
+                'Losse routines',
+                padding: EdgeInsets.fromLTRB(
+                  kPageInset,
+                  AppSpacing.xl,
+                  kPageInset,
+                  0,
+                ),
+              )
+            else if (!_searching)
+              const SizedBox(height: AppSpacing.lg),
+            RowList(
+              children: [
+                for (final routine in loose)
+                  _RoutineTile(summary: routine, matching: query.isNotEmpty),
+              ],
+            ),
           ],
           if (query.isNotEmpty && shown.isEmpty && loose.isEmpty)
             Padding(
@@ -359,86 +337,94 @@ class _StartActions extends ConsumerWidget {
                 ref.watch(settingsProvider).value?.defaultRestSeconds ?? 90,
           );
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.lg,
-        AppSpacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const DeloadBanner(margin: EdgeInsets.only(bottom: AppSpacing.sm)),
-          // A session that is running comes before any plan: there can only
-          // be one, and it is the one you were in the middle of.
-          if (active != null)
-            _TopCard(
-              label: 'Workout loopt',
-              title: active.workout.name,
-              action: 'Ga verder',
-              icon: Icons.play_arrow,
-              onPressed: () => context.push(Routes.workout),
-            )
-          else if (lead != null)
-            _TopCard(
-              label: 'Vandaag gepland',
-              title: lead.routine.name,
-              detail: [
-                if (lead.muscles.isNotEmpty) routineMuscles(lead.muscles),
-                if (minutes > 0) '±$minutes min',
-              ].join(' · '),
-              after: open.length > 1
-                  ? 'Ook gepland: ${open.skip(1).map((r) => r.name).join(', ')}'
-                  : null,
-              color: AppColors.routineColor(lead.routine.colorIndex),
-              action: 'Start',
-              icon: Icons.play_arrow,
-              onTap: () => context.push(Routes.routineDetail(lead.routine.id)),
-              onPressed: lead.exerciseCount == 0
-                  ? null
-                  : () =>
-                        startSession(context, ref, routineId: lead.routine.id),
-            ),
-          if (active != null || lead != null)
-            const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => startSession(context, ref),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Lege training'),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push(Routes.exercises),
-                  icon: const Icon(Icons.menu_book_outlined),
-                  label: const Text('Oefeningen'),
-                ),
-              ),
-            ],
+    final rows = RowList(
+      lineAbove: active != null || lead != null,
+      children: [
+        LooseRow(
+          leading: Icon(
+            Icons.add,
+            size: 22,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-        ],
-      ),
+          title: 'Lege training starten',
+          trailing: const RowArrow(),
+          onTap: () => startSession(context, ref),
+        ),
+        LooseRow(
+          leading: const _RowIcon(LineIcons.barbell),
+          title: 'Alle oefeningen',
+          trailing: const RowArrow(),
+          onTap: () => context.push(Routes.exercises),
+        ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const DeloadBanner(
+          margin: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            0,
+          ),
+        ),
+        // A session that is running comes before any plan: there can only
+        // be one, and it is the one you were in the middle of.
+        if (active != null)
+          _Lead(
+            label: 'Workout loopt',
+            title: active.workout.name,
+            action: 'Ga verder',
+            onPressed: () => context.push(Routes.workout),
+          )
+        else if (lead != null)
+          _Lead(
+            label: 'Vandaag gepland',
+            title: lead.routine.name,
+            detail: [
+              Formatters.amount(lead.exerciseCount, 'oefening', 'oefeningen'),
+              if (minutes > 0) '±$minutes min',
+            ].join(', '),
+            after: open.length > 1
+                ? 'Ook gepland: ${open.skip(1).map((r) => r.name).join(', ')}'
+                : null,
+            action: 'Start',
+            onTap: () => context.push(Routes.routineDetail(lead.routine.id)),
+            onPressed: lead.exerciseCount == 0
+                ? null
+                : () => startSession(context, ref, routineId: lead.routine.id),
+          ),
+        rows,
+      ],
     );
   }
 }
 
-/// The one card above the routines: a session to go back to, or the routine
-/// your schedule has on today.
-class _TopCard extends StatelessWidget {
-  const _TopCard({
+class _RowIcon extends StatelessWidget {
+  const _RowIcon(this.icon);
+
+  final LineIcons icon;
+
+  @override
+  Widget build(BuildContext context) => LineIcon(
+    icon,
+    size: 22,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
+}
+
+/// What stands above the routines: a session to go back to, or the routine
+/// your schedule has on today. The one large button of the page.
+class _Lead extends StatelessWidget {
+  const _Lead({
     required this.label,
     required this.title,
     required this.action,
-    required this.icon,
     required this.onPressed,
     this.detail = '',
     this.after,
-    this.color,
     this.onTap,
   });
 
@@ -446,48 +432,68 @@ class _TopCard extends StatelessWidget {
   final String title;
   final String detail;
   final String? after;
-  final Color? color;
   final String action;
-  final IconData icon;
   final VoidCallback? onPressed;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = color ?? theme.colorScheme.primary;
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: muted),
+        const SizedBox(height: 2),
+        PageTitle(title),
+        if (detail.isNotEmpty) Text(detail, style: muted),
+        if (after case final after?) Text(after, style: muted),
+      ],
+    );
 
-    return AppCard(
+    return InkWell(
       onTap: onTap,
-      borderColor: accent,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: accent,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(title, style: theme.textTheme.titleMedium),
-          if (detail.isNotEmpty) Text(detail, style: muted),
-          if (after != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: Text(after!, style: muted),
-            ),
-          const SizedBox(height: AppSpacing.md),
-          FilledButton.icon(
-            onPressed: onPressed,
-            icon: Icon(icon),
-            label: Text(action),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          kPageInset,
+          AppSpacing.lg,
+          kPageInset,
+          AppSpacing.lg,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final button = FilledButton.icon(
+              onPressed: onPressed,
+              icon: const Icon(Icons.play_arrow),
+              label: Text(action),
+            );
+            // The name keeps room for a word: with large letters or a long
+            // one the button goes under it.
+            final beside =
+                title.length <= 14 &&
+                constraints.maxWidth >
+                    MediaQuery.textScalerOf(context).scale(240);
+            if (!beside) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  words,
+                  const SizedBox(height: AppSpacing.md),
+                  button,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: words),
+                const SizedBox(width: AppSpacing.md),
+                button,
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -530,19 +536,13 @@ class _FolderSection extends ConsumerWidget {
                         .setFolderCollapsed(folder.id, open),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
+                  kPageInset,
                   AppSpacing.xs,
-                  AppSpacing.sm,
+                  AppSpacing.md,
                   AppSpacing.xs,
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      open ? Icons.expand_more : Icons.chevron_right,
-                      size: 20,
-                      color: searching ? Colors.transparent : muted,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
                     // The coach's folder looks like the coach everywhere
                     // else; what it means is under its menu.
                     if (folder.isCoach) ...[
@@ -563,30 +563,37 @@ class _FolderSection extends ConsumerWidget {
                               folder.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: muted,
-                                fontWeight: FontWeight.w700,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontSize: 18,
+                                letterSpacing: -0.2,
                               ),
                             ),
                           ),
                           const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            '${routines.length}',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: muted,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                          // Folded shut, the count is what is left to see.
+                          if (!open)
+                            Text(
+                              '${routines.length}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
-                          ),
+                          if (!searching)
+                            Icon(
+                              open ? Icons.expand_less : Icons.expand_more,
+                              size: 20,
+                              color: muted,
+                            ),
                         ],
                       ),
                     ),
                     IconButton(
                       tooltip: 'Map bewerken',
-                      visualDensity: VisualDensity.compact,
                       onPressed: () => _editFolder(context, ref),
-                      icon: const Icon(Icons.more_horiz, size: 20),
+                      icon: Icon(Icons.more_horiz, size: 22, color: muted),
                     ),
                   ],
                 ),
@@ -597,9 +604,9 @@ class _FolderSection extends ConsumerWidget {
         if (open && routines.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
+              kPageInset,
               0,
-              AppSpacing.lg,
+              kPageInset,
               AppSpacing.sm,
             ),
             child: Text(
@@ -610,8 +617,24 @@ class _FolderSection extends ConsumerWidget {
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
           ),
-        if (open)
-          for (final routine in routines) _RoutineTile(summary: routine),
+        if (open && routines.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              child: RowList(
+                inset: 0,
+                children: [
+                  for (final routine in routines)
+                    _RoutineTile(
+                      summary: routine,
+                      inset: AppSpacing.lg,
+                      matching: searching,
+                    ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -679,135 +702,100 @@ class _FolderSection extends ConsumerWidget {
   }
 }
 
-/// `Borst · Schouders · Triceps`: what a routine trains, at most three.
-String routineMuscles(List<String> muscles) => [
-  for (final m in muscles.take(3))
-    m.isEmpty ? m : m[0].toUpperCase() + m.substring(1),
-].join(' · ');
+/// `Borst, schouders, triceps`: what a routine trains, at most three.
+String routineMuscles(List<String> muscles) =>
+    Formatters.capitalised(muscles.take(3).join(', ').toLowerCase());
 
-/// One routine: its colour down the side, what it trains, how long it
-/// takes, and a button that starts it without opening it first.
+/// When a routine is on: its days, today said as today, or without days when
+/// it was last done.
+String routineWhen(RoutineRow routine, DateTime now) {
+  final days = WeekdaySet(routine.scheduledDays);
+  if (days.isEmpty) {
+    final last = routine.lastPerformedAt;
+    if (last == null) return 'Nog niet gedaan';
+    final at = DateTime.fromMillisecondsSinceEpoch(last);
+    return Formatters.capitalised(Formatters.relativeDay(at, now: now));
+  }
+  if (days.has(now.weekday)) return 'Vandaag';
+  final names = days.weekdays;
+  return Formatters.capitalised(
+    names.length == 1
+        ? Formatters.weekdayName(names.single)
+        : names.map(Formatters.weekdayShort).join(' '),
+  );
+}
+
+/// One routine: its colour, when it is on, how much is in it, and a button
+/// that starts it without opening it first.
 class _RoutineTile extends ConsumerWidget {
-  const _RoutineTile({required this.summary});
+  const _RoutineTile({
+    required this.summary,
+    this.inset = kPageInset,
+    this.matching = false,
+  });
 
   final RoutineSummary summary;
+  final double inset;
+
+  /// Found by a search, which looks at the muscles too: so they are said.
+  final bool matching;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final routine = summary.routine;
-    final last = routine.lastPerformedAt;
-    final days = WeekdaySet(routine.scheduledDays);
-    final rest = ref.watch(settingsProvider).value?.defaultRestSeconds ?? 90;
-    final minutes = estimatedRoutineMinutes(
-      summary.timing,
-      defaultRestSeconds: rest,
-    );
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    final colour = AppColors.routineColor(routine.colorIndex);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.sm,
-      ),
-      child: Material(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => context.push(Routes.routineDetail(routine.id)),
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: theme.colorScheme.outline),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // The colour you gave it, as a stripe rather than a dot:
-                  // the one thing that tells two routines apart at a glance.
-                  Container(
-                    width: 5,
-                    color:
-                        AppColors.routineColor(routine.colorIndex) ??
-                        theme.colorScheme.outline,
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md,
-                        AppSpacing.md,
-                        0,
-                        AppSpacing.md,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(routine.name, style: theme.textTheme.titleSmall),
-                          if (summary.muscles.isNotEmpty)
-                            Text(
-                              routineMuscles(summary.muscles),
-                              style: muted,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          Text(
-                            [
-                              // First, because the days are what tells two
-                              // routines of the same muscles apart.
-                              if (days.isNotEmpty)
-                                [
-                                  for (final day in days.weekdays)
-                                    Formatters.weekdayShort(day),
-                                ].join(' '),
-                              Formatters.amount(
-                                summary.exerciseCount,
-                                'oefening',
-                                'oefeningen',
-                              ),
-                              if (minutes > 0) '±$minutes min',
-                              if (last != null)
-                                Formatters.relativeDay(
-                                  DateTime.fromMillisecondsSinceEpoch(last),
-                                ).toLowerCase()
-                              else
-                                'nog niet gedaan',
-                            ].join(' · '),
-                            style: muted,
-                          ),
-                        ],
-                      ),
+    return Row(
+      children: [
+        Expanded(
+          child: LooseRow(
+            inset: inset,
+            leading: colour == null
+                ? null
+                : Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: colour,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                  FavouriteStar(routine: routine),
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.sm),
-                    child: Center(
-                      child: IconButton.filledTonal(
-                        tooltip: '${routine.name} starten',
-                        onPressed: summary.exerciseCount == 0
-                            ? null
-                            : () => startSession(
-                                context,
-                                ref,
-                                routineId: routine.id,
-                              ),
-                        icon: const Icon(Icons.play_arrow),
-                      ),
-                    ),
-                  ),
-                ],
+            title: routine.name,
+            subtitle: [
+              if (matching && summary.muscles.isNotEmpty)
+                routineMuscles(summary.muscles)
+              else
+                routineWhen(routine, ref.watch(currentDayProvider)),
+              Formatters.amount(
+                summary.exerciseCount,
+                'oefening',
+                'oefeningen',
               ),
-            ),
+            ].join(', '),
+            // Which ones are on the home screen; turning it on or off is on
+            // the page of the routine.
+            trailing: routine.isFavourite
+                ? Icon(
+                    Icons.star,
+                    size: 18,
+                    color: AppColors.recordOf(context),
+                    semanticLabel: 'Favoriet',
+                  )
+                : null,
+            onTap: () => context.push(Routes.routineDetail(routine.id)),
           ),
         ),
-      ),
+        IconButton(
+          tooltip: '${routine.name} starten',
+          onPressed: summary.exerciseCount == 0
+              ? null
+              : () => startSession(context, ref, routineId: routine.id),
+          icon: const Icon(Icons.play_arrow),
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        SizedBox(width: inset - AppSpacing.md),
+      ],
     );
   }
 }
@@ -827,88 +815,72 @@ Future<void> scanAndImportRoutine(BuildContext context, WidgetRef ref) async {
   context.push(Routes.routineDetail(added));
 }
 
-/// Workouts or Schema's: two icons in the middle of the bar, with a line
-/// under the one that shows, which slides to the other. Not a swipe:
-/// sideways already goes from one tab to the next.
-class _ShelfTabs extends StatelessWidget {
+/// Workouts or Schema's: two words under the title, with a line under the
+/// one that shows. Not a swipe: sideways already goes from one tab to the
+/// next.
+class _ShelfTabs extends StatelessWidget implements PreferredSizeWidget {
   const _ShelfTabs({required this.shelf, required this.onPick});
 
   final TrainShelf shelf;
   final ValueChanged<TrainShelf> onPick;
 
-  static const double _width = 52;
+  @override
+  Size get preferredSize => const Size.fromHeight(AppSpacing.minTouch);
 
-  /// Both icons: what the title keeps clear of.
-  static const double width = 2 * _width;
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colours = theme.colorScheme;
 
-    Widget tab(TrainShelf value, IconData icon, String label) {
+    Widget tab(TrainShelf value, String label) {
       final selected = shelf == value;
-      return SizedBox(
-        width: _width,
-        child: Center(
-          child: TweenAnimationBuilder<Color?>(
+      return Semantics(
+        inMutuallyExclusiveGroup: true,
+        selected: selected,
+        button: true,
+        child: InkWell(
+          onTap: () => onPick(value),
+          child: AnimatedContainer(
             duration: AppMotion.of(context, AppMotion.move),
-            tween: ColorTween(
-              end: selected ? scheme.primary : scheme.onSurfaceVariant,
+            height: AppSpacing.minTouch,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  width: 2,
+                  color: selected ? colours.onSurface : Colors.transparent,
+                ),
+              ),
             ),
-            builder: (context, color, _) => IconButton(
-              tooltip: label,
-              isSelected: selected,
-              color: color,
-              onPressed: () => onPick(value),
-              icon: Icon(icon),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? colours.onSurface : colours.onSurfaceVariant,
+              ),
             ),
           ),
         ),
       );
     }
 
-    return SizedBox(
-      height: kToolbarHeight,
-      child: Stack(
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              tab(TrainShelf.workouts, Icons.fitness_center, 'Workouts'),
-              tab(TrainShelf.plans, Icons.calendar_month_outlined, "Schema's"),
-            ],
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              // It moves from one icon to the other: in and out
-              // (DECISIONS 311).
-              child: AnimatedAlign(
-                duration: AppMotion.of(context, AppMotion.move),
-                curve: AppMotion.moveCurve,
-                alignment: shelf == TrainShelf.workouts
-                    ? Alignment.bottomLeft
-                    : Alignment.bottomRight,
-                // As high as the line itself: a box the height of the bar
-                // put it through the middle of the icon.
-                child: SizedBox(
-                  width: _width,
-                  height: 3,
-                  child: Center(
-                    child: Container(
-                      width: 28,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: scheme.primary,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(3),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colours.outline)),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.bottomStart,
+        child: Row(
+          children: [
+            tab(TrainShelf.workouts, 'Workouts'),
+            const SizedBox(width: AppSpacing.xl),
+            tab(TrainShelf.plans, "Schema's"),
+          ],
+        ),
       ),
     );
   }

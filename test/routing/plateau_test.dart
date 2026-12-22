@@ -168,7 +168,7 @@ void main() {
     expect(
       find.descendant(
         of: stalled,
-        matching: find.text('6 weken stil · beste 99 kg'),
+        matching: find.text('6 weken stil, beste 99 kg'),
       ),
       findsOneWidget,
     );

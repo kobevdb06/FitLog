@@ -783,7 +783,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Wil korte antwoorden'), findsNothing);
-      expect(find.text('1 VAN $kCoachNoteMax NOTITIES'), findsOneWidget);
+      expect(find.text('1 van $kCoachNoteMax notities'), findsOneWidget);
 
       await tester.tap(find.text('De coach onthoudt dingen'));
       await tester.pump();

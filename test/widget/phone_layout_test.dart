@@ -6,6 +6,7 @@ import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/db/models.dart';
 import 'package:fitlog/core/widgets/charts.dart';
 import 'package:fitlog/core/widgets/common.dart';
+import 'package:fitlog/core/widgets/rows.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_detail_screen.dart';
 import 'package:fitlog/features/health/presentation/health_overview_screen.dart';
 import 'package:fitlog/features/health/presentation/heart_rate_week_screen.dart';
@@ -131,12 +132,6 @@ void main() {
   /// A real phone screen, with the text as large as on the user's.
   const phone = Size(412, 915);
   const largeText = 1.3;
-
-  /// The tops of these texts, to see they sit on one line.
-  List<double> tops(WidgetTester tester, List<String> texts) => [
-    // The first: the same number can stand in a list further down.
-    for (final text in texts) tester.getTopLeft(find.text(text).first).dy,
-  ];
 
   /// That these numbers stand on one line. One that had to shrink stands on
   /// the same line as the rest, its bottom a hair higher at most for its
@@ -314,7 +309,7 @@ void main() {
 
       final button = tester.getRect(find.byType(FloatingActionButton));
       expect(
-        tester.getRect(find.text('Sessies')).bottom,
+        tester.getRect(find.text('Keer gedaan')).bottom,
         lessThanOrEqualTo(button.top),
         reason: 'het laatste staat onder de PR-knop',
       );
@@ -337,21 +332,19 @@ void main() {
         textScale: largeText,
       );
 
-      // Laatste en Beste zijn hier hetzelfde getal.
-      final values = find.text('161,25 kg');
-      expect(values, findsNWidgets(2));
-      expect(
-        tester.getTopLeft(values.at(1)).dx -
-            tester.getBottomRight(values.at(0)).dx,
-        greaterThanOrEqualTo(8),
+      // The best is below the chart, a row of its own: name left, number
+      // right, on one line.
+      final best = tester.getRect(find.text('Beste'));
+      final value = tester.getRect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Beste'),
+            matching: find.byType(LooseRow),
+          ),
+          matching: find.textContaining('161 kg'),
+        ),
       );
-      expect(
-        tester.getTopLeft(find.text('5')).dx -
-            tester.getBottomRight(values.at(1)).dx,
-        greaterThanOrEqualTo(8),
-      );
-      final labels = tops(tester, ['Laatste', 'Beste', 'Sessies']);
-      expect(labels.toSet(), hasLength(1), reason: 'labels op één lijn');
+      expect(value.left - best.right, greaterThanOrEqualTo(8));
     });
 
     testWidgets('en "3 maanden" op één regel', (tester) async {

@@ -39,9 +39,11 @@ void main() {
       defaultRestSeconds: 90,
     );
     await db.workoutsDao.addExercises(id, ['ex-bench'], defaultRestSeconds: 90);
-    final set = (await db.workoutsDao.getWorkoutDetail(
-      id,
-    ))!.exercises.single.sets.single;
+    final set = (await db.workoutsDao.getWorkoutDetail(id))!
+        .exercises
+        .single
+        .sets
+        .single;
     await db.workoutsDao.updateSet(
       set.id,
       weightKg: Value(kg),

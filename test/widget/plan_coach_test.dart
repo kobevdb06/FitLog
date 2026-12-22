@@ -7,6 +7,7 @@ import 'package:fitlog/core/calc/schedule.dart';
 import 'package:fitlog/core/formatting/formatters.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/util/paths.dart';
+import 'package:fitlog/core/widgets/rows.dart';
 import 'package:fitlog/features/chat/data/ai_client.dart';
 import 'package:fitlog/features/chat/data/coach_tools.dart';
 import 'package:fitlog/features/chat/domain/coach_proposal.dart';
@@ -534,7 +535,7 @@ void main() {
       final thursday = Formatters.weekdayShort(4);
       expect(find.text('$monday · open'), findsOneWidget);
       expect(find.text('$thursday · open'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Start'), findsNWidgets(2));
+      expect(find.widgetWithText(OutlinedButton, 'Start'), findsNWidgets(2));
 
       await tester.tap(find.byTooltip('Vorige week'));
       await tester.pumpAndSettle();
@@ -599,7 +600,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
-          of: find.byType(SegmentedButton<PlanProgression>),
+          of: find.byType(ChoiceBar<PlanProgression>),
           matching: find.text('Coach'),
         ),
       );

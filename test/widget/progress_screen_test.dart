@@ -7,8 +7,9 @@ import 'package:fitlog/core/formatting/formatters.dart';
 import 'package:fitlog/core/providers/core_providers.dart';
 import 'package:fitlog/core/security/secret_store.dart';
 import 'package:fitlog/core/widgets/charts.dart';
-import 'package:fitlog/core/widgets/common.dart';
 import 'package:fitlog/core/widgets/muscle_bars.dart';
+import 'package:fitlog/core/widgets/rows.dart';
+import 'package:fitlog/features/progress/presentation/progress_providers.dart';
 import 'package:fitlog/features/progress/presentation/progress_screen.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -140,12 +141,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String stat(WidgetTester tester, String label) => tester
-      .widget<StatTile>(
-        find.ancestor(of: find.text(label), matching: find.byType(StatTile)),
-      )
-      .value;
-
   testWidgets('nutrition is hidden when tracking is off', (tester) async {
     await tester.runAsync(() {
       return db.settingsDao.updateSettings(
@@ -217,10 +212,6 @@ void main() {
       await tester.runAsync(() => workout(daysAgo(3)));
       await pump(tester);
 
-      final picker = tester.widget<SegmentedButton<Object?>>(
-        find.byWidgetPredicate((w) => w is SegmentedButton),
-      );
-      expect(picker.segments, hasLength(3));
       for (final label in ['4 weken', '3 maanden', '1 jaar']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
@@ -240,20 +231,19 @@ void main() {
       });
       await pump(tester);
 
-      expect(stat(tester, 'Workouts'), '3');
-      expect(stat(tester, 'Sets'), '30');
+      expect(find.text('3 workouts'), findsOneWidget);
+      expect(find.textContaining('30 sets, '), findsOneWidget);
 
       await choose(tester, '4 weken');
-      expect(stat(tester, 'Workouts'), '2');
-      expect(stat(tester, 'Sets'), '20');
-      expect(stat(tester, 'Volume'), '4,5 t');
+      expect(find.text('2 workouts'), findsOneWidget);
+      expect(find.text('20 sets, 4,5 t'), findsOneWidget);
       expect(
         tester.widget<SimpleBarChart>(find.byType(SimpleBarChart).first).values,
         hasLength(4),
       );
 
       await choose(tester, '1 jaar');
-      expect(stat(tester, 'Workouts'), '4');
+      expect(find.text('4 workouts'), findsOneWidget);
       final bars = tester.widget<SimpleBarChart>(
         find.byType(SimpleBarChart).first,
       );
@@ -271,7 +261,6 @@ void main() {
       await choose(tester, '4 weken');
       expect(find.text('Nog geen workouts in deze periode.'), findsOneWidget);
       expect(find.byType(SimpleBarChart), findsNothing);
-      expect(find.byType(ChoiceChip), findsNothing);
     });
 
     testWidgets('de keuze blijft staan als je terugkomt', (tester) async {
@@ -291,7 +280,15 @@ void main() {
   });
 
   group('training', () {
-    Finder chip(String label) => find.widgetWithText(ChoiceChip, label);
+    Future<void> show(WidgetTester tester, String label) async {
+      await tester.tap(find.byTooltip('Kies wat de balken tonen'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(PopupMenuItem<TrainingMeasure>, label),
+      );
+      await tester.pumpAndSettle();
+    }
+
     List<double> bars(WidgetTester tester) => tester
         .widget<SimpleBarChart>(find.byType(SimpleBarChart))
         .values
@@ -312,45 +309,23 @@ void main() {
       await pump(tester);
       await choose(tester, '4 weken');
 
-      // Volume first, its number in colour with it.
+      // Volume first.
       expect(find.byType(SimpleBarChart), findsOneWidget);
+      expect(find.text('Volume per week'), findsOneWidget);
       expect(bars(tester).reduce((a, b) => a + b), 2500);
-      expect(
-        tester
-            .widget<StatTile>(
-              find.ancestor(
-                of: find.text('Volume'),
-                matching: find.byType(StatTile),
-              ),
-            )
-            .emphasis,
-        isTrue,
-      );
 
-      await tester.tap(chip('Sets'));
-      await tester.pumpAndSettle();
+      await show(tester, 'Sets');
+      expect(find.text('Sets per week'), findsOneWidget);
       expect(bars(tester).reduce((a, b) => a + b), 14);
       expect(bars(tester).where((v) => v > 0), [14]);
 
-      await tester.tap(chip('Workouts'));
-      await tester.pumpAndSettle();
+      await show(tester, 'Workouts');
       expect(bars(tester).where((v) => v > 0), [2]);
-      expect(
-        tester
-            .widget<StatTile>(
-              find.ancestor(
-                of: find.text('Workouts'),
-                matching: find.byType(StatTile),
-              ),
-            )
-            .emphasis,
-        isTrue,
-      );
 
       // Still what you chose when you come back.
       await tester.pumpWidget(const SizedBox());
       await pump(tester);
-      expect(tester.widget<ChoiceChip>(chip('Workouts')).selected, isTrue);
+      expect(find.text('Workouts per week'), findsOneWidget);
     });
 
     testWidgets('de lopende week is nog niet af', (tester) async {
@@ -424,11 +399,14 @@ void main() {
       // What the number is, once above them all rather than under each.
       expect(find.text('geschatte 1RM'), findsOneWidget);
       expect(find.textContaining('Geschatte 1RM ·'), findsNothing);
-      expect(find.text('+8 kg sinds ${on(daysAgo(70))}'), findsOneWidget);
-      expect(find.text('Gelijk sinds ${on(daysAgo(60))}'), findsOneWidget);
+      expect(find.text('+8 kg'), findsOneWidget);
+      expect(find.text('Gelijk'), findsOneWidget);
+      expect(
+        find.text('Je werd sterker op 1 van je 2 hoofdoefeningen'),
+        findsOneWidget,
+      );
       // Two sessions: where it stands, nothing to compare yet.
       expect(find.text('2 sessies'), findsOneWidget);
-      expect(find.textContaining('sinds ${on(daysAgo(30))}'), findsNothing);
       expect(find.byType(Sparkline), findsNWidgets(3));
     });
 
@@ -506,7 +484,7 @@ void main() {
       );
 
       // What the bars are, in a word; how to read them, on request.
-      expect(find.text('Werksets per week'), findsOneWidget);
+      expect(find.text('per week'), findsOneWidget);
       expect(find.textContaining('Het streepje'), findsNothing);
       await tester.tap(find.byTooltip('Over sets per spiergroep'));
       await tester.pumpAndSettle();
@@ -548,13 +526,13 @@ void main() {
       expect(find.text('Lichaamsgewicht'), findsNothing);
       expect(find.byType(TrendLineChart), findsNothing);
       expect(
-        find.text('77,5 kg · -0,5 kg sinds ${on(daysAgo(20))}'),
+        find.text('77,5 kg, -0,5 kg sinds ${on(daysAgo(20))}'),
         findsOneWidget,
       );
 
       await choose(tester, '1 jaar');
       expect(
-        find.text('77,5 kg · -2,5 kg sinds ${on(daysAgo(200))}'),
+        find.text('77,5 kg, -2,5 kg sinds ${on(daysAgo(200))}'),
         findsOneWidget,
       );
     });
@@ -567,7 +545,7 @@ void main() {
 
       expect(
         find.text(
-          '80 kg · ${Formatters.relativeDay(daysAgo(200)).toLowerCase()}',
+          '80 kg, ${Formatters.relativeDay(daysAgo(200)).toLowerCase()}',
         ),
         findsOneWidget,
       );
@@ -577,7 +555,7 @@ void main() {
       await pump(tester);
 
       expect(
-        find.widgetWithText(ListTile, 'Nog niets gemeten'),
+        find.widgetWithText(LooseRow, 'Nog niets gemeten'),
         findsOneWidget,
       );
     });
@@ -591,17 +569,9 @@ void main() {
     final more = find.text('Meer');
     await tester.ensureVisible(more);
     expect(more, findsOneWidget);
-    expect(find.widgetWithText(ListTile, "Voortgangsfoto's"), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Gewicht en maten'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Persoonlijke records'), findsNothing);
-    // Ways in, not something to look at: no card around them.
-    expect(
-      find.ancestor(
-        of: find.widgetWithText(ListTile, 'Geschiedenis'),
-        matching: find.byType(AppCard),
-      ),
-      findsNothing,
-    );
+    expect(find.widgetWithText(LooseRow, "Voortgangsfoto's"), findsOneWidget);
+    expect(find.widgetWithText(LooseRow, 'Gewicht en maten'), findsOneWidget);
+    expect(find.widgetWithText(LooseRow, 'Persoonlijke records'), findsNothing);
   });
 
   testWidgets('past op een smalle telefoon met grote letters', (tester) async {
@@ -637,16 +607,6 @@ void main() {
     final line = tester.getSize(find.text('4 weken')).height;
     for (final period in ['3 maanden', '1 jaar']) {
       expect(tester.getSize(find.text(period)).height, line, reason: period);
-    }
-
-    // What the chart shows, on one line: "Sets" fell to a second.
-    final chips = find.byType(ChoiceChip);
-    expect(chips, findsNWidgets(3));
-    for (var i = 1; i < 3; i++) {
-      expect(
-        tester.getTopLeft(chips.at(i)).dy,
-        tester.getTopLeft(chips.at(0)).dy,
-      );
     }
 
     // An overflow anywhere fails the test on its own.
@@ -709,14 +669,14 @@ void main() {
     ];
     for (var i = 1; i < order.length; i++) {
       expect(
-        tester.getTopLeft(find.widgetWithText(ListTile, order[i - 1])).dy,
-        lessThan(tester.getTopLeft(find.widgetWithText(ListTile, order[i])).dy),
+        tester.getTopLeft(find.widgetWithText(LooseRow, order[i - 1])).dy,
+        lessThan(tester.getTopLeft(find.widgetWithText(LooseRow, order[i])).dy),
         reason: '${order[i - 1]} above ${order[i]}',
       );
     }
 
     final relative = Formatters.relativeDay(daysAgo(2)).toLowerCase();
-    expect(find.text('3 workouts · laatste $relative'), findsOneWidget);
+    expect(find.text('3 workouts, laatste $relative'), findsOneWidget);
     final thisWeek = done.where((at) => !at.isBefore(startOfWeek(now))).length;
     expect(
       find.text(

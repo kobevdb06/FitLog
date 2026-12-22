@@ -131,9 +131,19 @@ class EmptyState extends StatelessWidget {
 }
 
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.action, this.padding});
+  const SectionHeader(
+    this.title, {
+    super.key,
+    this.action,
+    this.note,
+    this.padding,
+  });
 
   final String title;
+
+  /// What the numbers below are: on the right, or on a line of its own where
+  /// large letters leave no room beside the title.
+  final String? note;
   final Widget? action;
   final EdgeInsetsGeometry? padding;
 
@@ -152,14 +162,28 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              // A month or a day comes in small letters; as a heading it
-              // starts with a capital.
-              Formatters.capitalised(title),
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 18,
-                letterSpacing: -0.2,
-              ),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.md,
+              children: [
+                Text(
+                  // A month or a day comes in small letters; as a heading it
+                  // starts with a capital.
+                  Formatters.capitalised(title),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 18,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                if (note case final note?)
+                  Text(
+                    note,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
             ),
           ),
           ?action,

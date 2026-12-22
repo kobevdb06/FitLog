@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +11,9 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/calc/schedule.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../chat/presentation/coach_session.dart';
@@ -21,6 +23,7 @@ import '../../readiness/presentation/check_sheet.dart';
 import '../../routines/presentation/routine_providers.dart';
 import '../../routines/presentation/routine_start.dart';
 import '../data/plan_actions.dart';
+import 'plan_panel.dart';
 import 'plan_start_sheet.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import 'plan_providers.dart';
@@ -86,17 +89,22 @@ class PlansView extends ConsumerWidget {
           );
         }
         return ListView(
-          // Room under the last row for the button that floats over it.
-          padding: const EdgeInsets.only(bottom: 120),
+          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
           children: [
             if (drafts.isNotEmpty) ...[
-              const SectionHeader('In voorbereiding'),
-              for (final plan in drafts) _DraftTile(plan: plan),
+              const SectionHeader('In voorbereiding', padding: _heading),
+              RowList(
+                children: [for (final plan in drafts) _DraftTile(plan: plan)],
+              ),
             ],
             if (done.isNotEmpty) ...[
-              const SectionHeader("Eerdere schema's"),
-              for (final plan in done)
-                _EarlierTile(plan: plan, last: plan == lastDone(done)),
+              const SectionHeader("Eerdere schema's", padding: _heading),
+              RowList(
+                children: [
+                  for (final plan in done)
+                    _EarlierTile(plan: plan, last: plan == lastDone(done)),
+                ],
+              ),
             ],
           ],
         );
@@ -104,6 +112,13 @@ class PlansView extends ConsumerWidget {
     );
   }
 }
+
+const _heading = EdgeInsets.fromLTRB(
+  kPageInset,
+  AppSpacing.xl,
+  kPageInset,
+  AppSpacing.xs,
+);
 
 /// A schema that was: how long, and when it ended - and what the coach said
 /// about it, asked by itself for the one that ended last.
@@ -128,31 +143,29 @@ class _EarlierTile extends ConsumerWidget {
           onlyAnswered: !last,
           about: 'mijn schema "${plan.name}"',
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
+            AppSpacing.md,
             0,
-            AppSpacing.lg,
+            AppSpacing.md,
             AppSpacing.sm,
           ),
         ),
     ],
   );
 
-  Widget _earlier(BuildContext context, WidgetRef ref) => ListTile(
-    leading: const Icon(Icons.calendar_month_outlined),
-    title: Text(plan.name),
-    subtitle: Text(
-      [
+  Widget _earlier(BuildContext context, WidgetRef ref) {
+    final coach = ref.watch(coachEnabledProvider);
+    return LooseRow(
+      title: plan.name,
+      subtitle: [
         if (plan.weeks case final weeks?)
           Formatters.amount(weeks, 'week', 'weken'),
         if (plan.endedAt case final at?)
           'afgerond ${Formatters.dayMonth(DateTime.fromMillisecondsSinceEpoch(at))}',
-      ].join(' · '),
-    ),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: ref.watch(coachEnabledProvider)
-        ? () => openPlanConversation(context, ref, plan.id)
-        : null,
-  );
+      ].join(', '),
+      trailing: coach ? const RowArrow() : null,
+      onTap: coach ? () => openPlanConversation(context, ref, plan.id) : null,
+    );
+  }
 }
 
 /// Of [done], the schema that ended last.
@@ -174,12 +187,12 @@ class _DraftTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(planSessionsProvider(plan.id)).value ?? const [];
     final complete = planComplete(plan, sessions);
-    return ListTile(
-      leading: const Icon(Icons.calendar_month_outlined),
-      title: Text(plan.name),
-      subtitle: Text(planProgress(plan, sessions)),
+    final coach = ref.watch(coachEnabledProvider);
+    return LooseRow(
+      title: plan.name,
+      subtitle: planProgress(plan, sessions),
       trailing: complete
-          ? FilledButton(
+          ? OutlinedButton(
               onPressed: () async {
                 final started = await showPlanStartSheet(context, ref, plan);
                 if (started && context.mounted) {
@@ -188,10 +201,10 @@ class _DraftTile extends ConsumerWidget {
               },
               child: const Text('Start'),
             )
-          : const Icon(Icons.chevron_right),
-      onTap: ref.watch(coachEnabledProvider)
-          ? () => openPlanConversation(context, ref, plan.id)
+          : coach
+          ? const RowArrow()
           : null,
+      onTap: coach ? () => openPlanConversation(context, ref, plan.id) : null,
     );
   }
 }
@@ -249,7 +262,7 @@ class PlanShelfActions extends ConsumerWidget {
             onPressed: () => openPlanConversation(context, ref, plan.id),
             icon: Badge(
               isLabelVisible: waiting > 0,
-              child: const Icon(Icons.forum_outlined),
+              child: const Icon(Icons.chat_bubble_outline),
             ),
           ),
         PopupMenuButton<_PlanMenu>(
@@ -263,30 +276,21 @@ class PlanShelfActions extends ConsumerWidget {
             ),
             _PlanMenu.stop => stopPlan(context, ref, plan),
           },
-          itemBuilder: (context) => const [
-            PopupMenuItem(
+          itemBuilder: (context) => [
+            menuItem(
               value: _PlanMenu.newPlan,
-              child: ListTile(
-                leading: Icon(Icons.add),
-                title: Text('Nieuw schema'),
-                contentPadding: EdgeInsets.zero,
-              ),
+              icon: Icons.add,
+              label: 'Nieuw schema',
             ),
-            PopupMenuItem(
+            menuItem(
               value: _PlanMenu.about,
-              child: ListTile(
-                leading: Icon(Icons.info_outline),
-                title: Text('Over dit schema'),
-                contentPadding: EdgeInsets.zero,
-              ),
+              icon: Icons.info_outline,
+              label: 'Over dit schema',
             ),
-            PopupMenuItem(
+            menuItem(
               value: _PlanMenu.stop,
-              child: ListTile(
-                leading: Icon(Icons.stop_circle_outlined),
-                title: Text('Stoppen'),
-                contentPadding: EdgeInsets.zero,
-              ),
+              icon: Icons.stop_circle_outlined,
+              label: 'Stoppen',
             ),
           ],
         ),
@@ -411,13 +415,12 @@ class _AboutPlan extends StatelessWidget {
 String _capital(String text) =>
     text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
 
-/// The schema being followed: how far it is, and this week of it as a
-/// list - the session to do now open, with what is in it and Start.
+/// The schema being followed: how far it is, this week of it as a list, and
+/// what it is set to.
 ///
-/// Each thing once: the weeks are the ring, this week's focus and how much
-/// of it is done the line under the name. The split, who sets the numbers,
-/// every week, stopping and a new schema are under ⋮ in the bar, the
-/// conversation is the icon beside it.
+/// Each thing once: the weeks are the bars, and what is left of this one the
+/// line above them. The split, every week, stopping and a new schema are
+/// under ⋮ in the bar, the conversation is the icon beside it.
 class _RunningPlan extends ConsumerStatefulWidget {
   const _RunningPlan({
     required this.plan,
@@ -434,7 +437,7 @@ class _RunningPlan extends ConsumerStatefulWidget {
 }
 
 class _RunningPlanState extends ConsumerState<_RunningPlan> {
-  /// The session tapped open; until then, the one to do now.
+  /// The session tapped open: what is in it, and starting it lighter.
   String? _tapped;
 
   @override
@@ -460,163 +463,256 @@ class _RunningPlanState extends ConsumerState<_RunningPlan> {
         ? ref.watch(todayCheckProvider)?.start.routineId ?? standing?.next
         : null;
     final tapped = _tapped;
-    final open =
-        current &&
-            tapped != null &&
-            !done.contains(tapped) &&
-            sessions.any((s) => s.id == tapped)
-        ? tapped
-        : start;
+    final open = current && !done.contains(tapped) ? tapped : null;
+    final left = sessions.where((s) => !done.contains(s.id)).length;
 
-    final line = [
-      if (over)
-        'Alle weken voorbij'
-      else if (week == 0)
-        'Begint ${Formatters.weekdayDayMonthShort(plan.from!)}'
-      else if (thisWeek.isDeload)
-        'Deloadweek: elke sessie lichter'
-      else if (thisWeek.note case final note?)
-        _capital(note),
-      if (current) '${standing?.doneCount ?? 0} van ${sessions.length} gedaan',
-    ].join(' · ');
+    final count = plan.planWeeks.isEmpty
+        ? plan.weeks ?? 0
+        : plan.planWeeks.length;
+    final line = over
+        ? 'Alle weken voorbij'
+        : week == 0
+        ? 'Begint ${Formatters.weekdayDayMonthShort(plan.from!)}'
+        : 'Week $week van $count. '
+              '${sessions.isNotEmpty && left == 0 ? 'Alles van deze week is gedaan.' : 'Nog ${Formatters.amount(left, 'sessie', 'sessies')} deze week.'}';
+    final about = !current
+        ? null
+        : thisWeek.isDeload
+        ? 'Deloadweek: elke sessie lichter'
+        : thisWeek.note == null
+        ? null
+        : _capital(thisWeek.note!);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.lg,
-        0,
+    void openSettings() => unawaited(
+      showPlanPanel(
+        context,
+        planId: plan.id,
+        initialTab: planSettingsTab,
+        onStart: (id) => startSession(context, ref, routineId: id),
+        onOpen: (id) => context.push(Routes.routineDetail(id)),
+        onDiscuss: (_) => openPlanConversation(context, ref, plan.id),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.xl,
+            kPageInset,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _WeekRing(plan: plan, week: week, over: over),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(plan.name, style: theme.textTheme.titleMedium),
-                    if (line.isNotEmpty) Text(line, style: muted),
-                  ],
+              PageTitle(plan.name, style: theme.textTheme.headlineSmall),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                line,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+              const SizedBox(height: AppSpacing.lg),
+              _WeekBars(
+                plan: plan,
+                week: week,
+                over: over,
+                part: sessions.isEmpty ? 0 : 1 - left / sessions.length,
+              ),
+              if (about != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  about,
+                  style: thisWeek.isDeload
+                      ? muted?.copyWith(color: AppColors.recordOf(context))
+                      : muted,
+                ),
+              ],
             ],
           ),
-          if (coach && waiting > 0) ...[
-            const SizedBox(height: AppSpacing.md),
-            Material(
+        ),
+        if (coach && waiting > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.md,
+              0,
+            ),
+            child: Material(
               color: theme.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              child: ListTile(
-                leading: const Icon(Icons.edit_calendar_outlined),
-                title: Text(
-                  waiting == 1
-                      ? 'De coach stelt iets voor'
-                      : 'De coach stelt $waiting dingen voor',
+              borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+              clipBehavior: Clip.antiAlias,
+              child: LooseRow(
+                inset: AppSpacing.lg,
+                title: waiting == 1
+                    ? 'De coach stelt iets voor'
+                    : 'De coach stelt $waiting dingen voor',
+                subtitle: 'Aanvaarden of houden',
+                subtitleColor: theme.colorScheme.onPrimaryContainer,
+                trailing: Icon(
+                  Icons.chevron_right,
+                  color: theme.colorScheme.onPrimaryContainer,
                 ),
-                subtitle: const Text('Aanvaarden of houden'),
-                trailing: const Icon(Icons.chevron_right),
                 onTap: () => openPlanConversation(context, ref, plan.id),
               ),
             ),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          if (over) ...[
-            Text(
-              'Alle weken van dit schema zijn voorbij. Rond het af, of laat '
-              'de coach een volgend maken.',
-              style: theme.textTheme.bodyMedium,
+          ),
+        if (over)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              kPageInset,
+              AppSpacing.lg,
+              kPageInset,
+              0,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () =>
-                        PlanActions.stop(ref.read(databaseProvider), plan.id),
-                    child: const Text('Afronden'),
-                  ),
+                Text(
+                  'Rond het schema af, of laat de coach een volgend maken.',
+                  style: theme.textTheme.bodyLarge,
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => context.push(Routes.planNew),
-                    child: const Text('Nieuw schema'),
-                  ),
-                ),
-              ],
-            ),
-          ] else
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                child: Column(
+                const SizedBox(height: AppSpacing.md),
+                Row(
                   children: [
-                    for (final (i, session) in sessions.indexed) ...[
-                      if (i > 0) const Divider(height: 1),
-                      if (session.id == open)
-                        _OpenSession(session: session)
-                      else
-                        _SessionRow(
-                          session: session,
-                          done: done.contains(session.id),
-                          checked: current,
-                          onOpen: current && !done.contains(session.id)
-                              ? () => setState(() => _tapped = session.id)
-                              : null,
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => PlanActions.stop(
+                          ref.read(databaseProvider),
+                          plan.id,
                         ),
-                    ],
+                        child: const Text('Afronden'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => context.push(Routes.planNew),
+                        child: const Text('Nieuw schema'),
+                      ),
+                    ),
                   ],
                 ),
+              ],
+            ),
+          )
+        else ...[
+          SectionHeader(
+            current ? 'Deze week' : 'Sessies',
+            padding: const EdgeInsets.fromLTRB(
+              kPageInset,
+              AppSpacing.xl,
+              kPageInset,
+              AppSpacing.sm,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              child: RowList(
+                inset: 0,
+                children: [
+                  for (final session in sessions)
+                    _SessionRow(
+                      session: session,
+                      done: done.contains(session.id),
+                      checked: current,
+                      next: session.id == start,
+                      open: session.id == open,
+                      onOpen: current && !done.contains(session.id)
+                          ? () => setState(
+                              () => _tapped = session.id == open
+                                  ? null
+                                  : session.id,
+                            )
+                          : null,
+                    ),
+                ],
               ),
             ),
-          if (widget.drafts.isNotEmpty || widget.earlier.isNotEmpty)
-            const SizedBox(height: AppSpacing.sm),
-          if (widget.drafts.isNotEmpty)
-            _Shelf(
-              title: 'In voorbereiding',
-              children: [
-                for (final draft in widget.drafts) _DraftTile(plan: draft),
-              ],
-            ),
-          if (widget.earlier.isNotEmpty)
-            _Shelf(
-              title: "Eerdere schema's",
-              children: [
-                for (final plan in widget.earlier)
-                  _EarlierTile(
-                    plan: plan,
-                    last: plan == lastDone(widget.earlier),
-                  ),
-              ],
-            ),
+          ),
         ],
-      ),
+        const SectionHeader('Over dit schema', padding: _heading),
+        RowList(
+          children: [
+            LooseRow(
+              title: 'Doel',
+              subtitle: plan.goal,
+              trailing: const RowArrow(),
+              onTap: openSettings,
+            ),
+            LooseRow(
+              title: 'Trainingsdagen',
+              subtitle: Formatters.capitalised(
+                WeekdaySet(plan.days).weekdays
+                    .map(Formatters.weekdayShort)
+                    .join(', '),
+              ),
+              trailing: const RowArrow(),
+              onTap: openSettings,
+            ),
+            LooseRow(
+              title: 'Cijfers',
+              subtitle: switch (plan.progressionKind) {
+                PlanProgression.app => 'FitLog stelt ze bij',
+                PlanProgression.coach => 'De coach zet ze elke week',
+              },
+              trailing: const RowArrow(),
+              onTap: openSettings,
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (widget.drafts.isNotEmpty)
+          _Shelf(
+            title: 'In voorbereiding',
+            children: [
+              for (final draft in widget.drafts) _DraftTile(plan: draft),
+            ],
+          ),
+        if (widget.earlier.isNotEmpty)
+          _Shelf(
+            title: "Eerdere schema's",
+            children: [
+              for (final plan in widget.earlier)
+                _EarlierTile(
+                  plan: plan,
+                  last: plan == lastDone(widget.earlier),
+                ),
+            ],
+          ),
+      ],
     );
   }
 }
 
-/// The weeks of a schema in a ring: the ones up to this one filled, the
-/// ones to come faint, a deload in its own colour - and this week in the
-/// middle.
-class _WeekRing extends StatelessWidget {
-  const _WeekRing({required this.plan, required this.week, required this.over});
+/// The weeks of a schema, a bar each: the ones behind you full, this one as
+/// far as you are in it, a deload in its own colour.
+class _WeekBars extends StatelessWidget {
+  const _WeekBars({
+    required this.plan,
+    required this.week,
+    required this.over,
+    required this.part,
+  });
 
   final TrainingPlanRow plan;
   final int week;
   final bool over;
+
+  /// How much of this week is done, 0 to 1.
+  final double part;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final weeks = plan.planWeeks;
     final count = weeks.isEmpty ? plan.weeks ?? 0 : weeks.length;
-    final reached = over ? count : week;
-    final size = MediaQuery.textScalerOf(context).scale(48).clamp(48.0, 72.0);
     return Semantics(
       label: over
           ? 'Alle weken voorbij'
@@ -624,93 +720,56 @@ class _WeekRing extends StatelessWidget {
           ? 'Nog niet begonnen, $count weken'
           : 'Week $week van $count',
       excludeSemantics: true,
-      child: SizedBox.square(
-        dimension: size,
-        child: CustomPaint(
-          painter: _WeekRingPainter(
-            deloads: [
-              for (var n = 1; n <= count; n++)
-                n <= weeks.length && weeks[n - 1].isDeload,
-            ],
-            reached: reached,
-            done: theme.colorScheme.primary,
-            ahead: theme.colorScheme.outlineVariant,
-            deloadColour: theme.colorScheme.tertiary,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.sm + 2),
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  week == 0 && !over ? '–' : '$reached/$count',
-                  style: theme.textTheme.labelLarge,
-                ),
+      child: Row(
+        children: [
+          for (var n = 1; n <= count; n++) ...[
+            if (n > 1) const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: over || n < week
+                          ? 1
+                          : n == week
+                          ? part
+                          : 0,
+                      minHeight: 6,
+                      backgroundColor: AppColors.trackOf(context),
+                      color: n <= weeks.length && weeks[n - 1].isDeload
+                          // The record amber of the theme: on white the
+                          // bright one was 2:1 (DECISIONS 305).
+                          ? theme.colorScheme.tertiary
+                          : theme.colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$n',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: n == week && !over
+                            ? theme.colorScheme.onSurface
+                            : n <= weeks.length && weeks[n - 1].isDeload
+                            ? theme.colorScheme.tertiary
+                            : theme.colorScheme.onSurfaceVariant,
+                        fontWeight: n == week && !over ? FontWeight.w600 : null,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ),
+          ],
+        ],
       ),
     );
   }
 }
 
-class _WeekRingPainter extends CustomPainter {
-  _WeekRingPainter({
-    required this.deloads,
-    required this.reached,
-    required this.done,
-    required this.ahead,
-    required this.deloadColour,
-  });
-
-  /// Per week, whether it is a deload.
-  final List<bool> deloads;
-  final int reached;
-  final Color done;
-  final Color ahead;
-
-  /// The record amber of the theme: on white the bright one was 2:1
-  /// (DECISIONS 305).
-  final Color deloadColour;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (deloads.isEmpty) return;
-    const stroke = 5.0;
-    final rect = (Offset.zero & size).deflate(stroke / 2);
-    final gap = deloads.length > 1 ? 0.14 : 0.0;
-    final sweep = 2 * math.pi / deloads.length;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-    for (final (i, deload) in deloads.indexed) {
-      final behind = i < reached;
-      paint.color = deload
-          ? deloadColour.withValues(alpha: behind ? 1 : 0.4)
-          : behind
-          ? done
-          : ahead;
-      canvas.drawArc(
-        rect,
-        -math.pi / 2 + i * sweep + gap / 2,
-        sweep - gap,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_WeekRingPainter old) =>
-      old.reached != reached ||
-      old.done != done ||
-      old.ahead != ahead ||
-      old.deloadColour != deloadColour ||
-      old.deloads.length != deloads.length;
-}
-
-/// `Deadlift 3 × 5 · Pull-up 4 × 8 · Plank 3 sets`: what a session holds,
+/// `Deadlift 3 × 5, Pull-up 4 × 8, Plank 3 sets`: what a session holds,
 /// in a line.
 String sessionSummary(RoutineDetail detail) {
   String one(RoutineExerciseDetail exercise) {
@@ -730,99 +789,19 @@ String sessionSummary(RoutineDetail detail) {
   }
 
   if (detail.exercises.isEmpty) return 'Nog geen oefeningen';
-  return [for (final exercise in detail.exercises) one(exercise)].join(' · ');
+  return [for (final exercise in detail.exercises) one(exercise)].join(', ');
 }
 
-/// The session to do now, open: what is in it, Start, and lighter.
-class _OpenSession extends ConsumerWidget {
-  const _OpenSession({required this.session});
-
-  final RoutineRow session;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final detail = ref.watch(routineDetailProvider(session.id)).value;
-    final check = ref.watch(trainingCheckProvider(session.id));
-    return ColoredBox(
-      color: theme.colorScheme.primary.withValues(alpha: 0.06),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.radio_button_unchecked,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(
-                  child: Text(session.name, style: theme.textTheme.titleMedium),
-                ),
-                if (check != null && check.informed) _CheckChip(check: check),
-              ],
-            ),
-            if (detail != null)
-              InkWell(
-                onTap: () => context.push(Routes.routineDetail(session.id)),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    40,
-                    AppSpacing.xs,
-                    0,
-                    AppSpacing.xs,
-                  ),
-                  child: Text(
-                    sessionSummary(detail),
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () =>
-                        startSession(context, ref, routineId: session.id),
-                    icon: const Icon(Icons.play_arrow),
-                    label: const Text('Start'),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                OutlinedButton.icon(
-                  onPressed: () => startSession(
-                    context,
-                    ref,
-                    routineId: session.id,
-                    lighter: true,
-                  ),
-                  icon: const Icon(Icons.battery_3_bar),
-                  label: const Text('Lichter'),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A session of this week, closed: done, or what the check says of it. A
-/// tap opens one still to do; a done one, or one before the schema began,
-/// opens its routine.
+/// A session of this week: done, the next one with Start, or an arrow. A tap
+/// on one still to do shows what is in it, with starting it lighter; a done
+/// one, or one before the schema began, opens its routine.
 class _SessionRow extends ConsumerWidget {
   const _SessionRow({
     required this.session,
     required this.done,
     this.checked = false,
+    this.next = false,
+    this.open = false,
     this.onOpen,
   });
 
@@ -831,35 +810,145 @@ class _SessionRow extends ConsumerWidget {
 
   /// Whether the session is checked: in a week of the schema, not done yet.
   final bool checked;
+
+  /// The one Start is for.
+  final bool next;
+  final bool open;
   final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final day = switch (session.planWeekday) {
-      final weekday? => Formatters.weekdayShort(weekday),
-      null => null,
-    };
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final check = checked && !done
         ? ref.watch(trainingCheckProvider(session.id))
         : null;
-    return ListTile(
-      leading: Icon(
-        done ? Icons.check_circle : Icons.radio_button_unchecked,
-        color: done ? AppColors.successOf(context) : muted,
-        semanticLabel: done ? 'Gedaan' : null,
+    final detail = ref.watch(routineDetailProvider(session.id)).value;
+    // Ready is what you expect; only the other two are worth a word.
+    final chip =
+        check != null && check.informed && check.verdict != CheckVerdict.ready
+        ? _CheckChip(check: check)
+        : null;
+    final scaler = MediaQuery.textScalerOf(context);
+    void start({bool lighter = false}) =>
+        startSession(context, ref, routineId: session.id, lighter: lighter);
+
+    final row = LooseRow(
+      inset: AppSpacing.lg,
+      leading: SizedBox(
+        width: scaler.scale(26),
+        child: Text(switch (session.planWeekday) {
+          final weekday? => Formatters.weekdayShort(weekday),
+          null => '',
+        }, style: muted?.copyWith(fontSize: 15)),
       ),
-      title: Text(
-        session.name,
-        style: done ? theme.textTheme.bodyLarge?.copyWith(color: muted) : null,
-      ),
+      title: session.name,
+      subtitle: detail == null
+          ? ''
+          : detail.exercises.isEmpty
+          ? 'Nog geen oefeningen'
+          : Formatters.amount(
+              detail.exercises.length,
+              'oefening',
+              'oefeningen',
+            ),
       onTap: onOpen ?? () => context.push(Routes.routineDetail(session.id)),
-      trailing: check != null && check.informed
-          ? _CheckChip(check: check)
-          : day == null
-          ? null
-          : Text(day, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+      trailing: done
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.check,
+                  size: 20,
+                  color: AppColors.successOf(context),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  'Gedaan',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.successOf(context),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            )
+          : next && !open
+          ? FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, AppSpacing.minTouch),
+              ),
+              onPressed: start,
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Start'),
+            )
+          : chip ??
+                (open
+                    ? Icon(
+                        Icons.expand_less,
+                        size: 22,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      )
+                    : const RowArrow()),
+    );
+    if (!open) return row;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (detail != null && detail.exercises.isNotEmpty)
+                InkWell(
+                  onTap: () => context.push(Routes.routineDetail(session.id)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Text(
+                      sessionSummary(detail),
+                      maxLines: 6,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => start(lighter: true),
+                      child: const Text('Lichter'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, AppSpacing.minTouch),
+                      ),
+                      onPressed: start,
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Start'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -898,7 +987,7 @@ class _Shelf extends StatelessWidget {
     return ExpansionTile(
       shape: const Border(),
       collapsedShape: const Border(),
-      tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      tilePadding: const EdgeInsets.symmetric(horizontal: kPageInset),
       childrenPadding: EdgeInsets.zero,
       title: Row(
         children: [

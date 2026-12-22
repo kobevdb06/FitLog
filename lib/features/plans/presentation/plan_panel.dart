@@ -19,6 +19,7 @@ import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/side_panel.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../routines/presentation/routine_providers.dart';
@@ -35,6 +36,7 @@ Future<void> showPlanPanel(
   required ValueChanged<String> onStart,
   required ValueChanged<String> onOpen,
   required ValueChanged<RoutineRow> onDiscuss,
+  int initialTab = 0,
 }) => showSidePanel<void>(
   context,
   fromLeft: false,
@@ -43,8 +45,12 @@ Future<void> showPlanPanel(
     onStart: onStart,
     onOpen: onOpen,
     onDiscuss: onDiscuss,
+    initialTab: initialTab,
   ),
 );
+
+/// The tab with the goal, the days and who sets the numbers.
+const planSettingsTab = 3;
 
 /// Where a schema stands, in a line: the week and how much of it is done,
 /// how far its building is, or when it ended.
@@ -188,12 +194,14 @@ class _PlanPanel extends ConsumerWidget {
     required this.onStart,
     required this.onOpen,
     required this.onDiscuss,
+    required this.initialTab,
   });
 
   final String planId;
   final ValueChanged<String> onStart;
   final ValueChanged<String> onOpen;
   final ValueChanged<RoutineRow> onDiscuss;
+  final int initialTab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -226,6 +234,7 @@ class _PlanPanel extends ConsumerWidget {
                   ? const SizedBox.shrink()
                   : DefaultTabController(
                       length: 4,
+                      initialIndex: initialTab,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -296,27 +305,8 @@ class _PlanPanel extends ConsumerWidget {
                           // All four in sight, also on a narrow phone with
                           // large letters: a name gets smaller rather than a
                           // tab sliding off the edge.
-                          TabBar(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
-                            ),
-                            labelPadding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.xs,
-                            ),
-                            tabs: [
-                              for (final name in const [
-                                'Week',
-                                'Sessies',
-                                'Weken',
-                                'Instellen',
-                              ])
-                                Tab(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(name),
-                                  ),
-                                ),
-                            ],
+                          const EvenTabBar(
+                            names: ['Week', 'Sessies', 'Weken', 'Instellen'],
                           ),
                           Expanded(
                             child: TabBarView(
@@ -805,16 +795,17 @@ class _SettingsTab extends ConsumerWidget {
           style: muted,
         ),
         heading('Gewichten en herhalingen bijstellen'),
-        SegmentedButton<PlanProgression>(
-          segments: const [
-            ButtonSegment(value: PlanProgression.app, label: Text('FitLog')),
-            ButtonSegment(value: PlanProgression.coach, label: Text('Coach')),
-          ],
-          selected: {plan.progressionKind},
-          onSelectionChanged: !open
+        ChoiceBar<PlanProgression>(
+          values: PlanProgression.values,
+          selected: plan.progressionKind,
+          label: (value) => switch (value) {
+            PlanProgression.app => 'FitLog',
+            PlanProgression.coach => 'Coach',
+          },
+          onChanged: !open
               ? null
               : (picked) =>
-                    plans.setProgression(plan.id, picked.first, DateTime.now()),
+                    plans.setProgression(plan.id, picked, DateTime.now()),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(planProgressionAbout(plan.progressionKind), style: muted),

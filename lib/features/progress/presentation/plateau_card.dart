@@ -9,6 +9,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../data/plateau_loader.dart';
@@ -34,9 +35,9 @@ String plateauValue(Plateau plateau, double value, Formatters formatters) =>
       ProgressMeasure.hold => Formatters.duration(value.round()),
     };
 
-/// `4 weken stil · beste 110 kg`, for a list under Staat stil.
+/// `4 weken stil, beste 110 kg`, for a list under Staat stil.
 String plateauLine(Plateau plateau, Formatters formatters, {DateTime? now}) =>
-    '${_weeks(plateau.weeksAt(now ?? DateTime.now()))} stil · '
+    '${_weeks(plateau.weeksAt(now ?? DateTime.now()))} stil, '
     'beste ${plateauValue(plateau, plateau.best, formatters)}';
 
 /// What the coach is asked about a stalled exercise. Put in the field, never
@@ -217,26 +218,26 @@ class PlateauSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Staat stil'),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: AppCard(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-            child: Column(
-              children: [
-                for (final item in found)
-                  ListTile(
-                    title: Text(item.exercise.name),
-                    subtitle: Text(
-                      plateauLine(item.plateau, formatters, now: now),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        context.push(Routes.exerciseCharts(item.exercise.id)),
-                  ),
-              ],
-            ),
+        const SectionHeader(
+          'Staat stil',
+          padding: EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.xl,
+            kPageInset,
+            AppSpacing.xs,
           ),
+        ),
+        RowList(
+          children: [
+            for (final item in found)
+              LooseRow(
+                title: item.exercise.name,
+                subtitle: plateauLine(item.plateau, formatters, now: now),
+                trailing: const RowArrow(),
+                onTap: () =>
+                    context.push(Routes.exerciseCharts(item.exercise.id)),
+              ),
+          ],
         ),
       ],
     );

@@ -15,6 +15,7 @@ import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/exercise_image.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../progress/presentation/plateau_card.dart';
 import '../../progress/presentation/progress_providers.dart';
@@ -33,11 +34,14 @@ final _builtInCategories = [
 /// The padding of every tab: room at the bottom to scroll the last of it
 /// out from under the PR button, which floats over all four.
 const _underButton = EdgeInsets.fromLTRB(
+  kPageInset,
   AppSpacing.lg,
-  AppSpacing.lg,
-  AppSpacing.lg,
+  kPageInset,
   96,
 );
+
+/// The same for a tab of cards, or of rows that reach both edges.
+const _underButtonWide = EdgeInsets.only(top: AppSpacing.sm, bottom: 96);
 
 /// Info, history, charts and records for one exercise.
 class ExerciseDetailScreen extends ConsumerWidget {
@@ -114,7 +118,16 @@ class ExerciseDetailScreen extends ConsumerWidget {
                 label: const Text('PR-poging'),
               ),
         appBar: AppBar(
-          title: Text(row?.name ?? 'Oefening'),
+          // Two lines rather than half a name: what a grip or a stance is
+          // stands at the end.
+          title: Text(
+            row?.name ?? 'Oefening',
+            maxLines: 2,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontSize: (row?.name.length ?? 0) > 16 ? 17 : null,
+              height: 1.2,
+            ),
+          ),
           actions: [
             if (row != null) ...[
               IconButton(
@@ -155,19 +168,8 @@ class ExerciseDetailScreen extends ConsumerWidget {
           // All four in sight on a narrow phone with large letters: a name
           // gets smaller rather than fading out at the edge, as in the
           // schema's panel (DECISIONS 288).
-          bottom: TabBar(
-            labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            tabs: [
-              for (final name in const [
-                'Info',
-                'Geschiedenis',
-                'Grafieken',
-                'Records',
-              ])
-                Tab(
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(name)),
-                ),
-            ],
+          bottom: const EvenTabBar(
+            names: ['Info', 'Geschiedenis', 'Grafieken', 'Records'],
           ),
         ),
         body: exercise.when(
@@ -290,6 +292,7 @@ class _InfoTab extends ConsumerWidget {
           runSpacing: AppSpacing.sm,
           children: [
             Chip(
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               avatar: CircleAvatar(
                 backgroundColor: AppColors.forMuscle(exercise.primaryMuscle),
                 radius: 6,
@@ -300,6 +303,7 @@ class _InfoTab extends ConsumerWidget {
             ),
             for (final muscle in secondary)
               Chip(
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 avatar: CircleAvatar(
                   backgroundColor: AppColors.forMuscle(muscle),
                   radius: 6,
@@ -402,12 +406,17 @@ class _HistoryTab extends ConsumerWidget {
         }
 
         return ListView.builder(
-          padding: _underButton,
+          padding: _underButtonWide,
           itemCount: list.length,
           itemBuilder: (context, index) {
             final session = list[index];
             return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
               child: AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -519,11 +528,19 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
     );
     final plateau = ref.watch(exercisePlateauProvider(widget.exerciseId));
 
+    final theme = Theme.of(context);
+    final best = points.isEmpty
+        ? null
+        : points.reduce((a, b) => b.value > a.value ? b : a);
+
     return ListView(
-      padding: _underButton,
+      padding: _underButtonWide,
       children: [
         if (plateau != null) ...[
-          PlateauCard(found: plateau),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: PlateauCard(found: plateau),
+          ),
           MomentAnswerCard(
             moment: CoachMoment.plateau,
             subject: MomentSubject.plateau(
@@ -532,50 +549,54 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
             ),
             askNow: true,
             about: 'mijn ${plateau.exercise.name} die stilstaat',
-            padding: const EdgeInsets.only(top: AppSpacing.md),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              0,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: QuietPicker(
+              values: metrics,
+              selected: metric,
+              label: (value) => value.label,
+              shown: metric.label,
+              tooltip: 'Kies wat de lijn toont',
+              onChanged: (value) => setState(() => _metric = value),
+            ),
+          ),
+        ),
+        if (points.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+            child: _BigNumber(_format(metric, points.last.value, formatters)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              kPageInset,
+              AppSpacing.sm,
+              kPageInset,
+              0,
+            ),
+            child: Text.rich(
+              _said(theme, metric, points, formatters),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        SizedBox(
-          // As high as the chips are at this text size (DECISIONS 294).
-          height: MediaQuery.textScalerOf(context).scale(40),
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final option in metrics) ...[
-                ChoiceChip(
-                  label: Text(option.label),
-                  selected: metric == option,
-                  onSelected: (_) => setState(() => _metric = option),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        SegmentedButton<ChartRange>(
-          // Four segments in the width of a phone: "3 maanden" broke over
-          // three lines. The check mark goes - the filled segment says what
-          // is chosen - and where that is not enough, the word shrinks.
-          showSelectedIcon: false,
-          segments: [
-            for (final range in ChartRange.values)
-              ButtonSegment(
-                value: range,
-                label: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(range.label, maxLines: 1),
-                ),
-              ),
-          ],
-          selected: {_range},
-          onSelectionChanged: (s) => setState(() => _range = s.first),
-        ),
-        const SizedBox(height: AppSpacing.xl),
         TrendLineChart(
           points: points,
-          height: 240,
+          height: 220,
+          edgeToEdge: true,
           valueLabel: (value) =>
               formatExerciseMetric(metric, value, formatters),
           displayScale: switch (metric) {
@@ -588,33 +609,116 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
             _ => 1.0,
           },
         ),
-        if (points.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xl),
-          StatRow(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.md,
+            kPageInset,
+            AppSpacing.md,
+          ),
+          child: ChoiceBar(
+            values: ChartRange.values,
+            selected: _range,
+            label: (range) => range.label,
+            onChanged: (range) => setState(() => _range = range),
+          ),
+        ),
+        if (best != null)
+          RowList(
             children: [
-              StatTile(
-                value: _format(metric, points.last.value, formatters),
-                label: 'Laatste',
+              LooseRow(
+                title: 'Beste',
+                subtitle: Formatters.date(best.at),
+                value: _format(metric, best.value, formatters),
               ),
-              StatTile(
-                value: _format(
-                  metric,
-                  points.map((p) => p.value).reduce((a, b) => a > b ? a : b),
-                  formatters,
-                ),
-                label: 'Beste',
-                emphasis: true,
+              LooseRow(
+                title: 'Keer gedaan',
+                subtitle: 'Sinds ${Formatters.date(points.first.at)}',
+                value: '${points.length}',
               ),
-              StatTile(value: '${points.length}', label: 'Sessies'),
             ],
           ),
-        ],
+      ],
+    );
+  }
+
+  /// What the number is, and how far it came since the first of the line.
+  TextSpan _said(
+    ThemeData theme,
+    ExerciseMetric metric,
+    List<ChartPoint> points,
+    Formatters formatters,
+  ) {
+    final what = metric == ExerciseMetric.oneRm
+        ? 'Zoveel til je naar schatting één keer.'
+        : 'Je laatste keer, ${Formatters.relativeDay(points.last.at).toLowerCase()}.';
+    if (points.length < 2) return TextSpan(text: what);
+    final since =
+        'op ${Formatters.unbroken(Formatters.dayMonth(points.first.at))}';
+    final change = points.last.value - points.first.value;
+    final size = _format(metric, change.abs(), formatters);
+    // Compared as it is shown: a difference nobody can see is none.
+    if (_format(metric, points.last.value, formatters) ==
+        _format(metric, points.first.value, formatters)) {
+      return TextSpan(text: '$what Dat is evenveel als $since.');
+    }
+    return TextSpan(
+      text: '$what Dat is ',
+      children: [
+        TextSpan(
+          text: Formatters.unbroken('$size ${change > 0 ? 'meer' : 'minder'}'),
+          style: TextStyle(
+            color: change > 0 ? AppColors.successOf(context) : null,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        TextSpan(text: ' dan $since.'),
       ],
     );
   }
 
   String _format(ExerciseMetric metric, double value, Formatters formatters) =>
       formatExerciseMetric(metric, value, formatters, withUnit: true);
+}
+
+/// The number the page is about, with its unit small beside it.
+class _BigNumber extends StatelessWidget {
+  const _BigNumber(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final at = text.lastIndexOf(' ');
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text.rich(
+          TextSpan(
+            text: at < 0 ? text : text.substring(0, at),
+            children: [
+              if (at > 0)
+                TextSpan(
+                  text: ' ${text.substring(at + 1)}',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+          semanticsLabel: text,
+          style: theme.textTheme.displaySmall?.copyWith(
+            fontSize: 68,
+            height: 1.05,
+            fontWeight: FontWeight.w400,
+            letterSpacing: -3,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _RecordsTab extends ConsumerWidget {
@@ -645,26 +749,20 @@ class _RecordsTab extends ConsumerWidget {
         }
 
         return ListView(
-          padding: _underButton,
+          padding: _underButtonWide,
           children: [
-            for (final record in list)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.emoji_events_outlined,
-                  color: AppColors.recordOf(context),
-                ),
-                title: Text(PrType.fromWire(record.recordType).label),
-                subtitle: Text(
-                  Formatters.date(
-                    DateTime.fromMillisecondsSinceEpoch(record.achievedAt),
+            RowList(
+              children: [
+                for (final record in list)
+                  LooseRow(
+                    title: PrType.fromWire(record.recordType).label,
+                    subtitle: Formatters.date(
+                      DateTime.fromMillisecondsSinceEpoch(record.achievedAt),
+                    ),
+                    value: _value(record, formatters),
                   ),
-                ),
-                trailing: Text(
-                  _value(record, formatters),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ),
+              ],
+            ),
           ],
         );
       },

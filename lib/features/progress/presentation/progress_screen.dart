@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/calc/plateau.dart';
 import '../../../core/calc/progress_period.dart';
+import '../../../core/calc/main_lifts.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
@@ -13,6 +14,7 @@ import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/muscle_bars.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../history/presentation/history_providers.dart';
 import '../../photos/presentation/photo_providers.dart';
@@ -20,9 +22,9 @@ import 'plateau_card.dart';
 import 'progress_providers.dart';
 import 'recovery_providers.dart';
 
-/// The Voortgang tab: what has stalled, then over the period you choose
-/// whether your main exercises went up and what you did, and the way in to
-/// everything else that tracks progress - your weight among it.
+/// The Voortgang tab: over the period you choose whether your main exercises
+/// went up, what has stalled and what you did, and the way in to everything
+/// else that tracks progress - your weight among it.
 class ProgressScreen extends ConsumerWidget {
   const ProgressScreen({super.key});
 
@@ -31,7 +33,7 @@ class ProgressScreen extends ConsumerWidget {
     final period = ref.watch(progressPeriodChoiceProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Voortgang')),
+      appBar: const TabHeader(title: 'Voortgang'),
       // A column that is always built, not a list that builds what is in
       // view: scrolled out of sight, a section let go of its numbers, came
       // back empty while they loaded again, and the page jumped to the top
@@ -44,14 +46,14 @@ class ProgressScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // First, because it is the one thing here to act on - and only
-            // there while something has stalled. Above the period, because
-            // it does not follow it: stalling is measured over weeks of its
-            // own.
-            const PlateauSection(),
             const _PeriodPicker(),
             _MainLifts(period: period),
+            // What went up, then what did not: only there while something has
+            // stalled.
+            const PlateauSection(),
+            const SizedBox(height: AppSpacing.xl),
             _Training(period: period),
+            const SizedBox(height: AppSpacing.sm + 2),
             _MuscleSets(period: period),
             const _NutritionProgress(),
             _More(period: period),
@@ -72,30 +74,16 @@ class _PeriodPicker extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
+        kPageInset,
+        AppSpacing.sm,
+        kPageInset,
         0,
       ),
-      child: SegmentedButton<ProgressPeriod>(
-        expandedInsets: EdgeInsets.zero,
-        showSelectedIcon: false,
-        segments: [
-          for (final value in ProgressPeriod.values)
-            ButtonSegment(
-              value: value,
-              // On one line, a little smaller where it has to be: on a
-              // narrow phone with a large font "3 maanden" broke in two.
-              label: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(value.label, maxLines: 1, softWrap: false),
-              ),
-            ),
-        ],
-        selected: {period},
-        onSelectionChanged: (chosen) => ref
-            .read(progressPeriodChoiceProvider.notifier)
-            .choose(chosen.first),
+      child: ChoiceBar(
+        values: ProgressPeriod.values,
+        selected: period,
+        label: (value) => value.label,
+        onChanged: ref.read(progressPeriodChoiceProvider.notifier).choose,
       ),
     );
   }
@@ -118,48 +106,83 @@ class _MainLifts extends ConsumerWidget {
     // by on every change of period.
     if (lifts == null) return const SizedBox.shrink();
 
+    if (lifts.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          kPageInset,
+          AppSpacing.xl,
+          kPageInset,
+          0,
+        ),
+        child: Text(
+          'Doe een oefening twee keer in deze periode, en hier staat of ze '
+          'vooruitgaat.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // What the kilos are, once for all of them. Repetitions and a time
-        // say what they are by their unit.
+        if (_said(lifts, ref.watch(formattersProvider)) case final said?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              kPageInset,
+              AppSpacing.xl,
+              kPageInset,
+              0,
+            ),
+            child: PageTitle(said, style: theme.textTheme.headlineSmall),
+          ),
         SectionHeader(
           'Hoofdoefeningen',
-          action: lifts.any((l) => l.trend.measure == ProgressMeasure.oneRm)
-              ? Text(
-                  'geschatte 1RM',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                )
+          // What the kilos are, once for all of them. Repetitions and a time
+          // say what they are by their unit.
+          note: lifts.any((l) => l.trend.measure == ProgressMeasure.oneRm)
+              ? 'geschatte 1RM'
               : null,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: AppCard(
-            padding: lifts.isEmpty
-                ? const EdgeInsets.all(AppSpacing.lg)
-                : const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-            child: lifts.isEmpty
-                ? Text(
-                    'Doe een oefening twee keer in deze periode, en hier '
-                    'staat of ze vooruitgaat.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  )
-                : Column(
-                    children: [for (final lift in lifts) _LiftRow(lift: lift)],
-                  ),
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.xl,
+            kPageInset,
+            AppSpacing.xs,
           ),
         ),
+        RowList(children: [for (final lift in lifts) _LiftRow(lift: lift)]),
       ],
     );
   }
+
+  /// The answer in a sentence, over the ones with two ends to compare.
+  String? _said(List<MainLift> lifts, Formatters formatters) {
+    final changes = [
+      for (final lift in lifts) ?_shownChange(lift.trend, formatters),
+    ];
+    if (changes.isEmpty) return null;
+    final up = changes.where((c) => c > 0).length;
+    final all = changes.length;
+    if (up == 0) return 'Nog niet sterker in ${period.label}';
+    if (all == 1) return 'Je werd sterker op je hoofdoefening';
+    if (up == all) return 'Je werd sterker op al je hoofdoefeningen';
+    return 'Je werd sterker op $up van je $all hoofdoefeningen';
+  }
 }
 
-/// One exercise: where it stands, how far it came, and the line between -
-/// in two lines, the line beside how far it came.
+/// How far a lift came, between the two ends as they are shown: the change is
+/// what the numbers on screen add up to. Null without two ends to compare.
+int? _shownChange(LiftTrend trend, Formatters formatters) =>
+    switch (trend.earliest) {
+      final from? =>
+        _LiftRow._shown(formatters, trend.measure, trend.latest) -
+            _LiftRow._shown(formatters, trend.measure, from),
+      null => null,
+    };
+
+/// One exercise: its name, the line it made, and where it stands with how far
+/// it came under it.
 class _LiftRow extends ConsumerWidget {
   const _LiftRow({required this.lift});
 
@@ -170,10 +193,6 @@ class _LiftRow extends ConsumerWidget {
     final theme = Theme.of(context);
     final formatters = ref.watch(formattersProvider);
     final trend = lift.trend;
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-
     final what = switch (trend.measure) {
       ProgressMeasure.oneRm => 'Geschatte 1RM',
       ProgressMeasure.reps => 'Meeste herhalingen',
@@ -185,79 +204,74 @@ class _LiftRow extends ConsumerWidget {
       'sessies',
     );
     final latest = _shown(formatters, trend.measure, trend.latest);
-    // Between the two ends as they are shown, so the change is what the
-    // numbers on screen add up to.
-    final shownChange = switch (trend.earliest) {
-      final from? => latest - _shown(formatters, trend.measure, from),
-      null => null,
-    };
-    // Without two ends to compare, how often it was done.
-    final moved = shownChange == null
-        ? sessions
-        : '${Formatters.unbroken(_difference(formatters, trend.measure, shownChange))} '
-              'sinds ${Formatters.unbroken(Formatters.dayMonth(trend.since))}';
-    final up = shownChange != null && shownChange > 0;
+    final change = _shownChange(trend, formatters);
+    final up = change != null && change > 0;
     final value = _value(formatters, trend.measure, latest);
+    // Without two ends to compare, how often it was done.
+    final moved = change == null
+        ? sessions
+        : _difference(formatters, trend.measure, change);
 
     return InkWell(
       onTap: () => context.push(Routes.exerciseCharts(lift.exercise.id)),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
+          horizontal: kPageInset,
+          vertical: AppSpacing.sm + 2,
         ),
         child: MergeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
             children: [
-              // Only the value beside the name: the change has a date in
-              // it, and next to a long name on a narrow phone with a large
-              // font it ran off the card.
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      lift.exercise.name,
-                      style: theme.textTheme.titleSmall,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Text(
-                    value,
-                    // The header says it once for the eye; a screen reader
-                    // hears it with every number.
-                    semanticsLabel: '$what $value',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
+              Expanded(
+                child: Text(
+                  lift.exercise.name,
+                  style: theme.textTheme.bodyLarge,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
+              const SizedBox(width: AppSpacing.md),
+              ExcludeSemantics(
+                child: SizedBox(
+                  // The name needs the room more, in large letters.
+                  width: MediaQuery.textScalerOf(context).scale(1) > 1.2
+                      ? 48
+                      : 74,
+                  child: Sparkline(
+                    values: [for (final p in trend.points) p.value],
+                    height: 28,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: MediaQuery.textScalerOf(context).scale(80),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        value,
+                        // The header says it once for the eye; a screen
+                        // reader hears it with every number.
+                        semanticsLabel: '$what $value',
+                        style: rowValueStyle(context),
+                      ),
+                    ),
+                    Text(
                       moved,
-                      style: muted?.copyWith(
-                        color: up ? AppColors.successOf(context) : null,
+                      semanticsLabel: change == null
+                          ? null
+                          : '$moved sinds ${Formatters.dayMonth(trend.since)}',
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: up
+                            ? AppColors.successOf(context)
+                            : theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  ExcludeSemantics(
-                    child: SizedBox(
-                      width: 96,
-                      child: Sparkline(
-                        values: [for (final p in trend.points) p.value],
-                        height: 28,
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -355,92 +369,71 @@ class _Training extends ConsumerWidget {
       ),
     };
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader('Training'),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          // Without a workout in the period, one line instead of a row of
-          // noughts over a chart with no bars: that was most of a screen
-          // of nothing.
-          child: AppCard(
-            child: workouts == 0
-                ? Text(
-                    'Nog geen workouts in deze periode.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // The number of the chart below in colour, so the
-                      // two read as one.
-                      StatRow(
-                        children: [
-                          StatTile(
-                            value: formatters.count(workouts),
-                            label: 'Workouts',
-                            emphasis: measure == TrainingMeasure.workouts,
-                          ),
-                          StatTile(
-                            value: formatters.count(sets),
-                            label: 'Sets',
-                            emphasis: measure == TrainingMeasure.sets,
-                          ),
-                          StatTile(
-                            value: formatters.volume(volume),
-                            label: 'Volume',
-                            emphasis: measure == TrainingMeasure.volume,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      // On one line, a little smaller where it has to be:
-                      // on a narrow phone with a large font "Sets" fell to
-                      // a line of its own. No check mark - the filled chip
-                      // says what is chosen.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final option in TrainingMeasure.values) ...[
-                              if (option != TrainingMeasure.values.first)
-                                const SizedBox(width: AppSpacing.sm),
-                              ChoiceChip(
-                                label: Text(option.label),
-                                showCheckmark: false,
-                                visualDensity: VisualDensity.compact,
-                                selected: measure == option,
-                                onSelected: (_) => ref
-                                    .read(
-                                      trainingMeasureChoiceProvider.notifier,
-                                    )
-                                    .choose(option),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      SimpleBarChart(
-                        values: values,
-                        labels: labels,
-                        labelEvery: labelEvery,
-                        valueLabel: valueLabel,
-                        lastUnfinished: true,
-                      ),
-                    ],
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: AppSpacing.md,
+              children: [
+                Text('Training', style: _cardTitle(theme)),
+                if (workouts > 0)
+                  Text(
+                    Formatters.amount(workouts, 'workout', 'workouts'),
+                    style: rowValueStyle(context),
                   ),
-          ),
+              ],
+            ),
+            // Without a workout in the period, one line instead of a chart
+            // with no bars: that was most of a screen of nothing.
+            if (workouts == 0)
+              Text('Nog geen workouts in deze periode.', style: muted)
+            else ...[
+              Text(
+                '${Formatters.amount(sets, 'set', 'sets')}, '
+                '${formatters.volume(volume)}',
+                textAlign: TextAlign.end,
+                style: muted,
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: QuietPicker(
+                  values: TrainingMeasure.values,
+                  selected: measure,
+                  label: (value) => value.label,
+                  shown:
+                      '${measure.label} per ${period.byMonth ? 'maand' : 'week'}',
+                  tooltip: 'Kies wat de balken tonen',
+                  onChanged: ref
+                      .read(trainingMeasureChoiceProvider.notifier)
+                      .choose,
+                ),
+              ),
+              SimpleBarChart(
+                values: values,
+                labels: labels,
+                labelEvery: labelEvery,
+                valueLabel: valueLabel,
+                lastUnfinished: true,
+                height: 140,
+                barWidth: period == ProgressPeriod.fourWeeks ? 40 : 18,
+              ),
+            ],
+          ],
         ),
-      ],
+      ),
     );
   }
 }
+
+TextStyle? _cardTitle(ThemeData theme) =>
+    theme.textTheme.titleMedium?.copyWith(fontSize: 18, letterSpacing: -0.2);
 
 /// Where the sets of the period went, and which muscle has fallen behind
 /// the stretch before it.
@@ -461,52 +454,57 @@ class _MuscleSets extends ConsumerWidget {
     // To the half set: a tenth of a set a week says nothing.
     String perWeek(double sets) => formatters.decimal((sets * 2).round() / 2);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader('Sets per spiergroep'),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: AppCard(
-            child: muscles.isEmpty
-                ? Text('Nog geen sets in deze periode.', style: muted)
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.md,
                     children: [
-                      MuscleBars(
-                        bars: [
-                          for (final m in muscles)
-                            MuscleBar(
-                              muscle: m.muscle,
-                              value: m.perWeek,
-                              usual: m.usualPerWeek,
-                              label: perWeek(m.perWeek),
-                              lagging: m.lagging,
-                            ),
-                        ],
-                      ),
-                      // What the numbers are; how to read the marks is
-                      // behind the i, for whoever wants it once. In the
-                      // card rather than beside the header, where the
-                      // button made that header taller than the others.
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text('Werksets per week', style: muted),
-                          ),
-                          IconButton(
-                            tooltip: 'Over sets per spiergroep',
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.info_outline, size: 20),
-                            onPressed: () => _explainMuscleSets(context),
-                          ),
-                        ],
-                      ),
+                      Text('Sets per spiergroep', style: _cardTitle(theme)),
+                      Text('per week', style: muted),
                     ],
                   ),
-          ),
+                ),
+                // How to read the marks, for whoever wants it once.
+                IconButton(
+                  tooltip: 'Over sets per spiergroep',
+                  icon: const Icon(Icons.info_outline, size: 20),
+                  onPressed: () => _explainMuscleSets(context),
+                ),
+              ],
+            ),
+            if (muscles.isEmpty)
+              Text('Nog geen sets in deze periode.', style: muted)
+            else
+              MuscleBars(
+                bars: [
+                  for (final m in muscles)
+                    MuscleBar(
+                      muscle: m.muscle,
+                      value: m.perWeek,
+                      usual: m.usualPerWeek,
+                      label: perWeek(m.perWeek),
+                      lagging: m.lagging,
+                    ),
+                ],
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -526,6 +524,13 @@ Future<void> _explainMuscleSets(BuildContext context) => showAppSheet<void>(
       style: Theme.of(context).textTheme.bodyMedium,
     ),
   ),
+);
+
+const _heading = EdgeInsets.fromLTRB(
+  kPageInset,
+  AppSpacing.xl,
+  kPageInset,
+  AppSpacing.sm,
 );
 
 class _NutritionProgress extends ConsumerWidget {
@@ -553,9 +558,9 @@ class _NutritionProgress extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Voeding'),
+        const SectionHeader('Voeding', padding: _heading),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -613,6 +618,7 @@ class _NutritionProgress extends ConsumerWidget {
                         'Gewicht (${formatters.weightUnitLabel})',
                         style: theme.textTheme.titleSmall,
                       ),
+                      const SizedBox(height: AppSpacing.md),
                       TrendLineChart(
                         points: weights,
                         dateRange: (
@@ -648,9 +654,8 @@ class _NutritionProgress extends ConsumerWidget {
 /// passing how it stands, the way Herstel always did.
 ///
 /// What you did comes first - every workout, then this week - then what is
-/// about your body. A list on the page rather than in a card: these are ways
-/// in, and a card made them look like something to read. Your records are
-/// on Profiel, with the rest of what is about you.
+/// about your body. Your records are on Profiel, with the rest of what is
+/// about you.
 class _More extends ConsumerWidget {
   const _More({required this.period});
 
@@ -670,7 +675,7 @@ class _More extends ConsumerWidget {
       null => '',
       [] => 'Nog geen workouts',
       [..., final newest] =>
-        '${Formatters.amount(dates.length, 'workout', 'workouts')} · '
+        '${Formatters.amount(dates.length, 'workout', 'workouts')}, '
             '${last(newest)}',
     };
     final thisWeek = switch (week?.workouts) {
@@ -683,84 +688,77 @@ class _More extends ConsumerWidget {
       null => '',
       [] => "Nog geen foto's",
       [final newest, ...] =>
-        "${Formatters.amount(photos.length, 'foto', "foto's")} · "
+        "${Formatters.amount(photos.length, 'foto', "foto's")}, "
             '${last(DateTime.fromMillisecondsSinceEpoch(newest.takenAt))}',
     };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Meer'),
-        _MoreTile(
-          icon: Icons.history,
-          title: 'Geschiedenis',
-          subtitle: history,
-          onTap: () => context.push(Routes.history),
-        ),
-        _MoreTile(
-          icon: Icons.calendar_view_week_outlined,
-          title: 'Weekoverzicht',
-          subtitle: thisWeek,
-          onTap: () => context.push(Routes.weekReview),
-        ),
-        _MoreTile(
-          icon: Icons.calendar_month_outlined,
-          title: 'Maandoverzicht',
-          subtitle: 'Je maand naast de maand ervoor',
-          onTap: () => context.push(Routes.monthReview),
-        ),
-        const _RecoveryTile(),
-        _MoreTile(
-          icon: Icons.favorite_border,
-          title: 'Gezondheid',
-          subtitle: 'Slaap, HRV, hartslag en lopen',
-          onTap: () => context.push(Routes.health),
-        ),
-        _WeightTile(period: period),
-        _MoreTile(
-          icon: Icons.photo_library_outlined,
-          title: "Voortgangsfoto's",
-          subtitle: pictures,
-          onTap: () => context.push(Routes.photos),
+        const SectionHeader('Meer', padding: _heading),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: AppCard(
+            padding: EdgeInsets.zero,
+            child: RowList(
+              inset: 0,
+              children: [
+                _MoreTile(
+                  title: 'Geschiedenis',
+                  subtitle: history,
+                  onTap: () => context.push(Routes.history),
+                ),
+                _MoreTile(
+                  title: 'Weekoverzicht',
+                  subtitle: thisWeek,
+                  onTap: () => context.push(Routes.weekReview),
+                ),
+                _MoreTile(
+                  title: 'Maandoverzicht',
+                  subtitle: 'Je maand naast de maand ervoor',
+                  onTap: () => context.push(Routes.monthReview),
+                ),
+                const _RecoveryTile(),
+                _MoreTile(
+                  title: 'Gezondheid',
+                  subtitle: 'Slaap, HRV, hartslag en lopen',
+                  onTap: () => context.push(Routes.health),
+                ),
+                _WeightTile(period: period),
+                _MoreTile(
+                  title: "Voortgangsfoto's",
+                  subtitle: pictures,
+                  onTap: () => context.push(Routes.photos),
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-/// One way in under Meer: an icon on a tint, what it is, and how it stands.
+/// One way in under Meer: what it is, and how it stands.
 class _MoreTile extends StatelessWidget {
   const _MoreTile({
-    required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
 
-  final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final colours = Theme.of(context).colorScheme;
-    return ListTile(
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: colours.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        ),
-        child: Icon(icon, size: 22, color: colours.primary),
-      ),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
-    );
-  }
+  Widget build(BuildContext context) => LooseRow(
+    title: title,
+    subtitle: subtitle,
+    inset: AppSpacing.lg,
+    trailing: const RowArrow(),
+    onTap: onTap,
+  );
 }
 
 /// The way into Herstel, saying in passing how things stand.
@@ -774,7 +772,6 @@ class _RecoveryTile extends ConsumerWidget {
     final recovering = estimates.where((e) => !e.isReadyAt(now)).length;
 
     return _MoreTile(
-      icon: Icons.healing_outlined,
       title: 'Herstel',
       subtitle: recovering == 0
           ? 'Alles hersteld'
@@ -810,7 +807,7 @@ class _WeightTile extends ConsumerWidget {
       // was says how much the number still means.
       final weight = Formatters.unbroken(formatters.weight(latest.value));
       if (inPeriod.length < 2) {
-        return '$weight · ${Formatters.relativeDay(latest.at).toLowerCase()}';
+        return '$weight, ${Formatters.relativeDay(latest.at).toLowerCase()}';
       }
       final moved = formatters.toDisplayWeight(
         inPeriod.last.value - inPeriod.first.value,
@@ -822,11 +819,10 @@ class _WeightTile extends ConsumerWidget {
               '${moved > 0 ? '+' : '-'}'
               '${formatters.weight(formatters.fromDisplayWeight(moved.abs()))}',
             );
-      return '$weight · $change sinds $since';
+      return '$weight, $change sinds $since';
     }
 
     return _MoreTile(
-      icon: Icons.monitor_weight_outlined,
       title: 'Gewicht en maten',
       subtitle: switch (all) {
         null => '',

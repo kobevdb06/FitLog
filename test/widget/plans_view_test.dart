@@ -6,6 +6,7 @@ import 'package:fitlog/core/calc/plan_weeks.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/formatting/formatters.dart';
 import 'package:fitlog/core/util/paths.dart';
+import 'package:fitlog/core/widgets/rows.dart';
 import 'package:fitlog/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:fitlog/features/dashboard/presentation/today_providers.dart';
 import 'package:fitlog/features/routines/presentation/routine_providers.dart';
@@ -17,8 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
 
-/// Trainen in two: your own workouts, and the schema's - switched in the top
-/// right corner, each with its own button floating over it.
+/// Trainen in two: your own workouts, and the schema's - switched under the
+/// title.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(initialiseTestLocale);
@@ -55,7 +56,7 @@ void main() {
   }
 
   Future<void> toPlans(WidgetTester tester) async {
-    await tester.tap(find.byTooltip("Schema's"));
+    await tester.tap(find.text("Schema's"));
     // The schema, its sessions, then what was done in them: one after the
     // other.
     for (var i = 0; i < 4; i++) {
@@ -127,7 +128,9 @@ void main() {
     return ids;
   }
 
-  testWidgets('Workouts is wat het was, met + Routine', (tester) async {
+  testWidgets('Workouts is wat het was, met een plusje voor een nieuwe', (
+    tester,
+  ) async {
     await db.routinesDao.createRoutine(
       const RoutineDraft(name: 'Eigen routine', exercises: []),
     );
@@ -136,47 +139,23 @@ void main() {
 
     expect(find.text('Eigen routine'), findsOneWidget);
     expect(find.text('Sessie 1'), findsNothing);
-    expect(
-      find.widgetWithText(FloatingActionButton, 'Routine'),
-      findsOneWidget,
-    );
+    expect(find.byTooltip('Nieuwe routine'), findsOneWidget);
   });
 
-  testWidgets('de wissel staat precies in het midden, en het lijntje schuift '
-      'mee', (tester) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+  testWidgets('de wissel staat onder de titel, ook met grote letters', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pump(tester, size: const Size(360, 800));
     expect(tester.takeException(), isNull);
-
-    final workouts = tester.getCenter(find.byTooltip('Workouts'));
-    final plans = tester.getCenter(find.byTooltip("Schema's"));
-    expect((workouts.dx + plans.dx) / 2, closeTo(180, 0.5));
-    // The title and the switch stay clear of each other.
     expect(
-      tester.getRect(find.text('Trainen')).right,
-      lessThan(tester.getRect(find.byTooltip('Workouts')).left),
+      tester.getRect(find.text('Workouts')).top,
+      greaterThan(tester.getRect(find.text('Trainen')).bottom),
     );
 
-    Finder line() => find.byWidgetPredicate(
-      (w) => w is Container && w.constraints?.maxWidth == 28,
-    );
-    expect(tester.getCenter(line()).dx, closeTo(workouts.dx, 1));
-    // Under the icon, at the bottom of the bar - not through it.
-    expect(
-      tester.getRect(line()).top,
-      greaterThan(tester.getRect(find.byTooltip('Workouts')).bottom - 4),
-    );
-
-    await tester.tap(find.byTooltip("Schema's"));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    // On its way.
-    final halfway = tester.getCenter(line()).dx;
-    expect(halfway, greaterThan(workouts.dx + 1));
-    expect(halfway, lessThan(plans.dx - 1));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(tester.getCenter(line()).dx, closeTo(plans.dx, 1));
+    await tester.tap(find.text("Schema's"));
+    await tester.pumpAndSettle();
     // Search and the menu belong to your own routines.
     expect(find.byTooltip('Routine zoeken'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -189,7 +168,7 @@ void main() {
     await toPlans(tester);
 
     expect(find.text('Nog geen schema'), findsOneWidget);
-    expect(find.widgetWithText(FloatingActionButton, 'Schema'), findsOneWidget);
+    expect(find.byTooltip('Nieuw schema'), findsOneWidget);
     expect(find.byTooltip('Routine zoeken'), findsNothing);
   });
 
@@ -219,33 +198,26 @@ void main() {
     await toPlans(tester);
 
     expect(find.text('Kracht en massa'), findsOneWidget);
-    // The weeks are the ring, this week the line under the name.
+    // The weeks are the bars, this week the line above them.
     expect(semantics('Week 1 van 3'), findsOneWidget);
-    expect(find.text('1/3'), findsOneWidget);
-    expect(find.text('Rustig beginnen · 1 van 3 gedaan'), findsOneWidget);
-    expect(
-      find.byWidgetPredicate((w) => w is Icon && w.semanticLabel == 'Gedaan'),
-      findsOneWidget,
-    );
-    // And each of them once.
-    expect(find.text('Week 1 van 3'), findsNothing);
-    expect(find.textContaining('Deze week'), findsNothing);
-    expect(find.textContaining('cijfers'), findsNothing);
+    expect(find.text('Week 1 van 3. Nog 2 sessies deze week.'), findsOneWidget);
+    expect(find.text('Rustig beginnen'), findsOneWidget);
+    expect(find.text('Gedaan'), findsOneWidget);
     expect(find.text('dagen zijn een richtlijn'), findsNothing);
-    // The next is the first not done, open with what is in it, whatever
-    // day it is meant for.
+    // The next is the first not done, whatever day it is meant for.
     final start = find.widgetWithText(FilledButton, 'Start');
     expect(start, findsOneWidget);
-    expect(
-      tester.getTopLeft(start).dy,
-      greaterThan(tester.getTopLeft(find.text('Sessie 2')).dy),
+    final row = find.ancestor(
+      of: find.text('Sessie 2'),
+      matching: find.byType(LooseRow),
     );
-    expect(
-      tester.getTopLeft(start).dy,
-      lessThan(tester.getTopLeft(find.text('Sessie 3')).dy),
-    );
-    expect(find.text('Nog geen oefeningen'), findsOneWidget);
+    expect(find.descendant(of: row, matching: start), findsOneWidget);
+    // Lighter is there once you open it.
+    expect(find.text('Lichter'), findsNothing);
+    await tester.tap(find.text('Sessie 2'));
+    await tester.pump();
     expect(find.widgetWithText(OutlinedButton, 'Lichter'), findsOneWidget);
+    expect(start, findsOneWidget);
   });
 
   testWidgets('een tik op een andere sessie zet die open', (tester) async {
@@ -256,12 +228,17 @@ void main() {
     await tester.tap(find.text('Sessie 3'));
     await tester.pump();
 
-    final start = find.widgetWithText(FilledButton, 'Start');
-    expect(start, findsOneWidget);
+    final starts = find.widgetWithText(FilledButton, 'Start');
     expect(
-      tester.getTopLeft(start).dy,
+      tester.getTopLeft(starts.last).dy,
       greaterThan(tester.getTopLeft(find.text('Sessie 3')).dy),
     );
+    expect(find.widgetWithText(OutlinedButton, 'Lichter'), findsOneWidget);
+
+    // And shut again.
+    await tester.tap(find.text('Sessie 3'));
+    await tester.pump();
+    expect(find.text('Lichter'), findsNothing);
   });
 
   testWidgets('onder ⋮: een nieuw schema, wat dit schema is, en stoppen', (
@@ -271,18 +248,18 @@ void main() {
     await pump(tester);
     await toPlans(tester);
     // While one is followed, nothing floats over its sessions.
-    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byTooltip('Nieuw schema'), findsNothing);
 
     await tester.tap(find.byTooltip('Meer'));
     await tester.pumpAndSettle();
     expect(find.text('Nieuw schema'), findsOneWidget);
     expect(find.text('Stoppen'), findsOneWidget);
 
-    await tester.tap(find.text('Over dit schema'));
+    await tester.tap(find.text('Over dit schema').last);
     await tester.pumpAndSettle();
     expect(find.text('push/pull/legs'), findsOneWidget);
-    expect(find.text('FitLog stelt ze bij'), findsOneWidget);
-    expect(find.text('Rustig beginnen'), findsOneWidget);
+    expect(find.text('FitLog stelt ze bij'), findsWidgets);
+    expect(find.text('Rustig beginnen'), findsWidgets);
     expect(find.text('Deload: elke sessie lichter'), findsOneWidget);
   });
 
@@ -299,13 +276,13 @@ void main() {
 
     await tester.tap(find.byTooltip('Meer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Over dit schema'));
+    await tester.tap(find.text('Over dit schema').last);
     await tester.pumpAndSettle();
 
     final now = DateTime.now();
     final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
     final split = tester.getRect(find.text('push/pull/legs'));
-    final numbers = tester.getRect(find.text('De coach zet ze elke week'));
+    final numbers = tester.getRect(find.text('De coach zet ze elke week').last);
     final began = tester.getRect(
       find.text(Formatters.weekdayDayMonthShort(monday)),
     );
@@ -315,7 +292,7 @@ void main() {
     // to count here.)
     expect(
       numbers.left,
-      closeTo(tester.getRect(find.text('Cijfers')).right + 12, 1),
+      closeTo(tester.getRect(find.text('Cijfers').last).right + 12, 1),
     );
     // And all three against the right edge.
     expect(numbers.right, closeTo(split.right, 1));
@@ -437,12 +414,10 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(semantics('Week 1 van 3'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
+    await tester.tap(find.text('Sessie 2'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
     expect(find.widgetWithText(OutlinedButton, 'Lichter'), findsOneWidget);
-    // The conversation and ⋮ fit beside the switch.
-    expect(
-      tester.getRect(find.byTooltip('Gesprek met de coach')).left,
-      greaterThan(tester.getRect(find.byTooltip("Schema's")).right),
-    );
   });
 
   testWidgets('een lopend schema: tot de laatste sessie in beeld', (
@@ -461,33 +436,6 @@ void main() {
     page.position.jumpTo(page.position.maxScrollExtent);
     await tester.pump();
 
-    expect(find.byType(FloatingActionButton), findsNothing);
     expect(tester.getRect(find.text('Sessie 7')).bottom, lessThan(640));
-  });
-
-  testWidgets('zonder lopend schema komt wat onderaan staat boven de knop '
-      'uit', (tester) async {
-    for (var i = 1; i <= 9; i++) {
-      await draft('d-$i', 'Ontwerp $i');
-    }
-    await pump(tester, size: const Size(360, 640));
-    await toPlans(tester);
-
-    final page = tester.state<ScrollableState>(
-      find.descendant(
-        of: find.byType(ListView),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    page.position.jumpTo(page.position.maxScrollExtent);
-    await tester.pump();
-
-    // Whichever of them comes last.
-    final last = tester
-        .widgetList<Text>(find.textContaining('Ontwerp '))
-        .map((text) => tester.getRect(find.byWidget(text)))
-        .reduce((a, b) => a.bottom > b.bottom ? a : b);
-    final button = tester.getRect(find.byType(FloatingActionButton));
-    expect(last.bottom, lessThan(button.top));
   });
 }

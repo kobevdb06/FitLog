@@ -12,10 +12,12 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/colour_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/line_icon.dart';
 import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/search_field.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../dashboard/domain/today_plan.dart';
@@ -241,14 +243,10 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
                 AppSpacing.md,
                 AppSpacing.md,
               ),
-              child: TextField(
+              child: SearchField(
                 controller: _search,
                 autofocus: true,
-                textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                  hintText: 'Zoek op naam, map of spiergroep',
-                  prefixIcon: Icon(Icons.search),
-                ),
+                hint: 'Naam, map of spiergroep',
                 onChanged: (_) => setState(() {}),
               ),
             )
@@ -753,14 +751,7 @@ class _RoutineTile extends ConsumerWidget {
             inset: inset,
             leading: colour == null
                 ? null
-                : Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: colour,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+                : ColourDot(colorIndex: routine.colorIndex, size: 10),
             title: routine.name,
             subtitle: [
               if (matching && summary.muscles.isNotEmpty)

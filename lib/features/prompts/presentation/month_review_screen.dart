@@ -7,7 +7,10 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/muscle_bars.dart';
 import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/week_navigator.dart';
+import '../../progress/presentation/sleep_section.dart';
 import '../data/moment_facts.dart';
 import '../domain/coach_moments.dart';
 import 'moment_answer_card.dart';
@@ -32,13 +35,26 @@ final monthNumbersProvider = FutureProvider.autoDispose
 bool monthReadyForCoach(DateTime start, DateTime now) =>
     !now.isBefore(DateTime(start.year, start.month + 1, 1, kMonthHour));
 
-/// The list has a margin of its own: a heading adds what is left.
-const EdgeInsets _header = EdgeInsets.fromLTRB(
-  AppSpacing.md,
-  AppSpacing.xl,
-  AppSpacing.md,
-  AppSpacing.sm,
-);
+/// `16 trainingen, 3 meer dan in oktober`: what the month comes to. A month
+/// that still runs is not held against a whole one.
+String monthSentence(
+  DateTime start, {
+  required int workouts,
+  required int before,
+  required bool running,
+}) {
+  final name = Formatters.monthName(start);
+  if (workouts == 0) {
+    return running ? 'Nog niet getraind in $name' : 'Niet getraind in $name';
+  }
+  final count = Formatters.amount(workouts, 'training', 'trainingen');
+  if (running) return '$count tot nu toe';
+  if (before == 0) return '$count in $name';
+  final last = Formatters.monthName(DateTime(start.year, start.month - 1));
+  final more = workouts - before;
+  if (more == 0) return '$count, evenveel als in $last';
+  return '$count, ${more.abs()} ${more > 0 ? 'meer' : 'minder'} dan in $last';
+}
 
 /// Voortgang → Maandoverzicht: a month at a time, the numbers next to the
 /// month before, and what the coach says once it is over.
@@ -77,39 +93,28 @@ class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
     final ready = monthReadyForCoach(_start, now);
     final subject = MomentSubject.month(_start);
 
-    String compared(num now, num before, String Function(num) show) =>
-        before == 0 ? show(now) : '${show(now)} (was ${show(before)})';
+    final before = Formatters.monthName(
+      DateTime(_start.year, _start.month - 1),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Maandoverzicht')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.sm,
-          AppSpacing.md,
-          AppSpacing.xl,
-        ),
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
         children: [
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Vorige maand',
-                onPressed: () => _move(-1),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: Text(
-                  Formatters.monthYear(_start),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Volgende maand',
-                onPressed: _start.isBefore(current) ? () => _move(1) : null,
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
+          PeriodHeader(
+            title: Formatters.monthYear(_start),
+            subtitle: switch ((now.year - _start.year) * 12 +
+                now.month -
+                _start.month) {
+              <= 0 => 'Deze maand',
+              1 => 'Vorige maand',
+              final back => '$back maanden geleden',
+            },
+            previous: 'Vorige maand',
+            next: 'Volgende maand',
+            onPrevious: () => _move(-1),
+            onNext: _start.isBefore(current) ? () => _move(1) : null,
           ),
           if (numbers == null)
             const Padding(
@@ -117,40 +122,42 @@ class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
               child: Center(child: CircularProgressIndicator()),
             )
           else ...[
-            const SizedBox(height: AppSpacing.md),
-            Loose(
-              child: StatRow(
-                children: [
-                  StatTile(
-                    value: '${numbers.month.workouts}',
-                    label: 'Workouts',
-                  ),
-                  StatTile(value: '${numbers.month.sets}', label: 'Sets'),
-                ],
+            OpeningSentence(
+              monthSentence(
+                _start,
+                workouts: numbers.month.workouts,
+                before: numbers.previous.workouts,
+                running: !_start.isBefore(current),
               ),
+              more: numbers.previous.workouts == 0
+                  ? 'Geen trainingen de maand ervoor.'
+                  : !_start.isBefore(current)
+                  ? 'In $before waren het er ${numbers.previous.workouts}.'
+                  : null,
             ),
-            const SizedBox(height: AppSpacing.md),
-            Loose(
-              child: StatRow(
-                children: [
-                  StatTile(
-                    value: formatters.volume(numbers.month.volumeKg),
-                    label: 'Volume',
+            RowList(
+              children: [
+                for (final (title, value, was) in [
+                  ('Sets', '${numbers.month.sets}', '${numbers.previous.sets}'),
+                  (
+                    'Volume',
+                    formatters.volume(numbers.month.volumeKg),
+                    formatters.volume(numbers.previous.volumeKg),
                   ),
-                  StatTile(value: '${numbers.month.records}', label: 'Records'),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Loose(
-              child: Text(
-                numbers.previous.workouts == 0
-                    ? 'Geen trainingen de maand ervoor.'
-                    : 'De maand ervoor: '
-                          '${Formatters.amount(numbers.previous.workouts, 'workout', 'workouts')}, '
-                          '${numbers.previous.sets} sets.',
-                style: muted,
-              ),
+                  (
+                    'Records',
+                    '${numbers.month.records}',
+                    '${numbers.previous.records}',
+                  ),
+                ])
+                  LooseRow(
+                    title: title,
+                    subtitle: numbers.previous.workouts == 0
+                        ? null
+                        : 'In $before $was',
+                    value: value,
+                  ),
+              ],
             ),
             if (numbers.month.workouts > 0 || ready)
               MomentAnswerCard(
@@ -160,57 +167,100 @@ class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
                 onlyAnswered: !ready,
                 title: 'De coach over je maand',
                 about: 'mijn maand ${Formatters.monthYear(_start)}',
-                padding: const EdgeInsets.only(top: AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  0,
+                ),
               ),
-            if (numbers.month.muscles.isNotEmpty) ...[
-              const SectionHeader('Sets per spiergroep', padding: _header),
-              for (final MapEntry(key: muscle, value: sets)
-                  in numbers.month.muscles.entries)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Row(
+            if (numbers.month.muscles.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  0,
+                ),
+                child: AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: Text(Formatters.muscle(muscle))),
-                      Text(
-                        compared(
-                          sets,
-                          numbers.previous.muscles[muscle] ?? 0,
-                          (v) => '$v',
-                        ),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                      const SectionHeader(
+                        'Sets per spiergroep',
+                        padding: EdgeInsets.only(bottom: AppSpacing.sm),
                       ),
+                      MuscleBars(
+                        gap: AppSpacing.sm,
+                        bars: [
+                          for (final MapEntry(key: muscle, value: sets)
+                              in numbers.month.muscles.entries)
+                            MuscleBar(
+                              muscle: muscle,
+                              value: sets.toDouble(),
+                              label: '$sets',
+                              difference: numbers.previous.workouts == 0
+                                  ? null
+                                  : _difference(
+                                      sets -
+                                          (numbers.previous.muscles[muscle] ??
+                                              0),
+                                    ),
+                            ),
+                        ],
+                      ),
+                      if (numbers.previous.workouts > 0) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Text('Rechts het verschil met $before.', style: muted),
+                      ],
                     ],
                   ),
                 ),
-            ],
-            if (numbers.month.weightFirst case final first?) ...[
-              const SectionHeader('Gewicht', padding: _header),
-              Loose(
-                child: Text(
-                  numbers.month.weightLast == first
-                      ? formatters.weight(first)
-                      : 'Van ${formatters.weight(first)} naar '
-                            '${formatters.weight(numbers.month.weightLast!)}',
-                ),
               ),
-            ],
-            if (numbers.month.sleepMinutes case final minutes?) ...[
-              const SectionHeader('Slaap', padding: _header),
-              Loose(
-                child: Text(
-                  '${minutes ~/ 60} u ${minutes % 60} per nacht'
-                  '${numbers.previous.sleepMinutes == null ? '' : ' (was ${numbers.previous.sleepMinutes! ~/ 60} u ${numbers.previous.sleepMinutes! % 60})'}',
-                ),
+            if (numbers.month.weightFirst != null ||
+                numbers.month.sleepMinutes != null) ...[
+              const SectionHeader('Lichaam'),
+              RowList(
+                children: [
+                  if (numbers.month.weightFirst case final first?)
+                    _weight(first, numbers.month.weightLast!, formatters),
+                  if (numbers.month.sleepMinutes case final minutes?)
+                    LooseRow(
+                      title: 'Slaap per nacht',
+                      subtitle: switch (numbers.previous.sleepMinutes) {
+                        final was? =>
+                          'In $before ${nightLength(Duration(minutes: was))}',
+                        null => null,
+                      },
+                      value: nightLength(Duration(minutes: minutes)),
+                    ),
+                ],
               ),
             ],
           ],
         ],
       ),
+    );
+  }
+
+  static String _difference(int sets) => sets == 0
+      ? 'gelijk'
+      : sets > 0
+      ? '+$sets'
+      : '−${-sets}';
+
+  static Widget _weight(double first, double last, Formatters formatters) {
+    // From what is shown: 79,4 to 80,1 is 0,7, whatever is behind it.
+    final change = last - first;
+    if (first == last) {
+      return LooseRow(title: 'Gewicht', value: formatters.weight(first));
+    }
+    return LooseRow(
+      title: 'Gewicht',
+      subtitle:
+          'Van ${formatters.weightValue(first)} naar '
+          '${formatters.weight(last)}',
+      value: '${change > 0 ? '+' : '−'}${formatters.weight(change.abs())}',
     );
   }
 }

@@ -26,7 +26,8 @@ class RoutineDraft {
   final String? notes;
   final String? folderId;
 
-  /// A position in `AppColors.routinePalette`, or null for no colour.
+  /// A position in `AppColors.routinePalette`, a colour of your own as an
+  /// opaque ARGB value, or null for no colour (DECISIONS 354).
   final int? colorIndex;
   final List<RoutineExerciseDraft> exercises;
 }

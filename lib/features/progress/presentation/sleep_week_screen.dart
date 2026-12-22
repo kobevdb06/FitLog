@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/common.dart';
 import '../../../core/widgets/week_navigator.dart';
+import '../../../core/widgets/rows.dart';
 import 'recovery_providers.dart';
 import 'sleep_section.dart';
 import 'sleep_stages_bar.dart';
@@ -62,71 +62,59 @@ class _Nights extends ConsumerWidget {
     );
     final scores = [for (final n in nights) nightScore(n, vitals).value];
 
+    final average = (scores.reduce((a, b) => a + b) / scores.length).round();
+    final stages = {
+      for (final n in nights)
+        for (final (stage, _) in stagesOf(n)) stage,
+    };
+    final fromWatch = nights.any((n) => n.source != null);
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        32,
-      ),
+      padding: const EdgeInsets.only(bottom: 32),
       children: [
-        StatRow(
+        OpeningSentence(
+          'Je sliep gemiddeld ${stageLength(minutes ~/ nights.length)}',
+          more:
+              'Gemiddelde slaapscore $average, over '
+              '${nights.length == 1 ? '1 nacht' : '${nights.length} nachten'}.',
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (stages.isNotEmpty) ...[
+          SleepStagesLegend(stages: stages),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        CardRows(
           children: [
-            StatTile(
-              value: stageLength(minutes ~/ nights.length),
-              label: 'Gemiddeld per nacht',
-            ),
-            StatTile(
-              value:
-                  '${(scores.reduce((a, b) => a + b) / scores.length).round()}',
-              label: 'Gemiddelde slaapscore',
-            ),
-            StatTile(
-              value: '${nights.length}',
-              label: nights.length == 1 ? 'Nacht' : 'Nachten',
-            ),
+            for (final night in nights)
+              NightRow(
+                row: night,
+                score: nightScore(night, vitals),
+                onTap: () => editNight(
+                  context,
+                  ref,
+                  wakeDay: DateTime.fromMillisecondsSinceEpoch(night.wokeAt),
+                  existing: night,
+                ),
+              ),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        for (final night in nights)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NightRow(
-                    row: night,
-                    score: nightScore(night, vitals),
-                    showStages: false,
-                    onTap: () => editNight(
-                      context,
-                      ref,
-                      wakeDay: DateTime.fromMillisecondsSinceEpoch(
-                        night.wokeAt,
-                      ),
-                      existing: night,
-                    ),
-                  ),
-                  if (SleepStagesBar.hasStages(
-                    light: night.lightMinutes,
-                    rem: night.remMinutes,
-                    deep: night.deepMinutes,
-                  )) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    SleepStagesBar(
-                      length: Duration(
-                        milliseconds: night.wokeAt - night.fellAsleepAt,
-                      ),
-                      light: night.lightMinutes,
-                      rem: night.remMinutes,
-                      deep: night.deepMinutes,
-                    ),
-                  ],
-                ],
-              ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.md,
+            kPageInset,
+            0,
+          ),
+          child: Text(
+            [
+              if (fromWatch) 'Van je horloge, via Health Connect.',
+              'Tik op een nacht om ze aan te passen.',
+            ].join(' '),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+        ),
       ],
     );
   }

@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/features/health/presentation/heart_rate_week_screen.dart';
 import 'package:fitlog/features/morning/domain/morning_facts.dart';
 import 'package:fitlog/features/morning/presentation/report_week_screen.dart';
+import 'package:fitlog/features/progress/presentation/sleep_section.dart';
 import 'package:fitlog/features/progress/presentation/sleep_week_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,11 +84,11 @@ void main() {
       });
       await pump(tester, SleepWeekScreen(now: now));
 
-      expect(find.text('28/9 – 4/10'), findsOneWidget);
+      expect(find.text('28 september tot 4 oktober'), findsOneWidget);
       expect(find.text('Deze week'), findsOneWidget);
-      expect(find.textContaining('zaterdag 3 oktober'), findsOneWidget);
-      expect(find.textContaining('vrijdag 2 oktober'), findsOneWidget);
-      expect(find.textContaining('25 september'), findsNothing);
+      expect(find.textContaining('Zaterdag 3 okt'), findsOneWidget);
+      expect(find.textContaining('Vrijdag 2 okt'), findsOneWidget);
+      expect(find.textContaining('25 sep'), findsNothing);
       // Geen weken uit de toekomst.
       final next = tester.widget<IconButton>(
         find.widgetWithIcon(IconButton, Icons.chevron_right),
@@ -97,9 +98,9 @@ void main() {
       await tester.tap(find.byTooltip('Vorige week'));
       await tester.pumpAndSettle();
 
-      expect(find.text('21/9 – 27/9'), findsOneWidget);
-      expect(find.textContaining('25 september'), findsOneWidget);
-      expect(find.textContaining('zaterdag 3 oktober'), findsNothing);
+      expect(find.text('21 tot 27 september'), findsOneWidget);
+      expect(find.textContaining('25 sep'), findsOneWidget);
+      expect(find.textContaining('Zaterdag 3 okt'), findsNothing);
 
       await tester.tap(find.byTooltip('Vorige week'));
       await tester.pumpAndSettle();
@@ -118,11 +119,18 @@ void main() {
       );
       await pump(tester, SleepWeekScreen(now: now));
 
-      expect(find.textContaining('Licht 4 u'), findsOneWidget);
-      expect(find.textContaining('REM 1 u 40'), findsOneWidget);
-      expect(find.textContaining('Diep 1 u 20'), findsOneWidget);
-      // De fasen staan niet ook nog eens als tekstregel.
-      expect(find.text('licht 4 u, REM 1 u 40, diep 1 u 20'), findsNothing);
+      for (final stage in ['Diep', 'REM', 'Licht']) {
+        expect(find.text(stage), findsOneWidget);
+      }
+      // Hoe lang elke fase was: voor een schermlezer op de balk, en in
+      // cijfers bij de nacht zelf.
+      const lengths =
+          'Diep 1 u 20, REM 1 u 40, licht 4 u, wakker of niet ingedeeld 1 u';
+      expect(find.bySemanticsLabel(RegExp(lengths)), findsOneWidget);
+      expect(find.text('$lengths.'), findsNothing);
+      await tester.tap(find.byType(NightRow));
+      await tester.pumpAndSettle();
+      expect(find.text('$lengths.'), findsOneWidget);
     });
 
     testWidgets('de rapporten van deze week', (tester) async {
@@ -184,11 +192,12 @@ void main() {
 
       expect(find.text('Sessie w1'), findsOneWidget);
       expect(find.text('Sessie w2'), findsOneWidget);
-      expect(find.textContaining('gem. 120, max. 150 bpm'), findsOneWidget);
+      expect(find.text('120'), findsOneWidget);
+      expect(find.text('tot 150'), findsOneWidget);
       expect(find.textContaining('geen hartslag gemeten'), findsOneWidget);
       expect(find.text('Sessie w3'), findsNothing);
       // Het gemiddelde telt alleen wat gemeten werd.
-      expect(find.text('120 bpm'), findsOneWidget);
+      expect(find.text('Gemiddeld 120 tijdens je trainingen'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Vorige week'));
       await tester.pumpAndSettle();

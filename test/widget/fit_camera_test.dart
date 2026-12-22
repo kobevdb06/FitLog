@@ -88,6 +88,9 @@ void main() {
     expect(find.text('Voortgangsfoto'), findsOneWidget);
     expect(log, ['open back']);
     expect(find.text('Gebruiken'), findsNothing);
+    // The shutter is under your thumb, not in the middle of the picture.
+    final shutter = tester.getBottomLeft(find.bySemanticsLabel('Foto maken'));
+    expect(shutter.dy, greaterThan(740));
 
     await tester.tap(find.bySemanticsLabel('Foto maken'));
     await tester.pumpAndSettle();
@@ -115,7 +118,7 @@ void main() {
     expect(find.text('Gebruiken'), findsNothing);
 
     // A page of its own closes with the cross.
-    await tester.tap(find.byType(CloseButton));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
     expect(await result, isNull);
     expect(log.last, 'close');

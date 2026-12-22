@@ -8,11 +8,12 @@ import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/colour_picker.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/dashed_button.dart';
 import '../../../core/widgets/dialogs.dart';
-import '../../../core/widgets/exercise_avatar.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
@@ -21,6 +22,7 @@ import '../../../core/widgets/rows.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../exercises/presentation/exercise_library_screen.dart';
 import '../../workout/domain/set_columns.dart';
+import '../domain/plan_summary.dart';
 import 'coach_folder.dart';
 import 'routine_providers.dart';
 
@@ -57,6 +59,14 @@ class _DraftSet {
   double? distanceM;
 
   /// What the column rule needs to see of this set.
+  PlannedSet get planned => (
+    type: setType,
+    weightKg: weightKg,
+    reps: reps,
+    durationSeconds: durationSeconds,
+    distanceM: distanceM,
+  );
+
   SetValues get values => (
     weightKg: weightKg,
     reps: reps,
@@ -90,6 +100,9 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
   /// coach's folder asks first; it being there already does not.
   String? _startFolderId;
   int? _colorIndex;
+
+  /// The one exercise whose sets are in sight; the others are a row each.
+  _DraftExercise? _open;
   bool _loaded = false;
   bool _saving = false;
 
@@ -157,6 +170,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
         ),
       ),
     );
+    _open = _exercises.firstOrNull;
   }
 
   // --- Editing --------------------------------------------------------------
@@ -174,7 +188,11 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
     setState(() {
       for (final id in picked) {
         final row = byId[id];
-        if (row != null) _exercises.add(_DraftExercise(exercise: row));
+        if (row == null) continue;
+        final added = _DraftExercise(exercise: row);
+        _exercises.add(added);
+        // The first new one opens: its sets are what comes next.
+        if (id == picked.first) _open = added;
       }
     });
   }
@@ -194,6 +212,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
     if (rows.isEmpty) return;
     setState(() {
       final old = _exercises[index];
+      final wasOpen = _open == old;
       _exercises[index] = _DraftExercise(
         exercise: rows.first,
         restSeconds: old.restSeconds,
@@ -201,6 +220,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
         notes: old.notes,
         sets: old.sets,
       );
+      if (wasOpen) _open = _exercises[index];
     });
   }
 
@@ -324,6 +344,47 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
     });
   }
 
+  Future<void> _editRest(_DraftExercise draft) async {
+    final result = await showKeypadSheet(
+      context: context,
+      kind: KeypadFieldKind.duration,
+      initialValue: KeypadValue.fromNumber(draft.restSeconds, decimals: 0),
+      unitLabel: 'sec',
+      title: 'Rust tussen sets',
+    );
+    if (result == null) return;
+    setState(() => draft.restSeconds = result.intValue);
+  }
+
+  Future<void> _editNote(_DraftExercise draft) async {
+    final note = await promptForText(
+      context,
+      title: 'Notitie',
+      initialValue: draft.notes,
+      maxLines: 3,
+    );
+    if (note == null) return;
+    setState(() => draft.notes = note.trim().isEmpty ? null : note.trim());
+  }
+
+  ReorderSummary _summaryOf(
+    _DraftExercise draft,
+    Formatters formatters, {
+    Widget? menu,
+  }) {
+    final group = draft.supersetGroup;
+    return ReorderSummary(
+      title: draft.exercise.name,
+      subtitle: setsAndWeight([
+        for (final set in draft.sets) set.planned,
+      ], formatters),
+      accent: group == null
+          ? null
+          : AppColors.supersets[group % AppColors.supersets.length],
+      trailing: menu,
+    );
+  }
+
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
@@ -399,12 +460,17 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Routine'),
+        title: Text(widget.routineId == null ? 'Nieuw' : 'Bewerken'),
+        titleSpacing: 0,
         actions: [
-          TextButton(
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, AppSpacing.minTouch),
+            ),
             onPressed: _saving ? null : _save,
             child: const Text('Opslaan'),
           ),
+          const SizedBox(width: AppSpacing.md),
         ],
       ),
       // The same cards as a running session's, put in order the same way.
@@ -417,6 +483,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
           onFolder: (value) => _pickFolder(value, folders),
           colorIndex: _colorIndex,
           onColour: (value) => setState(() => _colorIndex = value),
+          count: _exercises.length,
         ),
         itemCount: _exercises.length,
         // The draft itself, not its place: the same exercise can be in a
@@ -424,7 +491,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
         keyOf: (index) => ObjectKey(_exercises[index]),
         itemPadding: const EdgeInsets.fromLTRB(
           AppSpacing.md,
-          AppSpacing.xs,
+          0,
           AppSpacing.md,
           AppSpacing.sm,
         ),
@@ -432,31 +499,35 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
           final item = _exercises.removeAt(from);
           _exercises.insert(to, item);
         }),
-        summaryOf: (index) {
-          final draft = _exercises[index];
-          final group = draft.supersetGroup;
-          return ReorderSummary(
-            leading: ExerciseAvatar(exercise: draft.exercise, size: 32),
-            title: draft.exercise.name,
-            subtitle: Formatters.amount(draft.sets.length, 'set', 'sets'),
-            accent: group == null
-                ? null
-                : AppColors.supersets[group % AppColors.supersets.length],
-          );
-        },
+        summaryOf: (index) => _summaryOf(_exercises[index], formatters),
         cardBuilder: (context, index, handle) {
           final draft = _exercises[index];
-          return _ExerciseEditorCard(
-            handle: handle,
-            draft: draft,
-            formatters: formatters,
+          final menu = _ExerciseMenu(
+            grouped: draft.supersetGroup != null,
             canSuperset: index + 1 < _exercises.length,
             onRemove: () => setState(() {
               _exercises.removeAt(index);
+              if (_open == draft) _open = null;
               _dropLoneSupersets();
             }),
             onReplace: () => _replaceExercise(index),
             onToggleSuperset: () => _toggleSuperset(index),
+            onRest: () => _editRest(draft),
+            onNote: () => _editNote(draft),
+          );
+          if (_open != draft) {
+            return FoldedCard(
+              summary: _summaryOf(draft, formatters, menu: menu),
+              handle: handle,
+              onTap: () => setState(() => _open = draft),
+            );
+          }
+          return _ExerciseEditorCard(
+            handle: handle,
+            menu: menu,
+            onFold: () => setState(() => _open = null),
+            draft: draft,
+            formatters: formatters,
             onAddSet: () => setState(() {
               final last = draft.sets.isEmpty ? null : draft.sets.last;
               draft.sets.add(
@@ -474,32 +545,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
             }),
             onEditValue: (set, kind) => _editSetValue(set, kind, formatters),
             onSetType: (set, type) => setState(() => set.setType = type),
-            onRest: () async {
-              final result = await showKeypadSheet(
-                context: context,
-                kind: KeypadFieldKind.duration,
-                initialValue: KeypadValue.fromNumber(
-                  draft.restSeconds,
-                  decimals: 0,
-                ),
-                unitLabel: 'sec',
-                title: 'Rust tussen sets',
-              );
-              if (result == null) return;
-              setState(() => draft.restSeconds = result.intValue);
-            },
-            onNote: () async {
-              final note = await promptForText(
-                context,
-                title: 'Notitie',
-                initialValue: draft.notes,
-                maxLines: 3,
-              );
-              if (note == null) return;
-              setState(
-                () => draft.notes = note.trim().isEmpty ? null : note.trim(),
-              );
-            },
+            onRest: () => _editRest(draft),
           );
         },
         footer: Padding(
@@ -507,14 +553,13 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
           // behind the keyboard and the navigation bar.
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.md,
-            AppSpacing.sm,
+            0,
             AppSpacing.md,
             AppSpacing.lg + 120,
           ),
-          child: OutlinedButton.icon(
+          child: DashedButton(
+            label: 'Oefening toevoegen',
             onPressed: _addExercises,
-            icon: const Icon(Icons.add),
-            label: const Text('Oefening toevoegen'),
           ),
         ),
       ),
@@ -522,7 +567,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends StatefulWidget {
   const _Header({
     required this.nameController,
     required this.notesController,
@@ -531,6 +576,7 @@ class _Header extends StatelessWidget {
     required this.onFolder,
     required this.colorIndex,
     required this.onColour,
+    required this.count,
   });
 
   final TextEditingController nameController;
@@ -541,108 +587,337 @@ class _Header extends StatelessWidget {
   final int? colorIndex;
   final ValueChanged<int?> onColour;
 
+  /// How many exercises there are.
+  final int count;
+
+  @override
+  State<_Header> createState() => _HeaderState();
+}
+
+class _HeaderState extends State<_Header> {
+  bool _colours = false;
+  final _nameFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _nameFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _note() async {
+    final note = await promptForText(
+      context,
+      title: 'Notitie',
+      initialValue: widget.notesController.text,
+      maxLines: 4,
+    );
+    if (note == null || !mounted) return;
+    setState(() => widget.notesController.text = note.trim());
+  }
+
+  Future<void> _folder() async {
+    final picked = await pickFolder(
+      context,
+      current: widget.folderId,
+      folders: widget.folders,
+    );
+    if (picked != null) widget.onFolder(picked.id);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        children: [
-          TextField(
-            controller: nameController,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Naam'),
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final line = UnderlineInputBorder(
+      borderSide: BorderSide(color: AppColors.edgeOf(context)),
+    );
+    final note = widget.notesController.text.trim();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.sm,
+            kPageInset,
+            AppSpacing.lg,
           ),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
-            controller: notesController,
-            maxLines: 2,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Notitie'),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Loose(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Kleur',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+          child: Semantics(
+            label: 'Naam',
+            child: TextField(
+              controller: widget.nameController,
+              focusNode: _nameFocus,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              keyboardType: TextInputType.text,
+              minLines: 1,
+              maxLines: 2,
+              style: theme.textTheme.headlineMedium,
+              decoration: InputDecoration(
+                filled: false,
+                hintText: 'Naam',
+                hintStyle: theme.textTheme.headlineMedium?.copyWith(
+                  color: muted,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.sm,
+                ),
+                border: line,
+                enabledBorder: line,
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: theme.colorScheme.onSurface,
+                    width: 2,
+                  ),
+                ),
+                suffixIcon: ExcludeSemantics(
+                  child: IconButton(
+                    onPressed: _nameFocus.requestFocus,
+                    icon: Icon(Icons.edit_outlined, size: 20, color: muted),
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          ColourPicker(selected: colorIndex, onChanged: onColour),
-          if (folders.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            PickerField(
-              label: 'Map',
-              leading: Icon(
-                folders.any((f) => f.id == folderId)
-                    ? Icons.folder_outlined
-                    : Icons.folder_off_outlined,
-              ),
-              // An id that is not in the list is a folder that was deleted
-              // while this editor was open; the routines in it moved to the
-              // top level, so that is what this says rather than throwing.
-              text:
-                  folders
-                      .where((f) => f.id == folderId)
-                      .map((f) => f.name)
-                      .firstOrNull ??
-                  'Geen map',
-              muted: !folders.any((f) => f.id == folderId),
-              onTap: () async {
-                final picked = await pickFolder(
-                  context,
-                  current: folderId,
-                  folders: folders,
-                );
-                if (picked != null) onFolder(picked.id);
-              },
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: AppCard(
+            padding: EdgeInsets.zero,
+            child: RowList(
+              inset: 0,
+              children: [
+                Column(
+                  children: [
+                    _ChoiceRow(
+                      label: 'Kleur',
+                      value: ColourDot(colorIndex: widget.colorIndex, size: 22),
+                      icon: _colours ? Icons.expand_less : Icons.expand_more,
+                      expanded: _colours,
+                      onTap: () => setState(() => _colours = !_colours),
+                    ),
+                    AnimatedSize(
+                      duration: AppMotion.of(context, AppMotion.move),
+                      curve: AppMotion.moveCurve,
+                      alignment: Alignment.topCenter,
+                      child: !_colours
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.sm,
+                                0,
+                                AppSpacing.sm,
+                                AppSpacing.md,
+                              ),
+                              child: ColourPicker(
+                                selected: widget.colorIndex,
+                                onChanged: widget.onColour,
+                                name: widget.nameController.text,
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+                if (widget.folders.isNotEmpty)
+                  _ChoiceRow(
+                    label: 'Map',
+                    // An id that is not in the list is a folder that was
+                    // deleted while this editor was open; the routines in it
+                    // moved to the top level, so that is what this says
+                    // rather than throwing.
+                    value: _RowText(
+                      widget.folders
+                              .where((f) => f.id == widget.folderId)
+                              .map((f) => f.name)
+                              .firstOrNull ??
+                          'Geen map',
+                    ),
+                    icon: Icons.expand_more,
+                    onTap: _folder,
+                  ),
+                _ChoiceRow(
+                  label: 'Notitie',
+                  value: _RowText(note.isEmpty ? 'Toevoegen' : note),
+                  icon: Icons.chevron_right,
+                  onTap: _note,
+                ),
+              ],
             ),
-          ],
-        ],
+          ),
+        ),
+        SectionHeader(
+          'Oefeningen',
+          note: widget.count == 0 ? null : '${widget.count}',
+        ),
+      ],
+    );
+  }
+}
+
+class _RowText extends StatelessWidget {
+  const _RowText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textAlign: TextAlign.end,
+    style: Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+  );
+}
+
+/// One thing you can set about the routine: its name on the left, what it is
+/// now on the right.
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.onTap,
+    this.expanded,
+  });
+
+  final String label;
+  final Widget value;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  /// For the one that unfolds in place.
+  final bool? expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      expanded: expanded,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Text(label, style: theme.textTheme.bodyMedium),
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Align(alignment: Alignment.centerRight, child: value),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _ExerciseEditorCard extends StatelessWidget {
-  const _ExerciseEditorCard({
-    required this.handle,
-    required this.draft,
-    required this.formatters,
+class _ExerciseMenu extends StatelessWidget {
+  const _ExerciseMenu({
+    required this.grouped,
     required this.canSuperset,
     required this.onRemove,
     required this.onReplace,
     required this.onToggleSuperset,
+    required this.onRest,
+    required this.onNote,
+  });
+
+  final bool grouped;
+  final bool canSuperset;
+  final VoidCallback onRemove;
+  final VoidCallback onReplace;
+  final VoidCallback onToggleSuperset;
+  final VoidCallback onRest;
+  final VoidCallback onNote;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+    onSelected: (value) => switch (value) {
+      'rest' => onRest(),
+      'note' => onNote(),
+      'replace' => onReplace(),
+      'superset' => onToggleSuperset(),
+      'remove' => onRemove(),
+      _ => null,
+    },
+    itemBuilder: (context) => [
+      menuItem(
+        value: 'rest',
+        icon: Icons.timer_outlined,
+        label: 'Rusttimer instellen',
+      ),
+      menuItem(
+        value: 'note',
+        icon: Icons.sticky_note_2_outlined,
+        label: 'Notitie',
+      ),
+      menuItem(
+        value: 'replace',
+        icon: Icons.swap_horiz,
+        label: 'Oefening vervangen',
+      ),
+      if (canSuperset || grouped)
+        menuItem(
+          value: 'superset',
+          icon: grouped ? Icons.link_off : Icons.link,
+          label: grouped ? 'Superset opheffen' : 'Superset met volgende',
+        ),
+      menuLine(context),
+      menuItem(
+        value: 'remove',
+        icon: Icons.delete_outline,
+        label: 'Verwijderen',
+        destructive: true,
+      ),
+    ],
+  );
+}
+
+class _ExerciseEditorCard extends StatelessWidget {
+  const _ExerciseEditorCard({
+    required this.handle,
+    required this.menu,
+    required this.onFold,
+    required this.draft,
+    required this.formatters,
     required this.onAddSet,
     required this.onRemoveSet,
     required this.onEditValue,
     required this.onSetType,
     required this.onRest,
-    required this.onNote,
   });
 
   /// What picks the card up to put it somewhere else.
   final Widget handle;
+  final Widget menu;
+
+  /// Back to a row, by its name.
+  final VoidCallback onFold;
   final _DraftExercise draft;
   final Formatters formatters;
-  final bool canSuperset;
-  final VoidCallback onRemove;
-  final VoidCallback onReplace;
-  final VoidCallback onToggleSuperset;
   final VoidCallback onAddSet;
   final ValueChanged<int> onRemoveSet;
   final void Function(_DraftSet, KeypadFieldKind) onEditValue;
   final void Function(_DraftSet, SetType) onSetType;
   final VoidCallback onRest;
-  final VoidCallback onNote;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final small = theme.textTheme.bodySmall?.copyWith(color: muted);
     final group = draft.supersetGroup;
     final groupColor = group == null
         ? null
@@ -653,79 +928,50 @@ class _ExerciseEditorCard extends StatelessWidget {
       ExerciseCategory.fromWire(draft.exercise.category),
       draft.sets.map((s) => s.values),
     );
+    final labels = labelSets(draft.sets.map((s) => s.setType)).toList();
 
     return AppCard(
       borderColor: groupColor,
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.xs,
-              0,
-            ),
-            child: Row(
-              children: [
-                handle,
-                ExerciseAvatar(exercise: draft.exercise, size: 32),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        draft.exercise.name,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      if (group != null)
+          Row(
+            children: [
+              const SizedBox(width: AppSpacing.xs),
+              handle,
+              Expanded(
+                child: InkWell(
+                  onTap: onFold,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          'Superset ${String.fromCharCode(65 + group)}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: groupColor,
-                          ),
+                          draft.exercise.name,
+                          style: theme.textTheme.titleMedium,
                         ),
-                    ],
+                        if (group != null)
+                          Text(
+                            'Superset ${String.fromCharCode(65 + group)}',
+                            style: small?.copyWith(
+                              color: AppColors.readableOn(
+                                groupColor!,
+                                theme.colorScheme.surface,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-                PopupMenuButton<String>(
-                  onSelected: (value) => switch (value) {
-                    'rest' => onRest(),
-                    'note' => onNote(),
-                    'replace' => onReplace(),
-                    'superset' => onToggleSuperset(),
-                    'remove' => onRemove(),
-                    _ => null,
-                  },
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(
-                      value: 'rest',
-                      child: Text('Rusttimer instellen'),
-                    ),
-                    const PopupMenuItem(value: 'note', child: Text('Notitie')),
-                    const PopupMenuItem(
-                      value: 'replace',
-                      child: Text('Oefening vervangen'),
-                    ),
-                    if (canSuperset || group != null)
-                      PopupMenuItem(
-                        value: 'superset',
-                        child: Text(
-                          group == null
-                              ? 'Superset met volgende'
-                              : 'Superset opheffen',
-                        ),
-                      ),
-                    const PopupMenuItem(
-                      value: 'remove',
-                      child: Text('Verwijderen'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              menu,
+              const SizedBox(width: 2),
+            ],
           ),
           if (draft.notes != null)
             Padding(
@@ -735,58 +981,69 @@ class _ExerciseEditorCard extends StatelessWidget {
                 AppSpacing.lg,
                 AppSpacing.sm,
               ),
-              child: Text(
-                draft.notes!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              child: Text(draft.notes!, style: small),
             ),
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
                     SizedBox(
-                      width: 36,
-                      child: ColumnLabel(
-                        'Set',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        alignment: AlignmentDirectional.centerStart,
-                      ),
+                      width: 40,
+                      child: ColumnLabel('Set', style: small),
                     ),
                     for (final kind in columns)
                       Expanded(
                         child: ColumnLabel(
                           columnLabel(kind, formatters),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                          style: small,
                         ),
                       ),
-                    const SizedBox(width: 40),
+                    const SizedBox(width: AppSpacing.minTouch),
                   ],
                 ),
-                for (var i = 0; i < draft.sets.length; i++)
+                const SizedBox(height: AppSpacing.xs),
+                for (final (i, set) in draft.sets.indexed)
                   _SetRow(
-                    label: labelSets(draft.sets.map((s) => s.setType))[i],
-                    set: draft.sets[i],
+                    label: labels[i],
+                    set: set,
                     columns: columns,
                     formatters: formatters,
-                    onEditValue: (kind) => onEditValue(draft.sets[i], kind),
+                    onEditValue: (kind) => onEditValue(set, kind),
                     onRemove: () => onRemoveSet(i),
-                    onSetType: (type) => onSetType(draft.sets[i], type),
+                    onSetType: (type) => onSetType(set, type),
                   ),
-                TextButton.icon(
-                  onPressed: onAddSet,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Set toevoegen'),
+                // Under each other where large letters leave no room.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: onAddSet,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                        ),
+                      ),
+                      child: const Text('Set toevoegen'),
+                    ),
+                    TextButton(
+                      onPressed: onRest,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                        ),
+                        foregroundColor: muted,
+                        textStyle: theme.textTheme.bodyMedium,
+                      ),
+                      child: Text(
+                        draft.restSeconds == null
+                            ? 'Rust instellen'
+                            : 'Rust ${draft.restSeconds} sec',
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -820,7 +1077,7 @@ class _SetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
           SizedBox(
@@ -862,11 +1119,11 @@ class _SetRow extends StatelessWidget {
               ),
             ),
           SizedBox(
-            width: 40,
+            width: AppSpacing.minTouch,
             child: IconButton(
               tooltip: 'Set verwijderen',
               onPressed: onRemove,
-              icon: const Icon(Icons.close, size: 18),
+              icon: const Icon(Icons.close, size: 20),
             ),
           ),
         ],
@@ -906,13 +1163,22 @@ class _ValueCell extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       child: Material(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           child: SizedBox(
             height: AppSpacing.minTouch,
-            child: Center(child: Text(text, style: theme.textTheme.bodyLarge)),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text,
+                  style: rowValueStyle(context)
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
           ),
         ),
       ),

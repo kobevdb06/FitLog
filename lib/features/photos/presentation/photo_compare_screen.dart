@@ -26,7 +26,21 @@ import 'photo_wipe.dart';
 import '../../../core/widgets/photo_image.dart';
 
 /// How a pair is laid out. Three or more are always a row.
-enum _Layout { sideBySide, wipe }
+enum _Layout {
+  sideBySide('Naast elkaar'),
+  wipe('Over elkaar');
+
+  const _Layout(this.label);
+
+  final String label;
+}
+
+/// `4 oktober`, with the year as soon as it is not this one.
+String _dayOf(ProgressPhotoRow photo) {
+  final at = DateTime.fromMillisecondsSinceEpoch(photo.takenAt);
+  final words = Formatters.dayMonthWords(at);
+  return at.year == DateTime.now().year ? words : '$words ${at.year}';
+}
 
 class PhotoCompareScreen extends ConsumerStatefulWidget {
   const PhotoCompareScreen({super.key, required this.photoIds});
@@ -68,30 +82,25 @@ class _PhotoCompareScreenState extends ConsumerState<PhotoCompareScreen> {
     final pair = chosen.length == 2;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Vergelijken'),
-        actions: [
-          // Only for a pair: a seam between three pictures is not a thing.
-          if (pair)
-            IconButton(
-              tooltip: _layout == _Layout.wipe
-                  ? 'Naast elkaar'
-                  : 'Over elkaar schuiven',
-              onPressed: () => setState(() {
-                _layout = _layout == _Layout.wipe
-                    ? _Layout.sideBySide
-                    : _Layout.wipe;
-              }),
-              icon: Icon(
-                _layout == _Layout.wipe
-                    ? Icons.view_column_outlined
-                    : Icons.compare_outlined,
-              ),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Vergelijken')),
       body: Column(
         children: [
+          // Only for a pair: a seam between three pictures is not a thing.
+          if (pair)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                kPageInset,
+                AppSpacing.xs,
+                kPageInset,
+                AppSpacing.md,
+              ),
+              child: ChoiceBar<_Layout>(
+                values: _Layout.values,
+                selected: _layout,
+                label: (layout) => layout.label,
+                onChanged: (layout) => setState(() => _layout = layout),
+              ),
+            ),
           if (mixedPoses(chosen)) _MixedPoseNote(photos: chosen),
           Expanded(
             child: pair && _layout == _Layout.wipe
@@ -166,19 +175,42 @@ class _Row extends StatelessWidget {
     final pair = photos.length <= 2;
     // Two and a bit on screen, so the edge of the next one says there is more.
     final columns = pair ? photos.length : 2.4;
-    final width = MediaQuery.of(context).size.width / columns;
+    const gap = AppSpacing.sm;
+    final room = MediaQuery.sizeOf(context).width - 2 * AppSpacing.md;
+    final width = pair ? (room - gap) / 2 : room / columns;
 
     return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       scrollDirection: Axis.horizontal,
       physics: pair ? const NeverScrollableScrollPhysics() : null,
       itemCount: photos.length,
-      separatorBuilder: (context, index) => const VerticalDivider(width: 1),
+      separatorBuilder: (context, index) => const SizedBox(width: gap),
       itemBuilder: (context, index) => SizedBox(
         width: width,
         child: _Side(photo: photos[index], paths: paths),
       ),
     );
   }
+}
+
+/// The frame a photo stands in: round like a card, and there behind a photo
+/// that does not fill it.
+class _Frame extends StatelessWidget {
+  const _Frame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      child: child,
+    ),
+  );
 }
 
 class _Wipe extends StatelessWidget {
@@ -195,11 +227,16 @@ class _Wipe extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: PhotoWipe(
-            left: paths.photoFile(left.fileName),
-            right: paths.photoFile(right.fileName),
-            onTapLeft: () => _open(context, left),
-            onTapRight: () => _open(context, right),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: _Frame(
+              child: PhotoWipe(
+                left: paths.photoFile(left.fileName),
+                right: paths.photoFile(right.fileName),
+                onTapLeft: () => _open(context, left),
+                onTapRight: () => _open(context, right),
+              ),
+            ),
           ),
         ),
         Padding(
@@ -210,10 +247,19 @@ class _Wipe extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(_dateOf(left), style: Theme.of(context).textTheme.bodySmall),
-              Text(
-                _dateOf(right),
-                style: Theme.of(context).textTheme.bodySmall,
+              Flexible(
+                child: Text(
+                  _dayOf(left),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Flexible(
+                child: Text(
+                  _dayOf(right),
+                  textAlign: TextAlign.end,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
               ),
             ],
           ),
@@ -248,9 +294,13 @@ class _Side extends StatelessWidget {
     final takenAt = DateTime.fromMillisecondsSinceEpoch(photo.takenAt);
     final file = paths.photoFile(photo.fileName);
 
+    final theme = Theme.of(context);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
+        // As tall as the photo is, no taller: a frame around empty space
+        // says nothing.
+        Flexible(
           // Whole, not filled. Cover looked tidier and quietly cut the sides
           // off: a column this narrow is a small window on a portrait photo,
           // and off-centre subjects went with the crop.
@@ -265,23 +315,38 @@ class _Side extends StatelessWidget {
             ),
             // To the whole screen it flies; a photo stands here once
             // (DECISIONS 311).
-            child: AppHero(
-              tag: _heroTag,
-              child: photoImage(
-                file,
-                fit: BoxFit.contain,
-                width: double.infinity,
-                errorBuilder: (context, error, stack) =>
-                    const MissingPhotoPlaceholder(),
+            child: _Frame(
+              child: AppHero(
+                tag: _heroTag,
+                child: photoImage(
+                  file,
+                  fit: BoxFit.contain,
+                  width: double.infinity,
+                  errorBuilder: (context, error, stack) =>
+                      const MissingPhotoPlaceholder(),
+                ),
               ),
             ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Text(
-            Formatters.date(takenAt),
-            style: Theme.of(context).textTheme.bodySmall,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_dayOf(photo), style: theme.textTheme.titleSmall),
+              Text(
+                PhotoPose.fromWire(photo.pose).label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -326,12 +391,14 @@ class _Difference extends ConsumerWidget {
             ),
             child: StatRow(
               children: [
-                StatTile(value: '$days', label: 'Dagen ertussen'),
+                StatTile(
+                  value: days == 1 ? '1 dag' : '$days dagen',
+                  label: 'Ertussen',
+                ),
                 if (delta != null)
                   StatTile(
                     value: '${delta > 0 ? '+' : ''}${formatters.weight(delta)}',
-                    label: 'Gewichtsverschil',
-                    emphasis: true,
+                    label: 'Gewicht',
                   ),
               ],
             ),

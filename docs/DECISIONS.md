@@ -8048,3 +8048,56 @@ Zes kaarten met een volle tabel onder elkaar was zoeken waar je zat.
   gedaan is.
 - **Titels bovenaan zijn kort** (*Foto's*, *Records*, *Routine*): bij grote
   letters werden de lange afgekapt.
+
+## 354. Een eigen kleur voor een workout, uit een kleurenwiel
+
+- **De acht vaste kleuren blijven**, en het laatste bolletje is een wiel.
+  Vast blijft de snelle weg; het wiel is voor wie iets anders wil.
+- **Eén kolom voor beide.** `routines.color_index` bewaart een plaats in de
+  lijst of, voor een eigen kleur, haar volle ARGB-waarde. Die twee kunnen niet
+  door elkaar lopen: een dekkende kleur is altijd veel groter dan een plaats in
+  een lijst. Zo is er geen nieuwe databaseversie nodig, en gaan de back-up en
+  het delen via QR vanzelf mee.
+- **De helderheid begint bij 30%.** Lager is bijna zwart, en dan zegt een kleur
+  niets meer. Een bolletje dat te dicht bij de achtergrond ligt, krijgt een
+  dunne rand. Tekst staat nooit in de gekozen kleur.
+
+## 355. Een workout maken en bekijken: dicht tot je tikt
+
+- **Bij het bewerken staat één oefening open**, de rest is een regel met een
+  samenvatting. Met zes oefeningen open was het scherm meters lang.
+- **De pagina van een workout begint met alles dicht**: daar kijk je welke
+  oefeningen erin zitten; de sets zijn een tik verder.
+- **Slepen houdt een kaart recht**, zonder blauwe rand: een zachte schaduw, en
+  een rustig vlak waar ze landt. Overal waar je in de app sleept.
+- **Een zoekveld heeft geen rand meer.** Een gevuld veld met een vergrootglas
+  en een woord erin is herkenbaar genoeg; de rand haalde overal de aandacht.
+  Het is de enige uitzondering op de 3:1 voor randen (305).
+- **De camera is in beide thema's donker.** Rond een beeld is licht storend.
+
+## 356. Voortgang: elk scherm begint met wat het zegt
+
+- **Week, maand, herstel en de weekschermen openen met één zin**, dan de
+  cijfers, dan de rest.
+- **De kalender kleurt een dag in de kleur van de workout**, niet meer lichter
+  of donkerder naar volume. Wat je deed zegt meer dan hoe zwaar de som was, en
+  het volume staat in de lijst eronder.
+- **Een groot totaal staat in ton.** 38,2 ton lees je; 38.240 kg niet.
+- **Een record is de set zelf**, met je vorige beste erbij.
+- **Slaapfasen zijn tinten van één blauw**, met de duur erbij in woorden. Vier
+  kleuren maakten van een nacht een legende.
+- **Op Gezondheid staan de grafieken van dertig dagen achter een tik**, en ook
+  de uitleg. De hartslag per training staat achter *Hartslag tijdens
+  trainingen*: hetzelfde scherm als voor de weken ervoor, niet twee keer
+  dezelfde lijst.
+
+## 357. Gewicht en maten, en foto's
+
+- **Lichaamsmetingen heet nu Gewicht en maten**, zoals de rij die je er brengt.
+- **Tien lijntjes naar een figuur zijn weg.** De maten staan links en rechts op
+  de hoogte van het lichaamsdeel, met hun hele naam: *Arm links*, niet *Arm L*.
+- **Een maand met één dag foto's zegt die dag naast de maand**; zijn er meer,
+  dan heeft elke dag haar regel.
+- **Vergelijken begint met een knop met woorden**, onderaan. Het pictogram
+  bovenaan zei niet wat het deed. Hetzelfde voor *Naast elkaar* en *Over
+  elkaar*.

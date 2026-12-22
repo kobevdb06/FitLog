@@ -64,7 +64,7 @@ class _Reports extends ConsumerWidget {
         for (final report in reports)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: AppCard(child: ReportBody(report: report, showDay: true)),
+            child: AppCard(child: ReportBody(report: report)),
           ),
       ],
     );

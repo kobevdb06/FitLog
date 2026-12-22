@@ -5,6 +5,7 @@ exec(open(os.path.join(OUT, 'gen3.py'), encoding='utf-8').read())
 old = {f: b for f, _, b in sheets}
 sheets.clear()
 TALL = {}
+HELP = {}
 ICON = {k: ICON.get(k) or 'M4 5h16v11H9l-5 4z' for k in ('Start', 'Trainen', 'Voortgang', 'Chat', 'Profiel')}
 SHORT = H
 def pg(file, title, root, html, ac, h=SHORT):
@@ -277,6 +278,7 @@ def build4(t, sfx, label):
     trainen = [b for f, _, b in sheets if f == f'{pre}Trainen.dc.html'][0]
     inner = trainen[trainen.index('>')+1:-len('</div>')]
     pg(f'{pre}MenuTrainen.dc.html', f'Menu op Trainen, {label}', root, inner + scrim + f'<div role="menu" aria-label="Meer" style="{msh} right: 12px; top: 84px; width: 228px">{mi("M3 7h6l2 2h10v10H3zM12 12v5M9.5 14.500h5", "Nieuwe map")}{mi(SCAN, "Routine scannen")}{mi("M4 8h14v9H4zM21 11v3M7 11v3M10 11v3", "Deload")}</div>', ac)
+    HELP[sfx] = dict(locals())
 
 build4(DARK, 'Donker', 'donker')
 build4(LIGHT, 'Licht', 'licht')

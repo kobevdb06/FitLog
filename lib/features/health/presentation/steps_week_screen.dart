@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/db/database.dart';
+import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/week_navigator.dart';
 import 'health_providers.dart';
 
@@ -58,67 +60,66 @@ class _Steps extends ConsumerWidget {
     final best = counted.isEmpty ? 0 : counted.reduce((a, b) => a > b ? a : b);
     final today = DateTime(now.year, now.month, now.day);
 
+    if (counted.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Text(
+            'Geen stappen in deze week.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        32,
-      ),
+      padding: const EdgeInsets.only(bottom: 32),
       children: [
-        StatRow(
-          children: [
-            StatTile(value: formatSteps(total), label: 'Deze week'),
-            StatTile(
-              value: counted.isEmpty
-                  ? '-'
-                  : formatSteps((total / counted.length).round()),
-              label: 'Gemiddeld per dag',
-            ),
-            StatTile(
-              value: counted.isEmpty ? '-' : formatSteps(best),
-              label: 'Beste dag',
-            ),
-          ],
+        OpeningSentence(
+          'Gemiddeld ${formatSteps((total / counted.length).round())} '
+          'stappen per dag',
         ),
-        const SizedBox(height: AppSpacing.lg),
-        AppCard(
-          child: counted.isEmpty
-              ? Text(
-                  'Geen stappen in deze week.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                )
-              : SimpleBarChart(
-                  height: 160,
-                  values: [
-                    for (var d = 1; d <= 7; d++) (byDay[d] ?? 0).toDouble(),
-                  ],
-                  labels: _days,
-                  valueLabel: (v) => formatSteps(v.round()),
-                ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        AppCard(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Column(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.sm,
+            kPageInset,
+            AppSpacing.lg,
+          ),
+          child: StatRow(
             children: [
-              for (var d = 1; d <= 7; d++)
-                if (DateTime(start.year, start.month, start.day + d - 1)
-                    case final day when !day.isAfter(today))
-                  ListTile(
-                    dense: true,
-                    title: Text(DateFormat('EEEE d MMMM', 'nl').format(day)),
-                    trailing: Text(
-                      byDay[d] == null ? '-' : formatSteps(byDay[d]!),
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
+              StatTile(value: formatSteps(total), label: 'In deze week'),
+              StatTile(value: formatSteps(best), label: 'Beste dag'),
             ],
           ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: AppCard(
+            child: DayBars(
+              height: 120,
+              values: [for (var d = 1; d <= 7; d++) byDay[d]?.toDouble()],
+              labels: _days,
+              current: weekStartOf(today) == start ? today.weekday - 1 : null,
+              say: (v) => '${formatSteps(v.round())} stappen',
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        RowList(
+          children: [
+            for (var d = 7; d >= 1; d--)
+              if (DateTime(start.year, start.month, start.day + d - 1)
+                  case final day when !day.isAfter(today))
+                LooseRow(
+                  title: Formatters.capitalised(
+                    DateFormat('EEEE d MMMM', 'nl').format(day),
+                  ),
+                  value: byDay[d] == null ? '-' : formatSteps(byDay[d]!),
+                ),
+          ],
         ),
       ],
     );

@@ -11,6 +11,7 @@ class MuscleBar {
     required this.label,
     this.usual = 0,
     this.lagging = false,
+    this.difference,
   });
 
   final String muscle;
@@ -26,6 +27,10 @@ class MuscleBar {
 
   /// Clearly short of [usual]: the bar and the number turn amber.
   final bool lagging;
+
+  /// `+12`, `gelijk`: against another stretch of time, quietly after
+  /// [label]. Null for no such column.
+  final String? difference;
 }
 
 /// A bar per muscle, with a mark where its usual is. A muscle clearly short
@@ -34,15 +39,19 @@ class MuscleBar {
 /// The bars share one scale, the usual marks included, so the longest bar or
 /// mark reaches the end of the line.
 class MuscleBars extends StatelessWidget {
-  const MuscleBars({super.key, required this.bars});
+  const MuscleBars({super.key, required this.bars, this.gap = 5});
 
   final List<MuscleBar> bars;
+
+  /// Room above and under every line.
+  final double gap;
 
   // What TalkBack says: a chart was a picture without words
   // (DECISIONS 292).
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Per spier: ${bars.map((b) => '${b.muscle} ${b.label}').join(', ')}',
+    label:
+        'Per spier: ${bars.map((b) => '${b.muscle} ${b.label}${b.difference == null ? '' : ' (${b.difference})'}').join(', ')}',
     excludeSemantics: true,
     child: _chart(context),
   );
@@ -72,11 +81,25 @@ class MuscleBars extends StatelessWidget {
       painter.dispose();
     }
 
+    var wide = 0.0;
+    for (final m in bars) {
+      if (m.difference == null) continue;
+      final painter = TextPainter(
+        text: TextSpan(text: m.difference, style: theme.textTheme.bodySmall),
+        textScaler: scaler,
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      if (painter.width > wide) wide = painter.width;
+      painter.dispose();
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) => _bars(
         theme,
         scale,
         labelWidth,
+        differenceWidth: wide == 0 ? 0 : wide + 12,
         nameWidth: (widest + 8).clamp(0.0, constraints.maxWidth * 0.4),
       ),
     );
@@ -87,12 +110,13 @@ class MuscleBars extends StatelessWidget {
     double scale,
     double labelWidth, {
     required double nameWidth,
+    required double differenceWidth,
   }) {
     return Column(
       children: [
         for (final m in bars)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
+            padding: EdgeInsets.symmetric(vertical: gap),
             child: Row(
               children: [
                 SizedBox(
@@ -136,7 +160,7 @@ class MuscleBars extends StatelessWidget {
                                 child: Container(
                                   width: 2,
                                   height: 14,
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  color: theme.colorScheme.onSurface,
                                 ),
                               ),
                           ],
@@ -157,6 +181,19 @@ class MuscleBars extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (differenceWidth > 0)
+                  SizedBox(
+                    width: differenceWidth,
+                    child: Text(
+                      m.difference ?? '',
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

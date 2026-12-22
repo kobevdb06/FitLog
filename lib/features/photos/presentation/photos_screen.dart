@@ -14,7 +14,6 @@ import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
 import '../../../core/photos/photo_store.dart';
-import '../../../core/theme/app_colors.dart';
 import '../domain/photo_grouping.dart';
 import 'photo_detail_sheet.dart';
 import 'photo_providers.dart';
@@ -79,12 +78,6 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
               )
             : null,
         actions: [
-          if (!_choosing && list.length >= 2)
-            IconButton(
-              tooltip: 'Vergelijken',
-              onPressed: () => _startChoosing(list),
-              icon: const Icon(Icons.compare_arrows),
-            ),
           if (!_choosing && list.isNotEmpty)
             IconButton(
               tooltip: 'Foto toevoegen',
@@ -94,7 +87,16 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
         ],
       ),
       bottomNavigationBar: chosen == null
-          ? null
+          ? list.length < 2 || paths == null
+                ? null
+                : BottomButtons(
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => _startChoosing(list),
+                        child: const Text('Foto\'s vergelijken'),
+                      ),
+                    ],
+                  )
           : BottomButtons(
               children: [
                 FilledButton(
@@ -107,7 +109,11 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
                           setState(() => _chosen = null);
                           context.push(Routes.photoCompareOf(chosen));
                         },
-                  child: Text('Vergelijk (${chosen.length})'),
+                  child: Text(
+                    chosen.length < 2
+                        ? 'Vergelijk foto\'s'
+                        : 'Vergelijk ${chosen.length} foto\'s',
+                  ),
                 ),
               ],
             ),
@@ -138,10 +144,29 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
           return ListView(
             padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
             children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+                child: Text(
+                  _choosing
+                      ? 'Twee of meer, om naast elkaar te zetten'
+                      : _howMany(list),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
               for (final month in groupPhotos(list)) ...[
-                SectionHeader(Formatters.monthYear(month.month)),
+                // One day in a month is said beside the month; more than one
+                // each get their own line.
+                SectionHeader(
+                  Formatters.monthYear(month.month),
+                  note: month.days.length == 1
+                      ? Formatters.weekdayDayMonthShort(month.days.single.day)
+                      : null,
+                ),
                 for (final day in month.days) ...[
-                  _DayHeader(day: day.day),
+                  if (month.days.length > 1) _DayHeader(day: day.day),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
@@ -175,6 +200,18 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
         },
       ),
     );
+  }
+
+  /// `12 foto's sinds september`, the year with it when it is another one.
+  static String _howMany(List<ProgressPhotoRow> newestFirst) {
+    final first = DateTime.fromMillisecondsSinceEpoch(newestFirst.last.takenAt);
+    final month = Formatters.monthName(first);
+    final since = first.year == DateTime.now().year
+        ? month
+        : '$month ${first.year}';
+    return newestFirst.length == 1
+        ? 'Eén foto, van $since'
+        : '${newestFirst.length} foto\'s sinds $since';
   }
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
@@ -331,10 +368,8 @@ class _PhotoTile extends ConsumerWidget {
               },
         child: Container(
           decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: (chosen ?? false)
-                ? Border.all(color: AppColors.accentOf(context), width: 3)
-                : null,
           ),
           clipBehavior: Clip.antiAlias,
           child: Stack(
@@ -348,17 +383,12 @@ class _PhotoTile extends ConsumerWidget {
                     const MissingPhotoPlaceholder(),
               ),
               if (choosing)
-                Container(
-                  color: Colors.black.withValues(alpha: chosen! ? 0.0 : 0.45),
-                ),
-              if (choosing)
                 Positioned(
-                  top: 4,
-                  right: 4,
-                  child: Icon(
-                    chosen! ? Icons.check_circle : Icons.radio_button_unchecked,
-                    size: 22,
-                    color: chosen! ? AppColors.accentOf(context) : Colors.white,
+                  top: AppSpacing.sm,
+                  right: AppSpacing.sm,
+                  child: _Tick(
+                    key: ValueKey(chosen! ? 'chosen' : 'open'),
+                    chosen: chosen!,
                   ),
                 ),
               Positioned(
@@ -366,11 +396,22 @@ class _PhotoTile extends ConsumerWidget {
                 right: 0,
                 bottom: 0,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 4,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.sm,
                   ),
-                  color: Colors.black.withValues(alpha: 0.55),
+                  // Dark under the words whatever the photo is of, and gone
+                  // above them.
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0, 0.45],
+                      colors: [Color(0x00000000), Color(0xA6000000)],
+                    ),
+                  ),
                   child: Row(
                     children: [
                       Expanded(
@@ -378,9 +419,12 @@ class _PhotoTile extends ConsumerWidget {
                           // The date is gone: the day above the grid already
                           // says it, on every tile underneath it.
                           PhotoPose.fromWire(photo.pose).label,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.fade,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 11,
+                            fontSize: 12,
                           ),
                         ),
                       ),
@@ -411,4 +455,26 @@ class _PhotoTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Whether a photo is one of the ones you picked: a round mark that shows on
+/// a light photo and a dark one alike.
+class _Tick extends StatelessWidget {
+  const _Tick({super.key, required this.chosen});
+
+  final bool chosen;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 28,
+    height: 28,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: chosen ? Colors.white : Colors.black.withValues(alpha: 0.35),
+      border: Border.all(color: Colors.white, width: 2),
+    ),
+    child: chosen
+        ? const Icon(Icons.check, size: 16, color: Colors.black)
+        : null,
+  );
 }

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/recovery.dart';
 import 'package:fitlog/core/db/database.dart';
+import 'package:fitlog/core/widgets/charts.dart';
 import 'package:fitlog/features/health/data/health_importer.dart';
 import 'package:fitlog/features/health/data/health_source.dart';
 import 'package:fitlog/features/health/domain/health_overview.dart';
@@ -172,17 +173,21 @@ void main() {
       expect(find.text('7 u'), findsWidgets);
       expect(find.text('48 ms'), findsWidgets);
       expect(find.text('54 bpm'), findsWidgets);
-      expect(find.textContaining('gem. 115, max. 150 bpm'), findsOneWidget);
       expect(find.text('42 min'), findsOneWidget);
       expect(find.textContaining('Verbind Health Connect'), findsNothing);
-      // De nachten van 30 dagen; de nacht zelf staat op Herstel.
-      expect(find.textContaining('laatste nacht'), findsOneWidget);
-      expect(find.text('Alle trainingen'), findsOneWidget);
+      expect(find.text('Hartslag tijdens trainingen'), findsOneWidget);
+
+      // Een tik op een getal: de 30 dagen, en wat het zegt.
+      await tester.tap(find.text('HRV'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TrendLineChart), findsOneWidget);
+      expect(find.textContaining('Hoger dan gewoonlijk'), findsOneWidget);
+      Navigator.of(tester.element(find.byType(TrendLineChart))).pop();
+      await tester.pumpAndSettle();
 
       // En op een smalle gsm past het ook.
       await pumpScreen(tester, width: 360);
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('gem. 115, max. 150 bpm'), findsOneWidget);
     });
 
     testWidgets('slaap over 30 dagen: gemiddeld, een balkje per nacht, en de '
@@ -199,9 +204,14 @@ void main() {
       );
       await pumpScreen(tester);
 
-      expect(find.text('Gemiddeld'), findsOneWidget);
-      expect(find.text('Gemiddelde score'), findsOneWidget);
-      expect(find.textContaining('laatste nacht'), findsOneWidget);
+      expect(find.textContaining('Gemiddeld, slaapscore'), findsOneWidget);
+      expect(find.byType(DayBars), findsOneWidget);
+      // Wat de score is, met alle 30 nachten, achter een tik op de kaart.
+      await tester.tap(find.text('Slaap'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('eigen getal van 0 tot 100'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Slaapscore'))).pop();
+      await tester.pumpAndSettle();
       // Last night's stages are on Herstel and in Alle nachten.
       expect(find.text('Fasen van die nacht'), findsNothing);
       // And your weight is in Lichaamsmetingen: here only the way there.
@@ -223,7 +233,7 @@ void main() {
       await pumpScreen(tester);
 
       expect(find.textContaining('Verbind Health Connect'), findsOneWidget);
-      expect(find.text('100'), findsOneWidget);
+      expect(find.textContaining('slaapscore\u00a0100'), findsOneWidget);
       // Wat alleen een horloge meet, staat er dan niet leeg bij.
       expect(find.text('HRV'), findsNothing);
       expect(find.text('Hartslag tijdens trainingen'), findsNothing);

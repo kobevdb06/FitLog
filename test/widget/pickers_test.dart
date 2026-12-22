@@ -4,7 +4,6 @@ import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/util/paths.dart';
 import 'package:fitlog/core/widgets/dialogs.dart';
-import 'package:fitlog/core/widgets/common.dart';
 import 'package:fitlog/features/routines/presentation/routine_editor_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,8 +41,9 @@ void main() {
     await db.close();
   });
 
+  /// The row or the field with this name, and what it says next to it.
   Finder field(String label) =>
-      find.ancestor(of: find.text(label), matching: find.byType(PickerField));
+      find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first;
 
   Future<void> pump(WidgetTester tester, Widget screen) async {
     tester.view.physicalSize = const Size(1100, 2600);

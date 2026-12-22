@@ -428,6 +428,83 @@ class SimpleBarChart extends StatelessWidget {
   }
 }
 
+/// Seven days as wide bars with the day under each: the one that counts now
+/// in full colour, the others behind it. A day without a value keeps its
+/// place as a thin line.
+class DayBars extends StatelessWidget {
+  const DayBars({
+    super.key,
+    required this.values,
+    required this.labels,
+    required this.current,
+    required this.say,
+    this.height = 100,
+  });
+
+  final List<double?> values;
+  final List<String> labels;
+
+  /// Which one is in full colour; null for none of them.
+  final int? current;
+
+  /// The value of a day in words, for a screen reader.
+  final String Function(double value) say;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final most = values.nonNulls.fold(0.0, math.max);
+    return Semantics(
+      label: [
+        for (final (i, value) in values.indexed)
+          if (value != null) '${labels[i]} ${say(value)}',
+      ].join(', '),
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final (i, value) in values.indexed) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    height: value == null || most <= 0
+                        ? 2
+                        : math.max(4, height * value / most),
+                    decoration: BoxDecoration(
+                      color: value == null
+                          ? AppColors.trackOf(context)
+                          : i == current
+                          ? AppColors.accentOf(context)
+                          : AppColors.pastBarOf(context),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      labels[i],
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: i == current
+                            ? theme.colorScheme.onSurface
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// A line without axes or labels: the shape of a series at a glance, one
 /// step per value, with a dot on the newest.
 class Sparkline extends StatelessWidget {

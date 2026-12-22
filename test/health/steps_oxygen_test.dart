@@ -170,14 +170,14 @@ void main() {
       // Zaterdag 3 oktober: de week van 28/9 tot 4/10.
       await pump(tester, StepsWeekScreen(now: DateTime(2026, 10, 3, 9)));
 
-      expect(find.text('28/9 – 4/10'), findsOneWidget);
+      expect(find.text('28 september tot 4 oktober'), findsOneWidget);
       expect(find.text('16.000'), findsOneWidget);
       expect(find.text('8000'), findsNothing);
-      expect(find.text('8.000'), findsOneWidget);
+      expect(find.text('Gemiddeld 8.000 stappen per dag'), findsOneWidget);
       expect(find.text('10.000'), findsWidgets);
-      expect(find.textContaining('maandag 28 september'), findsOneWidget);
+      expect(find.textContaining('Maandag 28 september'), findsOneWidget);
       // Zondag komt pas: geen rij voor een dag die er nog niet was.
-      expect(find.textContaining('zondag 4 oktober'), findsNothing);
+      expect(find.textContaining('Zondag 4 oktober'), findsNothing);
 
       await tester.tap(find.byTooltip('Vorige week'));
       await tester.pumpAndSettle();

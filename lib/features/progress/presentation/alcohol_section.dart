@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import 'recovery_providers.dart';
 
 /// Today and yesterday, in standard drinks.
@@ -31,21 +31,11 @@ class AlcoholSection extends ConsumerWidget {
       return 0;
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CardRows(
           children: [
-            Text(
-              'In standaardglazen: een pint, een glas wijn of een borrel is er '
-              'een, een zwaar speciaalbier bijna twee. Pas vanaf een paar '
-              'glazen op de dag dat je trainde telt het mee.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
             for (final (label, day) in [
               ('Vandaag', today),
               ('Gisteren', yesterday),
@@ -58,7 +48,23 @@ class AlcoholSection extends ConsumerWidget {
               ),
           ],
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.md,
+            kPageInset,
+            0,
+          ),
+          child: Text(
+            'In standaardglazen: een pint, een glas wijn of een borrel is er '
+            'een, een zwaar speciaalbier bijna twee. Pas vanaf een paar '
+            'glazen op de dag dat je trainde telt het mee.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -81,28 +87,44 @@ class _DrinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      children: [
-        Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-        IconButton(
-          tooltip: 'Een glas minder',
-          onPressed: drinks > 0 ? () => onChanged(drinks - 1) : null,
-          icon: const Icon(Icons.remove_circle_outline),
-        ),
-        SizedBox(
-          width: 72,
-          child: Text(
-            drinks == 1 ? '1 glas' : '$drinks glazen',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium,
+    final round = IconButton.styleFrom(
+      backgroundColor: theme.colorScheme.surfaceContainerHigh,
+      disabledBackgroundColor: theme.colorScheme.surfaceContainerHigh,
+      fixedSize: const Size.square(48),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        kCardInset,
+        AppSpacing.xs,
+        kCardInset,
+        AppSpacing.xs,
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+          IconButton(
+            tooltip: 'Een glas minder',
+            style: round,
+            onPressed: drinks > 0 ? () => onChanged(drinks - 1) : null,
+            icon: const Icon(Icons.remove, size: 20),
           ),
-        ),
-        IconButton(
-          tooltip: 'Een glas meer',
-          onPressed: drinks < most ? () => onChanged(drinks + 1) : null,
-          icon: const Icon(Icons.add_circle_outline),
-        ),
-      ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44),
+            child: Text(
+              '$drinks',
+              semanticsLabel: drinks == 1 ? '1 glas' : '$drinks glazen',
+              textAlign: TextAlign.center,
+              style: rowValueStyle(context),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Een glas meer',
+            style: round,
+            onPressed: drinks < most ? () => onChanged(drinks + 1) : null,
+            icon: const Icon(Icons.add, size: 20),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
+import '../../../core/calc/routine_time.dart';
 import '../../../core/calc/schedule.dart';
+import '../../../core/calc/set_numbering.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -17,6 +20,7 @@ import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../share/presentation/share_routine_screen.dart';
+import '../domain/plan_summary.dart';
 import 'coach_folder.dart';
 import 'favourite_star.dart';
 import 'routine_providers.dart';
@@ -41,7 +45,6 @@ class RoutineDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(detail.value?.routine.name ?? 'Routine'),
         actions: [
           if (detail.value != null)
             FavouriteStar(routine: detail.value!.routine),
@@ -117,6 +120,13 @@ class RoutineDetailScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: AppSpacing.lg),
             children: [
+              _Heading(
+                routine: routine,
+                defaultRestSeconds:
+                    ref.watch(settingsProvider).value?.defaultRestSeconds ?? 90,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              const Divider(indent: kPageInset, endIndent: kPageInset),
               _ScheduleBand(
                 days: WeekdaySet(routine.routine.scheduledDays),
                 onTap: () => _schedule(context, ref),
@@ -125,9 +135,9 @@ class RoutineDetailScreen extends ConsumerWidget {
                 const Padding(
                   padding: EdgeInsets.fromLTRB(
                     AppSpacing.md,
-                    AppSpacing.md,
-                    AppSpacing.md,
                     0,
+                    AppSpacing.md,
+                    AppSpacing.md,
                   ),
                   child: InfoBanner(
                     icon: Icons.chat_bubble_outline,
@@ -142,17 +152,35 @@ class RoutineDetailScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.md,
-                    AppSpacing.md,
-                    AppSpacing.md,
                     0,
+                    AppSpacing.md,
+                    AppSpacing.md,
                   ),
                   child: InfoBanner(
                     icon: Icons.sticky_note_2_outlined,
                     message: routine.routine.notes!,
                   ),
                 ),
-              for (final exercise in routine.exercises)
-                _ExerciseBlock(detail: exercise, formatters: formatters),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: AppCard(
+                  padding: EdgeInsets.zero,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                    child: RowList(
+                      inset: 0,
+                      children: [
+                        for (final exercise in routine.exercises)
+                          _ExerciseRow(
+                            key: ValueKey(exercise.routineExercise.id),
+                            detail: exercise,
+                            formatters: formatters,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ],
           );
         },
@@ -165,9 +193,10 @@ class RoutineDetailScreen extends ConsumerWidget {
           ? null
           : BottomButtons(
               children: [
-                FilledButton(
+                FilledButton.icon(
                   onPressed: () => _start(context, ref),
-                  child: const Text('Start workout'),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('Start workout'),
                 ),
               ],
             ),
@@ -440,6 +469,53 @@ class RoutineDetailScreen extends ConsumerWidget {
   }
 }
 
+/// Its name, large, and what it comes to.
+class _Heading extends StatelessWidget {
+  const _Heading({required this.routine, required this.defaultRestSeconds});
+
+  final RoutineDetail routine;
+  final int defaultRestSeconds;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final sets = routine.exercises.fold(0, (n, e) => n + e.sets.length);
+    final minutes = estimatedRoutineMinutes([
+      for (final (i, exercise) in routine.exercises.indexed)
+        for (final set in exercise.sets)
+          PlannedSetTime(
+            exercise: i,
+            restSeconds: exercise.routineExercise.restSeconds,
+            durationSeconds: set.targetDurationSeconds,
+          ),
+    ], defaultRestSeconds: defaultRestSeconds);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PageTitle(routine.routine.name, style: theme.textTheme.displaySmall),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            [
+              Formatters.amount(
+                routine.exercises.length,
+                'oefening',
+                'oefeningen',
+              ),
+              Formatters.amount(sets, 'set', 'sets'),
+              Formatters.unbroken('ongeveer $minutes min'),
+            ].join(', '),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The line that says which days this routine is on, and opens the sheet.
 ///
 /// Always there, also when nothing is planned: a schedule hidden behind a menu
@@ -454,134 +530,194 @@ class _ScheduleBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        0,
-      ),
-      child: AppCard(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: LooseRow(
         onTap: onTap,
-        child: Row(
-          children: [
-            Icon(
-              Icons.event_repeat_outlined,
-              size: 20,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text(
-                Formatters.scheduleSentence(days),
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: days.isEmpty
-                      ? theme.colorScheme.onSurfaceVariant
-                      : null,
-                ),
-              ),
-            ),
-            const RowArrow(),
-          ],
+        leading: Icon(
+          Icons.calendar_today_outlined,
+          size: 20,
+          color: theme.colorScheme.onSurfaceVariant,
         ),
+        title: Formatters.scheduleSentence(days),
+        titleStyle: theme.textTheme.bodyMedium?.copyWith(
+          color: days.isEmpty ? theme.colorScheme.onSurfaceVariant : null,
+        ),
+        trailing: const RowArrow(),
       ),
     );
   }
 }
 
-class _ExerciseBlock extends StatelessWidget {
-  const _ExerciseBlock({required this.detail, required this.formatters});
+/// One exercise: what is planned on one line, and its sets under it after a
+/// tap.
+class _ExerciseRow extends StatefulWidget {
+  const _ExerciseRow({
+    super.key,
+    required this.detail,
+    required this.formatters,
+  });
 
   final RoutineExerciseDetail detail;
   final Formatters formatters;
 
   @override
+  State<_ExerciseRow> createState() => _ExerciseRowState();
+}
+
+class _ExerciseRowState extends State<_ExerciseRow> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final detail = widget.detail;
     final group = detail.routineExercise.supersetGroup;
+    final rest = detail.routineExercise.restSeconds;
+    final note = detail.routineExercise.notes?.trim() ?? '';
+    final labels = labelSets(
+      detail.sets.map((s) => SetType.fromWire(s.setType)),
+    ).toList();
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        0,
-      ),
-      child: AppCard(
-        onTap: () => context.push(Routes.exerciseDetail(detail.exercise.id)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                ExerciseAvatar(exercise: detail.exercise, size: 36),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          expanded: _open,
+          child: InkWell(
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  ExerciseAvatar(exercise: detail.exercise, size: 44),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          detail.exercise.name,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            height: 1.3,
+                          ),
+                        ),
+                        Text(
+                          [
+                            planSummary([
+                              for (final set in detail.sets)
+                                (
+                                  type: SetType.fromWire(set.setType),
+                                  weightKg: set.targetWeightKg,
+                                  reps: set.targetReps,
+                                  durationSeconds: set.targetDurationSeconds,
+                                  distanceM: set.targetDistanceM,
+                                ),
+                            ], widget.formatters),
+                            if (group != null)
+                              'superset ${String.fromCharCode(65 + group)}',
+                          ].join(', '),
+                          style: muted,
+                        ),
+                        if (note.isNotEmpty)
+                          Text(
+                            note,
+                            maxLines: _open ? null : 1,
+                            overflow: _open ? null : TextOverflow.ellipsis,
+                            style: muted,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Icon(
+                    _open ? Icons.expand_less : Icons.expand_more,
+                    size: 22,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: AppMotion.of(context, AppMotion.move),
+          curve: AppMotion.moveCurve,
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  // Under the name, past the picture.
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md + 44 + AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.xs,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        detail.exercise.name,
-                        style: theme.textTheme.titleMedium,
+                      Table(
+                        columnWidths: const {
+                          0: IntrinsicColumnWidth(),
+                          1: FlexColumnWidth(),
+                        },
+                        defaultVerticalAlignment:
+                            TableCellVerticalAlignment.middle,
+                        children: [
+                          for (final (i, set) in detail.sets.indexed)
+                            _line(
+                              context,
+                              setName(labels[i]),
+                              widget.formatters.setSummary(
+                                weightKg: set.targetWeightKg,
+                                reps: set.targetReps,
+                                durationSeconds: set.targetDurationSeconds,
+                                distanceM: set.targetDistanceM,
+                              ),
+                            ),
+                          if (rest != null) _line(context, 'Rust', '$rest sec'),
+                        ],
                       ),
-                      Text(
-                        [
-                          Formatters.amount(detail.sets.length, 'set', 'sets'),
-                          if (detail.routineExercise.restSeconds != null)
-                            '${detail.routineExercise.restSeconds} s rust',
-                          if (group != null)
-                            'superset ${String.fromCharCode(65 + group)}',
-                        ].join(', '),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: () => context.push(
+                          Routes.exerciseDetail(detail.exercise.id),
                         ),
+                        child: const Text('Bekijk de oefening'),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
-            if (detail.routineExercise.notes != null &&
-                detail.routineExercise.notes!.trim().isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                detail.routineExercise.notes!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            for (var i = 0; i < detail.sets.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 28,
-                      child: Text(
-                        SetType.fromWire(detail.sets[i].setType).marker ??
-                            '${i + 1}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        formatters.setSummary(
-                          weightKg: detail.sets[i].targetWeightKg,
-                          reps: detail.sets[i].targetReps,
-                          durationSeconds: detail.sets[i].targetDurationSeconds,
-                        ),
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
         ),
-      ),
+      ],
+    );
+  }
+
+  TableRow _line(BuildContext context, String name, String value) {
+    final theme = Theme.of(context);
+    return TableRow(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            0,
+            AppSpacing.xs + 1,
+            AppSpacing.lg,
+            AppSpacing.xs + 1,
+          ),
+          child: Text(
+            name,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Text(value, style: theme.textTheme.titleMedium),
+      ],
     );
   }
 }

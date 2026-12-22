@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/search_field.dart';
 import '../../chat/data/ai_client.dart' show FoodLookupException, OffProduct;
 import '../../../core/calc/nutrition.dart';
 import '../../../core/db/database.dart';
@@ -621,13 +622,9 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
               AppSpacing.lg,
               0,
             ),
-            child: TextField(
+            child: SearchField(
               controller: _query,
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Zoek producten',
-              ),
+              hint: 'Zoek producten',
               onChanged: (text) {
                 setState(() {});
                 _onQuery(text);

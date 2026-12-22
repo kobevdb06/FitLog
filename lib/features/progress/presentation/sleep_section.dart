@@ -8,11 +8,12 @@ import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../health/presentation/health_providers.dart';
 import 'recovery_providers.dart';
+import 'sleep_stages_bar.dart';
 
 /// Shortest and longest night the app believes. Outside this, a time was
 /// almost certainly picked on the wrong side of midnight.
@@ -87,9 +88,6 @@ class SleepSection extends ConsumerWidget {
     final vitals = ref.watch(vitalsDaysProvider).value ?? const [];
     final today = DateTime.now();
     final todayKey = _dayKey(today);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
 
     SleepEntryRow? lastNight;
     for (final row in rows) {
@@ -111,95 +109,46 @@ class SleepSection extends ConsumerWidget {
     } else {
       final asleep = DateTime.fromMillisecondsSinceEpoch(night.fellAsleepAt);
       final woke = DateTime.fromMillisecondsSinceEpoch(night.wokeAt);
-      title =
-          '${Formatters.time(asleep)} – ${Formatters.time(woke)}, '
-          '${nightLength(woke.difference(asleep))}';
-      detail = [
-        'afgelopen nacht',
-        'slaapscore ${nightScore(night, vitals).value}',
-        if (night.source != null) 'via Health Connect',
-        if (night.deepMinutes case final m?)
-          'diep ${nightLength(Duration(minutes: m))}',
-        if (night.remMinutes case final m?)
-          'REM ${nightLength(Duration(minutes: m))}',
-        if (night.lightMinutes case final m?)
-          'licht ${nightLength(Duration(minutes: m))}',
-      ].join(', ');
+      title = '${nightLength(woke.difference(asleep))} geslapen';
+      detail =
+          '${Formatters.time(asleep)} tot ${Formatters.time(woke)}, '
+          '${Formatters.unbroken('slaapscore ${nightScore(night, vitals).value}')}';
     }
 
     final healthConnect = ref.watch(healthConnectEnabledProvider);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
+    return CardRows(
+      children: [
+        LooseRow(
+          title: title,
+          subtitle: detail,
+          inset: kCardInset,
+          trailing: Icon(
+            night == null ? Icons.add : Icons.edit_outlined,
+            size: 20,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          onTap: () => editNight(
+            context,
+            ref,
+            wakeDay: night == null
+                ? today
+                : DateTime.fromMillisecondsSinceEpoch(night.wokeAt),
+            existing: night,
+            like: night == null && rows.isNotEmpty ? rows.last : null,
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            InkWell(
-              onTap: () => editNight(
-                context,
-                ref,
-                wakeDay: night == null
-                    ? today
-                    : DateTime.fromMillisecondsSinceEpoch(night.wokeAt),
-                existing: night,
-                like: night == null && rows.isNotEmpty ? rows.last : null,
-              ),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.bedtime_outlined,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(title, style: theme.textTheme.bodyLarge),
-                          if (detail != null) Text(detail, style: muted),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Icon(
-                      night == null ? Icons.add : Icons.edit_outlined,
-                      size: 20,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // With a watch, typing it in every morning is the long way round.
-            if (!healthConnect || rows.isNotEmpty)
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (!healthConnect)
-                    TextButton.icon(
-                      onPressed: () => context.push(Routes.healthConnect),
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                      icon: const Icon(Icons.watch_outlined, size: 18),
-                      label: const Text('Van je horloge'),
-                    ),
-                  if (rows.isNotEmpty)
-                    MoreLink(
-                      'Alle nachten',
-                      onTap: () => context.push(Routes.sleepWeeks),
-                    ),
-                ],
-              ),
-          ],
-        ),
-      ),
+        // With a watch, typing it in every morning is the long way round.
+        if (!healthConnect)
+          CardLink(
+            'Van je horloge',
+            onTap: () => context.push(Routes.healthConnect),
+          ),
+        if (rows.isNotEmpty)
+          CardLink(
+            'Alle nachten',
+            onTap: () => context.push(Routes.sleepWeeks),
+          ),
+      ],
     );
   }
 }
@@ -260,91 +209,62 @@ SleepScore nightScore(SleepEntryRow row, List<VitalsDay> vitals) {
   );
 }
 
-/// One night: when, how long, its score, where it came from and its
-/// stages. Tapping it opens the sheet to correct it.
+/// One night: the day it ended on, when and how it was scored, how long, and
+/// its stages as a bar. Tapping it opens the sheet to correct it.
 class NightRow extends StatelessWidget {
   const NightRow({
     super.key,
     required this.row,
     required this.score,
     required this.onTap,
-    this.showStages = true,
   });
 
   final SleepEntryRow row;
   final SleepScore score;
   final VoidCallback onTap;
 
-  /// Whether the stages are listed in a line of text. Off where a bar shows
-  /// them already.
-  final bool showStages;
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final asleep = DateTime.fromMillisecondsSinceEpoch(row.fellAsleepAt);
     final woke = DateTime.fromMillisecondsSinceEpoch(row.wokeAt);
-    final length = woke.difference(asleep);
-
-    final stages = [
-      if (row.lightMinutes case final m?)
-        'licht ${nightLength(Duration(minutes: m))}',
-      if (row.remMinutes case final m?)
-        'REM ${nightLength(Duration(minutes: m))}',
-      if (row.deepMinutes case final m?)
-        'diep ${nightLength(Duration(minutes: m))}',
-    ];
+    final stages = stagesOf(row);
 
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${Formatters.weekdayDayMonth(woke)}, '
-                    'slaapscore ${score.value}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    '${Formatters.time(asleep)} - ${Formatters.time(woke)}'
-                    ', ${nightLength(length)}',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  if (row.source != null)
-                    Text(
-                      'via Health Connect',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  if (showStages && stages.isNotEmpty)
-                    Text(
-                      stages.join(', '),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LooseRow(
+            title: Formatters.longDayInList(woke),
+            subtitle:
+                '${Formatters.time(asleep)} tot ${Formatters.time(woke)}, '
+                '${Formatters.unbroken('score ${score.value}')}',
+            value: nightLength(woke.difference(asleep)),
+            inset: kCardInset,
+          ),
+          if (stages.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                kCardInset,
+                0,
+                kCardInset,
+                AppSpacing.md,
               ),
+              child: SleepStagesBar(parts: stages),
             ),
-            Icon(
-              Icons.edit_outlined,
-              size: 16,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
 }
+
+/// The stages of a stored night, empty when it has none.
+List<(SleepStage, int)> stagesOf(SleepEntryRow row) => sleepStages(
+  length: Duration(milliseconds: row.wokeAt - row.fellAsleepAt),
+  light: row.lightMinutes,
+  rem: row.remMinutes,
+  deep: row.deepMinutes,
+);
 
 /// What the sheet hands back: a night to store, or one to forget.
 class _SleepAnswer {
@@ -545,6 +465,24 @@ class _SleepSheetState extends State<_SleepSheet> {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          // What the bar on the list only draws, in numbers.
+          if (widget.existing case final night?)
+            if ([
+                  if (!widget.stages && stagesOf(night).isNotEmpty)
+                    '${stagesInWords(stagesOf(night))}.',
+                  if (night.source != null)
+                    'Van je horloge, via Health Connect.',
+                ]
+                case final known when known.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Text(
+                  known.join('\n'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
           if (widget.stages) ...[
             const SizedBox(height: AppSpacing.lg),
             Text(

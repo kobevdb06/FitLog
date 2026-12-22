@@ -132,12 +132,12 @@ void main() {
       await photo(at: DateTime(2026, 9, 13), pose: PhotoPose.back);
       await pump(tester, const PhotosScreen());
 
-      await tester.tap(find.byIcon(Icons.compare_arrows));
+      await tester.tap(find.text('Foto\'s vergelijken'));
       await tester.pumpAndSettle();
 
       expect(find.text('Kies foto\'s'), findsOneWidget);
-      expect(find.text('Vergelijk (2)'), findsOneWidget);
-      expect(find.byIcon(Icons.check_circle), findsNWidgets(2));
+      expect(find.text('Vergelijk 2 foto\'s'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsNWidgets(2));
     });
 
     testWidgets('a tap adds one and a second tap takes it away', (
@@ -148,16 +148,16 @@ void main() {
       await photo(at: DateTime(2026, 9, 7), pose: PhotoPose.back);
       await pump(tester, const PhotosScreen());
 
-      await tester.tap(find.byIcon(Icons.compare_arrows));
+      await tester.tap(find.text('Foto\'s vergelijken'));
       await tester.pumpAndSettle();
 
-      await tester.tap(tileOf(find.byIcon(Icons.radio_button_unchecked)));
+      await tester.tap(tileOf(find.byKey(const ValueKey('open'))));
       await tester.pumpAndSettle();
-      expect(find.text('Vergelijk (3)'), findsOneWidget);
+      expect(find.text('Vergelijk 3 foto\'s'), findsOneWidget);
 
-      await tester.tap(tileOf(find.byIcon(Icons.check_circle).first));
+      await tester.tap(tileOf(find.byIcon(Icons.check).first));
       await tester.pumpAndSettle();
-      expect(find.text('Vergelijk (2)'), findsOneWidget);
+      expect(find.text('Vergelijk 2 foto\'s'), findsOneWidget);
     });
 
     testWidgets('and stops at four', (tester) async {
@@ -169,16 +169,16 @@ void main() {
       }
       await pump(tester, const PhotosScreen());
 
-      await tester.tap(find.byIcon(Icons.compare_arrows));
+      await tester.tap(find.text('Foto\'s vergelijken'));
       await tester.pumpAndSettle();
 
       // Two are ticked already, so four more taps try to make it six.
       for (var extra = 0; extra < 4; extra++) {
-        await tester.tap(tileOf(find.byIcon(Icons.radio_button_unchecked)));
+        await tester.tap(tileOf(find.byKey(const ValueKey('open'))));
         await tester.pumpAndSettle();
       }
 
-      expect(find.text('Vergelijk (4)'), findsOneWidget);
+      expect(find.text('Vergelijk 4 foto\'s'), findsOneWidget);
       expect(find.text('Hoogstens 4 foto\'s tegelijk.'), findsOneWidget);
     });
 
@@ -189,12 +189,12 @@ void main() {
       await photo(at: DateTime(2026, 9, 13), pose: PhotoPose.front);
       await pump(tester, const PhotosScreen());
 
-      await tester.tap(find.byIcon(Icons.compare_arrows));
+      await tester.tap(find.text('Foto\'s vergelijken'));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
 
-      expect(find.text('Vergelijk (2)'), findsNothing);
+      expect(find.text('Vergelijk 2 foto\'s'), findsNothing);
       await tester.tap(tileOf(find.text('Voorkant').first));
       await tester.pumpAndSettle();
       expect(find.text('Bewerken'), findsOneWidget);
@@ -214,10 +214,10 @@ void main() {
       await compare(tester, [newest, oldest]);
 
       expect(
-        tester.getTopLeft(find.text('1 sep 2026')).dx,
-        lessThan(tester.getTopLeft(find.text('13 sep 2026')).dx),
+        tester.getTopLeft(find.text('1 september')).dx,
+        lessThan(tester.getTopLeft(find.text('13 september')).dx),
       );
-      expect(find.text('12'), findsOneWidget);
+      expect(find.text('12 dagen'), findsOneWidget);
     });
 
     testWidgets('whole, never cut down to fit', (tester) async {
@@ -285,7 +285,7 @@ void main() {
       await pump(tester, PhotoCompareScreen(photoIds: [a, b]));
       expect(find.byType(PhotoWipe), findsNothing);
 
-      await tester.tap(find.byTooltip('Over elkaar schuiven'));
+      await tester.tap(find.text('Over elkaar'));
       await tester.pumpAndSettle();
 
       expect(find.byType(PhotoWipe), findsOneWidget);
@@ -302,7 +302,7 @@ void main() {
 
       await pump(tester, PhotoCompareScreen(photoIds: [a, b, c]));
 
-      expect(find.byTooltip('Over elkaar schuiven'), findsNothing);
+      expect(find.text('Over elkaar'), findsNothing);
       expect(find.byType(Image), findsNWidgets(3));
     });
   });

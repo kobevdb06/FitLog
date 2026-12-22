@@ -40,13 +40,31 @@ class MissedRoutine {
   );
 }
 
+/// What a set was: the numbers a record came from.
+typedef RecordSet = ({
+  double? weightKg,
+  int? reps,
+  int? durationSeconds,
+  double? distanceM,
+});
+
 /// The best record an exercise got that week.
+///
+/// [set] and [before] are for the screen only, and not kept with what the
+/// coach was shown.
 class WeekRecord {
   const WeekRecord({
     required this.exercise,
     required this.type,
     required this.value,
+    this.set,
+    this.before,
   });
+
+  /// The set that made it, and the best one until then; null when it is gone,
+  /// or when there was none.
+  final RecordSet? set;
+  final RecordSet? before;
 
   final String exercise;
 
@@ -108,7 +126,14 @@ class MuscleWeek {
 
 /// An exercise that stood still at the end of the week.
 class StalledExercise {
-  const StalledExercise({required this.exercise, required this.weeks});
+  const StalledExercise({
+    required this.exercise,
+    required this.weeks,
+    this.exerciseId,
+  });
+
+  /// To open it from the screen; not kept with what the coach was shown.
+  final String? exerciseId;
 
   final String exercise;
   final int weeks;
@@ -121,6 +146,9 @@ class StalledExercise {
   );
 }
 
+/// A planned day of the week that is still to come.
+typedef PlannedAhead = ({String name, int weekday});
+
 class WeekFacts {
   const WeekFacts({
     required this.start,
@@ -128,6 +156,7 @@ class WeekFacts {
     this.planned,
     this.plannedDone = 0,
     this.missed = const [],
+    this.ahead = const [],
     required this.sets,
     required this.volumeKg,
     this.records = const [],
@@ -166,6 +195,10 @@ class WeekFacts {
 
   /// Planned days that went by without the routine.
   final List<MissedRoutine> missed;
+
+  /// Planned days still to come, for the screen: the coach writes about a
+  /// week that is over.
+  final List<PlannedAhead> ahead;
 
   /// Completed working sets, warm-ups left out.
   final int sets;

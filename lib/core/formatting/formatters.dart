@@ -111,7 +111,7 @@ class Formatters {
     final value = weightUnit == WeightUnit.kg ? kg : kgToLb(kg);
     if (value >= 1000) {
       return '${_oneDecimal.format(value / 1000)} '
-          '${weightUnit == WeightUnit.kg ? 't' : 'k$weightUnitLabel'}';
+          '${weightUnit == WeightUnit.kg ? 'ton' : 'k$weightUnitLabel'}';
     }
     return '${_integer.format(value)} $weightUnitLabel';
   }
@@ -277,6 +277,30 @@ class Formatters {
   static String dayMonth(DateTime at) => _dayMonth.format(at);
 
   static String monthYear(DateTime at) => _monthYear.format(at);
+
+  static final DateFormat _dayMonthWords = DateFormat('d MMMM', _locale);
+  static final DateFormat _monthName = DateFormat('MMMM', _locale);
+
+  /// `17 december`.
+  static String dayMonthWords(DateTime at) => _dayMonthWords.format(at);
+
+  /// `december`.
+  static String monthName(DateTime at) => _monthName.format(at);
+
+  /// `Za 12 dec`: a day in a row of a list, with a comma or nothing after it,
+  /// so without the point of the short month; with the year when it is not
+  /// this one.
+  static String dayInList(DateTime at, {DateTime? now}) {
+    final day = capitalised(weekdayDayMonthShort(at)).replaceAll('.', '');
+    return at.year == (now ?? DateTime.now()).year ? day : '$day ${at.year}';
+  }
+
+  /// `Donderdag 17 dec`: the same with the day written out.
+  static String longDayInList(DateTime at, {DateTime? now}) {
+    final day = capitalised('${weekday(at)} ${dayMonth(at)}')
+        .replaceAll('.', '');
+    return at.year == (now ?? DateTime.now()).year ? day : '$day ${at.year}';
+  }
 
   /// `okt.`: a month on its own, under a bar.
   static String month(DateTime at) => _month.format(at);

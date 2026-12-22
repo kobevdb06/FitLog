@@ -444,7 +444,7 @@ class _MilestoneRow extends StatelessWidget {
   }
 }
 
-/// Your weight as you last measured it, and the way to Lichaamsmetingen.
+/// Your weight as you last measured it, and the way to Gewicht en maten.
 ///
 /// Your weight has one place, with your other measurements: this row only
 /// says the latest and leads there. It used to add a weight itself, a

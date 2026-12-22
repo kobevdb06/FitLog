@@ -21,6 +21,22 @@ Color checkColor(BuildContext context, CheckVerdict verdict) =>
     ? AppColors.successOf(context)
     : AppColors.recordOf(context);
 
+/// The check as a sentence at the top of a page: `Klaar voor Push`.
+String checkVerdictWords(TrainingCheck check) => switch (check.verdict) {
+  CheckVerdict.ready => 'Klaar voor ${check.routineName}',
+  CheckVerdict.note => '${check.routineName} kan, maar let op',
+  CheckVerdict.wait => 'Wacht beter met ${check.routineName}',
+};
+
+/// What is behind [checkVerdictWords], in a line of its own; null when there
+/// is nothing more to say than that.
+String? checkReasonWords(TrainingCheck check) {
+  final words = check.line.replaceFirst(RegExp('^Klaar(: )?'), '');
+  return words.isEmpty
+      ? null
+      : '${Formatters.capitalised(words.split(', ').map(Formatters.unbroken).join(', '))}.';
+}
+
 /// The check's one line on a card, with a tap for where it comes from.
 class CheckLine extends StatelessWidget {
   const CheckLine({

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/calc/set_numbering.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
@@ -19,6 +20,7 @@ import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../deload/presentation/deload_widgets.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
+import '../../routines/domain/plan_summary.dart';
 import '../../workout/domain/set_columns.dart';
 import '../../workout/presentation/workout_providers.dart';
 import 'history_providers.dart';
@@ -99,97 +101,65 @@ class WorkoutDetailScreen extends ConsumerWidget {
             );
           }
 
-          return ListView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.lg,
-            ),
-            children: [
-              Loose(
-                child: Text(
-                  Formatters.relativeDayTime(
-                    DateTime.fromMillisecondsSinceEpoch(
-                      workout.workout.startedAt,
-                    ),
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
+          final theme = Theme.of(context);
+          final row = workout.workout;
+          final muted = theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          );
+          final notes = row.notes?.trim() ?? '';
+          final facts = [
+            if (row.avgHeartRate case final average?)
+              LooseRow(
+                title: 'Hartslag',
+                subtitle: switch (row.maxHeartRate) {
+                  final highest? => 'Gemiddeld, hoogste $highest',
+                  null => 'Gemiddeld',
+                },
+                value: '$average',
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Loose(
-                child: Row(
+            if (notes.isNotEmpty) LooseRow(title: 'Notitie', subtitle: notes),
+          ];
+
+          return ListView(
+            padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+                child: Text(_when(row.startedAt), style: muted),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  kPageInset,
+                  AppSpacing.lg,
+                  kPageInset,
+                  AppSpacing.lg,
+                ),
+                child: StatRow(
                   children: [
-                    Expanded(
-                      child: StatTile(
-                        value: Formatters.durationWords(
-                          workout.workout.durationSeconds,
-                        ),
-                        label: 'Duur',
-                      ),
+                    StatTile(
+                      value: Formatters.durationWords(row.durationSeconds),
+                      label: 'Duur',
                     ),
-                    Expanded(
-                      child: StatTile(
-                        value: formatters.volume(workout.workout.totalVolumeKg),
-                        label: 'Volume',
-                      ),
+                    StatTile(
+                      value: formatters.volume(row.totalVolumeKg),
+                      label: 'Volume',
                     ),
-                    Expanded(
-                      child: StatTile(
-                        value: '${workout.workout.totalSets}',
-                        label: 'Sets',
-                      ),
-                    ),
+                    StatTile(value: '${row.totalSets}', label: 'Sets'),
                   ],
                 ),
               ),
-              if (workout.workout.avgHeartRate case final average?) ...[
-                const SizedBox(height: AppSpacing.md),
-                Loose(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: StatTile(
-                          value: '$average bpm',
-                          label: 'Gem. hartslag',
-                        ),
-                      ),
-                      Expanded(
-                        child: StatTile(
-                          value:
-                              '${workout.workout.maxHeartRate ?? average} bpm',
-                          label: 'Max. hartslag',
-                        ),
-                      ),
-                      const Expanded(child: SizedBox.shrink()),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Loose(
-                  child: Text(
-                    'Gemeten door je horloge, via Health Connect.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-              if (workout.workout.notes != null &&
-                  workout.workout.notes!.trim().isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.lg),
-                InfoBanner(
-                  icon: Icons.sticky_note_2_outlined,
-                  message: workout.workout.notes!,
-                ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
+              if (facts.isNotEmpty) RowList(lineAbove: true, children: facts),
+              const SizedBox(height: AppSpacing.sm),
               MomentAnswerCard(
                 moment: CoachMoment.workout,
                 subject: workoutId,
-                about: 'mijn workout "${workout.workout.name}"',
-                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                about: 'mijn workout "${row.name}"',
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                ),
               ),
               for (final exercise in workout.exercises)
                 _ExerciseBlock(
@@ -199,13 +169,19 @@ class WorkoutDetailScreen extends ConsumerWidget {
                   recordSetIds: recordSetIds,
                 ),
               // Said once, instead of a pencil on every line.
-              Loose(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  kPageInset,
+                  AppSpacing.xs,
+                  kPageInset,
+                  0,
+                ),
                 child: Text(
                   'Tik op een set om ze te verbeteren, houd vast om ze te '
-                  'verwijderen.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                  'verwijderen.'
+                  '${row.avgHeartRate == null ? '' : ' Je hartslag is gemeten '
+                            'door je horloge, via Health Connect.'}',
+                  style: muted,
                 ),
               ),
             ],
@@ -213,6 +189,14 @@ class WorkoutDetailScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  /// `Donderdag 17 december, 18:04`, with the year when it is not this one.
+  static String _when(int millis) {
+    final at = DateTime.fromMillisecondsSinceEpoch(millis);
+    final day = Formatters.capitalised(Formatters.weekdayDayMonth(at));
+    final year = at.year == DateTime.now().year ? '' : ' ${at.year}';
+    return '$day$year, ${Formatters.time(at)}';
   }
 
   Future<void> _onMenu(
@@ -270,43 +254,63 @@ class _ExerciseBlock extends ConsumerWidget {
     final theme = Theme.of(context);
     final actions = ref.read(historyActionsProvider);
 
+    final labels = labelSetsWithSides([
+      for (final set in detail.sets)
+        (SetType.fromWire(set.setType), SetSide.fromWire(set.side)),
+    ]);
+    final notes = detail.workoutExercise.notes?.trim() ?? '';
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
       child: AppCard(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             InkWell(
               onTap: () =>
                   context.push(Routes.exerciseDetail(detail.exercise.id)),
-              child: Row(
-                children: [
-                  ExerciseAvatar(exercise: detail.exercise, size: 32),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      detail.exercise.name,
-                      style: theme.textTheme.titleSmall,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                child: Row(
+                  children: [
+                    ExerciseAvatar(exercise: detail.exercise, size: 40),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        detail.exercise.name,
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            if (detail.workoutExercise.notes != null &&
-                detail.workoutExercise.notes!.trim().isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                detail.workoutExercise.notes!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  ],
                 ),
               ),
-            ],
-            const SizedBox(height: AppSpacing.sm),
+            ),
+            if (notes.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.xs,
+                ),
+                child: Text(
+                  notes,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             for (var i = 0; i < detail.sets.length; i++)
               _EditableSetRow(
                 row: detail.sets[i],
-                number: i + 1,
+                label: labels[i],
                 formatters: formatters,
                 isRecord: recordSetIds.contains(detail.sets[i].id),
                 onEdit: () => _editSet(context, ref, actions, detail, i),
@@ -445,7 +449,7 @@ class _ExerciseBlock extends ConsumerWidget {
 class _EditableSetRow extends StatelessWidget {
   const _EditableSetRow({
     required this.row,
-    required this.number,
+    required this.label,
     required this.formatters,
     required this.isRecord,
     required this.onEdit,
@@ -453,7 +457,7 @@ class _EditableSetRow extends StatelessWidget {
   });
 
   final WorkoutSetRow row;
-  final int number;
+  final SetLabel label;
   final Formatters formatters;
   final bool isRecord;
   final VoidCallback onEdit;
@@ -462,51 +466,66 @@ class _EditableSetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final setType = SetType.fromWire(row.setType);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final better = AppColors.successOf(context);
 
-    return InkWell(
-      onTap: onEdit,
-      onLongPress: onDelete,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 28,
-              child: Text(
-                setType.marker ?? '$number',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: setType == SetType.warmup
-                      ? AppColors.recordOf(context)
-                      : theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+    return Semantics(
+      button: true,
+      label: setName(label),
+      child: InkWell(
+        onTap: onEdit,
+        onLongPress: onDelete,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.xs,
             ),
-            Expanded(
-              child: Text(
-                formatters.setSummary(
-                  weightKg: row.weightKg,
-                  reps: row.reps,
-                  durationSeconds: row.durationSeconds,
-                  distanceM: row.distanceM,
-                  rpe: row.rpe,
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: SizedBox(
+                    width: MediaQuery.textScalerOf(context).scale(30),
+                    child: Text(
+                      label.text,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                  ),
                 ),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: row.isCompleted
-                      ? null
-                      : theme.colorScheme.onSurfaceVariant,
+                Expanded(
+                  child: Text(
+                    formatters.setSummary(
+                      weightKg: row.weightKg,
+                      reps: row.reps,
+                      durationSeconds: row.durationSeconds,
+                      distanceM: row.distanceM,
+                      rpe: row.rpe,
+                    ),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: isRecord
+                          ? better
+                          : row.isCompleted
+                          ? null
+                          : muted,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
-              ),
+                if (isRecord)
+                  Text(
+                    'Record',
+                    style: theme.textTheme.bodySmall?.copyWith(color: better),
+                  )
+                else if (!row.isCompleted)
+                  Text(
+                    row.isSkipped ? 'Overgeslagen' : 'Niet afgevinkt',
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+              ],
             ),
-            if (isRecord) const PrBadge(compact: true),
-            if (!row.isCompleted)
-              Text(
-                row.isSkipped ? 'overgeslagen' : 'niet afgevinkt',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );

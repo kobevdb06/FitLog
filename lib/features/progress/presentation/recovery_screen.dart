@@ -70,9 +70,9 @@ class RecoveryScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const MorningReportCard(leading: _NextSession()),
-            const SizedBox(height: AppSpacing.md),
-            const SleepSection(),
+            _Verdict(estimates: estimates, now: now),
+            const SizedBox(height: AppSpacing.sm),
+            const MorningReportCard(),
             const SectionHeader('Per spiergroep'),
             if (recent.isEmpty)
               Padding(
@@ -88,40 +88,33 @@ class RecoveryScreen extends ConsumerWidget {
                 ),
               )
             else ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: AppCard(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Column(
-                    children: [
-                      for (final (i, estimate) in recent.indexed) ...[
-                        if (i > 0) const Divider(height: 1),
-                        _MuscleRow(
-                          estimate: estimate,
-                          now: now,
-                          onTap: () => _showMuscles(context, [
-                            for (final e in recent) e.muscle,
-                          ], i),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+              CardRows(
+                children: [
+                  for (final (i, estimate) in recent.indexed)
+                    _MuscleRow(
+                      estimate: estimate,
+                      now: now,
+                      onTap: () => _showMuscles(context, [
+                        for (final e in recent) e.muscle,
+                      ], i),
+                    ),
+                ],
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   kPageInset,
-                  AppSpacing.sm,
+                  AppSpacing.md,
                   kPageInset,
                   0,
                 ),
                 child: Text(
-                  'Tik op een spier om te zeggen hoe ze voelt. Na je antwoord '
-                  'komt de volgende.',
+                  'Tik op een spier om te zeggen hoe ze voelt.',
                   style: muted,
                 ),
               ),
             ],
+            const SectionHeader('Afgelopen nacht'),
+            const SleepSection(),
             // Only for whoever asked for it: a drinks counter is not
             // something to put in front of everyone who opens a training log.
             if (ref.watch(settingsProvider).value?.trackAlcohol ?? false) ...[
@@ -158,35 +151,37 @@ class RecoveryScreen extends ConsumerWidget {
   );
 }
 
-/// The check of the session Vandaag leads with, at the top of the day's
-/// card: the answer to "can I train today". Nothing when there is nothing
-/// to check.
-class _NextSession extends ConsumerWidget {
-  const _NextSession();
+/// What Herstel comes to, first and in one sentence: whether the session
+/// Vandaag leads with can go. A tap shows where that comes from. Without a
+/// session to check, how far your muscles are; without those, nothing.
+class _Verdict extends ConsumerWidget {
+  const _Verdict({required this.estimates, required this.now});
+
+  final List<RecoveryEstimate> estimates;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final check = ref.watch(todayCheckProvider);
-    if (check == null) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Volgende sessie',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+    if (check == null) {
+      if (estimates.isEmpty) return const SizedBox.shrink();
+      final open = estimates.where((e) => !e.isReadyAt(now)).length;
+      return OpeningSentence(switch (open) {
+        0 => 'Je bent helemaal hersteld',
+        1 => 'Nog één spiergroep in herstel',
+        _ => 'Nog $open spiergroepen in herstel',
+      });
+    }
+    return Semantics(
+      button: true,
+      hint: 'Toont de check',
+      child: InkWell(
+        onTap: () => showCheckSheet(context, ref, check),
+        child: OpeningSentence(
+          checkVerdictWords(check.lead),
+          more: checkReasonWords(check.lead),
         ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(check.lead.routineName, style: theme.textTheme.titleLarge),
-        const SizedBox(height: AppSpacing.xs),
-        CheckLine(
-          check: check.lead,
-          onTap: () => showCheckSheet(context, ref, check),
-        ),
-        const Divider(height: AppSpacing.xl),
-      ],
+      ),
     );
   }
 }
@@ -220,22 +215,33 @@ class _MuscleRow extends StatelessWidget {
     final said = _saidToday(estimate, now);
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            RecoveryRow(estimate: estimate, now: now),
-            if (said != null)
-              Text(
-                'vandaag ${said.label.toLowerCase()}',
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: AppColors.forMuscle(estimate.muscle)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: kCardInset,
+            vertical: AppSpacing.sm,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              RecoveryRow(
+                estimate: estimate,
+                now: now,
+                dayOnly: true,
+                hoursWithinDay: true,
               ),
-          ],
+              if (said != null)
+                Text(
+                  'Vandaag ${said.label.toLowerCase()}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -323,51 +329,48 @@ class _MuscleSheetState extends ConsumerState<_MuscleSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Between ‹ and › when there is more than one; one alone is a title
-        // like any sheet's, against the left edge with what is under it.
+        // The name against the left edge like everything under it, ‹ and ›
+        // at the right when there is more than one.
         Padding(
-          padding: EdgeInsets.fromLTRB(
-            count > 1 ? AppSpacing.sm : AppSpacing.lg,
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
             0,
-            count > 1 ? AppSpacing.sm : AppSpacing.lg,
-            count > 1 ? AppSpacing.sm : AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
           ),
           child: Row(
             children: [
-              if (count > 1)
-                IconButton(
-                  tooltip: 'Vorige spiergroep',
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: _index > 0 ? () => _go(_index - 1) : null,
-                ),
               Expanded(
                 child: Column(
-                  crossAxisAlignment: count > 1
-                      ? CrossAxisAlignment.center
-                      : CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       Formatters.muscle(muscle),
-                      textAlign: count > 1 ? TextAlign.center : TextAlign.start,
-                      style: theme.textTheme.titleMedium,
+                      style: theme.textTheme.headlineSmall,
                     ),
                     if (count > 1)
                       Text('${_index + 1} van $count', style: muted),
                   ],
                 ),
               ),
-              if (count > 1)
+              if (count > 1) ...[
+                IconButton(
+                  tooltip: 'Vorige spiergroep',
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: _index > 0 ? () => _go(_index - 1) : null,
+                ),
                 IconButton(
                   tooltip: 'Volgende spiergroep',
                   icon: const Icon(Icons.chevron_right),
                   onPressed: _index < count - 1 ? () => _go(_index + 1) : null,
                 ),
+              ],
             ],
           ),
         ),
         if (found != null)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: kPageInset),
             child: _MuscleState(
               estimate: found,
               now: now,
@@ -376,7 +379,7 @@ class _MuscleSheetState extends ConsumerState<_MuscleSheet> {
                   _answer(muscle, level, _saidToday(found, now)),
             ),
           ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.xl),
       ],
     );
   }
@@ -400,7 +403,7 @@ class _MuscleState extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final found = estimate;
-    final muscle = found.muscle;
+    final ready = found.isReadyAt(now);
     final said = _saidToday(found, now);
     final reasons = recoveryReasons(found, now: now);
     final muted = theme.textTheme.bodySmall?.copyWith(
@@ -427,30 +430,43 @@ class _MuscleState extends StatelessWidget {
             ),
           ),
         // The name is the sheet's title: here only how far, and how long.
-        Text(
-          [
-            if (found.isReadyAt(now))
-              'klaar'
-            else
-              Formatters.remainingWords(found.remainingAt(now)),
-            '${(found.progressAt(now) * 100).round()}% hersteld',
-          ].join(', '),
-          style: theme.textTheme.bodyLarge,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                '${(found.progressAt(now) * 100).round()}% hersteld',
+                style: theme.textTheme.bodyLarge,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Text(
+              ready
+                  ? 'Klaar'
+                  : Formatters.capitalised(
+                      Formatters.remainingWords(found.remainingAt(now)),
+                    ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: ready
+                    ? AppColors.successOf(context)
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.xs),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-          child: LinearProgressIndicator(
-            value: found.progressAt(now),
-            minHeight: 4,
-            backgroundColor: AppColors.forMuscle(muscle)
-                .withValues(alpha: 0.18),
-            valueColor: AlwaysStoppedAnimation(AppColors.forMuscle(muscle)),
-          ),
+        const SizedBox(height: AppSpacing.sm),
+        LinearProgressIndicator(
+          value: found.progressAt(now),
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(3),
+          color: ready
+              ? AppColors.successOf(context)
+              : theme.colorScheme.primary,
         ),
         if (found.provisional)
           Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            padding: const EdgeInsets.only(top: AppSpacing.md),
             child: Text(
               'Nog te weinig sessies voor deze spiergroep om met je eigen '
               'gemiddelde te vergelijken.',
@@ -459,21 +475,39 @@ class _MuscleState extends StatelessWidget {
           ),
         if (reasons.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: Text(reasons.join(', '), style: muted),
+            padding: const EdgeInsets.only(top: AppSpacing.md),
+            child: Text(
+              '${Formatters.capitalised(reasons.join(', '))}.',
+              style: muted,
+            ),
           ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.xl),
         Text('Hoe voelt ze vandaag?', style: theme.textTheme.titleSmall),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
+        const SizedBox(height: AppSpacing.md),
+        Row(
           children: [
-            for (final level in SorenessLevel.values)
-              ChoiceChip(
-                label: Text(level.label),
-                selected: said == level,
-                onSelected: (_) => onAnswer(level),
+            for (final (i, level) in SorenessLevel.values.indexed) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: ChoiceChip(
+                  showCheckmark: false,
+                  labelPadding: EdgeInsets.zero,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.md,
+                  ),
+                  label: SizedBox(
+                    width: double.infinity,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(level.label),
+                    ),
+                  ),
+                  selected: said == level,
+                  onSelected: (_) => onAnswer(level),
+                ),
               ),
+            ],
           ],
         ),
         const SizedBox(height: AppSpacing.md),

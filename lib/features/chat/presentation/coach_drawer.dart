@@ -22,8 +22,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/dao/chat_dao.dart';
 import '../../../core/db/database.dart';
+import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/side_panel.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../routing/routes.dart';
@@ -214,19 +216,34 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
     final folders = ref.watch(chatFoldersProvider).value ?? const [];
     final chats = ref.read(databaseProvider).chatDao;
 
-    Widget tile(ChatThreadRow thread, {bool inFolder = false}) => DrawerRow(
-      indent: inFolder,
-      selected: thread.id == shown,
-      icon: thread.pinned
-          ? Icons.push_pin_outlined
-          : thread.workoutId != null
-          ? Icons.fitness_center
-          : Icons.chat_bubble_outline,
-      title: thread.title,
-      trailing: DrawerMore(tooltip: 'Meer', onPressed: () => _actions(thread)),
-      onTap: () => _open(thread, running: running),
-      onLongPress: () => _actions(thread),
-    );
+    Widget tile(ChatThreadRow thread, {bool inFolder = false}) {
+      final (name, day) = threadNameAndDay(thread.title);
+      return DrawerRow(
+        indent: inFolder,
+        selected: thread.id == shown,
+        icon: thread.pinned
+            ? Icons.push_pin_outlined
+            : thread.workoutId != null
+            ? Icons.fitness_center
+            : Icons.chat_bubble_outline,
+        title: name,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (day != null)
+              Text(
+                day,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            DrawerMore(tooltip: 'Meer', onPressed: () => _actions(thread)),
+          ],
+        ),
+        onTap: () => _open(thread, running: running),
+        onLongPress: () => _actions(thread),
+      );
+    }
 
     Widget heading(String label) => Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -346,7 +363,15 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
                     ),
                   );
                 }
-                return Column(children: [for (final row in rows) tile(row)]);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    heading(
+                      Formatters.amount(rows.length, 'gesprek', 'gesprekken'),
+                    ),
+                    for (final row in rows) tile(row),
+                  ],
+                );
               },
             ),
           ];
@@ -412,33 +437,20 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
                             ),
                           ),
                         ] else ...[
-                          TextField(
+                          SearchField(
                             controller: _search,
+                            hint: 'Zoek in gesprekken',
+                            onCard: true,
                             onChanged: _find,
-                            textInputAction: TextInputAction.search,
-                            decoration: InputDecoration(
-                              isDense: true,
-                              hintText: 'Zoek in gesprekken',
-                              prefixIcon: const Icon(Icons.search, size: 20),
-                              suffixIcon: _search.text.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      tooltip: 'Zoeken wissen',
-                                      icon: const Icon(Icons.close, size: 18),
-                                      onPressed: () {
-                                        _search.clear();
-                                        _find('');
-                                      },
-                                    ),
-                            ),
                           ),
                           const SizedBox(height: AppSpacing.xs),
-                          DrawerRow(
-                            icon: Icons.add,
-                            title: 'Nieuw gesprek',
-                            strong: true,
-                            onTap: _startNew,
-                          ),
+                          if (_found == null)
+                            DrawerRow(
+                              icon: Icons.add,
+                              title: 'Nieuw gesprek',
+                              strong: true,
+                              onTap: _startNew,
+                            ),
                           Expanded(
                             child: ListView(
                               padding: const EdgeInsets.only(
@@ -484,4 +496,15 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
       ),
     );
   }
+}
+
+/// A conversation about a workout is called after it and its day, `Push, 19
+/// okt.`: in the panel the two stand apart, so the names line up and the days
+/// do. Any other title is only a name.
+(String, String?) threadNameAndDay(String title) {
+  final match = RegExp(
+    r'^(.+?)(?:, | · )(\d{1,2} \p{L}+)\.?$',
+    unicode: true,
+  ).firstMatch(title);
+  return match == null ? (title, null) : (match[1]!, match[2]);
 }

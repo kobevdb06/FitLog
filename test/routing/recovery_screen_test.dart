@@ -282,7 +282,7 @@ void main() {
 
       container!.read(routerProvider).pop();
       await tester.pumpAndSettle();
-      final earlier = find.text('Alle trainingen');
+      final earlier = find.text('Hartslag tijdens trainingen');
       await tester.scrollUntilVisible(
         earlier,
         200,
@@ -416,7 +416,7 @@ void main() {
 
       expect(find.text('Nog geen rapport van vandaag'), findsNothing);
       // In words; the night and its score have their own line below.
-      expect(find.textContaining('Ochtendrapport om'), findsOneWidget);
+      expect(find.text('Opnieuw opstellen'), findsOneWidget);
       expect(find.textContaining('Nog in herstel: quadriceps'), findsOneWidget);
       expect(find.text('Opnieuw opstellen'), findsOneWidget);
       expect(await db.select(db.morningReportsTable).get(), hasLength(1));
@@ -452,7 +452,7 @@ void main() {
       expect(rows.single.level, SorenessLevel.sore.wire);
       // De enige spier: het blad gaat dicht, en de lijst zegt het.
       expect(find.byType(ChoiceChip), findsNothing);
-      expect(find.textContaining('vandaag pijnlijk'), findsOneWidget);
+      expect(find.textContaining('Vandaag pijnlijk'), findsOneWidget);
       await openMuscle(tester);
       expect(
         tester
@@ -602,7 +602,7 @@ void main() {
       expect(find.text('Afgelopen nacht invullen'), findsNothing);
       expect(find.textContaining('8 u'), findsWidgets);
       // Acht uur, zonder fasen of horloge: de volle score.
-      expect(find.textContaining('slaapscore 100'), findsOneWidget);
+      expect(find.textContaining('slaapscore\u00a0100'), findsOneWidget);
     });
 
     testWidgets('een uur na twaalf typ je ook op een gsm met AM en PM', (
@@ -769,7 +769,7 @@ void main() {
         row.day,
         DateTime(now.year, now.month, now.day).millisecondsSinceEpoch,
       );
-      expect(find.text('2 glazen'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('2 glazen')), findsOneWidget);
     });
   });
 
@@ -883,7 +883,7 @@ void main() {
       () => container!.read(morningControllerProvider.notifier).makeNow(),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Ochtendrapport om'), findsOneWidget);
+    expect(find.text('Opnieuw opstellen'), findsOneWidget);
 
     final position = tester
         .state<ScrollableState>(
@@ -910,7 +910,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(position.pixels, closeTo(to, 1), reason: 'back up to $to');
     }
-    expect(find.textContaining('Ochtendrapport om'), findsOneWidget);
+    expect(find.text('Opnieuw opstellen'), findsOneWidget);
   });
 }
 

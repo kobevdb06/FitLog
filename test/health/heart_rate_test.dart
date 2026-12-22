@@ -172,8 +172,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('115 bpm'), findsOneWidget);
-      expect(find.text('150 bpm'), findsOneWidget);
+      expect(find.text('115'), findsOneWidget);
+      expect(find.textContaining('150'), findsOneWidget);
       expect(find.textContaining('horloge'), findsOneWidget);
     });
 

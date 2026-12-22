@@ -74,7 +74,7 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.wait => 'Als de check zegt dat je beter wacht, op Vandaag',
     CoachMoment.planDone => 'Als een schema af is, onder Schema\'s',
     CoachMoment.milestone => 'Bij een mijlpaal, op de samenvatting en Profiel',
-    CoachMoment.weighing => 'Na een weging, bij Lichaamsmetingen',
+    CoachMoment.weighing => 'Na een weging, bij Gewicht en maten',
     CoachMoment.idle => 'Na een aantal dagen zonder training, in de chat',
     CoachMoment.free => 'Op een dag en uur die jij kiest, in de chat',
   };

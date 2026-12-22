@@ -748,7 +748,8 @@ class RoutinesTable extends Table {
   IntColumn get lastPerformedAt =>
       integer().named('last_performed_at').nullable()();
 
-  /// A position in `AppColors.routinePalette`, or null for no colour.
+  /// A position in `AppColors.routinePalette`, a colour of your own as an
+  /// opaque ARGB value, or null for no colour (DECISIONS 354).
   IntColumn get colorIndex => integer().named('color_index').nullable()();
 
   /// Starred by the user as one of the routines they actually do.

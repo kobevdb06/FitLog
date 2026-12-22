@@ -5,7 +5,6 @@ import 'package:fitlog/core/widgets/common.dart';
 import 'package:fitlog/core/widgets/exercise_image.dart';
 import 'package:fitlog/features/progress/presentation/records_screen.dart';
 import 'package:fitlog/features/routines/presentation/routine_detail_screen.dart';
-import 'package:fitlog/features/routines/presentation/routine_editor_screen.dart';
 import 'package:fitlog/features/routines/presentation/routine_providers.dart';
 import 'package:fitlog/features/workout/presentation/workout_providers.dart';
 import 'package:flutter/material.dart';
@@ -77,18 +76,6 @@ void main() {
           ],
         ),
       );
-
-  testWidgets('the routine editor shows the illustration', (tester) async {
-    final routineId = await makeRoutine();
-
-    await tester.pumpWidget(
-      wrapWithContainer(container, RoutineEditorScreen(routineId: routineId)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Barbell Squat'), findsOneWidget);
-    expect(find.byType(ExerciseThumb), findsOneWidget);
-  });
 
   testWidgets('the routine detail shows the illustration', (tester) async {
     final routineId = await makeRoutine();

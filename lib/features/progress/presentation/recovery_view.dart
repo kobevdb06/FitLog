@@ -13,6 +13,7 @@ class RecoveryRow extends StatelessWidget {
     required this.estimate,
     this.now,
     this.dayOnly = false,
+    this.hoursWithinDay = false,
   });
 
   final RecoveryEstimate estimate;
@@ -22,6 +23,10 @@ class RecoveryRow extends StatelessWidget {
 
   /// `Morgen` rather than `nog 22 u`: where a glance is enough.
   final bool dayOnly;
+
+  /// With [dayOnly]: the hours after all when it is less than a day, where
+  /// today is what the screen is about.
+  final bool hoursWithinDay;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +83,7 @@ class RecoveryRow extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             // May take a second line: at text 2.0 it took the whole width,
             // and the muscle's name none (DECISIONS 307).
-            Flexible(child: when),
+            Expanded(child: when),
             if (estimate.provisional && !dayOnly) ...[
               const SizedBox(width: AppSpacing.xs),
               Tooltip(
@@ -101,7 +106,11 @@ class RecoveryRow extends StatelessWidget {
   }
 
   String _when(DateTime now) {
-    if (!dayOnly) return Formatters.remainingWords(estimate.remainingAt(now));
+    final left = estimate.remainingAt(now);
+    if (!dayOnly) return Formatters.remainingWords(left);
+    if (hoursWithinDay && left < const Duration(hours: 24)) {
+      return Formatters.capitalised(Formatters.remainingWords(left));
+    }
     final days = calendarDays(now, estimate.readyAt);
     if (days <= 0) return 'Vandaag';
     if (days == 1) return 'Morgen';

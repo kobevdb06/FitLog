@@ -78,6 +78,15 @@ abstract final class AppColors {
       ? const Color(0xFF40598F)
       : const Color(0xFFB9CEFB);
 
+  /// A card you hold in your hand: a step above the others in the dark, the
+  /// same white in the light, where the shadow does it.
+  static Color raisedOf(BuildContext context) =>
+      _light(context) ? lightSurface : const Color(0xFF303A4B);
+
+  /// The place such a card will land.
+  static Color slotOf(BuildContext context) =>
+      _light(context) ? const Color(0xFFE6EAF0) : const Color(0xFF151A24);
+
   /// The empty part of a bar or a slider, in the theme of [context].
   static Color trackOf(BuildContext context) =>
       _light(context) ? lightTrack : darkTrack;
@@ -100,18 +109,14 @@ abstract final class AppColors {
   /// a colour that has to stay recognisable, like a muscle's.
   static Color readableOn(Color colour, Color ground) {
     var readable = colour;
-    for (
-      var step = 1;
-      step <= 20 && _contrast(readable, ground) < 4.5;
-      step++
-    ) {
+    for (var step = 1; step <= 20 && contrast(readable, ground) < 4.5; step++) {
       readable = Color.lerp(colour, const Color(0xFF000000), step / 20)!;
     }
     return readable;
   }
 
   /// WCAG's contrast ratio.
-  static double _contrast(Color a, Color b) {
+  static double contrast(Color a, Color b) {
     final la = a.computeLuminance();
     final lb = b.computeLuminance();
     return la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05);
@@ -128,9 +133,10 @@ abstract final class AppColors {
   /// The colours a routine can be given, and with it every session started
   /// from it.
   ///
-  /// Stored as the position in this list rather than as a colour value, so a
-  /// later change of palette reaches routines that were already coloured, and
-  /// so nothing in the database can name a colour the app does not have.
+  /// Stored as the position in this list, so a later change of palette
+  /// reaches routines that were already coloured. A colour of your own is
+  /// stored as itself, by [ownRoutineColour]: an opaque colour is a number
+  /// far past the end of any list, so one column holds both (DECISIONS 354).
   static const routinePalette = <Color>[
     Color(0xFF3D7DFF), // blauw
     Color(0xFF00A9A5), // groenblauw
@@ -142,12 +148,40 @@ abstract final class AppColors {
     Color(0xFF8A8F98), // grijs
   ];
 
-  /// The colour for a stored index, or null when there is none or the index is
-  /// from a palette this version does not have.
-  static Color? routineColor(int? index) =>
-      index == null || index < 0 || index >= routinePalette.length
-      ? null
-      : routinePalette[index];
+  static const _firstOwn = 0xFF000000;
+  static const _lastOwn = 0xFFFFFFFF;
+
+  /// Whether what is stored is a colour of your own, off the wheel.
+  static bool isOwnRoutineColour(int? stored) =>
+      stored != null && stored >= _firstOwn && stored <= _lastOwn;
+
+  /// [colour] as it is stored.
+  static int ownRoutineColour(Color colour) =>
+      colour.withValues(alpha: 1).toARGB32();
+
+  /// The colour for what is stored, or null when there is none or it is from
+  /// a palette this version does not have.
+  static Color? routineColor(int? stored) {
+    if (stored == null || stored < 0) return null;
+    if (stored < routinePalette.length) return routinePalette[stored];
+    return isOwnRoutineColour(stored) ? Color(stored) : null;
+  }
+
+  /// The ground of a day in the calendar you trained on, in the colour of the
+  /// session: as strong as the number of the day still reads on it.
+  static Color dayTintOf(BuildContext context, Color colour) {
+    final scheme = Theme.of(context).colorScheme;
+    var alpha = _light(context) ? 0.24 : 0.40;
+    var tint = Color.alphaBlend(
+      colour.withValues(alpha: alpha),
+      scheme.surface,
+    );
+    while (alpha > 0.1 && contrast(scheme.onSurface, tint) < 4.5) {
+      alpha -= 0.02;
+      tint = Color.alphaBlend(colour.withValues(alpha: alpha), scheme.surface);
+    }
+    return tint;
+  }
 
   // --- Dark (default) -------------------------------------------------------
   static const darkBackground = Color(0xFF10141C);

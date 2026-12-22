@@ -713,6 +713,9 @@ void main() {
         100,
         scrollable: find.byType(Scrollable).first,
       );
+      // Clear of the button that stays at the bottom.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Coca-Cola'));
       await tester.pumpAndSettle();
       expect(find.text('Mijn cola'), findsWidgets, reason: 'your own');

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../formatting/formatters.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'common.dart';
 
 /// How far loose text stands from the edge of the screen. A card stands at
 /// [AppSpacing.md], so what is in it lines up with what is not.
@@ -180,6 +181,93 @@ class LooseRow extends StatelessWidget {
       button: true,
       hint: tooltip,
       child: InkWell(onTap: onTap, child: row),
+    );
+  }
+}
+
+/// Rows in a card: [LooseRow]s with [kCardInset], a line from edge to edge
+/// between them.
+class CardRows extends StatelessWidget {
+  const CardRows({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+    child: AppCard(
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        child: RowList(inset: 0, children: children),
+      ),
+    ),
+  );
+}
+
+/// How far words in a card stand from its edge.
+const double kCardInset = AppSpacing.lg;
+
+/// The last row of a card: a few words that open everything behind it.
+class CardLink extends StatelessWidget {
+  const CardLink(this.label, {super.key, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => LooseRow(
+    title: label,
+    titleStyle: Theme.of(context).textTheme.titleSmall,
+    inset: kCardInset,
+    trailing: const RowArrow(),
+    onTap: onTap,
+  );
+}
+
+/// What a page comes to, in one sentence at the top of it, with a quiet line
+/// under it that says a little more.
+class OpeningSentence extends StatelessWidget {
+  const OpeningSentence(this.text, {super.key, this.more});
+
+  final String text;
+  final String? more;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        kPageInset,
+        AppSpacing.md,
+        kPageInset,
+        AppSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PageTitle(
+            text,
+            maxLines: 5,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontSize: 26,
+              height: 1.2,
+              letterSpacing: -0.6,
+            ),
+          ),
+          if (more case final more?)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Text(
+                more,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

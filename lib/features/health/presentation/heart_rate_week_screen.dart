@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/week_navigator.dart';
 import 'health_providers.dart';
 import 'workout_heart_row.dart';
@@ -18,7 +19,7 @@ class HeartRateWeekScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Hartslag tijdens trainingen')),
+      appBar: AppBar(title: const Text('Hartslag')),
       body: WeekPager(
         now: now,
         builder: (context, start, end) => _Workouts(start: start),
@@ -59,41 +60,58 @@ class _Workouts extends ConsumerWidget {
         if (w.avgHeartRate != null) w,
     ];
 
+    final highest = measured.isEmpty
+        ? null
+        : measured
+              .map((w) => w.maxHeartRate ?? w.avgHeartRate!)
+              .reduce((a, b) => a > b ? a : b);
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        32,
-      ),
+      padding: const EdgeInsets.only(bottom: 32),
       children: [
-        StatRow(
+        OpeningSentence(
+          measured.isEmpty
+              ? 'Geen hartslag gemeten tijdens je trainingen'
+              : 'Gemiddeld ${(measured.fold<int>(0, (sum, w) => sum + w.avgHeartRate!) / measured.length).round()} tijdens je trainingen',
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.sm,
+            kPageInset,
+            AppSpacing.lg,
+          ),
+          child: StatRow(
+            children: [
+              if (highest != null)
+                StatTile(value: '$highest', label: 'Hoogste'),
+              StatTile(
+                value: '${workouts.length}',
+                label: workouts.length == 1 ? 'Training' : 'Trainingen',
+              ),
+            ],
+          ),
+        ),
+        CardRows(
           children: [
-            StatTile(
-              value: measured.isEmpty
-                  ? '-'
-                  : '${(measured.fold<int>(0, (sum, w) => sum + w.avgHeartRate!) / measured.length).round()} bpm',
-              label: 'Gemiddelde hartslag',
-            ),
-            StatTile(
-              value: measured.isEmpty
-                  ? '-'
-                  : '${measured.map((w) => w.maxHeartRate ?? w.avgHeartRate!).reduce((a, b) => a > b ? a : b)} bpm',
-              label: 'Hoogste',
-            ),
-            StatTile(
-              value: '${workouts.length}',
-              label: workouts.length == 1 ? 'Training' : 'Trainingen',
-            ),
+            for (final workout in workouts) WorkoutHeartRow(workout: workout),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        AppCard(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Column(
-            children: [
-              for (final workout in workouts) WorkoutHeartRow(workout: workout),
-            ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.md,
+            kPageInset,
+            0,
+          ),
+          child: Text(
+            measured.isEmpty
+                ? 'Draag je horloge tijdens een training in FitLog; bij het '
+                      'volgende ophalen staat de hartslag erbij.'
+                : 'Slagen per minuut, gemeten door je horloge.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ],

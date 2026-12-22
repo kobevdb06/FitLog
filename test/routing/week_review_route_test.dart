@@ -119,7 +119,7 @@ void main() {
     await openWeek(tester);
 
     expect(find.byType(WeekReviewScreen), findsOneWidget);
-    expect(find.text('28/9 – 4/10'), findsOneWidget);
+    expect(find.text('28 september tot 4 oktober'), findsOneWidget);
     expect(find.text('De coach over je week'), findsNothing);
   });
 
@@ -140,7 +140,7 @@ void main() {
     expect(sent, hasLength(1));
     expect(find.textContaining('Rustige week.'), findsOneWidget);
 
-    await tester.tap(find.text('Laat de coach het aanpassen'));
+    await tester.tap(find.text('Laat het aanpassen'));
     await tester.pumpAndSettle();
 
     expect(find.byType(CoachScreen), findsOneWidget);

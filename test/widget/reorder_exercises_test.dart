@@ -378,7 +378,7 @@ void main() {
 
       final folded = await whileHolding(tester, () {
         notABar('Barbell Squat');
-        return find.text('10 sets').evaluate().length;
+        return find.text('10 sets, 60 kg').evaluate().length;
       });
 
       expect(folded, 3);

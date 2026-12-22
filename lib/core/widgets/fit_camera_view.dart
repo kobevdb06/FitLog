@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/services.dart'
+    show PlatformException, SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../camera/fit_camera.dart';
 import '../photos/picked_copy.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'dialogs.dart';
 
@@ -27,17 +27,18 @@ Future<String?> takeFitPhoto(
 }) => Navigator.of(context, rootNavigator: true).push<String>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (context) => Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: SafeArea(
-        top: false,
-        child: FitCameraView(
+    // Dark whatever the theme: around a picture everything steps back.
+    builder: (context) => AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: FitCameraView(
+          title: title,
           hint: hint,
           frame: frame,
           front: front,
           gallery: gallery,
           confirmLabel: confirmLabel,
-          confirmIcon: Icons.check,
           onConfirm: (path) async => Navigator.of(context).pop(path),
         ),
       ),
@@ -53,7 +54,8 @@ class FitCameraView extends ConsumerStatefulWidget {
     super.key,
     required this.onConfirm,
     required this.confirmLabel,
-    this.confirmIcon = Icons.check,
+    this.confirmIcon,
+    this.title,
     this.hint,
     this.frame = false,
     this.front = false,
@@ -63,7 +65,11 @@ class FitCameraView extends ConsumerStatefulWidget {
   /// The photo's path in the cache; from then on the caller's to delete.
   final Future<void> Function(String path) onConfirm;
   final String confirmLabel;
-  final IconData confirmIcon;
+  final IconData? confirmIcon;
+
+  /// What the photo is for, when this is a page of its own: the picture then
+  /// fills the whole screen, with a cross to leave. Null inside another page.
+  final String? title;
 
   /// A line at the top of the picture: "Zet je bord in het kader".
   final String? hint;
@@ -250,48 +256,139 @@ class _FitCameraViewState extends ConsumerState<FitCameraView>
   @override
   Widget build(BuildContext context) {
     final shot = _shot;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.lg,
-        AppSpacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-              child: ColoredBox(
-                color: Colors.black,
-                child: shot != null
-                    ? Image.file(
-                        File(shot),
-                        fit: BoxFit.contain,
-                        gaplessPlayback: true,
-                        errorBuilder: (context, _, _) => const Center(
-                          child: Icon(
-                            Icons.broken_image_outlined,
-                            color: Colors.white,
-                          ),
-                        ),
-                      )
-                    : _confirming
-                    ? const Center(
-                        child: CircularProgressIndicator(color: Colors.white),
-                      )
-                    : _viewfinder(context),
+    final page = widget.title != null;
+    final picture = Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(
+          color: Colors.black,
+          child: shot != null
+              ? Image.file(
+                  File(shot),
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  errorBuilder: (context, _, _) => const Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.white,
+                    ),
+                  ),
+                )
+              : _confirming
+              ? const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                )
+              : _viewfinder(context),
+        ),
+        // The buttons stand on the picture, on a shade that keeps them apart
+        // from whatever is behind them.
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x00000000), Color(0xB3000000)],
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              bottom: page,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.xxl,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                child: shot != null || _confirming
+                    ? _afterShot(context)
+                    : _controls(context),
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          if (shot != null || _confirming)
-            _afterShot(context)
-          else
-            _controls(context),
-        ],
+        ),
+        Align(
+          alignment: Alignment.topCenter,
+          child: SafeArea(
+            bottom: false,
+            top: page,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: _top(context),
+            ),
+          ),
+        ),
+      ],
+    );
+    if (page) return picture;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.md,
       ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        child: picture,
+      ),
+    );
+  }
+
+  /// The cross, what the photo is for, and the lamp; under them what to aim
+  /// at.
+  Widget _top(BuildContext context) {
+    final title = widget.title;
+    final aiming = _shot == null && !_confirming && _ready;
+    final lamp = aiming && (_camera?.hasTorch ?? false);
+    final hint = aiming ? widget.hint : null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (title != null)
+              _RoundButton(
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                icon: Icons.close,
+                onPressed: () => Navigator.of(context).maybePop(),
+              )
+            else
+              const SizedBox(width: _RoundButton.size),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                child: title == null && hint == null
+                    ? null
+                    : ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: _RoundButton.size,
+                        ),
+                        child: Center(
+                          heightFactor: 1,
+                          child: _Pill(title ?? hint!),
+                        ),
+                      ),
+              ),
+            ),
+            if (lamp)
+              _RoundButton(
+                tooltip: _torch ? 'Lamp uit' : 'Lamp aan',
+                icon: _torch ? Icons.flash_on : Icons.flash_off,
+                onPressed: _toggleTorch,
+              )
+            else
+              const SizedBox(width: _RoundButton.size),
+          ],
+        ),
+        if (title != null && hint != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _Pill(hint),
+        ],
+      ],
     );
   }
 
@@ -318,31 +415,6 @@ class _FitCameraViewState extends ConsumerState<FitCameraView>
         ),
         if (widget.frame)
           const IgnorePointer(child: CustomPaint(painter: _FramePainter())),
-        if (widget.hint case final hint?)
-          Positioned(
-            left: AppSpacing.md,
-            right: AppSpacing.md,
-            top: AppSpacing.md,
-            child: Center(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.black54,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.xs,
-                  ),
-                  child: Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -353,7 +425,13 @@ class _FitCameraViewState extends ConsumerState<FitCameraView>
         : '.';
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.lg,
+          AppSpacing.xl,
+          // Clear of the buttons at the bottom.
+          120,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -381,8 +459,8 @@ class _FitCameraViewState extends ConsumerState<FitCameraView>
               const SizedBox(height: AppSpacing.md),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white24,
                   foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white70),
                 ),
                 onPressed: _open,
                 child: const Text('Opnieuw proberen'),
@@ -395,107 +473,178 @@ class _FitCameraViewState extends ConsumerState<FitCameraView>
   }
 
   Widget _controls(BuildContext context) {
-    final theme = Theme.of(context);
     final canShoot = _ready && !_taking;
-    final camera = _camera;
     return Row(
       children: [
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
+            // No taller than its button: it took the whole screen, and the
+            // shutter stood halfway up the picture.
+            heightFactor: 1,
             child: widget.gallery
-                ? IconButton.filledTonal(
+                ? _RoundButton(
                     tooltip: 'Uit je galerij',
                     onPressed: _taking ? null : _fromGallery,
-                    icon: const Icon(Icons.photo_library_outlined),
+                    icon: Icons.photo_library_outlined,
                   )
                 : null,
           ),
         ),
         Semantics(
           button: true,
+          enabled: canShoot,
           label: 'Foto maken',
           child: GestureDetector(
             onTap: canShoot ? _take : null,
             child: Container(
-              width: 76,
-              height: 76,
+              width: 80,
+              height: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: theme.colorScheme.onSurface,
-                  width: 4,
-                ),
+                border: Border.all(color: Colors.white, width: 4),
               ),
               padding: const EdgeInsets.all(5),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: canShoot
-                      ? AppColors.accentOf(context)
-                      : theme.colorScheme.surfaceContainerHighest,
+                  color: canShoot || _taking ? Colors.white : Colors.white38,
                 ),
                 child: _taking
                     ? const Padding(
                         padding: EdgeInsets.all(20),
                         child: CircularProgressIndicator(
                           strokeWidth: 3,
-                          color: Colors.white,
+                          color: Colors.black,
                         ),
                       )
-                    : const Icon(
-                        Icons.camera_alt,
-                        color: Colors.white,
-                        size: 30,
-                      ),
+                    : null,
               ),
             ),
           ),
         ),
         Expanded(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              if (camera?.canSwitch ?? false)
-                IconButton.filledTonal(
-                  tooltip: _front ? 'Camera achteraan' : 'Camera vooraan',
-                  onPressed: _ready ? _switch : null,
-                  icon: const Icon(Icons.cameraswitch_outlined),
-                ),
-              if (camera?.hasTorch ?? false) ...[
-                const SizedBox(width: AppSpacing.xs),
-                IconButton.filledTonal(
-                  tooltip: _torch ? 'Lamp uit' : 'Lamp aan',
-                  onPressed: _ready ? _toggleTorch : null,
-                  icon: Icon(_torch ? Icons.flash_on : Icons.flash_off),
-                ),
-              ],
-            ],
+          child: Align(
+            alignment: Alignment.centerRight,
+            heightFactor: 1,
+            child: _camera?.canSwitch ?? false
+                ? _RoundButton(
+                    tooltip: _front ? 'Camera achteraan' : 'Camera vooraan',
+                    onPressed: _ready ? _switch : null,
+                    icon: Icons.cameraswitch_outlined,
+                  )
+                : null,
           ),
         ),
       ],
     );
   }
 
-  Widget _afterShot(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: OutlinedButton.icon(
-          onPressed: _confirming ? null : _again,
-          icon: const Icon(Icons.refresh),
-          label: const Text('Opnieuw'),
+  /// The main button in white, on both themes: it stands on the picture.
+  Widget _afterShot(BuildContext context) {
+    final icon = widget.confirmIcon;
+    return Row(
+      children: [
+        Expanded(
+          flex: 3,
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, AppSpacing.mainButton),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              backgroundColor: const Color(0xCC10141C),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: _confirming ? null : _again,
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('Opnieuw'),
+            ),
+          ),
         ),
-      ),
-      const SizedBox(width: AppSpacing.md),
-      Expanded(
-        flex: 2,
-        child: FilledButton.icon(
-          onPressed: _confirming ? null : _confirm,
-          icon: Icon(widget.confirmIcon),
-          label: Text(widget.confirmLabel),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          flex: 4,
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              backgroundColor: const Color(0xFFF1F3F7),
+              foregroundColor: const Color(0xFF10141C),
+              disabledBackgroundColor: Colors.white38,
+              disabledForegroundColor: const Color(0xFF10141C),
+            ),
+            onPressed: _confirming ? null : _confirm,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 20),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  Text(widget.confirmLabel),
+                ],
+              ),
+            ),
+          ),
         ),
+      ],
+    );
+  }
+}
+
+/// A round button that stands on the picture.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  static const double size = 52;
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    style: IconButton.styleFrom(
+      fixedSize: const Size.square(size),
+      backgroundColor: const Color(0x99000000),
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: const Color(0x99000000),
+      disabledForegroundColor: Colors.white54,
+    ),
+    onPressed: onPressed,
+    icon: Icon(icon, size: 24),
+  );
+}
+
+/// A few words that stand on the picture.
+class _Pill extends StatelessWidget {
+  const _Pill(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: const Color(0x99000000),
+      borderRadius: BorderRadius.circular(AppSpacing.xl),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
       ),
-    ],
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: Colors.white),
+      ),
+    ),
   );
 }
 

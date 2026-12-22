@@ -1,7 +1,8 @@
-import 'package:drift/drift.dart' show Variable;
+import 'package:drift/drift.dart' show QueryRow, Variable;
 
 import '../../../core/calc/deload.dart';
 import '../../../core/calc/nutrition.dart';
+import '../../../core/calc/pr.dart';
 import '../../../core/calc/recovery.dart';
 import '../../../core/calc/schedule.dart';
 import '../../../core/calc/sleep_score.dart';
@@ -78,6 +79,7 @@ Future<WeekFacts> buildWeekFacts(
   int? planned;
   var plannedDone = 0;
   final missed = <MissedRoutine>[];
+  final ahead = <PlannedAhead>[];
   for (final row in scheduled) {
     final days = WeekdaySet(row.read<int>('scheduled_days')).weekdays;
     if (days.isEmpty) continue;
@@ -95,6 +97,17 @@ Future<WeekFacts> buildWeekFacts(
         ).isBefore(today))
           d,
     ];
+    // What is not done yet and still can be, the last days first.
+    final open = [
+      for (final d in days)
+        if (!over.contains(d)) d,
+    ];
+    final left = days.length - done;
+    for (final d in open.skip(
+      left >= open.length ? 0 : open.length - (left < 0 ? 0 : left),
+    )) {
+      ahead.add((name: row.read<String>('name'), weekday: d));
+    }
     final short = over.length - done;
     if (short > 0) {
       missed.add(
@@ -182,13 +195,16 @@ Future<WeekFacts> buildWeekFacts(
 
   final recordRows = await db
       .customSelect(
-        'SELECT e.name AS name, pr.record_type AS type, pr.value AS value '
+        'SELECT e.name AS name, pr.record_type AS type, pr.value AS value, '
+        'pr.exercise_id AS exercise_id, pr.achieved_at AS achieved_at, '
+        'pr.workout_set_id AS set_id '
         'FROM personal_records pr JOIN exercises e ON e.id = pr.exercise_id '
         'WHERE pr.achieved_at >= ? AND pr.achieved_at < ?',
         variables: [Variable.withInt(ms(start)), Variable.withInt(ms(end))],
       )
       .get();
   final best = <String, WeekRecord>{};
+  final from = <String, QueryRow>{};
   int rank(String type) {
     final i = _recordOrder.indexOf(type);
     return i < 0 ? _recordOrder.length : i;
@@ -203,8 +219,13 @@ Future<WeekFacts> buildWeekFacts(
     final known = best[record.exercise];
     if (known == null || rank(record.type) < rank(known.type)) {
       best[record.exercise] = record;
+      from[record.exercise] = row;
     }
   }
+  final records = [
+    for (final record in best.values)
+      await _withSets(db, record, from[record.exercise]!),
+  ];
 
   // --- Standing still, and moving again ------------------------------------
 
@@ -357,17 +378,19 @@ Future<WeekFacts> buildWeekFacts(
     planned: planned,
     plannedDone: plannedDone,
     missed: missed,
+    ahead: ahead..sort((a, b) => a.weekday.compareTo(b.weekday)),
     sets: thisWeek.values.fold(0, (a, b) => a + b),
     volumeKg: workouts.fold<double>(
       0,
       (sum, row) => sum + row.read<double>('total_volume_kg'),
     ),
-    records: best.values.toList(),
+    records: records,
     muscles: muscles.take(10).toList(),
     stalled: [
       for (final p in atEnd)
         StalledExercise(
           exercise: p.exercise.name,
+          exerciseId: p.exercise.id,
           weeks: p.plateau.weeksAt(upTo),
         ),
     ],
@@ -393,6 +416,72 @@ Future<WeekFacts> buildWeekFacts(
     ),
     steps: steps?.read<double?>('steps')?.round(),
     deloadDays: deloadDays == 0 ? null : deloadDays,
+  );
+}
+
+/// [record] with the set that made it and the best one before that, read off
+/// the logbook: the record table keeps only the one that stands.
+Future<WeekRecord> _withSets(
+  AppDatabase db,
+  WeekRecord record,
+  QueryRow row,
+) async {
+  final setId = row.read<String?>('set_id');
+  if (setId == null) return record;
+  final type = PrType.fromWire(record.type);
+  final sets = await db
+      .customSelect(
+        'SELECT ws.id AS id, ws.weight_kg AS kg, ws.reps AS reps, '
+        'ws.duration_seconds AS seconds, ws.distance_m AS metres, '
+        'ws.set_type AS set_type '
+        'FROM workout_sets ws '
+        'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
+        'JOIN workouts w ON w.id = we.workout_id '
+        'WHERE we.exercise_id = ? AND ws.is_completed = 1 '
+        'AND ws.side IS NULL '
+        'AND (ws.id = ? OR COALESCE(ws.completed_at, w.started_at) < ?)',
+        variables: [
+          Variable.withString(row.read<String>('exercise_id')),
+          Variable.withString(setId),
+          Variable.withInt(row.read<int>('achieved_at')),
+        ],
+      )
+      .get();
+  RecordSet? made;
+  RecordSet? before;
+  var bestBefore = double.negativeInfinity;
+  for (final set in sets) {
+    final RecordSet values = (
+      weightKg: set.read<double?>('kg'),
+      reps: set.read<int?>('reps'),
+      durationSeconds: set.read<int?>('seconds'),
+      distanceM: set.read<double?>('metres'),
+    );
+    if (set.read<String>('id') == setId) {
+      made = values;
+      continue;
+    }
+    final candidates = prCandidatesForSet(
+      setType: SetType.fromWire(set.read<String>('set_type')),
+      isCompleted: true,
+      weightKg: values.weightKg,
+      reps: values.reps,
+      durationSeconds: values.durationSeconds,
+      distanceM: values.distanceM,
+    );
+    for (final c in candidates) {
+      if (c.type == type && c.value > bestBefore) {
+        bestBefore = c.value;
+        before = values;
+      }
+    }
+  }
+  return WeekRecord(
+    exercise: record.exercise,
+    type: record.type,
+    value: record.value,
+    set: made,
+    before: before,
   );
 }
 

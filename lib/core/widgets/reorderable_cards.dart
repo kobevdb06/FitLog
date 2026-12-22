@@ -317,51 +317,118 @@ class _ReorderableCardsState extends State<ReorderableCards> {
       slivers: [
         if (widget.header != null) SliverToBoxAdapter(child: widget.header),
         if (_spacer > 0) SliverToBoxAdapter(child: SizedBox(height: _spacer)),
-        SliverReorderableList(
-          key: _list,
-          itemCount: order.length,
-          onReorderItem: _moveItem,
-          proxyDecorator: (child, index, animation) =>
-              _Lifted(onGone: () => _unfold(keepInPlace: true), child: child),
-          itemBuilder: (context, index) {
-            final source = order[index];
-            final key = keys[index];
-            final handle = ReorderHandle(
-              onPointerDown: (event) => _press(index, key, event),
-            );
-            return KeyedSubtree(
-              key: key,
-              child: KeyedSubtree(
-                key: _boxFor(key),
-                child: Padding(
-                  padding: widget.itemPadding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_folded)
-                        FoldedCard(
-                          summary: widget.summaryOf(source),
-                          handle: handle,
+        DecoratedSliver(
+          decoration: _Slots(
+            count: _folded ? order.length : 0,
+            inset: widget.itemPadding,
+            color: AppColors.slotOf(context),
+          ),
+          sliver: SliverReorderableList(
+            key: _list,
+            itemCount: order.length,
+            onReorderItem: _moveItem,
+            proxyDecorator: (child, index, animation) =>
+                _Lifted(onGone: () => _unfold(keepInPlace: true), child: child),
+            itemBuilder: (context, index) {
+              final source = order[index];
+              final key = keys[index];
+              final handle = ReorderHandle(
+                onPointerDown: (event) => _press(index, key, event),
+              );
+              return KeyedSubtree(
+                key: key,
+                child: KeyedSubtree(
+                  key: _boxFor(key),
+                  child: Padding(
+                    padding: widget.itemPadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_folded)
+                          FoldedCard(
+                            summary: widget.summaryOf(source),
+                            handle: handle,
+                          ),
+                        // Kept while folded, out of sight: what is half typed
+                        // in a card is still there when it unfolds.
+                        Visibility(
+                          key: const ValueKey('card'),
+                          visible: !_folded,
+                          maintainState: true,
+                          child: widget.cardBuilder(context, source, handle),
                         ),
-                      // Kept while folded, out of sight: what is half typed
-                      // in a card is still there when it unfolds.
-                      Visibility(
-                        key: const ValueKey('card'),
-                        visible: !_folded,
-                        maintainState: true,
-                        child: widget.cardBuilder(context, source, handle),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
         if (widget.footer != null) SliverToBoxAdapter(child: widget.footer),
         if (_tail > 0) SliverToBoxAdapter(child: SizedBox(height: _tail)),
       ],
     );
+  }
+}
+
+/// The places of the folded cards, a shade off the page: under a card there
+/// is nothing to see, and where the one you hold will land there is.
+///
+/// Behind the whole list rather than in it: a card moves aside with
+/// everything that is in it, so nothing of its own stays behind. Folded, all
+/// of them are as high as each other.
+class _Slots extends Decoration {
+  const _Slots({required this.count, required this.inset, required this.color});
+
+  final int count;
+  final EdgeInsets inset;
+  final Color color;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _SlotPainter(this);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Slots &&
+      other.count == count &&
+      other.inset == inset &&
+      other.color == color;
+
+  @override
+  int get hashCode => Object.hash(count, inset, color);
+}
+
+class _SlotPainter extends BoxPainter {
+  _SlotPainter(this.slots);
+
+  final _Slots slots;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size;
+    if (slots.count == 0 || size == null) return;
+    final height = size.height / slots.count;
+    final paint = Paint()..color = slots.color;
+    for (var i = 0; i < slots.count; i++) {
+      final slot = slots.inset
+          .deflateRect(
+            Rect.fromLTWH(
+              offset.dx,
+              offset.dy + i * height,
+              size.width,
+              height,
+            ),
+          )
+          .deflate(1);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          slot,
+          const Radius.circular(AppSpacing.radiusLg),
+        ),
+        paint,
+      );
+    }
   }
 }
 
@@ -373,6 +440,8 @@ class ReorderHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lifted = context.dependOnInheritedWidgetOfExactType<_LiftedScope>();
+    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       label: 'Verslepen om de volgorde te wijzigen',
       child: Listener(
@@ -384,7 +453,7 @@ class ReorderHandle extends StatelessWidget {
           child: Icon(
             Icons.drag_indicator,
             size: 22,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            color: lifted == null ? scheme.onSurfaceVariant : scheme.onSurface,
           ),
         ),
       ),
@@ -416,22 +485,19 @@ class FoldedCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: lifted == null
             ? theme.colorScheme.surface
-            : theme.colorScheme.surfaceContainerHighest,
+            : AppColors.raisedOf(context),
         borderRadius: radius,
-        border: lifted != null || summary.accent != null
-            ? Border.all(
-                color: lifted != null
-                    ? theme.colorScheme.primary
-                    : summary.accent!,
-                width: lifted != null ? 2 : 1,
-              )
+        border: lifted == null && summary.accent != null
+            ? Border.all(color: summary.accent!)
             : null,
         boxShadow: [
           if (lifted == null)
             ...AppColors.cardShadowOf(context)
           else
             BoxShadow(
-              color: theme.colorScheme.shadow.withValues(alpha: 0.35),
+              color: Colors.black.withValues(
+                alpha: theme.brightness == Brightness.dark ? 0.45 : 0.18,
+              ),
               blurRadius: 24,
               offset: const Offset(0, 8),
             ),
@@ -493,8 +559,8 @@ class FoldedCard extends StatelessWidget {
         ),
       ),
     );
-    // A little off straight: it is in your hand.
-    return lifted == null ? card : Transform.rotate(angle: -0.012, child: card);
+    // Straight, and a hair larger than the others: it is in your hand.
+    return lifted == null ? card : Transform.scale(scale: 1.03, child: card);
   }
 }
 

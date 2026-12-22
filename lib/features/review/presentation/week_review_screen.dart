@@ -15,6 +15,7 @@ import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../health/presentation/steps_week_screen.dart';
 import '../../progress/presentation/sleep_section.dart';
+import '../../prompts/presentation/moment_answer_card.dart';
 import '../../prompts/presentation/prompt_providers.dart';
 import '../data/week_reviewer.dart';
 import '../domain/week_facts.dart';
@@ -47,22 +48,12 @@ class WeekReviewScreen extends StatelessWidget {
   }
 }
 
-const _weekdays = [
-  'maandag',
-  'dinsdag',
-  'woensdag',
-  'donderdag',
-  'vrijdag',
-  'zaterdag',
-  'zondag',
-];
-
 /// `Leg day van vrijdag niet gedaan`, or `Push 1× niet gedaan`.
 String missedLine(MissedRoutine missed) {
   if (missed.weekdays.isEmpty) {
     return '${missed.name} ${missed.times}× niet gedaan';
   }
-  final days = [for (final d in missed.weekdays) _weekdays[d - 1]];
+  final days = [for (final d in missed.weekdays) Formatters.weekdayName(d)];
   final list = days.length == 1
       ? days.single
       : '${days.sublist(0, days.length - 1).join(', ')} en ${days.last}';
@@ -84,6 +75,46 @@ String recordValue(WeekRecord record, Formatters formatters) =>
       'max_distance' => formatters.distance(record.value),
       _ => formatters.decimal(record.value),
     };
+
+/// `3 van je 4 trainingen gedaan`: what the week comes to, in one sentence.
+/// [over] once nothing can change about it any more.
+String weekSentence(WeekFacts week, {required bool over}) {
+  final planned = week.planned;
+  if (planned == null) {
+    if (week.workouts == 0) {
+      return over ? 'Niet getraind deze week' : 'Nog niet getraind deze week';
+    }
+    return '${Formatters.amount(week.workouts, 'training', 'trainingen')} '
+        'gedaan';
+  }
+  final done = week.plannedDone;
+  if (planned == 1) {
+    if (done > 0) return 'Je training is gedaan';
+    return over ? 'Je training niet gedaan' : 'Je training staat nog open';
+  }
+  if (done >= planned) return 'Al je $planned trainingen gedaan';
+  if (done == 0) {
+    return '${over ? 'Geen' : 'Nog geen'} van je $planned trainingen gedaan';
+  }
+  return '$done van je $planned trainingen gedaan';
+}
+
+/// `Boven staat zaterdag nog gepland.`
+String? aheadLine(List<PlannedAhead> ahead, DateTime now) {
+  if (ahead.isEmpty) return null;
+  String day(int weekday) =>
+      weekday == now.weekday ? 'vandaag' : Formatters.weekdayName(weekday);
+  if (ahead.length == 1) {
+    return '${ahead.single.name} staat ${day(ahead.single.weekday)} nog '
+        'gepland.';
+  }
+  if (ahead.length > 3) {
+    return 'Er staan nog ${ahead.length} trainingen gepland.';
+  }
+  final names = [for (final a in ahead) '${a.name} (${day(a.weekday)})'];
+  return '${names.sublist(0, names.length - 1).join(', ')} en ${names.last} '
+      'staan nog gepland.';
+}
 
 class _Week extends ConsumerWidget {
   const _Week({required this.start, required this.now});
@@ -120,214 +151,204 @@ class _Week extends ConsumerWidget {
           );
         }
 
+        final over = !now.isBefore(weekEndOf(start));
+        final more = [
+          ?aheadLine(week.ahead, now),
+          for (final m in week.missed) '${missedLine(m)}.',
+          if (week.planned != null && week.extra > 0)
+            week.extra == 1
+                ? 'Plus 1 training buiten je planning.'
+                : 'Plus ${week.extra} trainingen buiten je planning.',
+        ];
+
         return ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.sm,
-            AppSpacing.md,
-            AppSpacing.xxl,
-          ),
+          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
           children: [
-            Loose(
-              child: StatRow(
-                children: [
-                  StatTile(
-                    value: week.planned == null
-                        ? '${week.workouts}'
-                        : '${week.plannedDone}/${week.planned}',
-                    label: 'Trainingen',
-                  ),
-                  StatTile(value: '${week.sets}', label: 'Sets'),
-                ],
-              ),
+            OpeningSentence(
+              weekSentence(week, over: over),
+              more: more.isEmpty ? null : more.join(' '),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Loose(
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: kPageInset,
+                vertical: AppSpacing.sm,
+              ),
               child: StatRow(
                 children: [
+                  StatTile(value: '${week.sets}', label: 'Sets'),
                   StatTile(
                     value: formatters.volume(week.volumeKg),
                     label: 'Volume',
                   ),
-                  StatTile(
-                    value: '${week.records.length}',
-                    label: 'Records',
-                    emphasis: week.records.isNotEmpty,
-                  ),
+                  StatTile(value: '${week.records.length}', label: 'Records'),
                 ],
               ),
             ),
-            if (week.missed.isNotEmpty ||
-                (week.planned != null && week.extra > 0))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                  0,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final m in week.missed)
-                      Text(missedLine(m), style: muted),
-                    if (week.planned != null && week.extra > 0)
-                      Text(
-                        week.extra == 1
-                            ? 'Plus 1 training buiten je planning'
-                            : 'Plus ${week.extra} trainingen buiten je planning',
-                        style: muted,
-                      ),
-                  ],
-                ),
-              ),
             if (week.deloadDays case final days?)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: _Line(
-                  icon: Icons.battery_charging_full,
-                  colour: AppColors.accentOf(context),
-                  label: days >= 7
-                      ? 'Deloadweek: minder was de bedoeling'
-                      : 'Deload: minder was de bedoeling',
-                  value: '$days ${days == 1 ? 'dag' : 'dagen'}',
-                ),
-              ),
-            _CoachCard(start: start, now: now),
-            if (week.muscles.isNotEmpty) ...[
-              const SectionHeader(
-                'Sets per spiergroep',
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                ),
-              ),
-              Loose(
-                child: MuscleBars(
-                  bars: [
-                    for (final m in week.muscles)
-                      MuscleBar(
-                        muscle: m.muscle,
-                        value: m.sets.toDouble(),
-                        usual: m.usual,
-                        label: '${m.sets}',
-                        // A week that has only begun is behind on everything.
-                        lagging: m.lagging && !now.isBefore(weekEndOf(start)),
-                      ),
+                child: RowList(
+                  lineAbove: true,
+                  children: [
+                    LooseRow(
+                      title: days >= 7 ? 'Deloadweek' : 'Deload',
+                      subtitle: 'Minder was de bedoeling',
+                      value: '$days ${days == 1 ? 'dag' : 'dagen'}',
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Loose(
-                child: Text(
-                  'Het streepje is je gemiddelde van de 4 weken ervoor.',
-                  style: muted,
+            _CoachCard(start: start, now: now),
+            if (week.muscles.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  0,
+                ),
+                child: AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SectionHeader(
+                        'Sets per spiergroep',
+                        padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                      ),
+                      MuscleBars(
+                        gap: AppSpacing.sm,
+                        bars: [
+                          for (final m in week.muscles)
+                            MuscleBar(
+                              muscle: m.muscle,
+                              value: m.sets.toDouble(),
+                              usual: m.usual,
+                              label: '${m.sets}',
+                              // A week that has only begun is behind on
+                              // everything.
+                              lagging: m.lagging && over,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'Het streepje is je gemiddelde van de 4 weken ervoor.',
+                        style: muted,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
             if (week.records.isNotEmpty) ...[
-              const SectionHeader(
-                'Records',
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                ),
+              const SectionHeader('Records'),
+              RowList(
+                children: [
+                  for (final record in week.records)
+                    LooseRow(
+                      title: record.exercise,
+                      subtitle: switch (record.before) {
+                        final before? =>
+                          'Vorige beste ${_set(before, formatters)}',
+                        null when record.set != null => 'Je eerste keer',
+                        null => null,
+                      },
+                      value: switch (record.set) {
+                        final set? => _set(set, formatters),
+                        null => recordValue(record, formatters),
+                      },
+                      valueColor: AppColors.successOf(context),
+                    ),
+                ],
               ),
-              for (final record in week.records)
-                _Line(
-                  icon: Icons.emoji_events_outlined,
-                  colour: AppColors.recordOf(context),
-                  label: record.exercise,
-                  value: recordValue(record, formatters),
-                ),
             ],
-            if (week.stalled.isNotEmpty || week.movingAgain.isNotEmpty) ...[
-              const SectionHeader(
-                'Stilstand',
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                ),
+            if (week.movingAgain.isNotEmpty) ...[
+              const SectionHeader('Weer vooruit'),
+              RowList(
+                children: [
+                  for (final name in week.movingAgain)
+                    LooseRow(
+                      title: name,
+                      subtitle: 'Stond stil toen de week begon',
+                      trailing: Icon(
+                        Icons.trending_up,
+                        color: AppColors.successOf(context),
+                      ),
+                    ),
+                ],
               ),
-              for (final name in week.movingAgain)
-                _Line(
-                  icon: Icons.trending_up,
-                  colour: AppColors.successOf(context),
-                  label: name,
-                  value: 'weer vooruit',
-                ),
-              for (final s in week.stalled)
-                _Line(
-                  icon: Icons.trending_flat,
-                  colour: theme.colorScheme.onSurfaceVariant,
-                  label: s.exercise,
-                  value: '${s.weeks} weken',
-                ),
+            ],
+            if (week.stalled.isNotEmpty) ...[
+              const SectionHeader('Staat stil'),
+              CardRows(
+                children: [
+                  for (final s in week.stalled)
+                    LooseRow(
+                      title: s.exercise,
+                      subtitle:
+                          'Al ${Formatters.amount(s.weeks, 'week', 'weken')} '
+                          'even zwaar',
+                      inset: kCardInset,
+                      trailing: s.exerciseId == null ? null : const RowArrow(),
+                      onTap: switch (s.exerciseId) {
+                        final id? => () => context.push(
+                          Routes.exerciseDetail(id),
+                        ),
+                        null => null,
+                      },
+                    ),
+                ],
+              ),
             ],
             if (_hasRecovery(week)) ...[
-              const SectionHeader(
-                'Herstel',
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                ),
-              ),
-              Loose(child: _Recovery(week: week)),
+              const SectionHeader('Herstel'),
+              _Recovery(week: week),
             ],
-            if (week.nutrition case final n?) ...[
-              const SectionHeader(
-                'Voeding',
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                ),
+            if (week.nutrition != null || week.supplements.isNotEmpty) ...[
+              SectionHeader(
+                week.supplements.isEmpty
+                    ? 'Voeding'
+                    : week.nutrition == null
+                    ? 'Supplementen'
+                    : 'Voeding en supplementen',
               ),
-              _Line(
-                icon: Icons.restaurant_outlined,
-                colour: theme.colorScheme.onSurfaceVariant,
-                label: 'Gemiddeld per dag',
-                value: n.line,
+              RowList(
+                children: [
+                  if (week.nutrition case final n?) ...[
+                    LooseRow(
+                      title: 'Gemiddeld per dag',
+                      subtitle: n.days >= 7
+                          ? 'Elke dag ingevuld'
+                          : '${n.days} van de 7 dagen ingevuld',
+                      value: '${formatters.count(n.kcal.round())} kcal',
+                    ),
+                    LooseRow(
+                      title: 'Eiwit',
+                      subtitle: n.proteinMissing > 0
+                          ? 'Gemiddeld per dag, minstens'
+                          : 'Gemiddeld per dag',
+                      value: '${n.protein.round()} g',
+                    ),
+                  ],
+                  for (final s in week.supplements)
+                    LooseRow(
+                      title: s.name,
+                      subtitle: s.taken == s.due
+                          ? 'Elke dag genomen'
+                          : '${Formatters.amount(s.due - s.taken, 'dag', 'dagen')} '
+                                'gemist',
+                      value: s.taken == s.due
+                          ? null
+                          : '${s.taken} van ${s.due}',
+                      trailing: s.taken == s.due
+                          ? Icon(
+                              Icons.check,
+                              size: 22,
+                              color: AppColors.successOf(context),
+                            )
+                          : null,
+                    ),
+                ],
               ),
-              _Line(
-                icon: Icons.event_available_outlined,
-                colour: theme.colorScheme.onSurfaceVariant,
-                label: 'Ingevuld',
-                value: '${n.days} van de 7 dagen',
-              ),
-            ],
-            if (week.supplements.isNotEmpty) ...[
-              const SectionHeader(
-                'Supplementen',
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                ),
-              ),
-              for (final s in week.supplements)
-                _Line(
-                  icon: s.taken == s.due
-                      ? Icons.check_circle_outline
-                      : Icons.medication_outlined,
-                  colour: s.taken == s.due
-                      ? AppColors.successOf(context)
-                      : theme.colorScheme.onSurfaceVariant,
-                  label: s.name,
-                  value:
-                      '${s.taken} van ${s.due} '
-                      '${s.due == 1 ? 'dag' : 'dagen'}',
-                ),
             ],
           ],
         );
@@ -335,52 +356,19 @@ class _Week extends ConsumerWidget {
     );
   }
 
+  static String _set(RecordSet set, Formatters formatters) =>
+      formatters.setSummary(
+        weightKg: set.weightKg,
+        reps: set.reps,
+        durationSeconds: set.durationSeconds,
+        distanceM: set.distanceM,
+      );
+
   bool _hasRecovery(WeekFacts w) =>
       w.sleepMinutes != null ||
       w.hrvMs != null ||
       w.restingHr != null ||
       w.steps != null;
-}
-
-/// One line of a list: an icon, what, and how much.
-class _Line extends StatelessWidget {
-  const _Line({
-    required this.icon,
-    required this.colour,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final Color colour;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: colour),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-          const SizedBox(width: AppSpacing.md),
-          Text(
-            value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// The nights and the watch, against your usual where there is one.
@@ -392,53 +380,44 @@ class _Recovery extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final formatters = ref.watch(formattersProvider);
-    String usual(String? value) => value == null ? '' : ', gewoon $value';
+    String? usual(String? value) => value == null ? null : 'Gewoonlijk $value';
 
-    final tiles = <Widget>[
-      if (week.sleepMinutes case final minutes?)
-        StatTile(
-          value: nightLength(Duration(minutes: minutes)),
-          label:
-              'Slaap per nacht${usual(switch (week.usualSleepMinutes) {
-                final u? => nightLength(Duration(minutes: u)),
-                null => null,
-              })}',
-        ),
-      if (week.sleepScore case final score?)
-        StatTile(value: '$score', label: 'Slaapscore'),
-      if (week.hrvMs case final hrv?)
-        StatTile(
-          value: '${formatters.decimal(hrv.roundToDouble())} ms',
-          label:
-              'HRV${usual(switch (week.usualHrvMs) {
-                final u? => formatters.decimal(u.roundToDouble()),
-                null => null,
-              })}',
-        ),
-      if (week.restingHr case final hr?)
-        StatTile(
-          value: '${hr.round()} bpm',
-          label:
-              'Rusthartslag${usual(switch (week.usualRestingHr) {
-                final u? => '${u.round()}',
-                null => null,
-              })}',
-        ),
-      if (week.steps case final steps?)
-        StatTile(value: formatSteps(steps), label: 'Stappen per dag'),
-    ];
-
-    return Column(
+    return RowList(
       children: [
-        for (var i = 0; i < tiles.length; i += 2)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: StatRow(
-              children: [
-                tiles[i],
-                if (i + 1 < tiles.length) tiles[i + 1] else const SizedBox(),
-              ],
-            ),
+        if (week.sleepMinutes case final minutes?)
+          LooseRow(
+            title: 'Slaap per nacht',
+            subtitle: usual(switch (week.usualSleepMinutes) {
+              final u? => nightLength(Duration(minutes: u)),
+              null => null,
+            }),
+            value: nightLength(Duration(minutes: minutes)),
+          ),
+        if (week.sleepScore case final score?)
+          LooseRow(title: 'Slaapscore', subtitle: 'Gemiddeld', value: '$score'),
+        if (week.hrvMs case final hrv?)
+          LooseRow(
+            title: 'HRV',
+            subtitle: usual(switch (week.usualHrvMs) {
+              final u? => '${formatters.decimal(u.roundToDouble())} ms',
+              null => null,
+            }),
+            value: '${formatters.decimal(hrv.roundToDouble())} ms',
+          ),
+        if (week.restingHr case final hr?)
+          LooseRow(
+            title: 'Rusthartslag',
+            subtitle: usual(switch (week.usualRestingHr) {
+              final u? => '${u.round()}',
+              null => null,
+            }),
+            value: '${hr.round()}',
+          ),
+        if (week.steps case final steps?)
+          LooseRow(
+            title: 'Stappen per dag',
+            subtitle: 'Gemiddeld',
+            value: formatSteps(steps),
           ),
       ],
     );
@@ -506,10 +485,9 @@ class _CoachCard extends ConsumerWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
             children: [
-              OutlinedButton.icon(
+              OutlinedButton(
                 onPressed: () => _handToCoach(context, ref, review),
-                icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                label: const Text('Laat de coach het aanpassen'),
+                child: const Text('Laat het aanpassen'),
               ),
               if (on)
                 TextButton(
@@ -537,33 +515,33 @@ class _CoachCard extends ConsumerWidget {
             Text(error, style: muted),
             const SizedBox(height: AppSpacing.sm),
           ],
-          OutlinedButton.icon(
+          OutlinedButton(
             onPressed: write,
-            icon: const Icon(Icons.chat_bubble_outline, size: 18),
-            label: const Text('Laat de coach erover schrijven'),
+            child: const Text('Laat de coach erover schrijven'),
           ),
         ],
       );
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        0,
+      ),
       child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.chat_bubble_outline,
-                  size: 18,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.sm),
+                const CoachMark(),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(
                     'De coach over je week',
-                    style: theme.textTheme.titleSmall,
+                    style: theme.textTheme.titleMedium,
                   ),
                 ),
               ],

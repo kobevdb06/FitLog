@@ -105,7 +105,7 @@ void main() {
     }
     await pump(tester);
 
-    final more = find.text('Oudere sessies tonen');
+    final more = find.text('Oudere trainingen tonen');
     final list = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(more, 400, scrollable: list);
     expect(find.text('S0'), findsNothing, reason: 'the oldest is not read');
@@ -119,7 +119,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('S0'), 400, scrollable: list);
     expect(find.text('S0'), findsOneWidget);
-    expect(find.text('Oudere sessies tonen'), findsNothing);
+    expect(find.text('Oudere trainingen tonen'), findsNothing);
   });
 
   testWidgets('everything shows until a day is picked', (tester) async {
@@ -127,7 +127,7 @@ void main() {
     await session('Benen', second);
     await pump(tester);
 
-    expect(find.text('Sessies'), findsOneWidget);
+    expect(find.text('Alles'), findsNothing);
     expect(find.text('Push A'), findsOneWidget);
     expect(find.text('Benen'), findsOneWidget);
   });
@@ -167,7 +167,7 @@ void main() {
 
     expect(find.text('Push A'), findsOneWidget);
     expect(find.text('Benen'), findsNothing);
-    expect(find.text('Sessies'), findsNothing);
+    expect(find.text('Alles'), findsOneWidget);
   });
 
   testWidgets('tapping it again brings the rest back', (tester) async {
@@ -181,7 +181,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Benen'), findsOneWidget);
-    expect(find.text('Sessies'), findsOneWidget);
+    expect(find.text('Alles'), findsNothing);
   });
 
   testWidgets('so does the button next to the date', (tester) async {
@@ -220,7 +220,7 @@ void main() {
     await tester.tap(find.text('$empty'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sessies'), findsOneWidget);
+    expect(find.text('Alles'), findsNothing);
     expect(find.text('Push A'), findsOneWidget);
   });
 
@@ -235,8 +235,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Sessies'),
-      findsOneWidget,
+      find.text('Alles'),
+      findsNothing,
       reason: 'a day in a month you are not looking at is not a filter',
     );
   });

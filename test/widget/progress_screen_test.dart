@@ -236,7 +236,7 @@ void main() {
 
       await choose(tester, '4 weken');
       expect(find.text('2 workouts'), findsOneWidget);
-      expect(find.text('20 sets, 4,5 t'), findsOneWidget);
+      expect(find.text('20 sets, 4,5 ton'), findsOneWidget);
       expect(
         tester.widget<SimpleBarChart>(find.byType(SimpleBarChart).first).values,
         hasLength(4),

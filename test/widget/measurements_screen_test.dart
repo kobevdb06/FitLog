@@ -60,17 +60,17 @@ void main() {
     expect(find.text('46 cm'), findsOneWidget);
     expect(find.text('46,5 cm'), findsOneWidget);
     // Body fat and the eight girths not measured yet; no row for each.
-    expect(find.text('+ meten'), findsNWidgets(9));
+    expect(find.text('Meten'), findsNWidgets(9));
     expect(find.text('Nog geen meting'), findsNothing);
     expect(find.byType(FloatingActionButton), findsNothing);
     // Left of the figure what is on your left, as in a mirror.
     expect(
-      tester.getCenter(find.text('Arm L')).dx,
-      lessThan(tester.getCenter(find.text('Arm R')).dx),
+      tester.getCenter(find.text('Arm links')).dx,
+      lessThan(tester.getCenter(find.text('Arm rechts')).dx),
     );
     expect(
       tester.getCenter(find.text('Nek')).dy,
-      lessThan(tester.getCenter(find.text('Kuit L')).dy),
+      lessThan(tester.getCenter(find.text('Kuit links')).dy),
     );
   });
 
@@ -82,22 +82,23 @@ void main() {
     await measure(MeasurementType.leftArm, 46, DateTime(2026, 10, 20));
     await pump(tester);
 
-    await tester.tap(find.text('Gewicht'));
+    await tester.tap(find.textContaining('Gewicht, '));
     await tester.pumpAndSettle();
-    expect(find.textContaining('gelijk sinds 4 okt'), findsOneWidget);
+    // On the page and on the sheet over it.
+    expect(find.textContaining('gelijk sinds 4 okt'), findsNWidgets(2));
     expect(find.text('Meting toevoegen'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Arm L'));
+    await tester.tap(find.text('Arm links'));
     await tester.pumpAndSettle();
-    expect(find.text('Arm links'), findsOneWidget);
+    expect(find.textContaining('Arm links, '), findsOneWidget);
     expect(find.textContaining('+0,5 cm sinds 4 okt'), findsOneWidget);
 
     // Taking it again starts from the same measure.
     await tester.tap(find.text('Meting toevoegen'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('sinds 4 okt'), findsNothing);
+    expect(find.textContaining('+0,5 cm sinds 4 okt'), findsNothing);
     expect(
       find.descendant(
         of: find.ancestor(
@@ -131,7 +132,7 @@ void main() {
   testWidgets('op een smalle gsm met grote letters staat niets over elkaar', (
     tester,
   ) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await measure(MeasurementType.rightArm, 46.5, DateTime.now());
     await pump(tester, size: const Size(360, 800));
@@ -139,8 +140,8 @@ void main() {
     expect(tester.takeException(), isNull);
     Rect rect(String text) => tester.getRect(find.text(text));
     for (final side in [
-      ['Nek', 'Arm L', 'Taille', 'Dij L', 'Kuit L'],
-      ['Borst', 'Arm R', 'Heupen', 'Dij R', 'Kuit R'],
+      ['Nek', 'Arm links', 'Taille', 'Dij links', 'Kuit links'],
+      ['Borst', 'Arm rechts', 'Heupen', 'Dij rechts', 'Kuit rechts'],
     ]) {
       for (var i = 1; i < side.length; i++) {
         expect(rect(side[i]).top, greaterThan(rect(side[i - 1]).bottom));

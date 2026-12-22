@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
+import '../../../core/calc/calendar.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
@@ -12,17 +13,21 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/colour_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/search_field.dart';
+import '../../../core/widgets/week_navigator.dart';
 import '../../../routing/routes.dart';
 import '../../deload/presentation/deload_widgets.dart';
 import '../../workout/presentation/workout_providers.dart';
 import 'history_providers.dart';
 import 'past_workout_screen.dart';
 
-/// Everything you have logged: a month calendar on top, the sessions below.
 /// How many sessions the history reads at a time. It read every one ever,
 /// and again for every set ticked off (DECISIONS 286).
 const int kHistoryPage = 50;
 
+/// Everything you have logged: a month calendar on top, the sessions below,
+/// a card per week.
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
 
@@ -94,49 +99,45 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final query = _searching ? _search.text.trim() : '';
 
     final scaffold = Scaffold(
-      appBar: AppBar(
-        title: const Text('Geschiedenis'),
-        actions: [
-          IconButton(
-            tooltip: _searching ? 'Zoeken sluiten' : 'Training zoeken',
-            onPressed: _toggleSearch,
-            icon: Icon(_searching ? Icons.search_off : Icons.search),
-          ),
-          IconButton(
-            tooltip: 'Training toevoegen',
-            onPressed: _addWorkout,
-            icon: const Icon(Icons.add),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_searching)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.sm,
+      appBar: _searching
+          ? AppBar(
+              leading: IconButton(
+                tooltip: 'Zoeken sluiten',
+                onPressed: _toggleSearch,
+                icon: const BackButtonIcon(),
               ),
-              child: TextField(
-                controller: _search,
-                autofocus: true,
-                textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                  hintText: 'Training, oefening of notitie',
-                  prefixIcon: Icon(Icons.search),
+              titleSpacing: 0,
+              title: Padding(
+                padding: const EdgeInsets.only(right: AppSpacing.md),
+                child: SearchField(
+                  controller: _search,
+                  autofocus: true,
+                  hint: 'Training, oefening of notitie',
+                  onChanged: (_) => setState(() {}),
                 ),
-                onChanged: (_) => setState(() {}),
               ),
+            )
+          : AppBar(
+              title: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Geschiedenis'),
+              ),
+              actions: [
+                IconButton(
+                  tooltip: 'Training zoeken',
+                  onPressed: _toggleSearch,
+                  icon: const Icon(Icons.search),
+                ),
+                IconButton(
+                  tooltip: 'Training toevoegen',
+                  onPressed: _addWorkout,
+                  icon: const Icon(Icons.add),
+                ),
+              ],
             ),
-          Expanded(
-            child: query.isEmpty
-                ? _overview(history, pending, monthWorkouts, formatters)
-                : _SearchResults(query: query, formatters: formatters),
-          ),
-        ],
-      ),
+      body: query.isEmpty
+          ? _overview(history, pending, monthWorkouts, formatters)
+          : _SearchResults(query: query, formatters: formatters),
     );
 
     return PopScope(
@@ -204,40 +205,93 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 _goToMonth(DateTime(_month.year, _month.month - 1)),
             onNext: () => _goToMonth(DateTime(_month.year, _month.month + 1)),
           ),
-          SectionHeader(
-            _day == null ? 'Sessies' : Formatters.relativeDay(_day!),
-            action: _day == null
-                ? null
-                : TextButton(
-                    onPressed: () => setState(() => _day = null),
-                    child: const Text('Alles'),
-                  ),
-          ),
-          for (final summary
-              in day == null
-                  ? workouts
-                  : workouts
-                        .where((w) => _isOn(day, w.workout.startedAt))
-                        .toList())
-            _WorkoutTile(
-              key: ValueKey(summary.workout.id),
-              summary: summary,
-              formatters: formatters,
-            ),
+          if (day != null)
+            ..._group(
+              Formatters.relativeDay(day),
+              [
+                for (final w in workouts)
+                  if (_isOn(day, w.workout.startedAt)) w,
+              ],
+              formatters,
+              action: TextButton(
+                onPressed: () => setState(() => _day = null),
+                child: const Text('Alles'),
+              ),
+            )
+          else
+            for (final (start, week) in _perWeek(workouts))
+              ..._group(
+                _weekName(start),
+                week,
+                formatters,
+                // The oldest week of a page may go on below it.
+                counted: !older || week.last != workouts.last,
+              ),
           if (older)
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Center(
-                child: TextButton(
-                  onPressed: () => setState(() => _shown += kHistoryPage),
-                  child: const Text('Oudere sessies tonen'),
-                ),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.md,
+                0,
+              ),
+              child: OutlinedButton(
+                onPressed: () => setState(() => _shown += kHistoryPage),
+                child: const Text('Oudere trainingen tonen'),
               ),
             ),
         ],
       );
     },
   );
+
+  /// The sessions, newest first, a list per week.
+  List<(DateTime, List<WorkoutSummary>)> _perWeek(List<WorkoutSummary> all) {
+    final weeks = <(DateTime, List<WorkoutSummary>)>[];
+    for (final summary in all) {
+      final start = weekStartOf(
+        DateTime.fromMillisecondsSinceEpoch(summary.workout.startedAt),
+      );
+      if (weeks.isEmpty || weeks.last.$1 != start) weeks.add((start, []));
+      weeks.last.$2.add(summary);
+    }
+    return weeks;
+  }
+
+  String _weekName(DateTime start) =>
+      switch (calendarDays(start, weekStartOf(DateTime.now())) ~/ 7) {
+        0 => 'Deze week',
+        1 => 'Vorige week',
+        _ => weekWords(start),
+      };
+
+  /// A heading and the card with its sessions.
+  List<Widget> _group(
+    String title,
+    List<WorkoutSummary> sessions,
+    Formatters formatters, {
+    Widget? action,
+    bool counted = true,
+  }) => [
+    SectionHeader(
+      title,
+      note: action != null || !counted
+          ? null
+          : Formatters.amount(sessions.length, 'training', 'trainingen'),
+      action: action,
+    ),
+    if (sessions.isNotEmpty)
+      CardRows(
+        children: [
+          for (final summary in sessions)
+            _WorkoutTile(
+              key: ValueKey(summary.workout.id),
+              summary: summary,
+              formatters: formatters,
+            ),
+        ],
+      ),
+  ];
 }
 
 /// What was found, newest first, in the place of the calendar.
@@ -280,18 +334,56 @@ class _SearchResults extends ConsumerWidget {
                 ),
               );
             }
-            return ListView.builder(
+            final theme = Theme.of(context);
+            // Built as you scroll: a common word finds hundreds of them.
+            return CustomScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.only(
-                bottom: 32 + MediaQuery.paddingOf(context).bottom,
-              ),
-              itemCount: hits.length,
-              itemBuilder: (context, index) => _WorkoutTile(
-                key: ValueKey(hits[index].summary.workout.id),
-                summary: hits[index].summary,
-                formatters: formatters,
-                found: hits[index].reasons.join(', '),
-              ),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: SectionHeader(
+                    'Gevonden',
+                    note: Formatters.amount(
+                      hits.length,
+                      'training',
+                      'trainingen',
+                    ),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.md,
+                      AppSpacing.xl,
+                      AppSpacing.sm,
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  sliver: DecoratedSliver(
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                      boxShadow: AppColors.cardShadowOf(context),
+                    ),
+                    sliver: SliverList.separated(
+                      itemCount: hits.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (context, index) => Material(
+                        type: MaterialType.transparency,
+                        child: _WorkoutTile(
+                          key: ValueKey(hits[index].summary.workout.id),
+                          summary: hits[index].summary,
+                          formatters: formatters,
+                          found: hits[index].reasons.join(', '),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             );
           },
         );
@@ -322,170 +414,165 @@ class _MonthCalendar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    // Volume per day, so a heavy day shows up darker than a light one, and
-    // the colour of the session that ran that day, so you can tell a leg day
+    // The colour of the session that ran that day, so you can tell a leg day
     // from a push day without opening anything.
-    final byDay = <int, double>{};
+    final trained = <int>{};
     final colourByDay = <int, Color>{};
     for (final w in workouts) {
       final day = DateTime.fromMillisecondsSinceEpoch(w.startedAt).day;
-      byDay.update(
-        day,
-        (v) => v + w.totalVolumeKg,
-        ifAbsent: () => w.totalVolumeKg,
-      );
+      trained.add(day);
       // Two sessions in one day and different colours: the first one wins,
       // rather than a colour that belongs to neither.
       final colour = AppColors.routineColor(w.colorIndex);
       if (colour != null) colourByDay.putIfAbsent(day, () => colour);
     }
-    final maxVolume = byDay.values.isEmpty
-        ? 0.0
-        : byDay.values.reduce((a, b) => a > b ? a : b);
 
     final firstWeekday = DateTime(month.year, month.month).weekday;
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
     final today = DateTime.now();
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        0,
-      ),
-      child: AppCard(
-        child: Column(
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: 'Vorige maand',
-                  onPressed: onPrevious,
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Expanded(
-                  child: Text(
-                    Formatters.monthYear(month),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Volgende maand',
-                  onPressed: onNext,
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                for (final label in const ['M', 'D', 'W', 'D', 'V', 'Z', 'Z'])
-                  Expanded(
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+    return Column(
+      children: [
+        PeriodHeader(
+          title: Formatters.monthYear(month),
+          previous: 'Vorige maand',
+          next: 'Volgende maand',
+          onPrevious: onPrevious,
+          onNext: onNext,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  for (var day = 1; day <= 7; day++)
+                    Expanded(
+                      child: Text(
+                        Formatters.weekdayShort(day),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: firstWeekday - 1 + daysInMonth,
-              // Days 48 high: square they were 41 on a narrow phone, under
-              // what a finger needs (DECISIONS 292).
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 7,
-                mainAxisSpacing: 2,
-                crossAxisSpacing: 2,
-                mainAxisExtent: 48,
+                ],
               ),
-              itemBuilder: (context, index) {
-                if (index < firstWeekday - 1) return const SizedBox.shrink();
-                final day = index - firstWeekday + 2;
-                final volume = byDay[day];
-                final isToday =
-                    today.year == month.year &&
-                    today.month == month.month &&
-                    today.day == day;
-                final isSelected =
-                    selected != null &&
-                    selected!.year == month.year &&
-                    selected!.month == month.month &&
-                    selected!.day == day;
+              const SizedBox(height: AppSpacing.xs),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: firstWeekday - 1 + daysInMonth,
+                // Days 48 high: square they were 41 on a narrow phone, under
+                // what a finger needs (DECISIONS 292).
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisExtent: 48,
+                ),
+                itemBuilder: (context, index) {
+                  if (index < firstWeekday - 1) return const SizedBox.shrink();
+                  final day = index - firstWeekday + 2;
+                  final done = trained.contains(day);
+                  final isToday =
+                      today.year == month.year &&
+                      today.month == month.month &&
+                      today.day == day;
+                  final isSelected =
+                      selected != null &&
+                      selected!.year == month.year &&
+                      selected!.month == month.month &&
+                      selected!.day == day;
 
-                // Only a day that has something to show responds. A tap that
-                // empties the list below is worse than a tap that does
-                // nothing.
-                final cell = Container(
-                  decoration: BoxDecoration(
-                    color: volume == null
-                        ? Colors.transparent
-                        : (colourByDay[day] ?? AppColors.accentFill).withValues(
-                            alpha: maxVolume <= 0
-                                ? 0.3
-                                : (0.25 + 0.55 * (volume / maxVolume)).clamp(
-                                    0.25,
-                                    0.8,
-                                  ),
+                  // Only a day that has something to show responds. A tap that
+                  // empties the list below is worse than a tap that does
+                  // nothing.
+                  final cell = Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: done
+                              ? AppColors.dayTintOf(
+                                  context,
+                                  colourByDay[day] ?? AppColors.accentFill,
+                                )
+                              : null,
+                          border: isSelected
+                              ? Border.all(
+                                  color: theme.colorScheme.onSurface,
+                                  width: 2,
+                                )
+                              : null,
+                        ),
+                        // As large as it is set, but never wider than its day.
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.xs),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '$day',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: done
+                                    ? theme.colorScheme.onSurface
+                                    : theme.colorScheme.onSurfaceVariant,
+                                fontWeight: done
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                            ),
                           ),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                    border: isSelected
-                        ? Border.all(
-                            color: theme.colorScheme.onSurface,
-                            width: 2,
-                          )
-                        : isToday
-                        ? Border.all(
-                            color: AppColors.accentOf(context),
-                            width: 1.5,
-                          )
-                        : null,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '$day',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      // White on a light tint was 1.3:1 to 3.2:1 in light
-                      // mode (DECISIONS 305).
-                      color: volume == null
-                          ? theme.colorScheme.onSurfaceVariant
-                          : theme.brightness == Brightness.light
-                          ? theme.colorScheme.onSurface
-                          : Colors.white,
-                      fontWeight: volume == null
-                          ? FontWeight.w400
-                          : FontWeight.w600,
-                    ),
-                  ),
-                );
+                        ),
+                      ),
+                      if (isToday)
+                        Positioned(
+                          bottom: 0,
+                          child: Container(
+                            width: 16,
+                            height: 3,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.onSurface,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
 
-                final said = '$day ${Formatters.monthYear(month)}';
-                if (volume == null) {
-                  return Semantics(label: said, child: cell);
-                }
-                return Semantics(
-                  label: '$said, getraind',
-                  button: true,
-                  selected: isSelected,
-                  child: GestureDetector(
+                  final said =
+                      '$day ${Formatters.monthYear(month)}'
+                      '${isToday ? ', vandaag' : ''}';
+                  if (!done) {
+                    return Semantics(
+                      label: said,
+                      excludeSemantics: true,
+                      child: cell,
+                    );
+                  }
+                  return Semantics(
+                    label: '$said, getraind',
+                    button: true,
+                    selected: isSelected,
+                    excludeSemantics: true,
                     onTap: () =>
                         onSelect(DateTime(month.year, month.month, day)),
-                    behavior: HitTestBehavior.opaque,
-                    child: cell,
-                  ),
-                );
-              },
-            ),
-          ],
+                    child: GestureDetector(
+                      onTap: () =>
+                          onSelect(DateTime(month.year, month.month, day)),
+                      behavior: HitTestBehavior.opaque,
+                      child: cell,
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -521,70 +608,117 @@ class _WorkoutTile extends ConsumerWidget {
     );
   }
 
-  /// The year only when it is not this one.
-  String _day(DateTime at) => at.year == DateTime.now().year
-      ? Formatters.weekdayDayMonthShort(at)
-      : Formatters.date(at);
+  /// `Vandaag`, `Dinsdag` in the week that runs, `Za 12 dec` before that.
+  String _day(DateTime at) {
+    final now = DateTime.now();
+    if (calendarDays(at, now) == 0) return 'Vandaag';
+    if (!at.isBefore(weekStartOf(now)) && at.isBefore(now)) {
+      return Formatters.capitalised(Formatters.weekday(at));
+    }
+    return Formatters.dayInList(at);
+  }
 
   Widget _tile(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final workout = summary.workout;
-    return ListTile(
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return InkWell(
       onTap: () => context.push(Routes.workoutDetail(workout.id)),
-      title: Row(
-        children: [
-          Expanded(child: Text(workout.name)),
-          if (workout.isDeload) ...[
-            DeloadTag(light: workout.isLight),
-            const SizedBox(width: 6),
-          ],
-          if (summary.prCount > 0)
-            PrBadge(label: '${summary.prCount}', compact: true),
-        ],
-      ),
-      leading: ColourDot(colorIndex: workout.colorIndex, size: 10),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            [
-              _day(DateTime.fromMillisecondsSinceEpoch(workout.startedAt)),
-              Formatters.durationWords(workout.durationSeconds),
-              Formatters.amount(workout.totalSets, 'set', 'sets'),
-            ].join(', '),
-          ),
-          if (found.isNotEmpty)
-            Text(
-              found,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: AppColors.accentOf(context)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          0,
+          AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            ColourDot(colorIndex: workout.colorIndex, size: 10),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(workout.name, style: theme.textTheme.bodyLarge),
+                      if (workout.isDeload) DeloadTag(light: workout.isLight),
+                    ],
+                  ),
+                  Text(
+                    [
+                      for (final part in [
+                        _day(
+                          DateTime.fromMillisecondsSinceEpoch(
+                            workout.startedAt,
+                          ),
+                        ),
+                        Formatters.durationWords(workout.durationSeconds),
+                        Formatters.amount(workout.totalSets, 'set', 'sets'),
+                      ])
+                        Formatters.unbroken(part),
+                    ].join(', '),
+                    style: muted,
+                  ),
+                  if (found.isNotEmpty)
+                    Text(
+                      found,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.accentOf(context),
+                      ),
+                    ),
+                ],
+              ),
             ),
-        ],
-      ),
-      trailing: PopupMenuButton<String>(
-        icon: const Icon(Icons.more_vert),
-        onSelected: (value) async {
-          if (value == 'repeat') {
-            await repeatWorkout(context, ref, workout.id);
-            return;
-          }
-          if (value != 'delete') return;
-          if (!await confirmWorkoutDeletion(context)) return;
-          if (context.mounted) {
-            deleteWorkoutWithUndo(context, ref, workout);
-          }
-        },
-        // The same menu as on the workout itself, icons and all.
-        itemBuilder: (context) => [
-          menuItem(value: 'repeat', icon: Icons.replay, label: 'Opnieuw doen'),
-          menuLine(context),
-          menuItem(
-            value: 'delete',
-            icon: Icons.delete_outline,
-            label: 'Verwijderen',
-            destructive: true,
-          ),
-        ],
+            if (summary.prCount > 0) ...[
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                Formatters.amount(summary.prCount, 'record', 'records'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.successOf(context),
+                ),
+              ),
+            ],
+            PopupMenuButton<String>(
+              icon: Icon(
+                Icons.more_vert,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              onSelected: (value) async {
+                if (value == 'repeat') {
+                  await repeatWorkout(context, ref, workout.id);
+                  return;
+                }
+                if (value != 'delete') return;
+                if (!await confirmWorkoutDeletion(context)) return;
+                if (context.mounted) {
+                  deleteWorkoutWithUndo(context, ref, workout);
+                }
+              },
+              // The same menu as on the workout itself, icons and all.
+              itemBuilder: (context) => [
+                menuItem(
+                  value: 'repeat',
+                  icon: Icons.replay,
+                  label: 'Opnieuw doen',
+                ),
+                menuLine(context),
+                menuItem(
+                  value: 'delete',
+                  icon: Icons.delete_outline,
+                  label: 'Verwijderen',
+                  destructive: true,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

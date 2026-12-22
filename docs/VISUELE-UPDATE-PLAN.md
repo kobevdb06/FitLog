@@ -1,13 +1,16 @@
 # Plan: visuele update van heel de app
 
 Status op 22 december 2026: **gebouwd.** De acht stappen uit *Bouwvolgorde* zitten in de app,
-elk in een eigen commit, en zijn op de emulator bekeken. Nog niet gedaan: een nieuwe versie op de
-telefoon van de eigenaar en op GitHub. Dat gebeurt pas als hij erom vraagt.
+elk in een eigen commit, en staan als 1.77.0 op de telefoon van de eigenaar. Een release op GitHub
+gebeurt pas als hij erom vraagt.
+
+**Ronde 5 is ook gebouwd** (22 december 2026), met het kleurenwiel, als versie 1.78.0.
+Zie *Ronde 5*.
 
 ## Begin hier (nieuwe sessie)
 
-1. Er is niets meer te bouwen uit dit plan. Bij elke stap in *Bouwvolgorde* staat wat er anders
-   werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 353.
+1. Alles in dit plan is gebouwd, ook ronde 5. Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* staat
+   wat er anders werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 357.
 2. Wil de eigenaar iets veranderen, pas het dan aan in de app en noteer het bij die stap.
 3. Terug naar het uiterlijk van voor de update: commit `082eccb`.
 
@@ -240,6 +243,57 @@ Elke stap is op zichzelf af. *(voorstel: de volgorde is van de ontwerper)*
 - [x] **8. De rest nalopen:** elk scherm dat niet getekend is, in donker en licht. *(22 december 2026)*
   Afwijkingen: *PR-poging* op de pagina van een oefening is de enige zwevende knop die bleef; tekstvelden
   houden hun rand, anders zie je in het licht niet waar ze zijn.
+
+## Ronde 5
+
+*(22 december 2026, goedgekeurd: "de rest is in orde", met het kleurenwiel als toevoeging)* Na het eerste gebruik op zijn telefoon vond de
+eigenaar het bewerken van een workout, een workout bekijken, de zoekbalk van de coach en de camera nog
+de oude stijl. Onder *Voortgang*, *Meer* waren alleen de kleuren veranderd. Hij wil alles eerst op
+tekening zien.
+
+De tekeningen staan in `docs/ontwerp/ronde5/` (26 tot 51 en 27b, donker en licht, `index.html` toont alles) en
+op het canvas, pagina `ronde5`, versie `1797940781-fe7a`. Opnieuw tekenen: `docs/ontwerp/bron/export5.py`.
+
+| Nr | Scherm | Wat verandert |
+|---|---|---|
+| 26, 27 | Workout bewerken | Naam groot bovenaan, kleur, map en notitie in één kaart. De kleuren klappen open. Eén oefening open, de rest dicht. *Opslaan* is de donkere hoofdknop |
+| 27b | Eigen kleur | Laatste bolletje bij de kleuren is een kleurenwiel. Het opent een venster met het wiel, een balk voor de helderheid en een voorbeeld |
+| 28, 29 | Oefening verplaatsen | De kaart blijft recht, zonder blauwe rand, met een zachte schaduw. De plek waar ze landt is een rustig vlak. Overal waar je sleept, dus ook in een training van vroeger. Dit vervangt tekening 04 |
+| 30 | Workout bekijken | Grote naam, één regel samenvatting, schema, oefeningen als rijen die openklappen, *Start workout* vast onderaan |
+| 31, 32 | Gesprekken zoeken | Rond zoekveld zonder rand met een kruisje om te wissen, en de datum rechts. Elk zoekveld in de app wordt zo |
+| 33, 34 | Camera | Beeld over heel het scherm, ronde knoppen erop, één grote ontspanner. In donker en licht gelijk |
+| 35, 36 | Geschiedenis | Kalender met ronde dagen, trainingen per week, zoeken bovenaan |
+| 37 | Een training van vroeger | Cijfers bovenaan, sets als rijen, een record in het groen |
+| 38, 39 | Week- en maandoverzicht | Begint met één zin. Daarna cijfers, coach, spiergroepen en de rest |
+| 40, 41 | Herstel | Begint met het oordeel. Balk per spiergroep, en het gevoel kies je in een venster onderaan |
+| 42 tot 46 | Gezondheid, slaap, stappen, hartslag, rapporten | Dezelfde opbouw: week kiezen, één zin, cijfers, lijst |
+| 47, 48 | Gewicht en maten | Groot gewicht met grafiek, maten links en rechts van het lichaam zonder lijntjes |
+| 49 tot 51 | Foto's | Per maand, kiezen met een rondje, vergelijken met de cijfers eronder. De figuren zijn plaatshouders voor echte foto's |
+
+Bij het bouwen:
+
+- Geen functie verdwijnt. Wat er nu staat en niet getekend is, blijft in dezelfde stijl: rust, superset,
+  type set, tijd en afstand bij het bewerken, de menu's, de uitleg achter *i*, de coachkaart bij een
+  training, de deload-regel, zuurstof bij slaap, en het venster om een meting toe te voegen.
+- Een dag aantikken in de kalender toont alleen die dag, met *Alles* om terug te gaan, zoals nu.
+- De app bewaart een kleur nu als plaats in een vaste lijst (`AppColors.routinePalette`,
+  `routines.colorIndex`). Een eigen kleur vraagt dus een manier om ook een vrije kleur te bewaren. Die moet
+  mee in de geschiedenis, de back-up en het delen via QR, en de coach moet ermee overweg kunnen. Bestaande
+  kleuren blijven zoals ze zijn. Leg de keuze vast in `docs/DECISIONS.md`.
+- Een eigen kleur kan bijna wit of bijna zwart zijn: het bolletje krijgt dan een dunne rand, zodat het in
+  donker en licht zichtbaar blijft. Tekst staat nooit in de gekozen kleur.
+- Een foto van een oefening komt op de plek van het haltertje.
+- Met grote letters mogen namen en datums over twee regels lopen; getallen blijven op één regel.
+
+Zo gebouwd, en dit is anders dan getekend:
+
+- Bij het bewerken staat geen foto van een oefening; het haltertje bleef.
+- Op de pagina van een workout beginnen alle oefeningen dicht.
+- Onder de grafieken staan datums, en *sinds* noemt de dag, niet alleen de maand.
+- Een maand met foto's van meer dagen houdt een kop per dag.
+- Een foto bij het vergelijken krijgt een kader zo groot als de foto zelf; ze wordt nooit afgesneden. De
+  pose staat onder de datum.
+- De helderheid van een eigen kleur gaat van 30% tot 100%.
 
 ## Open punten
 

@@ -783,9 +783,9 @@ class _RecoveryTile extends ConsumerWidget {
   }
 }
 
-/// The way into Lichaamsmetingen, with your latest weight and how far it
+/// The way into Gewicht en maten, with your latest weight and how far it
 /// moved over the period - where a chart of it used to stand. The chart is
-/// on Lichaamsmetingen, with the rest of your measurements.
+/// on Gewicht en maten, with the rest of your measurements.
 class _WeightTile extends ConsumerWidget {
   const _WeightTile({required this.period});
 

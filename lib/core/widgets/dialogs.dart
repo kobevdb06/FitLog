@@ -400,12 +400,15 @@ class _TypeToConfirmDialogState extends State<_TypeToConfirmDialog> {
   }
 }
 
-/// A bottom sheet with the app's standard padding and a title.
+/// A bottom sheet with the app's standard padding and a title: large, and as
+/// far in as loose text, when the sheet is a small page of its own rather
+/// than a list to pick from.
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required String title,
   required WidgetBuilder builder,
   bool isScrollControlled = true,
+  bool large = false,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -421,19 +424,24 @@ Future<T?> showAppSheet<T>({
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
+              padding: EdgeInsets.fromLTRB(
+                large ? AppSpacing.xl : AppSpacing.lg,
                 0,
-                AppSpacing.lg,
+                large ? AppSpacing.xl : AppSpacing.lg,
                 AppSpacing.md,
               ),
               child: Text(
                 title,
-                style: Theme.of(context).textTheme.titleMedium,
+                style: large
+                    ? Theme.of(context).textTheme.headlineSmall
+                    : Theme.of(context).textTheme.titleMedium,
               ),
             ),
             builder(context),
-            const SizedBox(height: AppSpacing.lg),
+            // Clear of the bar Android draws over the bottom of the screen.
+            SizedBox(
+              height: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+            ),
           ],
         ),
       ),

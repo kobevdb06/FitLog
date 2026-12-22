@@ -19,13 +19,12 @@ import '../../progress/presentation/recovery_providers.dart';
 import '../domain/health_overview.dart';
 import 'health_providers.dart';
 import 'steps_week_screen.dart';
-import 'workout_heart_row.dart';
 
 /// Gezondheid: the last 30 days - your nights, HRV, resting heart rate,
 /// steps, the heart rate during your sessions, runs and rides.
 ///
 /// Herstel is the other half, today: last night is said there, its trend
-/// here. Your weight has its own place, Lichaamsmetingen; this screen leads
+/// here. Your weight has its own place, Gewicht en maten; this screen leads
 /// there. What a watch alone can measure is only shown with Health Connect
 /// connected; without it, the screen says how to get it.
 class HealthOverviewScreen extends ConsumerWidget {
@@ -52,9 +51,6 @@ class HealthOverviewScreen extends ConsumerWidget {
     for (final day in days) {
       if (day.restingHr != null) latestResting = day;
     }
-    final thisWeek =
-        ref.watch(workoutsInWeekProvider(weekStartOf(moment))).value ??
-        const <WorkoutRow>[];
     final since = moment.subtract(kHealthWindow);
     final cardio = <CardioSession>[
       for (final session
@@ -71,7 +67,6 @@ class HealthOverviewScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Gezondheid'),
         actions: [
-          if (connected) const _FetchNow(),
           IconButton(
             tooltip: 'Over Gezondheid',
             icon: const Icon(Icons.info_outline),
@@ -92,18 +87,8 @@ class HealthOverviewScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                0,
-              ),
-              child: connected
-                  ? const Loose(child: _Synced())
-                  : const _NotConnected(),
-            ),
-            const SectionHeader('Slaap'),
+            if (connected) const _Synced() else const _NotConnected(),
+            const SizedBox(height: AppSpacing.md),
             _SleepCard(
               sleep: sleep,
               now: moment,
@@ -117,48 +102,63 @@ class HealthOverviewScreen extends ConsumerWidget {
               ].firstOrNull,
             ),
             if (connected) ...[
-              const SectionHeader('Stappen'),
+              const SizedBox(height: AppSpacing.md),
               _StepsCard(days: days, now: moment),
             ],
-            // A watch that does not share HRV gets no empty card for it,
-            // only a line under the resting heart rate saying why.
-            if (hrv.series.isNotEmpty) ...[
-              const SectionHeader('HRV'),
-              _ReadingCard(
-                title: 'HRV',
-                reading: hrv,
-                unit: 'ms',
-                usualLabel: 'gewoonlijk',
-                empty: 'Nog geen HRV van je horloge.',
-                explanation:
-                    'Hoger dan gewoonlijk is meestal goed nieuws; een paar '
-                    'ochtenden duidelijk lager rekt je herstelschatting.',
-              ),
-            ],
-            if (connected || resting.series.isNotEmpty) ...[
-              const SectionHeader('Rusthartslag'),
-              _ReadingCard(
-                title: 'Rusthartslag',
-                reading: resting,
-                unit: 'bpm',
-                usualLabel: 'gewoonlijk',
-                empty:
-                    "Nog geen rusthartslag. Draag je horloge 's nachts; "
-                    'FitLog rekent ze dan uit je hartslag tijdens je slaap.',
-                note: latestResting?.restingHrDerived ?? false
-                    ? 'Berekend uit je hartslag tijdens je slaap: het '
-                          'laagste halfuur van de nacht. Je horloge geeft '
-                          'zelf geen rusthartslag door.'
-                    : null,
-                explanation:
-                    'Een paar slagen hoger dan gewoonlijk, een paar ochtenden '
-                    'na elkaar, is een teken dat je lichaam nog bezig is.',
+            if (connected ||
+                hrv.series.isNotEmpty ||
+                resting.series.isNotEmpty) ...[
+              const SectionHeader('Hart'),
+              CardRows(
+                children: [
+                  // A watch that does not share HRV gets no empty row for
+                  // it, only a line under the card saying why.
+                  if (hrv.series.isNotEmpty)
+                    _ReadingRow(
+                      title: 'HRV',
+                      reading: hrv,
+                      unit: 'ms',
+                      explanation:
+                          'Hoger dan gewoonlijk is meestal goed nieuws; een '
+                          'paar ochtenden duidelijk lager rekt je '
+                          'herstelschatting.',
+                    ),
+                  if (resting.series.isNotEmpty)
+                    _ReadingRow(
+                      title: 'Rusthartslag',
+                      reading: resting,
+                      unit: 'bpm',
+                      note: latestResting?.restingHrDerived ?? false
+                          ? 'Berekend uit je hartslag tijdens je slaap: het '
+                                'laagste halfuur van de nacht. Je horloge '
+                                'geeft zelf geen rusthartslag door.'
+                          : null,
+                      explanation:
+                          'Een paar slagen hoger dan gewoonlijk, een paar '
+                          'ochtenden na elkaar, is een teken dat je lichaam '
+                          'nog bezig is.',
+                    )
+                  else
+                    const LooseRow(
+                      title: 'Rusthartslag',
+                      subtitle:
+                          "Nog niets gemeten. Draag je horloge 's nachts; "
+                          'FitLog rekent ze dan uit je hartslag tijdens je '
+                          'slaap.',
+                      inset: kCardInset,
+                    ),
+                  if (connected)
+                    CardLink(
+                      'Hartslag tijdens trainingen',
+                      onTap: () => context.push(Routes.heartRateWeeks),
+                    ),
+                ],
               ),
               if (hrv.series.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     kPageInset,
-                    AppSpacing.sm,
+                    AppSpacing.md,
                     kPageInset,
                     0,
                   ),
@@ -170,15 +170,30 @@ class HealthOverviewScreen extends ConsumerWidget {
                   ),
                 ),
             ],
-            if (connected) ...[
-              const SectionHeader('Hartslag tijdens trainingen'),
-              _WorkoutHeartRates(workouts: thisWeek),
-            ],
             if (connected || cardio.isNotEmpty) ...[
               const SectionHeader('Lopen en fietsen'),
-              _CardioCard(sessions: cardio),
+              if (cardio.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+                  child: Text(
+                    'Geen lopen of ritten in de laatste 30 dagen.',
+                    style: _muted(context),
+                  ),
+                )
+              else
+                CardRows(
+                  children: [
+                    for (final session in cardio)
+                      LooseRow(
+                        title: Formatters.capitalised(session.kind.label),
+                        subtitle: Formatters.longDayInList(session.start),
+                        value: '${session.duration.inMinutes} min',
+                        inset: kCardInset,
+                      ),
+                  ],
+                ),
             ],
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             _WeightLink(points: weight),
           ],
         ),
@@ -200,107 +215,169 @@ String _number(double value) =>
     Formatters.number((value * 10).roundToDouble() / 10);
 
 /// Where the numbers come from and when they last came: a line that leads
-/// to Health Connect's own settings. Fetching now is the button in the bar.
+/// to Health Connect's own settings, with fetching now at the end of it.
 class _Synced extends ConsumerWidget {
   const _Synced();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final synced = ref.watch(settingsProvider).value?.healthConnectSyncedAt;
+    final busy = ref.watch(healthSyncProvider).busy;
     final at = synced == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(synced);
+    final now = DateTime.now();
+    final today =
+        at != null &&
+        DateTime(at.year, at.month, at.day) ==
+            DateTime(now.year, now.month, now.day);
 
-    return InkWell(
-      onTap: () => context.push(Routes.healthConnect),
-      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                at == null
-                    ? 'Health Connect'
-                    : 'Health Connect, opgehaald '
-                          '${Formatters.weekdayDayMonthShort(at)} om '
-                          '${Formatters.time(at)}',
-                style: _muted(context),
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.md),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              onTap: () => context.push(Routes.healthConnect),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  kPageInset,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                ),
+                child: Text(switch (at) {
+                  null => 'Health Connect',
+                  final at when today =>
+                    'Health Connect, opgehaald om ${Formatters.time(at)}',
+                  final at =>
+                    'Health Connect, opgehaald '
+                        '${Formatters.weekdayDayMonthShort(at)} om '
+                        '${Formatters.time(at)}',
+                }, style: _muted(context)),
               ),
             ),
-            Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ],
-        ),
+          ),
+          IconButton(
+            tooltip: 'Nu ophalen',
+            onPressed: busy
+                ? null
+                : () => ref.read(healthSyncProvider.notifier).sync(force: true),
+            icon: busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    Icons.sync,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+          ),
+        ],
       ),
-    );
-  }
-}
-
-/// Fetching from Health Connect now, in the bar.
-class _FetchNow extends ConsumerWidget {
-  const _FetchNow();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final busy = ref.watch(healthSyncProvider).busy;
-    return IconButton(
-      tooltip: 'Nu ophalen',
-      onPressed: busy
-          ? null
-          : () => ref.read(healthSyncProvider.notifier).sync(force: true),
-      icon: busy
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.sync),
     );
   }
 }
 
 /// What a number means, said once, on request.
-Future<void> _explain(BuildContext context, String title, String text) =>
-    showAppSheet<void>(
-      context: context,
-      title: title,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
-      ),
+///
+/// [above] is what those words are about: the last 30 days as a chart.
+Future<void> _explain(
+  BuildContext context,
+  String title,
+  String text, {
+  Widget? above,
+}) => showAppSheet<void>(
+  context: context,
+  title: title,
+  builder: (context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (above != null) ...[above, const SizedBox(height: AppSpacing.lg)],
+        Text(text, style: Theme.of(context).textTheme.bodyMedium),
+      ],
+    ),
+  ),
+);
+
+/// The top of a card about one number: what it is, a quiet line, and the
+/// number itself at the right.
+class _CardHead extends StatelessWidget {
+  const _CardHead({required this.title, required this.more, this.value});
+
+  final String title;
+  final String more;
+  final String? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: theme.textTheme.titleMedium),
+              Text(more, style: _muted(context)),
+            ],
+          ),
+        ),
+        if (value case final value?) ...[
+          const SizedBox(width: AppSpacing.md),
+          Text(
+            value,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ],
     );
+  }
+}
 
 class _NotConnected extends StatelessWidget {
   const _NotConnected();
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const InfoBanner(
-          icon: Icons.watch_outlined,
-          message:
-              'Verbind Health Connect om hier ook je HRV, rusthartslag, je '
-              'hartslag tijdens trainingen en je lopen te zien. Wat je zelf '
-              'invult, staat er ook zonder.',
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        OutlinedButton(
-          onPressed: () => context.push(Routes.healthConnect),
-          child: const Text('Health Connect verbinden'),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const InfoBanner(
+            icon: Icons.watch_outlined,
+            message:
+                'Verbind Health Connect om hier ook je HRV, rusthartslag, je '
+                'hartslag tijdens trainingen en je lopen te zien. Wat je zelf '
+                'invult, staat er ook zonder.',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton(
+            onPressed: () => context.push(Routes.healthConnect),
+            child: const Text('Health Connect verbinden'),
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// The last 30 nights: how long on average, the average score, and a bar
-/// per night. Last night itself is on Herstel.
+/// How long you slept on average, with the last seven nights as bars. Last
+/// night itself is on Herstel. A tap on the top says what the score is, with
+/// all 30 nights.
 class _SleepCard extends StatelessWidget {
   const _SleepCard({required this.sleep, required this.now, this.oxygen});
 
@@ -313,106 +390,94 @@ class _SleepCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final last = sleep.last;
     final nights = sleep.nights;
-    final theme = Theme.of(context);
+    if (sleep.last == null) {
+      return const CardRows(
+        children: [
+          LooseRow(
+            title: 'Slaap',
+            subtitle:
+                'Nog geen nachten. Vul ze in onder Herstel, of laat ze van '
+                'je horloge komen.',
+            inset: kCardInset,
+          ),
+        ],
+      );
+    }
+    final score =
+        (nights.fold<int>(0, (sum, n) => sum + n.score) / nights.length)
+            .round();
+    final byMorning = {for (final n in nights) n.morning: n};
+    final week = [
+      for (var back = 6; back >= 0; back--)
+        DateTime(now.year, now.month, now.day - back),
+    ];
+    final lastShown = week.lastIndexWhere(byMorning.containsKey);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: AppCard(
-        // Every night, a week at a time.
-        onTap: () => context.push(Routes.sleepWeeks),
-        child: last == null
-            ? Text(
-                'Nog geen nachten. Vul ze in onder Herstel, of laat ze van je '
-                'horloge komen.',
-                style: _muted(context),
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return CardRows(
+      children: [
+        Semantics(
+          button: true,
+          hint: 'Over de slaapscore',
+          child: InkWell(
+            onTap: () => _explain(
+              context,
+              'Slaapscore',
+              "FitLog's eigen getal van 0 tot 100, want Health Connect geeft "
+                  'de score van je horloge niet door. De helft gaat over hoe '
+                  'lang je sliep (niets onder vier uur, alles vanaf acht), '
+                  'een kwart over je diepe en REM-slaap als die gemeten '
+                  'zijn, en een kwart over je HRV en rusthartslag die '
+                  'ochtend tegenover je gewone.',
+              above: _NightBars(nights: nights, now: now),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(kCardInset),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: StatRow(
-                          children: [
-                            StatTile(
-                              value: _length(sleep.average!),
-                              label: 'Gemiddeld',
-                              emphasis: true,
-                            ),
-                            StatTile(
-                              value:
-                                  '${(nights.fold<int>(0, (sum, n) => sum + n.score) / nights.length).round()}',
-                              label: 'Gemiddelde score',
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Over de slaapscore',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.info_outline, size: 20),
-                        onPressed: () => _explain(
-                          context,
-                          'Slaapscore',
-                          "FitLog's eigen getal van 0 tot 100, want Health "
-                              'Connect geeft de score van je horloge niet '
-                              'door. De helft gaat over hoe lang je sliep '
-                              '(niets onder vier uur, alles vanaf acht), een '
-                              'kwart over je diepe en REM-slaap als die '
-                              'gemeten zijn, en een kwart over je HRV en '
-                              'rusthartslag die ochtend tegenover je gewone.',
-                        ),
-                      ),
-                    ],
+                  _CardHead(
+                    title: 'Slaap',
+                    more:
+                        'Gemiddeld, ${Formatters.unbroken('slaapscore $score')}',
+                    value: _length(sleep.average!),
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  _NightBars(nights: nights, now: now),
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          Formatters.dayMonth(_windowStart(now)),
-                          style: _muted(context),
-                        ),
-                      ),
-                      Text(
-                        'laatste nacht ${last.score}',
-                        style: _muted(context)
-                            ?.copyWith(color: theme.colorScheme.primary),
-                      ),
-                    ],
-                  ),
-                  if (oxygen case final day?) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        const Icon(Icons.air, size: 18),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            'Zuurstof die nacht: gemiddeld '
-                            '${_number(day.spo2Avg!)}%, laagste '
-                            '${_number(day.spo2Min ?? day.spo2Avg!)}%',
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
+                  if (lastShown >= 0) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    DayBars(
+                      height: 84,
+                      values: [
+                        for (final day in week)
+                          byMorning[day]?.length.inMinutes.toDouble(),
                       ],
+                      labels: [
+                        for (final day in week)
+                          Formatters.weekdayShort(day.weekday),
+                      ],
+                      current: lastShown,
+                      say: (v) => _length(Duration(minutes: v.round())),
                     ),
                   ],
-                  // The card itself opens them.
-                  const MoreLink('Alle nachten'),
+                  if (oxygen case final day?) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'Zuurstof die nacht: gemiddeld '
+                      '${_number(day.spo2Avg!)}%, laagste '
+                      '${_number(day.spo2Min ?? day.spo2Avg!)}%',
+                      style: _muted(context),
+                    ),
+                  ],
                 ],
               ),
-      ),
+            ),
+          ),
+        ),
+        CardLink('Alle nachten', onTap: () => context.push(Routes.sleepWeeks)),
+      ],
     );
   }
 }
 
-/// A bar per night, as high as its score; the last night in full colour.
 /// The first morning of the window the screen looks at.
 DateTime _windowStart(DateTime now) =>
     DateTime(now.year, now.month, now.day - kHealthWindow.inDays + 1);
@@ -496,55 +561,41 @@ class _StepsCard extends StatelessWidget {
       if (!at.isBefore(start)) week.add(steps);
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: AppCard(
-        onTap: () => context.push(Routes.stepsWeeks),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            StatRow(
-              children: [
-                StatTile(
-                  value: todays == null ? '-' : formatSteps(todays),
-                  label: 'Vandaag',
-                  emphasis: true,
-                ),
-                StatTile(
-                  value: week.isEmpty
-                      ? '-'
-                      : formatSteps(
-                          week.reduce((a, b) => a + b) ~/ week.length,
-                        ),
-                  label: 'Gemiddeld per dag, deze week',
-                ),
-              ],
-            ),
-            const MoreLink('Per dag'),
-          ],
+    return CardRows(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(kCardInset),
+          child: _CardHead(
+            title: 'Stappen',
+            more: week.isEmpty
+                ? 'Vandaag'
+                : 'Vandaag, gemiddeld '
+                      '${formatSteps((week.reduce((a, b) => a + b) / week.length).round())}',
+            value: todays == null ? '-' : formatSteps(todays),
+          ),
         ),
-      ),
+        CardLink('Per dag', onTap: () => context.push(Routes.stepsWeeks)),
+      ],
     );
   }
 }
 
-class _ReadingCard extends StatelessWidget {
-  const _ReadingCard({
+/// One daily reading: the latest, where it usually sits, and which way it
+/// goes. A tap shows the 30 days and says what to make of it.
+class _ReadingRow extends StatelessWidget {
+  const _ReadingRow({
     required this.title,
     required this.reading,
     required this.unit,
-    required this.usualLabel,
-    required this.empty,
     required this.explanation,
     this.note,
   });
 
-  /// What the card is about, for the title of its explanation.
   final String title;
+
+  /// Never empty: without readings there is no row to show.
   final ReadingOverview reading;
   final String unit;
-  final String usualLabel;
-  final String empty;
   final String explanation;
 
   /// Where the numbers came from, when that is worth saying.
@@ -552,108 +603,50 @@ class _ReadingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final latest = reading.latest;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: AppCard(
-        child: latest == null
-            ? Text(empty, style: _muted(context))
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: StatRow(
-                          children: [
-                            StatTile(
-                              value: '${_number(latest)} $unit',
-                              label: Formatters.weekdayDayMonth(
-                                reading.latestDay!,
-                              ),
-                            ),
-                            StatTile(
-                              value: '${_number(reading.usual!)} $unit',
-                              label:
-                                  usualLabel[0].toUpperCase() +
-                                  usualLabel.substring(1),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Over $title',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.info_outline, size: 20),
-                        onPressed: () => _explain(
-                          context,
-                          title,
-                          [?note, explanation].join('\n\n'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  TrendLineChart(
-                    points: reading.series,
-                    height: 140,
-                    valueLabel: _number,
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-}
-
-class _WorkoutHeartRates extends StatelessWidget {
-  const _WorkoutHeartRates({required this.workouts});
-
-  /// This week's sessions.
-  final List<WorkoutRow> workouts;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (workouts.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.lg,
-                  0,
-                ),
-                child: Text(
-                  'Nog geen training deze week. Draag je horloge tijdens een '
-                  'training in FitLog; bij het volgende ophalen staat de '
-                  'hartslag erbij.',
-                  style: _muted(context),
-                ),
-              )
-            else
-              for (final workout in workouts) WorkoutHeartRow(workout: workout),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: MoreLink(
-                'Alle trainingen',
-                onTap: () => context.push(Routes.heartRateWeeks),
-              ),
-            ),
+    final values = [for (final point in reading.series) point.value];
+    final recent = values.length > 7
+        ? values.sublist(values.length - 7)
+        : values;
+    // The line is the first to go where the letters are large.
+    final roomy = MediaQuery.textScalerOf(context).scale(1) <= 1.15;
+    return LooseRow(
+      title: title,
+      subtitle: 'Gewoonlijk ${reading.usual!.round()} $unit',
+      inset: kCardInset,
+      tooltip: 'Over $title',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (roomy && recent.length > 1) ...[
+            SizedBox(width: 76, child: Sparkline(values: recent, height: 24)),
+            const SizedBox(width: AppSpacing.lg),
           ],
+          Text(
+            '${_number(reading.latest!)} $unit',
+            style: rowValueStyle(context),
+          ),
+        ],
+      ),
+      onTap: () => _explain(
+        context,
+        title,
+        [
+          'Laatst gemeten op '
+              '${Formatters.weekdayDayMonth(reading.latestDay!)}.',
+          ?note,
+          explanation,
+        ].join('\n\n'),
+        above: TrendLineChart(
+          points: reading.series,
+          height: 140,
+          valueLabel: _number,
         ),
       ),
     );
   }
 }
 
-/// Your weight lives in Lichaamsmetingen: here only the latest, and the way
+/// Your weight lives in Gewicht en maten: here only the latest, and the way
 /// there.
 class _WeightLink extends ConsumerWidget {
   const _WeightLink({required this.points});
@@ -663,64 +656,19 @@ class _WeightLink extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final formatters = ref.watch(formattersProvider);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: AppCard(
-        padding: EdgeInsets.zero,
-        onTap: () => context.push(Routes.measurements),
-        child: ListTile(
-          title: const Text('Gewicht'),
-          subtitle: Text(
-            points.isEmpty
-                ? 'Bij je lichaamsmetingen'
-                : '${formatters.weight(points.last.value)}, '
-                      '${Formatters.weekdayDayMonthShort(points.last.at)}',
-          ),
+    return CardRows(
+      children: [
+        LooseRow(
+          title: 'Gewicht',
+          subtitle: points.isEmpty
+              ? 'Bij je lichaamsmetingen'
+              : Formatters.longDayInList(points.last.at),
+          value: points.isEmpty ? null : formatters.weight(points.last.value),
           trailing: const RowArrow(),
+          inset: kCardInset,
+          onTap: () => context.push(Routes.measurements),
         ),
-      ),
-    );
-  }
-}
-
-class _CardioCard extends StatelessWidget {
-  const _CardioCard({required this.sessions});
-
-  final List<CardioSession> sessions;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: AppCard(
-        padding: sessions.isEmpty
-            ? const EdgeInsets.all(AppSpacing.lg)
-            : const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: sessions.isEmpty
-            ? Text(
-                'Geen lopen of ritten in de laatste 30 dagen.',
-                style: _muted(context),
-              )
-            : Column(
-                children: [
-                  for (final session in sessions)
-                    ListTile(
-                      dense: true,
-                      leading: Icon(
-                        session.kind == CardioKind.running
-                            ? Icons.directions_run
-                            : Icons.directions_bike,
-                      ),
-                      title: Text(
-                        '${session.kind.label[0].toUpperCase()}'
-                        '${session.kind.label.substring(1)}',
-                      ),
-                      subtitle: Text(Formatters.weekdayDayMonth(session.start)),
-                      trailing: Text('${session.duration.inMinutes} min'),
-                    ),
-                ],
-              ),
-      ),
+      ],
     );
   }
 }

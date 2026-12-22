@@ -1,11 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/db/models.dart';
+import 'package:fitlog/core/util/paths.dart';
 import 'package:fitlog/core/widgets/charts.dart';
-import 'package:fitlog/core/widgets/common.dart';
 import 'package:fitlog/core/widgets/rows.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_detail_screen.dart';
 import 'package:fitlog/features/health/presentation/health_overview_screen.dart';
@@ -15,6 +16,16 @@ import 'package:fitlog/features/morning/domain/morning_facts.dart';
 import 'package:fitlog/features/morning/presentation/morning_report_card.dart';
 import 'package:fitlog/features/progress/data/plateau_loader.dart';
 import 'package:fitlog/features/progress/presentation/plateau_card.dart';
+import 'package:fitlog/features/history/presentation/history_screen.dart';
+import 'package:fitlog/features/measurements/presentation/measurements_screen.dart';
+import 'package:fitlog/features/morning/presentation/report_week_screen.dart';
+import 'package:fitlog/features/photos/presentation/photos_screen.dart';
+import 'package:fitlog/features/progress/presentation/recovery_screen.dart';
+import 'package:fitlog/features/progress/presentation/sleep_week_screen.dart';
+import 'package:fitlog/features/prompts/presentation/month_review_screen.dart';
+import 'package:fitlog/features/review/presentation/week_review_screen.dart';
+import 'package:fitlog/features/routines/presentation/routine_editor_screen.dart';
+import 'package:fitlog/features/routines/presentation/routines_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,7 +49,11 @@ void main() {
       const AppSettingsTableCompanion(healthConnectEnabled: Value(true)),
     );
     container = ProviderContainer(
-      overrides: [databaseProvider.overrideWithValue(db)],
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        // Photos wait for the folder they are in.
+        appPathsProvider.overrideWith((ref) => AppPaths(Directory.systemTemp)),
+      ],
     );
   });
 
@@ -174,7 +189,9 @@ void main() {
     }
   });
 
-  testWidgets('op Gezondheid staan de getallen op één lijn', (tester) async {
+  testWidgets('op Gezondheid staan de getallen onder elkaar rechts', (
+    tester,
+  ) async {
     // At noon: the night below ends at 9:40, and before then it has not
     // ended yet - the test failed every morning.
     final clock = DateTime.now();
@@ -189,13 +206,12 @@ void main() {
     });
     await pumpPhone(tester, HealthOverviewScreen(now: now));
 
-    expectOnOneLine(tester, [
-      find.text('100').first,
-      find.text('10 u 10').first,
-    ]);
-    // Vandaag en het gemiddelde zijn hier allebei 3.249.
-    final steps = find.text('3.249');
-    expectOnOneLine(tester, [steps.at(0), steps.at(1)]);
+    // Elk getal rechts in zijn kaart, onder elkaar op één lijn.
+    final sleep = tester.getTopRight(find.text('10 u 10')).dx;
+    final steps = tester.getTopRight(find.text('3.249')).dx;
+    expect(sleep, closeTo(steps, 0.5));
+    expect(sleep, lessThanOrEqualTo(412 - 12 - 16));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('bij de stappen raken de labels elkaar niet', (tester) async {
@@ -205,25 +221,18 @@ void main() {
     });
     await pumpPhone(tester, StepsWeekScreen(now: DateTime(2026, 10, 4, 21)));
 
-    final average = tester.getBottomRight(find.text('Gemiddeld per dag')).dx;
+    expect(find.text('Gemiddeld 8.188 stappen per dag'), findsOneWidget);
+    final total = tester.getBottomRight(find.text('In deze week')).dx;
     final best = tester.getTopLeft(find.text('Beste dag')).dx;
-    expect(best - average, greaterThanOrEqualTo(8));
+    expect(best - total, greaterThanOrEqualTo(8));
     expectOnOneLine(tester, [
-      for (final value in ['16.375', '8.188', '9.600']) find.text(value).first,
+      for (final value in ['16.375', '9.600']) find.text(value).first,
     ]);
-    // In de rij: "Deze week" staat ook boven de week zelf.
-    final labels = [
-      for (final label in ['Deze week', 'Gemiddeld per dag', 'Beste dag'])
-        tester
-            .getTopLeft(
-              find.descendant(
-                of: find.byType(StatRow),
-                matching: find.text(label),
-              ),
-            )
-            .dy,
-    ];
-    expect(labels.toSet(), hasLength(1), reason: 'labels op één lijn');
+    // Side by side, from the same height; a long one may take two lines.
+    expect(
+      tester.getTopLeft(find.text('In deze week')).dy,
+      tester.getTopLeft(find.text('Beste dag')).dy,
+    );
   });
 
   testWidgets('bij de hartslag ook', (tester) async {
@@ -247,10 +256,62 @@ void main() {
     );
 
     expectOnOneLine(tester, [
-      for (final value in ['116 bpm', '150 bpm', '1']) find.text(value).first,
+      for (final value in ['150', '1']) find.text(value).first,
     ]);
     expect(tester.takeException(), isNull);
   });
+
+  // A row that is too wide is an exception in a test: a screen that shows
+  // without one has room for everything on it.
+  final narrow = <String, Widget Function()>{
+    'Workouts': RoutinesScreen.new,
+    'een workout maken': RoutineEditorScreen.new,
+    'Geschiedenis': HistoryScreen.new,
+    'de weekterugblik': () => WeekReviewScreen(now: DateTime(2026, 10, 4, 21)),
+    'de maandterugblik': MonthReviewScreen.new,
+    'Herstel': RecoveryScreen.new,
+    'Slaap': () => SleepWeekScreen(now: DateTime(2026, 10, 4, 21)),
+    'Stappen': () => StepsWeekScreen(now: DateTime(2026, 10, 4, 21)),
+    'Hartslag': () => HeartRateWeekScreen(now: DateTime(2026, 10, 4, 21)),
+    'de rapporten': () => ReportWeekScreen(now: DateTime(2026, 10, 4, 21)),
+    'Gezondheid': () => HealthOverviewScreen(now: DateTime(2026, 10, 4, 21)),
+    'Gewicht en maten': MeasurementsScreen.new,
+    "Foto's": PhotosScreen.new,
+  };
+  for (final MapEntry(key: name, value: screen) in narrow.entries) {
+    testWidgets('$name past op 360 dp met grote tekst', (tester) async {
+      await tester.runAsync(() async {
+        await db.healthDao.setSteps(DateTime(2026, 10, 3), 9600);
+        for (final (type, value) in [
+          (MeasurementType.weight, 102.5),
+          (MeasurementType.weight, 104.5),
+          (MeasurementType.bodyFat, 15.2),
+          (MeasurementType.chest, 104.5),
+        ]) {
+          await db.recordsDao.addMeasurement(
+            type: type,
+            value: value,
+            measuredAt: DateTime(2026, 9, 29),
+          );
+        }
+        for (final pose in PhotoPose.values) {
+          await db.recordsDao.addPhoto(
+            fileName: '${pose.wire}.jpg',
+            pose: pose,
+            takenAt: DateTime(2026, 9, 29),
+            note: 'nuchter',
+          );
+        }
+      });
+      await pumpPhone(
+        tester,
+        screen(),
+        size: const Size(360, 2400),
+        textScale: 1.4,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('de tabs van een oefening passen op 360 dp met grote tekst', (
     tester,

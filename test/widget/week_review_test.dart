@@ -159,17 +159,20 @@ void main() {
   testWidgets('de week, van trainingen tot slaap', (tester) async {
     await pump(tester);
 
-    expect(find.text('28/9 – 4/10'), findsOneWidget);
+    expect(find.text('28 september tot 4 oktober'), findsOneWidget);
     // Pull stond op vrijdag en kwam er niet.
-    expect(find.text('0/1'), findsOneWidget);
-    expect(find.text('Pull van vrijdag niet gedaan'), findsOneWidget);
-    expect(find.text('Plus 2 trainingen buiten je planning'), findsOneWidget);
+    expect(find.text('Je training niet gedaan'), findsOneWidget);
+    expect(find.textContaining('Pull van vrijdag niet gedaan'), findsOneWidget);
+    expect(
+      find.textContaining('Plus 2 trainingen buiten je planning'),
+      findsOneWidget,
+    );
     expect(find.text('Borst'), findsOneWidget);
     expect(find.text('Rug'), findsOneWidget);
     expect(find.text('Bench Press'), findsOneWidget);
     expect(find.text('1RM 101,25 kg'), findsOneWidget);
     expect(find.text('7 u 5'), findsOneWidget);
-    expect(find.text('Slaap per nacht, gewoon 7 u 30'), findsOneWidget);
+    expect(find.text('Gewoonlijk 7 u 30'), findsOneWidget);
   });
 
   testWidgets('past op een gsm met grote tekst', (tester) async {

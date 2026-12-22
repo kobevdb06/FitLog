@@ -11,6 +11,7 @@ import '../../../core/util/paths.dart';
 import '../../../core/widgets/app_hero.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/exercise_image.dart';
+import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
 import 'custom_exercise_screen.dart';
@@ -194,26 +195,9 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             ),
             child: Column(
               children: [
-                TextField(
+                SearchField(
                   controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Zoek een oefening',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: filter.query.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Zoekterm wissen',
-                            icon: const Icon(Icons.close),
-                            onPressed: () {
-                              _searchController.clear();
-                              ref
-                                  .read(
-                                    exerciseFilterControllerProvider.notifier,
-                                  )
-                                  .setQuery('');
-                            },
-                          ),
-                  ),
+                  hint: 'Zoek een oefening',
                   onChanged: ref
                       .read(exerciseFilterControllerProvider.notifier)
                       .setQuery,

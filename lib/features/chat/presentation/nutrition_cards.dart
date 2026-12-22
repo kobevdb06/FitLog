@@ -96,18 +96,7 @@ class _NutritionProposalCardState extends ConsumerState<NutritionProposalCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Icon(icon, size: 18, color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.labelSmall?.copyWith(color: muted),
-                  ),
-                ),
-              ],
-            ),
+            CardLabel(label),
             const SizedBox(height: AppSpacing.xs),
             Text(card.name, style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.xs),

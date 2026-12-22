@@ -112,7 +112,7 @@ class SleepSection extends ConsumerWidget {
       final asleep = DateTime.fromMillisecondsSinceEpoch(night.fellAsleepAt);
       final woke = DateTime.fromMillisecondsSinceEpoch(night.wokeAt);
       title =
-          '${Formatters.time(asleep)} – ${Formatters.time(woke)}  ·  '
+          '${Formatters.time(asleep)} – ${Formatters.time(woke)}, '
           '${nightLength(woke.difference(asleep))}';
       detail = [
         'afgelopen nacht',
@@ -124,7 +124,7 @@ class SleepSection extends ConsumerWidget {
           'REM ${nightLength(Duration(minutes: m))}',
         if (night.lightMinutes case final m?)
           'licht ${nightLength(Duration(minutes: m))}',
-      ].join(' · ');
+      ].join(', ');
     }
 
     final healthConnect = ref.watch(healthConnectEnabledProvider);
@@ -305,7 +305,7 @@ class NightRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${Formatters.weekdayDayMonth(woke)}  ·  '
+                    '${Formatters.weekdayDayMonth(woke)}, '
                     'slaapscore ${score.value}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -313,7 +313,7 @@ class NightRow extends StatelessWidget {
                   ),
                   Text(
                     '${Formatters.time(asleep)} - ${Formatters.time(woke)}'
-                    '  ·  ${nightLength(length)}',
+                    ', ${nightLength(length)}',
                     style: theme.textTheme.bodyMedium,
                   ),
                   if (row.source != null)
@@ -325,7 +325,7 @@ class NightRow extends StatelessWidget {
                     ),
                   if (showStages && stages.isNotEmpty)
                     Text(
-                      stages.join(' · '),
+                      stages.join(', '),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

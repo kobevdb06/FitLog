@@ -22,8 +22,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/dao/chat_dao.dart';
 import '../../../core/db/database.dart';
-import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/side_panel.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../routing/routes.dart';
@@ -31,6 +31,8 @@ import '../../workout/presentation/workout_providers.dart';
 import 'chat_providers.dart';
 import 'coach_plan_parts.dart';
 import 'coach_session.dart';
+import 'drawer_row.dart';
+import 'thread_actions.dart';
 
 /// [plans] are the schema's, for the Schema's list.
 Future<void> showCoachDrawer(
@@ -71,10 +73,6 @@ enum ThreadGroup {
 
 /// Which list the panel shows.
 enum _Shelf { chats, plans }
-
-/// What *Nieuwe map* answers in the sheet of folders, where the others
-/// answer with their id - which is never this.
-const _newFolder = 'nieuw';
 
 class _CoachDrawer extends ConsumerStatefulWidget {
   const _CoachDrawer({required this.plans});
@@ -138,163 +136,10 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
     router.push(route);
   }
 
-  /// Vastpinnen, Naar map…, Hernoemen and Verwijderen, from ⋮ or a long
-  /// press.
+  /// What the menu of a conversation did shows in what was found too.
   Future<void> _actions(ChatThreadRow thread) async {
-    final folders = ref.read(chatFoldersProvider).value ?? const [];
-    final inFolder = folders.any((folder) => folder.id == thread.folderId);
-    final picked = await showAppSheet<String>(
-      context: context,
-      title: thread.title,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.sm,
-            ),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                'Laatst: ${Formatters.relativeDayTime(DateTime.fromMillisecondsSinceEpoch(thread.updatedAt))}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ),
-          ListTile(
-            leading: Icon(
-              thread.pinned ? Icons.push_pin : Icons.push_pin_outlined,
-            ),
-            title: Text(thread.pinned ? 'Losmaken' : 'Vastpinnen'),
-            onTap: () => Navigator.of(context).pop('pin'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.drive_file_move_outline),
-            title: const Text('Naar map…'),
-            onTap: () => Navigator.of(context).pop('folder'),
-          ),
-          if (inFolder)
-            ListTile(
-              leading: const Icon(Icons.folder_off_outlined),
-              title: const Text('Uit map halen'),
-              onTap: () => Navigator.of(context).pop('out'),
-            ),
-          ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: const Text('Hernoemen'),
-            onTap: () => Navigator.of(context).pop('rename'),
-          ),
-          ListTile(
-            leading: Icon(
-              Icons.delete_outline,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            title: Text(
-              'Verwijderen',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-            onTap: () => Navigator.of(context).pop('delete'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || picked == null) return;
-    final chats = ref.read(databaseProvider).chatDao;
-
-    if (picked == 'pin') {
-      await chats.setPinned(thread.id, !thread.pinned);
-      if (_found != null) _find(_search.text);
-      return;
-    }
-    if (picked == 'folder') {
-      await _toFolder(thread);
-      return;
-    }
-    if (picked == 'out') {
-      await chats.moveToFolder(thread.id, null);
-      if (_found != null) _find(_search.text);
-      return;
-    }
-
-    if (picked == 'rename') {
-      final name = await promptForText(
-        context,
-        title: 'Gesprek hernoemen',
-        initialValue: thread.title,
-        maxLength: ChatDao.titleLength,
-      );
-      if (name == null) return;
-      await chats.renameThread(thread.id, name);
-      if (_found != null) _find(_search.text);
-      return;
-    }
-
-    final ok = await confirm(
-      context,
-      title: 'Gesprek verwijderen?',
-      message: 'De vragen en antwoorden in "${thread.title}" verdwijnen.',
-      confirmLabel: 'Verwijderen',
-      destructive: true,
-    );
-    if (!ok) return;
-    await chats.deleteThread(thread.id);
-    if (ref.read(coachSessionControllerProvider).threadId == thread.id) {
-      _session.startNew();
-    }
-    if (_found != null) _find(_search.text);
-  }
-
-  /// Naar map…: one of the folders, or a new one. The folder opens, so you
-  /// see where the conversation went.
-  Future<void> _toFolder(ChatThreadRow thread) async {
-    final chats = ref.read(databaseProvider).chatDao;
-    final folders = await chats.folders();
-    if (!mounted) return;
-    final picked = await showAppSheet<String>(
-      context: context,
-      title: 'Naar map',
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final folder in folders)
-            ListTile(
-              leading: const Icon(Icons.folder_outlined),
-              title: Text(folder.name),
-              trailing: folder.id == thread.folderId
-                  ? const Icon(Icons.check)
-                  : null,
-              onTap: () => Navigator.of(context).pop(folder.id),
-            ),
-          ListTile(
-            leading: const Icon(Icons.create_new_folder_outlined),
-            title: const Text('Nieuwe map'),
-            onTap: () => Navigator.of(context).pop(_newFolder),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || picked == null) return;
-
-    var folder = picked;
-    if (picked == _newFolder) {
-      final name = await promptForText(
-        context,
-        title: 'Nieuwe map',
-        hintText: 'Bijvoorbeeld Techniek',
-        confirmLabel: 'Maken',
-        maxLength: ChatDao.folderNameLength,
-      );
-      if (name == null) return;
-      final made = await chats.folderNamed(name);
-      if (made == null) return;
-      folder = made;
-    }
-    await chats.moveToFolder(thread.id, folder);
-    await chats.setFolderCollapsed(folder, false);
-    if (_found != null) _find(_search.text);
+    await showThreadActions(context, ref, thread);
+    if (mounted && _found != null) _find(_search.text);
   }
 
   /// Hernoemen and Verwijderen for a folder, from ⋮ or a long press.
@@ -365,53 +210,34 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
     ];
     final shown = ref.watch(coachSessionControllerProvider).threadId;
     final running = ref.watch(activeWorkoutProvider).value?.workout.id;
-    final width = math.min(320.0, MediaQuery.sizeOf(context).width * 0.85);
+    final width = math.min(340.0, MediaQuery.sizeOf(context).width * 0.85);
     final folders = ref.watch(chatFoldersProvider).value ?? const [];
     final chats = ref.read(databaseProvider).chatDao;
 
-    Widget tile(ChatThreadRow thread, {bool inFolder = false}) => ListTile(
-      dense: true,
-      visualDensity: VisualDensity.compact,
-      contentPadding: EdgeInsets.only(
-        left: inFolder ? AppSpacing.sm + AppSpacing.lg : AppSpacing.sm,
-      ),
+    Widget tile(ChatThreadRow thread, {bool inFolder = false}) => DrawerRow(
+      indent: inFolder,
       selected: thread.id == shown,
-      selectedTileColor: theme.colorScheme.surfaceContainerHighest,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      leading: Icon(
-        thread.pinned
-            ? Icons.push_pin_outlined
-            : thread.workoutId != null
-            ? Icons.fitness_center
-            : Icons.chat_bubble_outline,
-        size: 18,
-      ),
-      minLeadingWidth: 20,
-      title: Text(
-        thread.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyMedium,
-      ),
-      trailing: IconButton(
-        tooltip: 'Meer',
-        icon: const Icon(Icons.more_vert, size: 18),
-        onPressed: () => _actions(thread),
-      ),
+      icon: thread.pinned
+          ? Icons.push_pin_outlined
+          : thread.workoutId != null
+          ? Icons.fitness_center
+          : Icons.chat_bubble_outline,
+      title: thread.title,
+      trailing: DrawerMore(tooltip: 'Meer', onPressed: () => _actions(thread)),
       onTap: () => _open(thread, running: running),
       onLongPress: () => _actions(thread),
     );
 
     Widget heading(String label) => Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
         AppSpacing.md,
-        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.md,
         AppSpacing.xs,
       ),
       child: Text(
         label,
-        style: theme.textTheme.labelMedium?.copyWith(
+        style: theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
@@ -442,32 +268,17 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
       return [
         Semantics(
           expanded: open,
-          child: ListTile(
-            dense: true,
-            visualDensity: VisualDensity.compact,
-            contentPadding: const EdgeInsets.only(left: AppSpacing.sm),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+          child: DrawerRow(
             // Shut is full: the outlines of an open and a shut folder are
             // too alike to tell apart.
-            leading: Icon(open ? Icons.folder_open : Icons.folder, size: 18),
-            minLeadingWidth: 20,
-            title: Text(
-              folder.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            icon: open ? Icons.folder_open : Icons.folder,
+            title: folder.name,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('${inside.length}', style: theme.textTheme.bodySmall),
-                IconButton(
+                DrawerMore(
                   tooltip: 'Meer over ${folder.name}',
-                  icon: const Icon(Icons.more_vert, size: 18),
                   onPressed: () => _folderActions(folder, inside.length),
                 ),
               ],
@@ -558,7 +369,11 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
             label: 'Gesprekken',
             explicitChildNodes: true,
             child: Material(
-              color: theme.colorScheme.surfaceContainerLow,
+              color: theme.colorScheme.surface,
+              borderRadius: const BorderRadiusDirectional.horizontal(
+                end: Radius.circular(AppSpacing.radiusXl),
+              ),
+              clipBehavior: Clip.antiAlias,
               child: SizedBox(
                 width: width,
                 height: double.infinity,
@@ -569,33 +384,24 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SegmentedButton<_Shelf>(
-                          showSelectedIcon: false,
-                          segments: const [
-                            ButtonSegment(
-                              value: _Shelf.chats,
-                              icon: Icon(Icons.chat_bubble_outline, size: 18),
-                              label: Text('Chats'),
-                            ),
-                            ButtonSegment(
-                              value: _Shelf.plans,
-                              icon: Icon(
-                                Icons.calendar_month_outlined,
-                                size: 18,
-                              ),
-                              label: Text("Schema's"),
-                            ),
-                          ],
-                          selected: {_shelf},
-                          onSelectionChanged: (picked) =>
-                              setState(() => _shelf = picked.first),
+                        ChoiceBar<_Shelf>(
+                          values: _Shelf.values,
+                          label: (shelf) => switch (shelf) {
+                            _Shelf.chats => 'Chats',
+                            _Shelf.plans => "Schema's",
+                          },
+                          selected: _shelf,
+                          onCard: true,
+                          onChanged: (picked) =>
+                              setState(() => _shelf = picked),
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         if (_shelf == _Shelf.plans) ...[
-                          OutlinedButton.icon(
-                            onPressed: () => _go(Routes.planNew),
-                            icon: const Icon(Icons.add),
-                            label: const Text('Nieuw schema'),
+                          DrawerRow(
+                            icon: Icons.add,
+                            title: 'Nieuw schema',
+                            strong: true,
+                            onTap: () => _go(Routes.planNew),
                           ),
                           Expanded(
                             child: widget.plans.shelf(
@@ -606,12 +412,6 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
                             ),
                           ),
                         ] else ...[
-                          OutlinedButton.icon(
-                            onPressed: _startNew,
-                            icon: const Icon(Icons.add_comment_outlined),
-                            label: const Text('Nieuw gesprek'),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
                           TextField(
                             controller: _search,
                             onChanged: _find,
@@ -632,6 +432,13 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
                                     ),
                             ),
                           ),
+                          const SizedBox(height: AppSpacing.xs),
+                          DrawerRow(
+                            icon: Icons.add,
+                            title: 'Nieuw gesprek',
+                            strong: true,
+                            onTap: _startNew,
+                          ),
                           Expanded(
                             child: ListView(
                               padding: const EdgeInsets.only(
@@ -642,31 +449,28 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
                           ),
                         ],
                         const Divider(height: 1),
-                        ListTile(
-                          dense: true,
-                          contentPadding: const EdgeInsets.only(
-                            left: AppSpacing.sm,
-                          ),
-                          leading: const Icon(
-                            Icons.sticky_note_2_outlined,
-                            size: 20,
-                          ),
-                          minLeadingWidth: 20,
-                          title: const Text('Wat de coach onthoudt'),
-                          trailing: Text(
-                            '${ref.watch(coachNotesProvider).value?.length ?? 0}',
-                            style: theme.textTheme.bodySmall,
+                        const SizedBox(height: AppSpacing.xs),
+                        DrawerRow(
+                          icon: Icons.sticky_note_2_outlined,
+                          title: 'Wat de coach onthoudt',
+                          trailing: Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppSpacing.md,
+                            ),
+                            child: Text(
+                              '${ref.watch(coachNotesProvider).value?.length ?? 0}',
+                              style: theme.textTheme.bodySmall,
+                            ),
                           ),
                           onTap: () => _go(Routes.coachMemory),
                         ),
-                        ListTile(
-                          dense: true,
-                          contentPadding: const EdgeInsets.only(
-                            left: AppSpacing.sm,
+                        DrawerRow(
+                          icon: Icons.tune,
+                          title: 'Instellingen',
+                          trailing: const Padding(
+                            padding: EdgeInsets.only(right: AppSpacing.sm),
+                            child: RowArrow(),
                           ),
-                          leading: const Icon(Icons.tune, size: 20),
-                          minLeadingWidth: 20,
-                          title: const Text('Instellingen'),
                           onTap: () => _go(Routes.settingsCoach),
                         ),
                       ],

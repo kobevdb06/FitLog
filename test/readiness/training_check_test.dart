@@ -194,7 +194,7 @@ void main() {
         body: poorNight,
       );
       expect(legs.verdict, CheckVerdict.wait);
-      expect(legs.line, 'Quadriceps nog 14 u · 5 u 10 geslapen, score 58');
+      expect(legs.line, 'Quadriceps nog 14 u, 5 u 10 geslapen, score 58');
     });
 
     test('dan de sessie van deze week die het meest klaar is', () {

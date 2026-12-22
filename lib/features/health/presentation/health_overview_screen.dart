@@ -219,7 +219,7 @@ class _Synced extends ConsumerWidget {
               child: Text(
                 at == null
                     ? 'Health Connect'
-                    : 'Health Connect · opgehaald '
+                    : 'Health Connect, opgehaald '
                           '${Formatters.weekdayDayMonthShort(at)} om '
                           '${Formatters.time(at)}',
                 style: _muted(context),
@@ -392,7 +392,7 @@ class _SleepCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             'Zuurstof die nacht: gemiddeld '
-                            '${_number(day.spo2Avg!)}% · laagste '
+                            '${_number(day.spo2Avg!)}%, laagste '
                             '${_number(day.spo2Min ?? day.spo2Avg!)}%',
                             style: theme.textTheme.bodyMedium,
                           ),
@@ -671,7 +671,7 @@ class _WeightLink extends ConsumerWidget {
           subtitle: Text(
             points.isEmpty
                 ? 'Bij je lichaamsmetingen'
-                : '${formatters.weight(points.last.value)} · '
+                : '${formatters.weight(points.last.value)}, '
                       '${Formatters.weekdayDayMonthShort(points.last.at)}',
           ),
           trailing: const Icon(Icons.chevron_right),

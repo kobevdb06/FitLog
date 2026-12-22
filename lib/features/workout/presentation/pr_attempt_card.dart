@@ -78,7 +78,7 @@ class PrAttemptHeader extends StatelessWidget {
                 child: Text(
                   target == null
                       ? 'PR-poging'
-                      : 'PR-poging · doel ${formatters.weight(target)}',
+                      : 'PR-poging, doel ${formatters.weight(target)}',
                   style: theme.textTheme.labelLarge?.copyWith(
                     color: AppColors.recordOf(context),
                   ),

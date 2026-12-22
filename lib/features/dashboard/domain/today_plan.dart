@@ -77,7 +77,7 @@ class PlanToday {
   final Set<String> done;
 
   /// `Kracht en massa · week 3 van 6`.
-  String get label => '$name · week $week van $weeks';
+  String get label => '$name, week $week van $weeks';
 }
 
 class TodayPlan {

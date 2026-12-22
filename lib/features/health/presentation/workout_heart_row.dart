@@ -28,8 +28,8 @@ class WorkoutHeartRow extends StatelessWidget {
       // numbers would push the name out.
       subtitle: Text(
         average == null
-            ? '$when  ·  geen hartslag gemeten'
-            : '$when  ·  gem. $average · '
+            ? '$when, geen hartslag gemeten'
+            : '$when, gem. $average, '
                   'max. ${workout.maxHeartRate ?? average} bpm',
       ),
       onTap: () => context.push(Routes.workoutDetail(workout.id)),

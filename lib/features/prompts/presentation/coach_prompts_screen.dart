@@ -16,6 +16,8 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../../core/widgets/week_navigator.dart';
 import '../../../routing/routes.dart';
 import '../../chat/domain/coach_commands.dart';
@@ -80,29 +82,16 @@ class CoachPromptsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final prompts = ref.watch(momentPromptsProvider).value;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Geplande prompts')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      body: SettingsList(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              0,
-            ),
-            child: Text(
-              'Op een vast moment vraagt FitLog de coach iets, in jouw '
-              'woorden. Elke prompt is één vraag op je eigen sleutel, en telt '
-              'mee op je daglimiet.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+          SettingsNote(
+            'Op een vast moment vraagt FitLog de coach iets, in jouw '
+            'woorden. Elke prompt is één vraag op je eigen sleutel, en telt '
+            'mee op je daglimiet.',
           ),
           for (final group in MomentGroup.values) ...[
             SectionHeader(group.label),
@@ -110,7 +99,7 @@ class CoachPromptsScreen extends ConsumerWidget {
               if (prompt.moment.group == group) _MomentTile(prompt: prompt),
           ],
           const SectionHeader('Eigen snelle vragen'),
-          const _QuickQuestionsEditor(),
+          const OnPage(child: _QuickQuestionsEditor()),
         ],
       ),
     );
@@ -124,10 +113,11 @@ class _MomentTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ListTile(
-    isThreeLine: true,
     title: Text(prompt.moment.title),
     subtitle: Text(
-      '${prompt.moment.when}\n${prompt.enabled ? prompt.text : 'Uit'}',
+      prompt.enabled
+          ? '${prompt.moment.when}\n${prompt.text}'
+          : prompt.moment.when,
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
     ),
@@ -198,13 +188,13 @@ class _QuickQuestionsEditor extends ConsumerWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+      children: settingsGroups([
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
+            kPageInset,
             0,
-            AppSpacing.lg,
-            AppSpacing.xs,
+            kPageInset,
+            AppSpacing.md,
           ),
           child: Text(
             'Je eigen vragen staan als knopjes in de coach. Er gebeurt niets '
@@ -258,23 +248,20 @@ class _QuickQuestionsEditor extends ConsumerWidget {
             ),
           ),
         if (own.length < kQuickQuestionMax)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-              child: TextButton.icon(
-                onPressed: () async {
-                  final words = (await _ask(context))?.trim();
-                  if (words != null && words.isNotEmpty) {
-                    await dao.addQuickQuestion(words);
-                  }
-                },
-                icon: const Icon(Icons.add),
-                label: const Text('Vraag toevoegen'),
-              ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                final words = (await _ask(context))?.trim();
+                if (words != null && words.isNotEmpty) {
+                  await dao.addQuickQuestion(words);
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Vraag toevoegen'),
             ),
           ),
-      ],
+      ]),
     );
   }
 }
@@ -394,8 +381,7 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(moment.title)),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      body: SettingsList(
         children: [
           SwitchListTile(
             title: Text(moment.switchTitle),
@@ -411,7 +397,7 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
                 'Om 18:00, één keer per keer dat je stilvalt.',
               ),
             ),
-            Padding(
+            Container(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
               child: Slider(
                 value: prompt.idleDays.toDouble(),
@@ -425,31 +411,19 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
           ],
           if (moment == CoachMoment.free) ...[
             const SectionHeader('Wanneer'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (var day = DateTime.monday; day <= DateTime.sunday; day++)
-                    ChoiceChip(
-                      label: Text(Formatters.weekdayName(day)),
-                      selected: prompt.freeTime.weekday == day,
-                      onSelected: (_) => _setOption(
-                        prompt,
-                        freeTimeOption((
-                          weekday: day,
-                          hour: prompt.freeTime.hour,
-                        )),
-                      ),
-                    ),
-                ],
+            PickRow<int>(
+              title: 'Dag',
+              values: const [1, 2, 3, 4, 5, 6, 7],
+              label: Formatters.weekdayName,
+              selected: prompt.freeTime.weekday,
+              onChanged: (day) => _setOption(
+                prompt,
+                freeTimeOption((weekday: day, hour: prompt.freeTime.hour)),
               ),
             ),
-            ListTile(
-              title: const Text('Uur'),
-              subtitle: Text('${prompt.freeTime.hour}:00'),
-              trailing: const Icon(Icons.schedule),
+            ValueRow(
+              title: 'Uur',
+              value: '${prompt.freeTime.hour}:00',
               onTap: () async {
                 final picked = await showTimePicker(
                   context: context,
@@ -473,7 +447,7 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
           ],
           const SectionHeader('Je prompt'),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: TextField(
               controller: _field,
               onChanged: _typed,
@@ -481,14 +455,11 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
               maxLines: 6,
               maxLength: kMomentPromptLength,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: moment.defaultPrompt,
-                border: const OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(hintText: moment.defaultPrompt),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.xs,
@@ -509,23 +480,20 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
           ),
           const SectionHeader('Lengte'),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: SegmentedButton<AnswerLength>(
-              showSelectedIcon: false,
-              segments: [
-                for (final length in AnswerLength.values)
-                  ButtonSegment(value: length, label: Text(length.label)),
-              ],
-              selected: {prompt.length},
-              onSelectionChanged: (chosen) =>
-                  saveMomentPrompt(db, prompt, length: chosen.single),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: ChoiceBar<AnswerLength>(
+              values: AnswerLength.values,
+              label: (length) => length.label,
+              selected: prompt.length,
+              onChanged: (chosen) =>
+                  saveMomentPrompt(db, prompt, length: chosen),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.xs,
-              AppSpacing.lg,
+              kPageInset,
+              AppSpacing.sm,
+              kPageInset,
               0,
             ),
             child: Text(switch (prompt.length) {
@@ -544,9 +512,9 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
           ))
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
+                kPageInset,
                 0,
-                AppSpacing.lg,
+                kPageInset,
                 AppSpacing.xs,
               ),
               child: Row(
@@ -561,9 +529,9 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.xs,
-              AppSpacing.lg,
+              kPageInset,
+              AppSpacing.sm,
+              kPageInset,
               0,
             ),
             child: Text(
@@ -573,19 +541,21 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
             ),
           ),
           const SectionHeader('Uitproberen'),
-          switch (moment) {
-            CoachMoment.morning => _TryReport(
-              moment: moment,
-              on: prompt.enabled,
-              onTry: _tryMorning,
-            ),
-            CoachMoment.week => _TryReport(
-              moment: moment,
-              on: prompt.enabled,
-              onTry: () => _tryWeek(weekStartOf(lastSundayEvening(_now()))),
-            ),
-            _ => _TryMoment(moment: moment, keepWords: _keepWords),
-          },
+          OnPage(
+            child: switch (moment) {
+              CoachMoment.morning => _TryReport(
+                moment: moment,
+                on: prompt.enabled,
+                onTry: _tryMorning,
+              ),
+              CoachMoment.week => _TryReport(
+                moment: moment,
+                on: prompt.enabled,
+                onTry: () => _tryWeek(weekStartOf(lastSundayEvening(_now()))),
+              ),
+              _ => _TryMoment(moment: moment, keepWords: _keepWords),
+            },
+          ),
         ],
       ),
     );
@@ -632,7 +602,7 @@ class _TryMoment extends ConsumerWidget {
         : ref.watch(momentAnswerProvider(moment, subject)).value?.threadId;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -739,7 +709,7 @@ class _TryReport extends ConsumerWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -771,7 +741,6 @@ class _TryReport extends ConsumerWidget {
           if (text != null || error != null) ...[
             const SizedBox(height: AppSpacing.md),
             AppCard(
-              borderColor: theme.colorScheme.primary.withValues(alpha: 0.4),
               child: Text(
                 text ?? error!,
                 style: text != null

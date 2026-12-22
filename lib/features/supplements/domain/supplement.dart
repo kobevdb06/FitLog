@@ -144,7 +144,7 @@ class Supplement {
     final when = [for (final m in moments) momentLabel(m)];
     if (when.isNotEmpty) parts.add(when.join(', '));
     if (withFood != WithFood.any) parts.add(withFood.note);
-    return parts.join(' · ');
+    return parts.join(', ');
   }
 }
 
@@ -233,7 +233,7 @@ class DoseGroup {
         : hour >= 17
         ? 'Avond'
         : 'Nacht';
-    return '$part · ${clockLabel(minute)}';
+    return '$part, ${clockLabel(minute)}';
   }
 
   /// What the group asks of your stomach, when all of it asks the same.

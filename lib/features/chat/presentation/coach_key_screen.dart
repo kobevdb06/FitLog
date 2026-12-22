@@ -7,7 +7,7 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/fitlog_mark.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../data/ai_client.dart';
 import '../data/links.dart';
@@ -168,43 +168,149 @@ class _CoachKeyScreenState extends ConsumerState<CoachKeyScreen>
         if (!didPop) _go(_Step.values[_step.index - 1]);
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            _step == _Step.done ? 'Coach aangezet' : 'Coach aanzetten',
-          ),
+        appBar: _step == _Step.done
+            ? null
+            : AppBar(title: const Text('Coach aanzetten')),
+        body: SafeArea(
+          child: switch (_step) {
+            _Step.why => _Why(step: number, onNext: () => _go(_Step.fetch)),
+            _Step.fetch => _Fetch(
+              step: number,
+              onFetch: _fetch,
+              onHaveOne: () => _go(_Step.paste),
+            ),
+            _Step.paste => _Paste(
+              step: number,
+              field: _field,
+              obscured: _obscured,
+              onToggleObscured: () => setState(() => _obscured = !_obscured),
+              busy: _busy,
+              failure: _failure,
+              clipboardHasText: _clipboardHasText,
+              onPaste: _paste,
+              onTest: _testAndKeep,
+            ),
+            _Step.done => const _Done(),
+          },
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            if (_step != _Step.done) ...[
-              Text(
-                'Stap $number van 3',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
+/// One step: where you are, a title and a few words, what is about it, and
+/// at the bottom of the screen the button that goes on.
+class _StepPage extends StatelessWidget {
+  const _StepPage({
+    required this.title,
+    required this.text,
+    required this.children,
+    required this.buttons,
+    this.step,
+    this.above,
+  });
+
+  final int? step;
+  final Widget? above;
+  final String title;
+  final String text;
+  final List<Widget> children;
+  final List<Widget> buttons;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              AppSpacing.lg,
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (step case final step?) StepBars(step: step, of: 3),
+                    ?above,
+                    const SizedBox(height: AppSpacing.lg),
+                    PageTitle(title),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      text,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.xl),
+              ...children,
             ],
-            switch (_step) {
-              _Step.why => _Why(onNext: () => _go(_Step.fetch)),
-              _Step.fetch => _Fetch(
-                onFetch: _fetch,
-                onHaveOne: () => _go(_Step.paste),
-              ),
-              _Step.paste => _Paste(
-                field: _field,
-                obscured: _obscured,
-                onToggleObscured: () => setState(() => _obscured = !_obscured),
-                busy: _busy,
-                failure: _failure,
-                clipboardHasText: _clipboardHasText,
-                onPaste: _paste,
-                onTest: _testAndKeep,
-              ),
-              _Step.done => const _Done(),
-            },
-          ],
+          ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: buttons,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A row in a card of a step: a sign, and what it says.
+class _Point extends StatelessWidget {
+  const _Point({required this.sign, required this.text, this.title});
+
+  final Widget sign;
+  final String? title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Row(
+        crossAxisAlignment: title == null
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
+        children: [
+          sign,
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: title == null
+                ? Text(text, style: theme.textTheme.bodyMedium)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title!, style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 2),
+                      Text(
+                        text,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -213,46 +319,65 @@ class _CoachKeyScreenState extends ConsumerState<CoachKeyScreen>
 /// What the coach is, and what it costs you - in money and in what leaves
 /// the phone.
 class _Why extends ConsumerWidget {
-  const _Why({required this.onNext});
+  const _Why({required this.step, required this.onNext});
 
+  final int step;
   final VoidCallback onNext;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final opener = ref.watch(linkOpenerProvider);
+    Widget sign(IconData icon) => Icon(
+      icon,
+      size: 22,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return _StepPage(
+      step: step,
+      title: 'Je eigen, gratis coach',
+      text:
+          'De coach praat met Gemini van Google, met een gratis sleutel van '
+          'jezelf. Die maak je in een paar tikken.',
+      buttons: [FilledButton(onPressed: onNext, child: const Text('Volgende'))],
       children: [
-        Text('Je eigen, gratis coach', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'De coach praat met Gemini van Google, met een sleutel van jezelf. '
-          'Die is gratis en maak je in een paar tikken met je Google-account. '
-          'FitLog heeft geen account, geen server en geen abonnement.',
-          style: theme.textTheme.bodyLarge,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        const InfoBanner(
-          icon: Icons.lock_outline,
-          message:
-              'Wat meegaat: je vraag, en wat de coach in je logboek opzoekt om '
-              'te antwoorden. Met een gratis sleutel mag Google dat gebruiken '
-              'om zijn producten te verbeteren, en kunnen mensen het daarvoor '
-              'lezen.',
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              _Point(
+                sign: sign(Icons.check),
+                title: 'Geen abonnement',
+                text: 'FitLog heeft geen account en geen server.',
+              ),
+              const Divider(height: 1),
+              _Point(
+                sign: sign(Icons.arrow_forward),
+                title: 'Wat naar Google gaat',
+                text:
+                    'Je vraag, en wat de coach in je logboek opzoekt om te '
+                    'antwoorden.',
+              ),
+              const Divider(height: 1),
+              _Point(
+                sign: sign(Icons.shield_outlined),
+                title: 'Goed om te weten',
+                text:
+                    'Met een gratis sleutel mag Google dit gebruiken om zijn '
+                    'producten te verbeteren. Mensen kunnen het daarvoor '
+                    'lezen.',
+              ),
+            ],
+          ),
         ),
         if (opener != null)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: TextButton(
               onPressed: () => opener.open(kGeminiTermsUrl),
-              icon: const Icon(Icons.open_in_new, size: 18),
-              label: const Text('Voorwaarden van Google'),
+              child: const Text('Voorwaarden van Google'),
             ),
           ),
-        const SizedBox(height: AppSpacing.lg),
-        FilledButton(onPressed: onNext, child: const Text('Volgende')),
       ],
     );
   }
@@ -261,173 +386,68 @@ class _Why extends ConsumerWidget {
 /// Fetching the key: three things to do on Google's page, and the button
 /// that opens it.
 ///
-/// Said without the names of Google's buttons - those change - and drawn
-/// rather than photographed, for the same reason.
+/// Said without the names of Google's buttons: those change.
 class _Fetch extends StatelessWidget {
-  const _Fetch({required this.onFetch, required this.onHaveOne});
+  const _Fetch({
+    required this.step,
+    required this.onFetch,
+    required this.onHaveOne,
+  });
 
+  final int step;
   final VoidCallback onFetch;
   final VoidCallback onHaveOne;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Haal je sleutel', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'De knop opent Google AI Studio. Daar doe je dit:',
-          style: theme.textTheme.bodyLarge,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        const _HowTo(
-          picture: _Picture.account,
-          text: 'Log in met je Google-account.',
-        ),
-        const _HowTo(
-          picture: _Picture.key,
-          text:
-              'Meestal staat er al een sleutel klaar. Zo niet, maak er een '
-              'aan.',
-        ),
-        const _HowTo(
-          picture: _Picture.back,
-          text: 'Kopieer de sleutel en kom terug naar FitLog.',
-        ),
-        const SizedBox(height: AppSpacing.md),
-        FilledButton.icon(
+    return _StepPage(
+      step: step,
+      title: 'Haal je sleutel',
+      text: 'De knop opent Google AI Studio. Daar doe je dit:',
+      buttons: [
+        FilledButton(
           onPressed: onFetch,
-          icon: const Icon(Icons.open_in_new),
-          label: const Text('Haal mijn gratis sleutel'),
+          child: const Text('Haal mijn gratis sleutel'),
         ),
         const SizedBox(height: AppSpacing.xs),
         TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: theme.colorScheme.onSurface,
+          ),
           onPressed: onHaveOne,
           child: const Text('Ik heb al een sleutel'),
         ),
       ],
-    );
-  }
-}
-
-class _HowTo extends StatelessWidget {
-  const _HowTo({required this.picture, required this.text});
-
-  final _Picture picture;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Row(
-        children: [
-          ExcludeSemantics(child: _StepPicture(picture)),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+      children: [
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (final (i, text) in const [
+                'Log in met je Google-account.',
+                'Meestal staat er al een sleutel klaar. Zo niet, maak er een '
+                    'aan.',
+                'Kopieer de sleutel en kom terug naar FitLog.',
+              ].indexed) ...[
+                if (i > 0) const Divider(height: 1),
+                _Point(
+                  sign: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    child: Text(
+                      '${i + 1}',
+                      textScaler: TextScaler.noScaling,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ),
+                  text: text,
+                ),
+              ],
+            ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-enum _Picture { account, key, back }
-
-/// A small drawing of one step, in the app's own colours: a screen with the
-/// one thing on it that matters.
-class _StepPicture extends StatelessWidget {
-  const _StepPicture(this.picture);
-
-  final _Picture picture;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget bar(double width) => Container(
-      width: width,
-      height: 5,
-      decoration: BoxDecoration(
-        color: scheme.outline,
-        borderRadius: BorderRadius.circular(3),
-      ),
-    );
-
-    final content = switch (picture) {
-      _Picture.account => Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.account_circle,
-            size: 30,
-            color: AppColors.accentOf(context),
-          ),
-          const SizedBox(height: 4),
-          bar(44),
-        ],
-      ),
-      _Picture.key => Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.vpn_key_outlined,
-            size: 20,
-            color: AppColors.accentOf(context),
-          ),
-          const SizedBox(width: 4),
-          bar(28),
-          const SizedBox(width: 4),
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Icon(
-              Icons.copy,
-              size: 14,
-              color: AppColors.accentOf(context),
-            ),
-          ),
-        ],
-      ),
-      _Picture.back => Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.copy, size: 18, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 4),
-          Icon(Icons.arrow_forward, size: 16, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 4),
-          const FitLogMark(size: 28),
-        ],
-      ),
-    };
-
-    return Container(
-      width: 96,
-      height: 64,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        border: Border.all(color: scheme.outline),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      ),
-      child: Column(
-        children: [
-          // The top of a browser window: where the page is.
-          Container(
-            height: 10,
-            margin: const EdgeInsets.fromLTRB(6, 5, 6, 0),
-            decoration: BoxDecoration(
-              color: scheme.outline.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(5),
-            ),
-          ),
-          Expanded(child: content),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -435,6 +455,7 @@ class _StepPicture extends StatelessWidget {
 /// Pasting the key, and testing it before it is kept.
 class _Paste extends StatelessWidget {
   const _Paste({
+    required this.step,
     required this.field,
     required this.obscured,
     required this.onToggleObscured,
@@ -445,6 +466,7 @@ class _Paste extends StatelessWidget {
     required this.onTest,
   });
 
+  final int step;
   final TextEditingController field;
   final bool obscured;
   final VoidCallback onToggleObscured;
@@ -457,34 +479,19 @@ class _Paste extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return _StepPage(
+      step: step,
+      title: 'Plak je sleutel',
+      text:
+          'FitLog test hem meteen en bewaart hem pas als hij werkt, '
+          'versleuteld achter je pincode.',
+      buttons: [
+        FilledButton(
+          onPressed: busy ? null : onTest,
+          child: Text(busy ? 'Testen…' : 'Testen en bewaren'),
+        ),
+      ],
       children: [
-        Text('Plak je sleutel', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'FitLog test hem meteen, en bewaart hem pas als hij werkt - '
-          'versleuteld, achter je pincode.',
-          style: theme.textTheme.bodyLarge,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        if (clipboardHasText) ...[
-          Text(
-            'Er staat iets op je klembord.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: AppColors.accentOf(context),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-        ],
-        // Outlined: the step that counts is Testen en bewaren; two equally
-        // loud buttons on one screen left that unclear.
-        OutlinedButton.icon(
-          onPressed: busy ? null : onPaste,
-          icon: const Icon(Icons.content_paste),
-          label: const Text('Plak sleutel'),
-        ),
-        const SizedBox(height: AppSpacing.md),
         TextField(
           controller: field,
           obscureText: obscured,
@@ -492,35 +499,47 @@ class _Paste extends StatelessWidget {
           enableSuggestions: false,
           decoration: InputDecoration(
             labelText: 'API-sleutel',
-            border: const OutlineInputBorder(),
             suffixIcon: IconButton(
               tooltip: obscured ? 'Tonen' : 'Verbergen',
               onPressed: onToggleObscured,
-              icon: Icon(obscured ? Icons.visibility : Icons.visibility_off),
+              icon: Icon(
+                obscured
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
             ),
           ),
         ),
-        if (failure != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            failure!,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: AppColors.dangerOf(context),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Text(
+                clipboardHasText ? 'Er staat iets op je klembord' : '',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            // Quiet: the step that counts is Testen en bewaren.
+            OutlinedButton(
+              onPressed: busy ? null : onPaste,
+              child: const Text('Plakken'),
+            ),
+          ],
+        ),
+        if (failure != null)
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Text(
+              failure!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.dangerOf(context),
+              ),
             ),
           ),
-        ],
-        const SizedBox(height: AppSpacing.lg),
-        FilledButton.icon(
-          onPressed: busy ? null : onTest,
-          icon: busy
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.check),
-          label: const Text('Testen en bewaren'),
-        ),
       ],
     );
   }
@@ -531,35 +550,38 @@ class _Done extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Icon(Icons.check_circle, size: 48, color: AppColors.successOf(context)),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'Je coach staat aan',
-          style: theme.textTheme.headlineSmall,
-          textAlign: TextAlign.center,
+    return _StepPage(
+      above: Padding(
+        padding: EdgeInsets.only(top: MediaQuery.sizeOf(context).height * 0.16),
+        child: CircleAvatar(
+          radius: 32,
+          backgroundColor: AppColors.successOf(context),
+          child: Icon(
+            Icons.check,
+            size: 32,
+            color: AppColors.onSuccessOf(context),
+          ),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
+      ),
+      title: 'Je coach staat aan',
+      text:
           'Vraag hem alles over trainen, herstel en deze app. Onder elk '
           'antwoord staat wat hij in je logboek bekeek.',
-          style: theme.textTheme.bodyLarge,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: AppSpacing.lg),
+      buttons: [
         FilledButton(
           onPressed: () => context.go(Routes.chat),
           child: const Text('Stel je eerste vraag'),
         ),
         const SizedBox(height: AppSpacing.xs),
         TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+          ),
           onPressed: () => Navigator.of(context).maybePop(),
           child: const Text('Klaar'),
         ),
       ],
+      children: const [],
     );
   }
 }

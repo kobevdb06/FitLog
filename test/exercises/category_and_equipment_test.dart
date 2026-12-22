@@ -41,7 +41,7 @@ void main() {
   }
 
   test('both, where the equipment adds something', () async {
-    expect(await lineFor('barbell', 'halterstang'), 'Barbell · halterstang');
+    expect(await lineFor('barbell', 'halterstang'), 'Barbell, halterstang');
   });
 
   test('once, where they are the same word', () async {

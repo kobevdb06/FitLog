@@ -434,7 +434,7 @@ extension _SupplementLookups on CoachTools {
     final before = [
       supplement.summary,
       if (supplement.row.paused) 'gepauzeerd',
-    ].join(' · ');
+    ].join(', ');
     final changed =
         after.summary != supplement.summary ||
         after.name != supplement.name ||

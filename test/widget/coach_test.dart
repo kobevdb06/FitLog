@@ -7,6 +7,7 @@ import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/deload.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/util/paths.dart';
+import 'package:fitlog/core/widgets/rows.dart';
 import 'package:fitlog/features/chat/data/ai_client.dart';
 import 'package:fitlog/features/chat/data/links.dart';
 import 'package:fitlog/features/chat/presentation/chat_providers.dart';
@@ -18,6 +19,7 @@ import 'package:fitlog/features/chat/presentation/coach_memory_screen.dart';
 import 'package:fitlog/features/chat/presentation/coach_screen.dart';
 import 'package:fitlog/features/chat/presentation/coach_session.dart';
 import 'package:fitlog/features/chat/presentation/coach_settings_screen.dart';
+import 'package:fitlog/features/chat/presentation/drawer_row.dart';
 import 'package:fitlog/features/prompts/domain/coach_moments.dart';
 import 'package:fitlog/features/plans/presentation/plan_coach_parts.dart';
 import 'package:flutter/material.dart';
@@ -137,10 +139,7 @@ void main() {
     testWidgets('en het scherm wijst naar Google AI Studio', (tester) async {
       await pump(tester, const CoachSettingsScreen());
 
-      expect(
-        find.textContaining('sleutel van Google AI Studio'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('gratis sleutel van Google'), findsOneWidget);
       expect(find.textContaining('Anthropic'), findsNothing);
     });
 
@@ -162,6 +161,8 @@ void main() {
       await pump(tester, const CoachSettingsScreen(), opener: opener);
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('Wat gaat er naar Google?'));
+      await tester.pumpAndSettle();
       expect(
         find.textContaining('om zijn producten te verbeteren'),
         findsOneWidget,
@@ -248,7 +249,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Vraag je coach'), findsOneWidget);
+      expect(find.widgetWithText(PageTitle, 'Vraag je coach'), findsOneWidget);
       expect(find.text('Tien tot twintig per week.'), findsNothing);
     });
 
@@ -261,7 +262,7 @@ void main() {
       );
       await db.chatDao.createThread(
         't-w',
-        'Push A · vandaag',
+        'Push A, vandaag',
         workoutId: workout,
       );
       await db.chatDao.addMessage(
@@ -279,7 +280,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Ja, set 3 op 80 kg kan.'), findsOneWidget);
-      expect(find.textContaining('Push A · loopt'), findsOneWidget);
+      expect(find.textContaining('Push A, loopt'), findsOneWidget);
       expect(find.text('Hetzelfde gesprek als in het eiland'), findsOneWidget);
     });
 
@@ -823,7 +824,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(find.text('Geheugen'), 200);
-      expect(find.text('Aan · 2 notities'), findsOneWidget);
+      expect(find.text('Aan, 2 dingen onthouden'), findsOneWidget);
     });
   });
 
@@ -1067,6 +1068,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Wat gaat er naar Google?'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Privacyverklaring'));
     await tester.pumpAndSettle();
 
@@ -1191,7 +1194,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Sleutel testen'), findsOneWidget);
-      expect(find.text('Verwijderen'), findsOneWidget);
+      expect(find.text('Sleutel verwijderen'), findsOneWidget);
       // An overflow anywhere fails the test on its own.
       expect(tester.takeException(), isNull);
     });
@@ -1205,8 +1208,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Enough to recognise, not enough to use.
-      expect(find.text('AQ.Ab8RN…1234'), findsOneWidget);
-      expect(find.text('AQ.Ab8RNgeheimgeheim1234'), findsNothing);
+      expect(find.textContaining('AQ.Ab8RN…1234'), findsOneWidget);
+      expect(find.textContaining('AQ.Ab8RNgeheim'), findsNothing);
       expect(find.text('Sleutel testen'), findsOneWidget);
     });
 
@@ -1214,7 +1217,9 @@ void main() {
       await db.settingsDao.setApiKey('AQ.Ab8RNgeheimgeheim1234');
       await pump(tester, const CoachSettingsScreen());
 
-      await tester.tap(find.widgetWithText(TextButton, 'Verwijderen'));
+      final remove = find.text('Sleutel verwijderen');
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Verwijderen'));
       await tester.pumpAndSettle();
@@ -1355,7 +1360,8 @@ void main() {
 
       expect(find.text('Verbruik vandaag'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(find.text('Daglimiet: 250 vragen'), findsOneWidget);
+      expect(find.text('0 van 250'), findsOneWidget);
+      expect(find.text('Daglimiet'), findsOneWidget);
     });
 
     testWidgets('telt de calls van vandaag, niet de berichten', (tester) async {
@@ -1382,14 +1388,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('2 van 250'), findsOneWidget);
-      expect(find.text('1 antwoord'), findsOneWidget);
-      expect(find.text('1.300 tokens in, 50 uit'), findsOneWidget);
+      await tester.tap(find.text('Vragen'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 antwoord, 1.300 tokens in, 50 uit.'), findsOneWidget);
     });
 
     testWidgets('en zegt erbij dat het de eigen telling is', (tester) async {
       await db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg');
       await pump(tester, const CoachSettingsScreen());
 
+      await tester.tap(find.text('Vragen'));
+      await tester.pumpAndSettle();
       expect(
         find.textContaining('je echte tegoed kan niemand opvragen'),
         findsOneWidget,
@@ -1402,7 +1411,9 @@ void main() {
       await db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg');
       await pump(tester, const CoachSettingsScreen());
 
-      await tester.tap(find.text('Daglimiet: 250 vragen'));
+      await tester.tap(find.byTooltip('Daglimiet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ander aantal'));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), '40');
@@ -1410,14 +1421,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect((await db.settingsDao.getSettings()).coachDailyLimit, 40);
-      expect(find.text('Daglimiet: 40 vragen'), findsOneWidget);
+      expect(find.text('0 van 40'), findsOneWidget);
     });
 
     testWidgets('en onzin als limiet wordt niet bewaard', (tester) async {
       await db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg');
       await pump(tester, const CoachSettingsScreen());
 
-      await tester.tap(find.text('Daglimiet: 250 vragen'));
+      await tester.tap(find.byTooltip('Daglimiet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ander aantal'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'nul komma nul');
       await tester.tap(find.widgetWithText(FilledButton, 'Bewaren'));
@@ -1461,7 +1474,7 @@ void main() {
 
       expect(find.text('Voorstel: oefening'), findsOneWidget);
       expect(find.text('Sledepush'), findsOneWidget);
-      expect(find.text('benen · slee'), findsOneWidget);
+      expect(find.text('benen, slee'), findsOneWidget);
       // Nog niets aangemaakt.
       expect(await db.exercisesDao.countExercises(), 0);
 
@@ -1833,8 +1846,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Voorstel: routine'), findsOneWidget);
-      expect(find.text('4× Bench Press · 8 herhalingen'), findsOneWidget);
-      expect(find.text('1 oefening · 4 sets'), findsOneWidget);
+      expect(find.text('Bench Press'), findsOneWidget);
+      expect(find.text('4 × 8'), findsOneWidget);
+      expect(find.text('1 oefening, 4 sets'), findsOneWidget);
 
       await tester.tap(find.text('Routine toevoegen'));
       await tester.pumpAndSettle();
@@ -1888,7 +1902,8 @@ void main() {
         find.text('Zwaarder en minder herhalingen: je bench staat stil.'),
         findsOneWidget,
       );
-      expect(find.text('4× Bench Press · 5 herhalingen'), findsOneWidget);
+      expect(find.text('Bench Press'), findsOneWidget);
+      expect(find.text('4 × 5'), findsOneWidget);
       expect(find.text('In de map Coach'), findsOneWidget);
       expect(find.text('Bekijken'), findsOneWidget);
       expect(find.text('Routine toevoegen'), findsNothing);
@@ -1992,7 +2007,7 @@ void main() {
       await tester.pumpAndSettle();
       await openPanel(tester);
       await tester.tap(
-        find.widgetWithText(ListTile, 'Hoeveel sets voor borst?'),
+        find.widgetWithText(DrawerRow, 'Hoeveel sets voor borst?'),
       );
       await tester.pumpAndSettle();
 
@@ -2023,10 +2038,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.widgetWithText(ListTile, 'Hoeveel sets voor borst?'),
+        find.widgetWithText(DrawerRow, 'Hoeveel sets voor borst?'),
         findsOneWidget,
       );
-      expect(find.widgetWithText(ListTile, 'En voor rug?'), findsNothing);
+      expect(find.widgetWithText(DrawerRow, 'En voor rug?'), findsNothing);
     });
 
     testWidgets('hernoemen en verwijderen, met de knop Meer', (tester) async {
@@ -2049,7 +2064,7 @@ void main() {
       await tester.enterText(find.byType(TextField).last, 'Borst');
       await tester.tap(find.text('Opslaan'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(ListTile, 'Borst'), findsOneWidget);
+      expect(find.widgetWithText(DrawerRow, 'Borst'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Meer'));
       await tester.pumpAndSettle();
@@ -2058,12 +2073,40 @@ void main() {
       await tester.tap(find.text('Verwijderen').last);
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(ListTile, 'Borst'), findsNothing);
+      expect(find.widgetWithText(DrawerRow, 'Borst'), findsNothing);
       // The one on screen is gone: the tab is on a new one.
       await tester.tapAt(const Offset(1000, 400));
       // The panel's 250 ms on its way out.
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Vraag je coach'), findsOneWidget);
+      expect(find.widgetWithText(PageTitle, 'Vraag je coach'), findsOneWidget);
+      expect(
+        await tester.runAsync(() => db.chatDao.threadExists('t-1')),
+        isFalse,
+      );
+    });
+
+    testWidgets('⋮ boven het gesprek doet hetzelfde als in het paneel', (
+      tester,
+    ) async {
+      await db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg');
+      await thread('t-1', 'Hoeveel sets voor borst?', answer: 'Tien.');
+      await pump(
+        tester,
+        const CoachScreen(plans: PlanCoachParts()),
+        thread: 't-1',
+        api: apiSaying(says('ok')),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Meer over dit gesprek'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Verwijderen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Verwijderen').last);
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(PageTitle, 'Vraag je coach'), findsOneWidget);
+      expect(find.byTooltip('Meer over dit gesprek'), findsNothing);
       expect(
         await tester.runAsync(() => db.chatDao.threadExists('t-1')),
         isFalse,
@@ -2085,7 +2128,7 @@ void main() {
       await openPanel(tester);
       expect(find.text('Vastgepind'), findsNothing);
 
-      await tester.longPress(find.widgetWithText(ListTile, 'Mijn knie'));
+      await tester.longPress(find.widgetWithText(DrawerRow, 'Mijn knie'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Vastpinnen'));
       await tester.pumpAndSettle();
@@ -2102,7 +2145,7 @@ void main() {
         isTrue,
       );
 
-      await tester.longPress(find.widgetWithText(ListTile, 'Mijn knie'));
+      await tester.longPress(find.widgetWithText(DrawerRow, 'Mijn knie'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Losmaken'));
       await tester.pumpAndSettle();
@@ -2127,7 +2170,7 @@ void main() {
       await openPanel(tester);
 
       // Een nieuwe map, met het eerste gesprek erin.
-      await tester.longPress(find.widgetWithText(ListTile, 'Squat diepte'));
+      await tester.longPress(find.widgetWithText(DrawerRow, 'Squat diepte'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Naar map…'));
       await tester.pumpAndSettle();
@@ -2137,7 +2180,7 @@ void main() {
       await tester.tap(find.text('Maken'));
       await tester.pumpAndSettle();
 
-      final folder = find.widgetWithText(ListTile, 'Techniek');
+      final folder = find.widgetWithText(DrawerRow, 'Techniek');
       expect(folder, findsOneWidget);
       expect(
         find.descendant(of: folder, matching: find.text('1')),
@@ -2150,11 +2193,11 @@ void main() {
       expect(find.text('Afgelopen week'), findsNothing);
 
       // Een tweede, in de map die er al is.
-      await tester.longPress(find.widgetWithText(ListTile, 'Deadlift rug'));
+      await tester.longPress(find.widgetWithText(DrawerRow, 'Deadlift rug'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Naar map…'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Techniek').last);
+      await tester.tap(find.widgetWithText(ListTile, 'Techniek'));
       await tester.pumpAndSettle();
       expect(
         find.descendant(of: folder, matching: find.text('2')),
@@ -2175,7 +2218,7 @@ void main() {
       expect(find.text('Squat diepte'), findsOneWidget);
 
       // Eruit, terug bij zijn dag.
-      await tester.longPress(find.widgetWithText(ListTile, 'Deadlift rug'));
+      await tester.longPress(find.widgetWithText(DrawerRow, 'Deadlift rug'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Uit map halen'));
       await tester.pumpAndSettle();
@@ -2190,9 +2233,9 @@ void main() {
       await tester.tap(find.text('Verwijderen').last);
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(ListTile, 'Techniek'), findsNothing);
+      expect(find.widgetWithText(DrawerRow, 'Techniek'), findsNothing);
       expect(find.text('Afgelopen week'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Squat diepte'), findsOneWidget);
+      expect(find.widgetWithText(DrawerRow, 'Squat diepte'), findsOneWidget);
       expect(await tester.runAsync(() => db.chatDao.countThreads()), 3);
     });
 
@@ -2209,7 +2252,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await openPanel(tester);
-      await tester.longPress(find.widgetWithText(ListTile, 'Techniek'));
+      await tester.longPress(find.widgetWithText(DrawerRow, 'Techniek'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hernoemen'));
       await tester.pumpAndSettle();
@@ -2217,8 +2260,8 @@ void main() {
       await tester.tap(find.text('Opslaan'));
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(ListTile, 'Benen'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Squat diepte'), findsOneWidget);
+      expect(find.widgetWithText(DrawerRow, 'Benen'), findsOneWidget);
+      expect(find.widgetWithText(DrawerRow, 'Squat diepte'), findsOneWidget);
     });
 
     testWidgets('mappen en vastgepinde passen op een smalle telefoon met '
@@ -2255,7 +2298,7 @@ void main() {
         defaultRestSeconds: 90,
       );
       await thread('t-1', 'Wat train ik vandaag?');
-      await thread('t-w', 'Push A · vandaag', workoutId: workout);
+      await thread('t-w', 'Push A, vandaag', workoutId: workout);
 
       await pump(
         tester,
@@ -2267,7 +2310,7 @@ void main() {
 
       expect(find.text('Nu'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('Push A · vandaag')).dy,
+        tester.getTopLeft(find.widgetWithText(DrawerRow, 'Push A, vandaag')).dy,
         lessThan(tester.getTopLeft(find.text('Vandaag')).dy),
       );
     });
@@ -2291,7 +2334,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Tien.'), findsNothing);
-      expect(find.text('Vraag je coach'), findsOneWidget);
+      expect(find.widgetWithText(PageTitle, 'Vraag je coach'), findsOneWidget);
     });
 
     testWidgets('het paneel past op een smalle gsm met grote letters', (
@@ -2352,7 +2395,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Vraag je coach'), findsOneWidget);
+      expect(find.widgetWithText(PageTitle, 'Vraag je coach'), findsOneWidget);
       expect(find.text('Voor jou, nu'), findsOneWidget);
       // An empty logbook: how to begin.
       expect(
@@ -2384,7 +2427,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.textContaining('Losse workout · loopt'), findsOneWidget);
+      expect(find.textContaining('Losse workout, loopt'), findsOneWidget);
       expect(find.text('Nu bezig: Losse workout'), findsWidgets);
     });
 
@@ -2518,7 +2561,8 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_upward));
       await tester.pumpAndSettle();
 
-      expect(find.text('Hoeveel sets voor borst?'), findsOneWidget);
+      // Over the conversation, and in it.
+      expect(find.text('Hoeveel sets voor borst?'), findsNWidgets(2));
       expect(find.text('Tussen 10 en 20 sets per week.'), findsOneWidget);
       // Wat het kostte staat erbij: het is de sleutel van de gebruiker.
       expect(find.textContaining('900 in'), findsOneWidget);
@@ -2551,7 +2595,7 @@ void main() {
       // The answer was held on screen until it was stored, and an empty
       // conversation never stores it: it stayed under nothing.
       expect(find.text('Tussen 10 en 20 sets per week.'), findsNothing);
-      expect(find.text('Vraag je coach'), findsOneWidget);
+      expect(find.widgetWithText(PageTitle, 'Vraag je coach'), findsOneWidget);
     });
 
     testWidgets('versturen houdt het toetsenbord open, ernaast tikken niet', (
@@ -2698,7 +2742,7 @@ void main() {
       expect(find.textContaining('wordt niet aanvaard'), findsOneWidget);
       expect(find.text('Sleutel opnieuw plakken'), findsOneWidget);
       // De vraag blijft staan: een mislukt antwoord mag hem niet meenemen.
-      expect(find.text('Hoi'), findsOneWidget);
+      expect(find.widgetWithText(SelectableText, 'Hoi'), findsOneWidget);
     });
 
     testWidgets('en de vraag gaat één keer de deur uit', (tester) async {
@@ -2757,7 +2801,7 @@ void main() {
 
       expect(find.text('Melden'), findsOneWidget);
       expect(find.byTooltip('Meld dit antwoord'), findsOneWidget);
-      expect(find.text('900 in · 30 uit'), findsOneWidget);
+      expect(find.text('900 in, 30 uit'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

@@ -67,7 +67,7 @@ class _SupplementsList extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 96),
       children: [
         SectionHeader(
-          doses.isEmpty ? 'Vandaag' : 'Vandaag · $taken van ${doses.length}',
+          doses.isEmpty ? 'Vandaag' : 'Vandaag, $taken van ${doses.length}',
         ),
         if (groups.isEmpty)
           Padding(
@@ -132,7 +132,7 @@ class _SupplementTile extends ConsumerWidget {
     ];
     return ListTile(
       title: Text(supplement.name),
-      subtitle: Text(parts.join(' · ')),
+      subtitle: Text(parts.join(', ')),
       trailing: left == null
           ? const Icon(Icons.chevron_right)
           : Text(
@@ -209,7 +209,7 @@ class DoseRow extends ConsumerWidget {
         : null;
     // Under the name rather than beside it: with large text on a narrow
     // phone there was no room for both.
-    final line = [unit.amount(amount), ?status].join(' · ');
+    final line = [unit.amount(amount), ?status].join(', ');
 
     return InkWell(
       onLongPress: () => _more(context, ref, day),

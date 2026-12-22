@@ -228,7 +228,7 @@ class _Wipe extends StatelessWidget {
     PhotoViewerScreen.open(
       context,
       file: paths.photoFile(photo.fileName),
-      title: '${PhotoPose.fromWire(photo.pose).label} · ${_dateOf(photo)}',
+      title: '${PhotoPose.fromWire(photo.pose).label}, ${_dateOf(photo)}',
     );
   }
 }
@@ -258,7 +258,7 @@ class _Side extends StatelessWidget {
               context,
               file: file,
               title:
-                  '${PhotoPose.fromWire(photo.pose).label} · '
+                  '${PhotoPose.fromWire(photo.pose).label}, '
                   '${Formatters.date(takenAt)}',
               heroTag: _heroTag,
             ),

@@ -222,7 +222,7 @@ void main() {
 
       expect(find.text('Legs kan beter wachten'), findsOneWidget);
       expect(
-        find.textContaining('Quadriceps nog 40 u · 5 u 10 geslapen'),
+        find.textContaining('Quadriceps nog 40 u, 5 u 10 geslapen'),
         findsOneWidget,
       );
       expect(find.text('Toch Legs'), findsOneWidget);
@@ -260,7 +260,7 @@ void main() {
         );
         expect(find.text('4 sets'), findsOneWidget);
         expect(find.textContaining('nog 40 u'), findsWidgets);
-        expect(find.textContaining('5 u 10 · score'), findsOneWidget);
+        expect(find.textContaining('5 u 10, score'), findsOneWidget);
         expect(find.text('Doe vandaag Push'), findsWidgets);
 
         final lighter = find.widgetWithText(OutlinedButton, 'Legs, lichter');

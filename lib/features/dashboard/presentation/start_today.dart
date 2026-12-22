@@ -837,10 +837,7 @@ class _Running extends StatelessWidget {
     final current = active.exercises.indexWhere(
       (e) => e.completedSets + e.skippedSets < e.sets.length,
     );
-    final where = (workoutNoticeFor(active)?.body ?? '').replaceAll(
-      ' · ',
-      ', ',
-    );
+    final where = (workoutNoticeFor(active)?.body ?? '').replaceAll(', ', ', ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -54,9 +54,9 @@ class _PhotoPrompts extends ConsumerWidget {
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.md),
-          _PromptCard(step: '1 · Startpositie', text: start),
+          _PromptCard(step: '1. Startpositie', text: start),
           const SizedBox(height: AppSpacing.sm),
-          _PromptCard(step: '2 · Eindpositie', text: end),
+          _PromptCard(step: '2. Eindpositie', text: end),
           if (opener != null) ...[
             const SizedBox(height: AppSpacing.md),
             FilledButton.icon(
@@ -117,7 +117,7 @@ class _PromptCardState extends State<_PromptCard> {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outline),
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
       child: Padding(

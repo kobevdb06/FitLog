@@ -433,7 +433,7 @@ class _MuscleState extends StatelessWidget {
             else
               Formatters.remainingWords(found.remainingAt(now)),
             '${(found.progressAt(now) * 100).round()}% hersteld',
-          ].join(' · '),
+          ].join(', '),
           style: theme.textTheme.bodyLarge,
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -459,7 +459,7 @@ class _MuscleState extends StatelessWidget {
         if (reasons.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: Text(reasons.join(' · '), style: muted),
+            child: Text(reasons.join(', '), style: muted),
           ),
         const SizedBox(height: AppSpacing.lg),
         Text('Hoe voelt ze vandaag?', style: theme.textTheme.titleSmall),

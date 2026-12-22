@@ -767,7 +767,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(NumericKeypad),
-          matching: find.text('Set 4 · Barbell Bench Press'),
+          matching: find.text('Set 4, Barbell Bench Press'),
         ),
         findsOneWidget,
       );
@@ -793,7 +793,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(NumericKeypad),
-          matching: find.text('Warming-up · Barbell Bench Press'),
+          matching: find.text('Warming-up, Barbell Bench Press'),
         ),
         findsOneWidget,
       );

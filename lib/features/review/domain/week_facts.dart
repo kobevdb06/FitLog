@@ -310,7 +310,7 @@ class WeekNutrition {
 
   /// "Gemiddeld 2250 kcal en 138 g eiwit, over 5 van de 7 dagen".
   String get line =>
-      '${kcal.round()} kcal · ${proteinMissing > 0 ? '≥ ' : ''}'
+      '${kcal.round()} kcal, ${proteinMissing > 0 ? '≥ ' : ''}'
       '${protein.round()} g eiwit';
 
   Map<String, Object?> toJson() => {

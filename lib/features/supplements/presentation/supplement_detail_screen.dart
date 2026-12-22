@@ -110,7 +110,7 @@ class _Body extends ConsumerWidget {
             supplement.summary,
             if (supplement.row.lastDay case final last?)
               'tot ${_date(dayOf(last))}',
-          ].join(' · '),
+          ].join(', '),
           style: theme.textTheme.bodyMedium?.copyWith(color: muted),
         ),
         if (supplement.row.paused)
@@ -170,7 +170,7 @@ class _FaithCard extends ConsumerWidget {
           Text(
             percent == null
                 ? 'Nog niets te tellen'
-                : '${faith.taken} van ${faith.counted} dagen · $percent%',
+                : '${faith.taken} van ${faith.counted} dagen, $percent%',
             style: theme.textTheme.titleLarge,
           ),
           Text(
@@ -324,7 +324,7 @@ class _StockCard extends ConsumerWidget {
             Text(
               left == null
                   ? 'Nog ${supplement.unit.amount(stock)}'
-                  : 'Nog ${supplement.unit.amount(stock)} · '
+                  : 'Nog ${supplement.unit.amount(stock)}, '
                         '${left == 1 ? '1 dag' : '$left dagen'}',
               style: theme.textTheme.titleMedium?.copyWith(
                 color: left != null && left <= kLowStockDays
@@ -396,7 +396,7 @@ class _History extends ConsumerWidget {
           intake.day,
           intake.takenAt == null
               ? 'overgeslagen'
-              : '${_clock(intake.takenAt!)} · ${supplement.unit.amount(intake.amount)}',
+              : '${_clock(intake.takenAt!)}, ${supplement.unit.amount(intake.amount)}',
           intake.takenAt == null,
         ),
       if (faith != null)

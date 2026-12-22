@@ -80,7 +80,7 @@ class _PhotoDetail extends ConsumerWidget {
             onTap: () => PhotoViewerScreen.open(
               context,
               file: file,
-              title: '${pose.label} · ${Formatters.date(takenAt)}',
+              title: '${pose.label}, ${Formatters.date(takenAt)}',
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppSpacing.radiusLg),

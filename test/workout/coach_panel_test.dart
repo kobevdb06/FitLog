@@ -35,7 +35,7 @@ void main() {
     'locked': locked,
     'biometric': false,
     'lockoutSeconds': 0,
-    'about': 'Bench Press · Set 3 van 4 · 80 kg × 8',
+    'about': 'Bench Press, Set 3 van 4, 80 kg × 8',
     'thread': const <Object?>[],
   };
 
@@ -85,7 +85,7 @@ void main() {
   ) async {
     final bridge = await pump(tester, _Bridge(coach()));
 
-    expect(find.text('Bench Press · Set 3 van 4 · 80 kg × 8'), findsOneWidget);
+    expect(find.text('Bench Press, Set 3 van 4, 80 kg × 8'), findsOneWidget);
     await tester.tap(find.text('Mag ik zwaarder?'));
     await tester.pump();
 

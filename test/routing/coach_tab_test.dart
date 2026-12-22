@@ -6,6 +6,7 @@ import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/routing/routes.dart';
 import 'package:fitlog/routing/router.dart';
 import 'package:fitlog/routing/tab_pager.dart';
+import 'package:fitlog/core/widgets/rows.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,7 +115,7 @@ void main() {
       await tester.tap(find.text('Chat'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Vraag je coach'), findsOneWidget);
+      expect(find.widgetWithText(PageTitle, 'Vraag je coach'), findsOneWidget);
       // De bar blijft staan: het is een tabblad, geen scherm erboven.
       expect(find.text('Profiel'), findsOneWidget);
     });
@@ -164,7 +165,7 @@ void main() {
 
       await tester.tap(find.text('Chat'));
       await tester.pumpAndSettle();
-      expect(find.text('Vraag je coach'), findsOneWidget);
+      expect(find.widgetWithText(PageTitle, 'Vraag je coach'), findsOneWidget);
 
       await tester.tap(find.text('Profiel'));
       await tester.pumpAndSettle();
@@ -189,7 +190,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('AI-coach'), findsOneWidget);
-      expect(find.text('Sleutel'), findsOneWidget);
+      expect(find.text('Sleutel testen'), findsOneWidget);
     });
 
     testWidgets('en het geheugen ook, vanuit het paneel', (tester) async {

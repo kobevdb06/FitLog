@@ -38,7 +38,7 @@ void main() {
         databaseProvider.overrideWithValue(db),
         linkOpenerProvider.overrideWithValue(opener),
         phoneDescriptionProvider.overrideWith(
-          (ref) async => 'Google Pixel 7 · Android 15',
+          (ref) async => 'Google Pixel 7, Android 15',
         ),
       ],
     );
@@ -71,7 +71,7 @@ void main() {
       expect(query['subject'], 'FitLog ${AboutScreen.appVersion}: iets gemeld');
       expect(query['body'], contains('Wat gebeurde er?'));
       expect(query['body'], contains('FitLog ${AboutScreen.appVersion}'));
-      expect(query['body'], contains('Google Pixel 7 · Android 15'));
+      expect(query['body'], contains('Google Pixel 7, Android 15'));
     });
 
     testWidgets('zonder e-mailapp staat de tekst op je klembord', (
@@ -98,7 +98,7 @@ void main() {
       await tapText(tester, 'Iets melden');
 
       expect(copied, contains('iets gemeld'));
-      expect(copied, contains('Google Pixel 7 · Android 15'));
+      expect(copied, contains('Google Pixel 7, Android 15'));
       expect(find.textContaining('op je klembord'), findsOneWidget);
       expect(find.textContaining('kobe.vandenberk@gmail.com'), findsOneWidget);
     });

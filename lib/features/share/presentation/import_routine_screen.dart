@@ -84,7 +84,7 @@ class _ImportRoutineScreenState extends ConsumerState<ImportRoutineScreen> {
               children: [
                 Text(plan.routine.name, style: theme.textTheme.headlineSmall),
                 Text(
-                  '${Formatters.amount(plan.exercises.length, 'oefening', 'oefeningen')} · '
+                  '${Formatters.amount(plan.exercises.length, 'oefening', 'oefeningen')}, '
                   '${plan.newExerciseCount} nieuw voor jou',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,

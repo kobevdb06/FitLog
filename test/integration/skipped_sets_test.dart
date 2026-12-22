@@ -230,7 +230,7 @@ void main() {
       final notice = workoutNoticeFor(
         await db.workoutsDao.getWorkoutDetail(id),
       );
-      expect(notice!.body, 'Bankdrukken · set 3 van 3');
+      expect(notice!.body, 'Bankdrukken, set 3 van 3');
     });
 
     test('filling the rest in does not fill a skipped set', () async {

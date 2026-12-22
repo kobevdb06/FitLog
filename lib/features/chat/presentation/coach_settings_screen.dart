@@ -8,11 +8,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
+import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settings_list.dart';
 import '../../../routing/routes.dart';
 import '../../prompts/domain/coach_moments.dart';
 import '../../prompts/presentation/prompt_providers.dart';
@@ -22,13 +25,13 @@ import '../domain/coach_budget.dart';
 import '../domain/coach_prompt.dart';
 import 'chat_providers.dart';
 
-/// What today has cost, as a bar plus the numbers behind it.
+/// What today has cost: how many calls of how many, and a bar.
 ///
 /// The bar counts calls, not questions: a question where the coach looks
 /// something up in your logbook first is two calls or more, and a daily free
-/// tier counts calls. It also says, in so many words, that this is the app's
-/// own count - no service will tell a client what is left of your quota, and a
-/// bar that looked like it knew would be worse than no bar.
+/// tier counts calls. A tap says so, in so many words, with the tokens: this
+/// is the app's own count - no service will tell a client what is left of
+/// your quota, and a bar that looked like it knew would be worse than none.
 class _DailyBar extends ConsumerWidget {
   const _DailyBar();
 
@@ -39,58 +42,71 @@ class _DailyBar extends ConsumerWidget {
     final usage =
         ref.watch(coachUsageTodayProvider).value ?? CoachDayUsage.none;
     final over = usage.isOver(limit);
+    final provider = ref.watch(coachProviderProvider);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return InkWell(
+      onTap: () => showAppSheet<void>(
+        context: context,
+        title: 'Verbruik vandaag',
+        builder: (context) => Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: Text(
-                  '${usage.requests} van $limit',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: over ? AppColors.dangerOf(context) : null,
-                  ),
-                ),
-              ),
               Text(
-                '${usage.answers} '
-                '${usage.answers == 1 ? 'antwoord' : 'antwoorden'}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                '${Formatters.amount(usage.answers, 'antwoord', 'antwoorden')}, '
+                '${_tokens(usage)}.',
               ),
+              const SizedBox(height: AppSpacing.md),
+              Text(_window(provider)),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            child: LinearProgressIndicator(
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text('Vragen', style: theme.textTheme.bodyLarge),
+                const SizedBox(width: AppSpacing.sm),
+                Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    '${usage.requests} van $limit',
+                    textAlign: TextAlign.end,
+                    style: rowValueStyle(context)?.copyWith(
+                      color: over ? AppColors.dangerOf(context) : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            LinearProgressIndicator(
               value: usage.fractionOf(limit),
-              minHeight: 10,
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              minHeight: 5,
+              borderRadius: BorderRadius.circular(3),
+              backgroundColor: AppColors.trackOf(context),
               color: over
                   ? AppColors.dangerOf(context)
                   : AppColors.accentOf(context),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            _tokens(usage),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            _window(ref.watch(coachProviderProvider)),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -449,13 +465,13 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
       return;
     }
 
-    await ref
-        .read(databaseProvider)
-        .settingsDao
-        .updateSettings(
-          AppSettingsTableCompanion(coachDailyLimit: Value(value)),
-        );
+    await _setLimit(value);
   }
+
+  Future<void> _setLimit(int value) => ref
+      .read(databaseProvider)
+      .settingsDao
+      .updateSettings(AppSettingsTableCompanion(coachDailyLimit: Value(value)));
 
   Future<void> _clearThreads() async {
     final ok = await confirm(
@@ -471,10 +487,125 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
     if (mounted) showSnack(context, 'Gesprekken gewist.');
   }
 
+  ButtonStyle _danger(BuildContext context) =>
+      TextButton.styleFrom(foregroundColor: AppColors.dangerOf(context));
+
+  /// Whether the coach is on, and what there is to do about its key.
+  Widget _status(BuildContext context, String? key) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: key == null
+                      ? theme.colorScheme.onSurfaceVariant
+                      : AppColors.successOf(context),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  key == null ? 'De coach staat uit' : 'De coach staat aan',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            key == null
+                ? 'Hij werkt met een gratis sleutel van Google, van jezelf. '
+                      'We helpen je hem in een paar tikken te halen.'
+                : 'Je sleutel ${_masked(key)} is versleuteld bewaard, achter '
+                      'je pincode.',
+            style: muted,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // The guided way, also for replacing one: a bare field was all
+          // there was, and it asked for something most people did not know
+          // how to get.
+          if (key == null)
+            FilledButton(
+              onPressed: () => context.push(Routes.coachKey),
+              child: const Text('Coach aanzetten'),
+            )
+          else
+            // A second line when the two do not fit on one: in a row they
+            // ran off the edge of a narrow phone with a large font.
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                OutlinedButton(
+                  onPressed: _testing ? null : _test,
+                  child: Text(_testing ? 'Testen…' : 'Sleutel testen'),
+                ),
+                OutlinedButton(
+                  onPressed: () => context.push(Routes.coachKeyPaste),
+                  child: const Text('Vervangen'),
+                ),
+              ],
+            ),
+          if (_result case final result? when key != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(result, style: muted),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// What leaves the phone, with Google's own words for whoever wants them,
+  /// and FitLog's policy.
+  Future<void> _privacy() {
+    final opener = ref.read(linkOpenerProvider);
+    return showAppSheet<void>(
+      context: context,
+      title: 'Wat gaat er naar Google?',
+      builder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(kCoachPrivacy),
+            if (opener != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              OutlinedButton(
+                onPressed: () => opener.open(kGeminiTermsUrl),
+                child: const Text('Voorwaarden van Google'),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              OutlinedButton(
+                onPressed: () => opener.openOver(kPrivacyUrl),
+                child: const Text('Privacyverklaring'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final key = ref.watch(coachApiKeyProvider);
-    final model = ref.watch(coachModelProvider);
+    final apiKey = ref.watch(coachApiKeyProvider);
     final limit = ref.watch(coachDailyLimitProvider);
     final imageKey = ref.watch(coachImageKeyProvider);
     final drawnBy = ref.watch(coachDrawingServiceProvider);
@@ -484,117 +615,45 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('AI-coach')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      body: SettingsList(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
               0,
             ),
-            child: InfoBanner(icon: Icons.lock_outline, message: kCoachPrivacy),
+            child: _status(context, apiKey),
           ),
-          // What Google says itself, for whoever wants it in its own words,
-          // and FitLog's own policy.
-          if (ref.watch(linkOpenerProvider) case final opener?)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-              child: Wrap(
-                children: [
-                  TextButton.icon(
-                    onPressed: () => opener.open(kGeminiTermsUrl),
-                    icon: const Icon(Icons.open_in_new, size: 18),
-                    label: const Text('Voorwaarden van Google'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => opener.openOver(kPrivacyUrl),
-                    icon: const Icon(Icons.privacy_tip_outlined, size: 18),
-                    label: const Text('Privacyverklaring'),
-                  ),
-                ],
-              ),
-            ),
-          const SectionHeader('Sleutel'),
-          ListTile(
-            leading: const Icon(Icons.key_outlined),
-            title: Text(key == null ? 'Coach aanzetten' : _masked(key)),
-            subtitle: Text(
-              key == null
-                  ? 'Met een gratis sleutel van Google AI Studio. We helpen je '
-                        'hem in een paar tikken te halen.'
-                  : 'Bewaard in je versleutelde database, achter je pincode. '
-                        'Tik om een andere te plakken.',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            // The guided way, also for replacing one: a bare field was all
-            // there was, and it asked for something most people did not
-            // know how to get.
-            onTap: () => context.push(
-              key == null ? Routes.coachKey : Routes.coachKeyPaste,
-            ),
-          ),
-
-          if (key != null) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              // A second line when the two do not fit on one: in a row they
-              // ran off the edge of a narrow phone with a large font.
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _testing ? null : _test,
-                    icon: _testing
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.wifi_tethering),
-                    label: const Text('Sleutel testen'),
-                  ),
-                  TextButton.icon(
-                    onPressed: _removeKey,
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Verwijderen'),
-                  ),
-                ],
-              ),
-            ),
-            if (_result != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  0,
-                ),
-                child: Text(
-                  _result!,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
+          if (apiKey != null) ...[
             const SectionHeader('Verbruik vandaag'),
             const _DailyBar(),
-            ListTile(
-              leading: const Icon(Icons.speed),
-              title: Text('Daglimiet: $limit vragen'),
-              subtitle: const Text(
-                'Je eigen plafond. Tik om het aan te passen.',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: _pickLimit,
+            PickRow<int>(
+              title: 'Daglimiet',
+              subtitle: 'Je eigen plafond',
+              values: {
+                ...const [100, 250, 500, 1000],
+                limit,
+              }.toList()..sort(),
+              label: (v) => '$v',
+              selected: limit,
+              onChanged: _setLimit,
+              other: 'Ander aantal',
+              onOther: _pickLimit,
             ),
-            const SectionHeader('Vanzelf'),
-            const _PromptsTile(),
             const SectionHeader('Wat de coach over je weet'),
+            const _MemoryTile(),
             const _ProfileSwitch(),
             const _HealthSwitch(),
-            const _MemoryTile(),
+            const SectionHeader('Werking'),
+            const _PromptsTile(),
+            ListTile(
+              title: const Text('Model'),
+              subtitle: Text(ref.watch(coachModelLabelProvider)),
+              trailing: const RowArrow(),
+              onTap: _pickModel,
+            ),
             // Drawing is switched off for the app, and then none of this is
             // shown - not even to someone who still has a token stored.
             if (ref.watch(imageGenerationProvider)) ...[
@@ -622,7 +681,7 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
                 leading: const Icon(Icons.palette_outlined),
                 title: Text(drawnBy.label),
                 subtitle: Text(drawnBy.blurb),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const RowArrow(),
                 onTap: _pickDrawingService,
               ),
               if (drawnBy.needsAccount)
@@ -632,7 +691,7 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
                   subtitle: const Text(
                     'Staat in de URL van je Cloudflare-dashboard.',
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const RowArrow(),
                   onTap: _enterImageAccount,
                 ),
               ListTile(
@@ -652,7 +711,7 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
                         }
                       : 'Bewaard naast je andere sleutel, achter je pincode.',
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const RowArrow(),
                 onTap: _enterImageKey,
               ),
               // What a drawing may attempt, which is a matter of taste as much
@@ -689,38 +748,48 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
                   ),
                 ),
             ],
-            const SectionHeader('Model'),
+          ],
+          const SectionHeader('Privacy'),
+          ListTile(
+            title: const Text('Wat gaat er naar Google?'),
+            subtitle: const Text('Je vraag en wat de coach opzoekt'),
+            trailing: const RowArrow(),
+            onTap: _privacy,
+          ),
+          if (apiKey != null) ...[
             ListTile(
-              leading: const Icon(Icons.tune),
-              title: Text(ref.watch(coachModelLabelProvider)),
-              subtitle: Text(model),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: _pickModel,
-            ),
-            const SectionHeader('Gesprekken'),
-            ListTile(
-              leading: const Icon(Icons.chat_bubble_outline),
-              title: Text(
+              title: const Text('Gesprekken'),
+              subtitle: Text(
                 threads.isEmpty
-                    ? 'Nog geen gesprekken'
-                    : '${threads.length} '
-                          '${threads.length == 1 ? 'gesprek' : 'gesprekken'}',
+                    ? 'Nog geen, ze blijven op dit toestel'
+                    : '${threads.length}, bewaard op dit toestel',
               ),
-              subtitle: const Text(
-                'Bewaard op dit toestel, in dezelfde versleutelde database.',
-              ),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const RowArrow(),
               onTap: () => context.go(Routes.chat),
             ),
-            if (threads.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: TextButton.icon(
-                  onPressed: _clearThreads,
-                  icon: const Icon(Icons.delete_sweep_outlined),
-                  label: const Text('Alle gesprekken wissen'),
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.md,
+                0,
               ),
+              child: Column(
+                children: [
+                  if (threads.isNotEmpty)
+                    TextButton(
+                      style: _danger(context),
+                      onPressed: _clearThreads,
+                      child: const Text('Alle gesprekken wissen'),
+                    ),
+                  TextButton(
+                    style: _danger(context),
+                    onPressed: _removeKey,
+                    child: const Text('Sleutel verwijderen'),
+                  ),
+                ],
+              ),
+            ),
           ],
         ],
       ),
@@ -728,7 +797,6 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
   }
 }
 
-/// Where the coach's memory is: on or off, and how many notes.
 /// The way to the geplande prompts, with the ones that are on.
 class _PromptsTile extends ConsumerWidget {
   const _PromptsTile();
@@ -741,15 +809,15 @@ class _PromptsTile extends ConsumerWidget {
         if (prompt.enabled) prompt.moment.title,
     ];
     return ListTile(
-      leading: const Icon(Icons.schedule_send_outlined),
       title: const Text('Geplande prompts'),
       subtitle: Text(on.isEmpty ? 'Alles uit' : 'Aan: ${on.join(', ')}'),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const RowArrow(),
       onTap: () => context.push(Routes.coachPrompts),
     );
   }
 }
 
+/// Where the coach's memory is: on or off, and how many notes.
 class _MemoryTile extends ConsumerWidget {
   const _MemoryTile();
 
@@ -758,12 +826,13 @@ class _MemoryTile extends ConsumerWidget {
     final on = ref.watch(settingsProvider).value?.coachMemory ?? true;
     final count = ref.watch(coachNotesProvider).value?.length ?? 0;
     return ListTile(
-      leading: const Icon(Icons.sticky_note_2_outlined),
       title: const Text('Geheugen'),
       subtitle: Text(
-        on ? 'Aan · ${count == 1 ? '1 notitie' : '$count notities'}' : 'Uit',
+        !on
+            ? 'Uit'
+            : 'Aan, ${Formatters.amount(count, 'ding', 'dingen')} onthouden',
       ),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const RowArrow(),
       onTap: () => context.push(Routes.coachMemory),
     );
   }
@@ -798,7 +867,6 @@ class _ProfileSwitch extends ConsumerWidget {
           );
 
     return SwitchListTile(
-      secondary: const Icon(Icons.person_outline),
       title: const Text('Je profiel delen'),
       subtitle: Text(switch ((about, hasGym, on)) {
         (null, false, _) =>
@@ -842,16 +910,13 @@ class _HealthSwitch extends ConsumerWidget {
         );
 
     return SwitchListTile(
-      secondary: const Icon(Icons.monitor_heart_outlined),
       title: const Text('Gezondheidsgegevens delen met de coach'),
       subtitle: Text(
         on
-            ? 'Je nachten, HRV, rusthartslag, stappen, loop- en '
-                  'fietssessies uit Health Connect en je supplementen zoekt '
-                  'hij op als je iets vraagt, en het ochtendrapport en '
-                  'weekoverzicht gebruiken ze.'
+            ? 'Uit Health Connect zoekt hij op wat hij nodig heeft, en je '
+                  'supplementen'
             : 'Uit. Wat uit Health Connect komt en je supplementen ziet de '
-                  'coach niet; nachten en metingen die je zelf invulde wel.',
+                  'coach niet',
       ),
       value: on,
       onChanged: (value) async {

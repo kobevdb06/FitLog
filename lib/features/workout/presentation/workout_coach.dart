@@ -159,7 +159,7 @@ class WorkoutCoach {
     final set = _ref.read(workoutLiveUpdateProvider)?.current;
     if (set == null) return null;
     final values = noticeValues(set, _ref.read(formattersProvider));
-    return [set.exerciseName, set.label, if (values != '-') values].join(' · ');
+    return [set.exerciseName, set.label, if (values != '-') values].join(', ');
   }
 
   /// Where the question comes from, for the coach: mid-workout, between two

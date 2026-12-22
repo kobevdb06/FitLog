@@ -519,7 +519,7 @@ void main() {
       await tester.runAsync(running);
       await pumpThread(tester);
 
-      final strip = find.text('Week 2 van 4 · 0 van 2 gedaan');
+      final strip = find.text('Week 2 van 4, 0 van 2 gedaan');
       expect(strip, findsOneWidget);
       await tester.tap(strip);
       await tester.pumpAndSettle();
@@ -530,18 +530,18 @@ void main() {
       }
       expect(find.text('Week 2 van 4'), findsOneWidget);
       expect(find.text('Deze week'), findsOneWidget);
-      expect(find.text('+1 set per oefening · zwaarder'), findsOneWidget);
+      expect(find.text('+1 set per oefening, zwaarder'), findsOneWidget);
       final monday = Formatters.weekdayShort(1);
       final thursday = Formatters.weekdayShort(4);
-      expect(find.text('$monday · open'), findsOneWidget);
-      expect(find.text('$thursday · open'), findsOneWidget);
+      expect(find.text('$monday, open'), findsOneWidget);
+      expect(find.text('$thursday, open'), findsOneWidget);
       expect(find.widgetWithText(OutlinedButton, 'Start'), findsNWidgets(2));
 
       await tester.tap(find.byTooltip('Vorige week'));
       await tester.pumpAndSettle();
       expect(find.text('Week 1 van 4'), findsOneWidget);
-      expect(find.text('$monday · gedaan'), findsOneWidget);
-      expect(find.text('$thursday · gemist'), findsOneWidget);
+      expect(find.text('$monday, gedaan'), findsOneWidget);
+      expect(find.text('$thursday, gemist'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Start'), findsNothing);
 
       await tester.tap(find.text('Weken'));
@@ -560,7 +560,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sessies'));
       await tester.pumpAndSettle();
-      expect(find.text('Borst, schouders · 1 oefening'), findsOneWidget);
+      expect(find.text('Borst, schouders, 1 oefening'), findsOneWidget);
       await tester.tap(find.text('Bespreek').first);
       await tester.pumpAndSettle();
 
@@ -762,7 +762,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.textContaining('2 warming-ups · 4×6 @ 102,5 kg · rust 3 min'),
+        find.textContaining('2 warming-ups, 4×6 @ 102,5 kg, rust 3 min'),
         findsOneWidget,
       );
     });
@@ -824,7 +824,7 @@ void main() {
       await db.plansDao.markSession(push.id, PlanSessionState.approved);
       await showThread(tester);
 
-      expect(find.text('Sessie van je schema · woensdag'), findsOneWidget);
+      expect(find.text('Sessie van je schema, woensdag'), findsOneWidget);
       expect(find.textContaining('3×5 @ 90 kg'), findsNWidgets(2));
       await tester.tap(find.text('Goedkeuren'));
       await settle(tester);

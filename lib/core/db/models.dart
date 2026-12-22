@@ -59,7 +59,7 @@ extension ExerciseCategoryLabel on ExerciseRow {
         equipment.toLowerCase() == categoryLabel.toLowerCase()) {
       return categoryLabel;
     }
-    return '$categoryLabel · $equipment';
+    return '$categoryLabel, $equipment';
   }
 }
 

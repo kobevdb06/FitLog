@@ -86,7 +86,7 @@ class ShareRoutineScreen extends ConsumerWidget {
                   ),
                   if (routine.customCount > 0)
                     '${routine.customCount} eigen ${routine.customCount == 1 ? 'oefening' : 'oefeningen'}',
-                ].join(' · '),
+                ].join(', '),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

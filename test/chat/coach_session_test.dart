@@ -95,7 +95,7 @@ void main() {
 
       final row = (await db.chatDao.threadForWorkout(workout))!;
       expect(row.id, thread);
-      expect(row.title, 'Push A · ${Formatters.dayMonth(DateTime.now())}');
+      expect(row.title, 'Push A, ${Formatters.dayMonth(DateTime.now())}');
       expect(session(app).threadId, thread);
     });
 

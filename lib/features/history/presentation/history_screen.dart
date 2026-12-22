@@ -543,7 +543,7 @@ class _WorkoutTile extends ConsumerWidget {
               Formatters.durationWords(workout.durationSeconds),
               formatters.volume(workout.totalVolumeKg),
               Formatters.amount(workout.totalSets, 'set', 'sets'),
-            ].join(' · '),
+            ].join(', '),
           ),
           if (found.isNotEmpty)
             Text(

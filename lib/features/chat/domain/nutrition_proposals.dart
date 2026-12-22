@@ -110,7 +110,7 @@ class FoodLogProposal extends NutritionCard {
     if (grams case final g?) '${_n(g)} g',
     '${_n(macros.kcal)} kcal',
     meal.label,
-  ].join(' · ');
+  ].join(', ');
 
   @override
   Map<String, Object?> toJson() => {
@@ -171,7 +171,7 @@ class TargetsProposal extends NutritionCard {
     if (protein case final v?) '${_n(v)} g eiwit',
     if (carbs case final v?) '${_n(v)} g koolhydraten',
     if (fat case final v?) '${_n(v)} g vet',
-  ].join(' · ');
+  ].join(', ');
 
   @override
   Map<String, Object?> toJson() => {

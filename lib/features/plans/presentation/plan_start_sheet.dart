@@ -94,7 +94,7 @@ class _StartSheetState extends State<_StartSheet> {
               for (final (i, monday) in widget.mondays.indexed)
                 ChoiceChip(
                   label: Text(
-                    '${i == 0 ? 'Deze week' : 'Volgende week'} · '
+                    '${i == 0 ? 'Deze week' : 'Volgende week'}, '
                     '${Formatters.weekdayDayMonthShort(monday)}',
                   ),
                   selected: _from == monday,

@@ -55,36 +55,6 @@ Future<void> _askChange(
       .ask(threadId: threadId, question: 'Pas $what aan: ${wish.trim()}');
 }
 
-class _CardHead extends StatelessWidget {
-  const _CardHead(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(
-          Icons.calendar_month_outlined,
-          size: 18,
-          color: theme.colorScheme.primary,
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Expanded(
-          child: Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              letterSpacing: 0.8,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Goedkeuren and Aanpassen, as high as each other, also with large text on
 /// a narrow phone.
 class _Decide extends StatelessWidget {
@@ -103,7 +73,6 @@ class _Decide extends StatelessWidget {
     children: [
       Expanded(
         child: FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
           onPressed: busy ? null : onApprove,
           child: const FittedBox(
             fit: BoxFit.scaleDown,
@@ -114,7 +83,6 @@ class _Decide extends StatelessWidget {
       const SizedBox(width: AppSpacing.sm),
       Expanded(
         child: OutlinedButton(
-          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
           onPressed: busy ? null : onChange,
           child: const FittedBox(
             fit: BoxFit.scaleDown,
@@ -202,7 +170,7 @@ class _PlanOutlineCardState extends ConsumerState<PlanOutlineCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const _CardHead('Opzet van je schema'),
+            const CardLabel('Opzet van je schema'),
             const SizedBox(height: AppSpacing.xs),
             Text(outline.name, style: theme.textTheme.titleMedium),
             Text(
@@ -212,7 +180,7 @@ class _PlanOutlineCardState extends ConsumerState<PlanOutlineCard> {
                     'per week',
                 if (deloads.isNotEmpty)
                   'deload in week ${deloads.join(' en ')}',
-              ].join(' · '),
+              ].join(', '),
               style: muted,
             ),
             if (widget.proposal.change case final why?) ...[
@@ -228,7 +196,7 @@ class _PlanOutlineCardState extends ConsumerState<PlanOutlineCard> {
                     children: [
                       TextSpan(
                         text:
-                            '${session.weekday == null ? '' : '${Formatters.weekdayShort(session.weekday!)} · '}'
+                            '${session.weekday == null ? '' : '${Formatters.weekdayShort(session.weekday!)}, '}'
                             '${session.name}',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
@@ -243,7 +211,7 @@ class _PlanOutlineCardState extends ConsumerState<PlanOutlineCard> {
               const SizedBox(height: AppSpacing.xs),
               Text(
                 'Werksets per week: '
-                '${[for (final MapEntry(:key, :value) in outline.volume.entries) '$key $value'].join(' · ')}',
+                '${[for (final MapEntry(:key, :value) in outline.volume.entries) '$key $value'].join(', ')}',
                 style: muted,
               ),
             ],
@@ -353,7 +321,7 @@ class _PlanSessionCardState extends ConsumerState<PlanSessionCard> {
           '${e.weightKg == null ? '' : ' @ ${format.weight(e.weightKg)}'}',
       if (e.restSeconds case final rest?)
         'rust ${rest >= 60 && rest % 60 == 0 ? '${rest ~/ 60} min' : '$rest s'}',
-    ].join(' · ');
+    ].join(', ');
 
     final Widget footer;
     if (plan == null || sessions == null) {
@@ -414,10 +382,10 @@ class _PlanSessionCardState extends ConsumerState<PlanSessionCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            _CardHead(
+            CardLabel(
               session.weekday == null
                   ? 'Sessie van je schema'
-                  : 'Sessie van je schema · '
+                  : 'Sessie van je schema, '
                         '${Formatters.weekdayName(session.weekday!)}',
             ),
             const SizedBox(height: AppSpacing.xs),

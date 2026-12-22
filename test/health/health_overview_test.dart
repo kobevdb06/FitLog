@@ -172,7 +172,7 @@ void main() {
       expect(find.text('7 u'), findsWidgets);
       expect(find.text('48 ms'), findsWidgets);
       expect(find.text('54 bpm'), findsWidgets);
-      expect(find.textContaining('gem. 115 · max. 150 bpm'), findsOneWidget);
+      expect(find.textContaining('gem. 115, max. 150 bpm'), findsOneWidget);
       expect(find.text('42 min'), findsOneWidget);
       expect(find.textContaining('Verbind Health Connect'), findsNothing);
       // De nachten van 30 dagen; de nacht zelf staat op Herstel.
@@ -182,7 +182,7 @@ void main() {
       // En op een smalle gsm past het ook.
       await pumpScreen(tester, width: 360);
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('gem. 115 · max. 150 bpm'), findsOneWidget);
+      expect(find.textContaining('gem. 115, max. 150 bpm'), findsOneWidget);
     });
 
     testWidgets('slaap over 30 dagen: gemiddeld, een balkje per nacht, en de '

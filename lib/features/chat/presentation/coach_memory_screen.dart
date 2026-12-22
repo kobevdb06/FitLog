@@ -13,6 +13,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/settings_list.dart';
 import 'chat_providers.dart';
 
 /// The icon of what a note is about.
@@ -45,9 +46,6 @@ class CoachMemoryScreen extends ConsumerWidget {
     final on = ref.watch(settingsProvider).value?.coachMemory ?? true;
     final notes = ref.watch(coachNotesProvider).value ?? const [];
     final dao = ref.read(databaseProvider).coachNotesDao;
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
 
     Future<void> add() async {
       if (notes.length >= kCoachNoteMax) {
@@ -78,8 +76,7 @@ class CoachMemoryScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Geheugen')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+      body: SettingsList(
         children: [
           SwitchListTile(
             title: const Text('De coach onthoudt dingen'),
@@ -105,13 +102,9 @@ class CoachMemoryScreen extends ConsumerWidget {
                 : '${notes.length} van $kCoachNoteMax notities',
           ),
           if (notes.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Text(
-                'Vertel de coach iets wat blijft gelden - "onthoud dat mijn '
-                'knie gevoelig is" - en het komt hier.',
-                style: muted,
-              ),
+            SettingsNote(
+              'Vertel de coach iets wat blijft gelden, zoals "onthoud dat '
+              'mijn knie gevoelig is", en het komt hier.',
             ),
           for (final note in notes)
             ListTile(
@@ -135,9 +128,9 @@ class CoachMemoryScreen extends ConsumerWidget {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
               AppSpacing.md,
-              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.md,
               0,
             ),
             child: Wrap(

@@ -72,7 +72,7 @@ String planStanding(
     PlanStatus.running when at == 0 =>
       'Begint ${Formatters.weekdayDayMonthShort(plan.from!)}',
     PlanStatus.running =>
-      'Week $at${plan.weeks == null ? '' : ' van ${plan.weeks}'} · '
+      'Week $at${plan.weeks == null ? '' : ' van ${plan.weeks}'}, '
           '${week?.doneCount ?? 0} van ${sessions.length} gedaan',
   };
 }
@@ -90,7 +90,7 @@ String? planWeekChange(PlanWeek week) {
     ?week.note,
   ];
   if (parts.isEmpty) return null;
-  final line = parts.join(' · ');
+  final line = parts.join(', ');
   return '${line[0].toUpperCase()}${line.substring(1)}';
 }
 
@@ -498,7 +498,7 @@ class _WeekSession extends StatelessWidget {
       if (session.planWeekday case final weekday?)
         Formatters.weekdayShort(weekday),
       ?state,
-    ].join(' · ');
+    ].join(', ');
     return ListTile(
       leading: Icon(icon, color: color),
       title: Text(session.name),
@@ -577,7 +577,7 @@ class _SessionTile extends ConsumerWidget {
         exercises == 0
             ? 'nog geen oefeningen'
             : Formatters.amount(exercises, 'oefening', 'oefeningen'),
-    ].join(' · ');
+    ].join(', ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,

@@ -191,7 +191,7 @@ void main() {
 
     expect(
       (await coach().state())['about'],
-      'Bench Press · Set 1 van 1 · 80 kg × 8',
+      'Bench Press, Set 1 van 1, 80 kg × 8',
     );
 
     final answer = await coach().ask('Mag ik zwaarder?', send: events.add);
@@ -238,7 +238,7 @@ void main() {
         .read(coachControllerProvider.notifier)
         .ask(threadId: thread, question: 'Hoeveel rust?');
     expect((await coach().state())['thread'], hasLength(4));
-    expect(threads.single.title, startsWith('Push A · '));
+    expect(threads.single.title, startsWith('Push A, '));
   });
 }
 

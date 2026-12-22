@@ -59,7 +59,7 @@ void main() {
       expect(today.kind, TodayPlanKind.plan);
       expect(today.lead!.routine.name, 'Pull');
       expect([for (final p in today.rest) p.routine.name], ['Legs']);
-      expect(today.schema!.label, 'Kracht · week 3 van 6');
+      expect(today.schema!.label, 'Kracht, week 3 van 6');
     });
 
     test('with every session done, the week is', () {

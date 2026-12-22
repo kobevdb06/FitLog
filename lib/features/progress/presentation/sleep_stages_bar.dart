@@ -94,7 +94,7 @@ class SleepStagesBar extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   Text(
-                    '$label ${stageLength(minutes)} · '
+                    '$label ${stageLength(minutes)}, '
                     '${(minutes * 100 / whole).round()}%',
                     style: theme.textTheme.bodySmall,
                   ),

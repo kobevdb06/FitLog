@@ -177,7 +177,7 @@ String weekSummary(WeekFacts facts) {
     if (sleep != null)
       '${sleep ~/ 60} u${sleep % 60 == 0 ? '' : ' ${sleep % 60}'} slaap per '
           'nacht',
-  ].join(' · ');
+  ].join(', ');
 }
 
 /// What the Sunday run shows.

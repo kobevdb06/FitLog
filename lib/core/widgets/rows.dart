@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
 /// How far loose text stands from the edge of the screen. A card stands at
@@ -546,6 +547,52 @@ class BigNumber extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Where you are in a few steps: a bar for each, filled up to this one.
+class StepBars extends StatelessWidget {
+  const StepBars({super.key, required this.step, required this.of});
+
+  /// Counted from 1.
+  final int step;
+  final int of;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(
+          child: Row(
+            children: [
+              for (var i = 1; i <= of; i++) ...[
+                if (i > 1) const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: i <= step
+                          ? theme.colorScheme.onSurface
+                          : AppColors.trackOf(context),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Stap $step van $of',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }

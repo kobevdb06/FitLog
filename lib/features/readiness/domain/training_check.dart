@@ -180,7 +180,7 @@ class TrainingCheck {
   /// The one line on a card: `Klaar: je spieren zijn hersteld, 7 u 40
   /// geslapen`, or what stands against it.
   String get line {
-    if (verdict != CheckVerdict.ready) return _capitalized(reasons.join(' · '));
+    if (verdict != CheckVerdict.ready) return _capitalized(reasons.join(', '));
     final said = [
       if (muscles.isNotEmpty)
         muscles.every((m) => m.left == Duration.zero)

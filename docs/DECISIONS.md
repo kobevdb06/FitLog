@@ -8005,3 +8005,24 @@ Zes kaarten met een volle tabel onder elkaar was zoeken waar je zat.
   drie keuzes blijven naast elkaar staan.
 - Schuifbalken tonen geen puntjes meer per stap: het getal erboven zegt waar
   je staat.
+
+## 352. De coach: een gesprek in plaats van twee kolommen ballonnen
+
+- **Alleen jouw vraag staat in een ballon.** Het antwoord is tekst op de
+  pagina, over de volle breedte: het is het langste stuk en moet gewoon lezen.
+  Een voorstel blijft een kaart, met de oefeningen als rijen.
+- **De naam van het gesprek staat bovenaan**, met ⋮ ernaast voor wat je er in
+  het paneel ook mee doet. Bij het gesprek van een schema blijft daar de knop
+  van het schema staan.
+- **Een leeg gesprek begint met de vragen voor jou**, in één kaart, elk met
+  waarom ze er staat.
+- **Het paneel heeft één soort rij** (`DrawerRow`), voor gesprekken, mappen en
+  schema's.
+- **De instellingen beginnen met of de coach aan staat.** Tokens en hoe de
+  balk telt staan achter een tik op *Vragen*; wat er naar Google gaat achter
+  een rij, met de links. Het blijft er staan, het staat alleen niet meer
+  tussen de schakelaars. Bij het aanzetten staat het wel in beeld, vóór je een
+  sleutel haalt.
+- **De knop van een stap** staat bij het aanzetten altijd onderaan het scherm.
+- **Geen " · " meer in de app**: een komma of een rij leest rustiger.
+  De melding van een lopende workout houdt haar puntjes; die is van Android.

@@ -114,18 +114,7 @@ class _SupplementProposalCardState
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Icon(icon, size: 18, color: theme.colorScheme.primary),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.labelSmall?.copyWith(color: muted),
-                  ),
-                ),
-              ],
-            ),
+            CardLabel(label),
             const SizedBox(height: AppSpacing.xs),
             Text(card.name, style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.xs),
@@ -140,9 +129,9 @@ class _SupplementProposalCardState
                 Text(
                   'Wordt: ${card.after.summary}'
                   '${card.paused == true
-                      ? ' · gepauzeerd'
+                      ? ', gepauzeerd'
                       : card.paused == false
-                      ? ' · weer nemen'
+                      ? ', weer nemen'
                       : ''}',
                   style: theme.textTheme.bodyMedium,
                 ),
@@ -154,7 +143,7 @@ class _SupplementProposalCardState
               ],
               SupplementLog() => [
                 Text(
-                  card.undone ? '${card.text} · ongedaan gemaakt' : card.text,
+                  card.undone ? '${card.text}, ongedaan gemaakt' : card.text,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: card.undone ? muted : null,
                     decoration: card.undone ? TextDecoration.lineThrough : null,
@@ -200,9 +189,6 @@ class _SupplementProposalCardState
                 children: [
                   Expanded(
                     child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                      ),
                       onPressed: _busy ? null : _accept,
                       child: const FittedBox(
                         fit: BoxFit.scaleDown,
@@ -213,9 +199,6 @@ class _SupplementProposalCardState
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                      ),
                       onPressed: _busy ? null : _adjust,
                       child: const FittedBox(
                         fit: BoxFit.scaleDown,
@@ -228,7 +211,6 @@ class _SupplementProposalCardState
               SupplementChangeProposal() => SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: _busy ? null : _accept,
                   child: const Text('Toepassen'),
                 ),

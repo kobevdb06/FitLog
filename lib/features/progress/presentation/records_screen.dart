@@ -126,7 +126,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                 leading: ExerciseAvatar(exercise: record.exercise, size: 36),
                 title: Text(record.exercise.name),
                 subtitle: Text(
-                  '${record.type.label} · '
+                  '${record.type.label}, '
                   '${Formatters.date(DateTime.fromMillisecondsSinceEpoch(record.record.achievedAt))}',
                 ),
                 trailing: Text(

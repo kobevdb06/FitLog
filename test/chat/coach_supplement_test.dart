@@ -108,7 +108,7 @@ void main() {
       });
       expect(decode(lookup)['ok'], isTrue);
       final card = lookup.proposal!.supplement! as SupplementProposal;
-      expect(card.summary, '2 capsules · ma, wo, vr om 21:00');
+      expect(card.summary, '2 capsules, ma, wo, vr om 21:00');
       expect(card.reason, 'Voor je slaap.');
       expect(await db.supplementsDao.supplements(), isEmpty);
     });
@@ -145,8 +145,8 @@ void main() {
         ],
       });
       final card = lookup.proposal!.supplement! as SupplementChangeProposal;
-      expect(card.before, startsWith('5 g · elke dag om 08:00'));
-      expect(card.after.summary, startsWith('5 g · elke dag om 07:30'));
+      expect(card.before, startsWith('5 g, elke dag om 08:00'));
+      expect(card.after.summary, startsWith('5 g, elke dag om 07:30'));
       expect(
         {for (final m in card.after.moments) m.id},
         {for (final m in before) m.id},
@@ -227,7 +227,7 @@ void main() {
         CoachProposal.ofSupplement(
           const SupplementChangeProposal(
             supplementId: 's-1',
-            before: '5 g · elke dag om 08:00',
+            before: '5 g, elke dag om 08:00',
             after: SupplementProposal(
               name: 'Creatine',
               unit: SupplementUnit.g,
@@ -266,7 +266,7 @@ void main() {
       );
       expect(
         (back[0].supplement! as SupplementProposal).summary,
-        '1 capsule · elke dag om 08:00, na je workout · bij het eten',
+        '1 capsule, elke dag om 08:00, na je workout, bij het eten',
       );
       expect((back[1].supplement! as SupplementChangeProposal).paused, isTrue);
       expect(back[2].isApplied, isTrue);
@@ -346,7 +346,7 @@ void main() {
         CoachProposal.ofSupplement(
           SupplementChangeProposal(
             supplementId: id,
-            before: '5 g · elke dag om 08:00',
+            before: '5 g, elke dag om 08:00',
             after: SupplementProposal(
               name: 'Creatine',
               unit: SupplementUnit.g,

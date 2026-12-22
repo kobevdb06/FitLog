@@ -51,7 +51,7 @@ void main() {
     CoachProposal.ofSupplement(
       const SupplementChangeProposal(
         supplementId: 's-1',
-        before: '5 g · elke dag om 08:00 · bij het eten',
+        before: '5 g, elke dag om 08:00, bij het eten',
         after: SupplementProposal(
           name: 'Creatine',
           unit: SupplementUnit.g,
@@ -124,7 +124,7 @@ void main() {
 
     expect(find.text('Voorstel: supplement'), findsOneWidget);
     expect(
-      find.text('2 capsules · ma, wo, vr om 21:00 · nuchter'),
+      find.text('2 capsules, ma, wo, vr om 21:00, nuchter'),
       findsOneWidget,
     );
     expect(find.text('Voorraad: 60 capsules'), findsOneWidget);
@@ -132,11 +132,11 @@ void main() {
     expect(find.text('Aanpassen'), findsOneWidget);
 
     expect(
-      find.text('Nu: 5 g · elke dag om 08:00 · bij het eten'),
+      find.text('Nu: 5 g, elke dag om 08:00, bij het eten'),
       findsOneWidget,
     );
     expect(
-      find.text('Wordt: 5 g · elke dag om 07:30 · bij het eten'),
+      find.text('Wordt: 5 g, elke dag om 07:30, bij het eten'),
       findsOneWidget,
     );
     expect(find.text('Toepassen'), findsOneWidget);

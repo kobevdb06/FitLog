@@ -122,7 +122,7 @@ void main() {
       expect(find.textContaining('REM 1 u 40'), findsOneWidget);
       expect(find.textContaining('Diep 1 u 20'), findsOneWidget);
       // De fasen staan niet ook nog eens als tekstregel.
-      expect(find.text('licht 4 u · REM 1 u 40 · diep 1 u 20'), findsNothing);
+      expect(find.text('licht 4 u, REM 1 u 40, diep 1 u 20'), findsNothing);
     });
 
     testWidgets('de rapporten van deze week', (tester) async {
@@ -184,7 +184,7 @@ void main() {
 
       expect(find.text('Sessie w1'), findsOneWidget);
       expect(find.text('Sessie w2'), findsOneWidget);
-      expect(find.textContaining('gem. 120 · max. 150 bpm'), findsOneWidget);
+      expect(find.textContaining('gem. 120, max. 150 bpm'), findsOneWidget);
       expect(find.textContaining('geen hartslag gemeten'), findsOneWidget);
       expect(find.text('Sessie w3'), findsNothing);
       // Het gemiddelde telt alleen wat gemeten werd.

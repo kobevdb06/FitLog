@@ -369,7 +369,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     ]);
     final label = labels[owner.sets.indexWhere((s) => s.id == target.setId)];
     final set = label.isWarmup ? 'Warming-up' : 'Set ${label.text}';
-    return '$set · ${owner.exercise.name}';
+    return '$set, ${owner.exercise.name}';
   }
 
   WorkoutExerciseDetail? _ownerOf(WorkoutDetail workout, String setId) {

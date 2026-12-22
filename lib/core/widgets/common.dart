@@ -691,3 +691,17 @@ class MissingPhotoPlaceholder extends StatelessWidget {
     );
   }
 }
+
+/// What a card is, small above it: `Voorstel: routine`.
+class CardLabel extends StatelessWidget {
+  const CardLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+  );
+}

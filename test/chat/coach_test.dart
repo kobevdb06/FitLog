@@ -510,12 +510,12 @@ void main() {
       final prompt = buildCoachPrompt(
         now: DateTime(2026, 3, 2),
         weightUnit: 'kg',
-        situation: 'midden in een training (Bench Press · Set 3 van 4)',
+        situation: 'midden in een training (Bench Press, Set 3 van 4)',
       );
 
       expect(
         prompt,
-        contains('Nu: midden in een training (Bench Press · Set 3 van 4)'),
+        contains('Nu: midden in een training (Bench Press, Set 3 van 4)'),
       );
       expect(
         buildCoachPrompt(now: DateTime(2026, 3, 2), weightUnit: 'kg'),

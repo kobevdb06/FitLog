@@ -110,6 +110,6 @@ String reminderBody(List<DueDose> doses) {
   ].join(', ');
   final food = {for (final dose in doses) dose.supplement.withFood};
   return food.length == 1 && food.single != WithFood.any
-      ? '$names · ${food.single.note}'
+      ? '$names, ${food.single.note}'
       : names;
 }

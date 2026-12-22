@@ -478,7 +478,7 @@ class _ExerciseTile extends ConsumerWidget {
         [
           exercise.primaryMuscle,
           exercise.equipment ?? exercise.categoryLabel,
-        ].join(' · '),
+        ].join(', '),
       ),
       trailing: selectable
           ? Row(

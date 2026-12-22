@@ -102,7 +102,7 @@ void main() {
       });
       final card = log.proposal!.nutrition! as FoodLogProposal;
       expect(card.day, today);
-      expect(card.summary, '250 g · 150 kcal · Ontbijt');
+      expect(card.summary, '250 g, 150 kcal, Ontbijt');
 
       expect(
         decode(
@@ -122,7 +122,7 @@ void main() {
       });
       expect(
         (targets.proposal!.nutrition! as TargetsProposal).summary,
-        '2.400 kcal · 150 g eiwit',
+        '2.400 kcal, 150 g eiwit',
       );
       expect(
         decode(await tools.run('propose_nutrition_targets', const {}))['ok'],

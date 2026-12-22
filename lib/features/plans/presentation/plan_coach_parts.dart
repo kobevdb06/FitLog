@@ -9,6 +9,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../chat/domain/coach_proposal.dart';
 import '../../chat/presentation/coach_plan_parts.dart';
 import '../../chat/presentation/coach_session.dart';
+import '../../chat/presentation/drawer_row.dart';
 import '../data/plan_actions.dart';
 import 'plan_build_cards.dart';
 import 'plan_card.dart';
@@ -180,37 +181,20 @@ class _PlanShelf extends ConsumerWidget {
           null => 'Afgerond',
         },
       };
-      return ListTile(
-        dense: true,
-        visualDensity: VisualDensity.compact,
-        contentPadding: const EdgeInsets.only(left: AppSpacing.sm),
+      return DrawerRow(
         selected: thread != null && thread.id == shown,
-        selectedTileColor: theme.colorScheme.surfaceContainerHighest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        leading: Icon(
-          plan.state == PlanStatus.running
-              ? Icons.event_available
-              : Icons.calendar_month_outlined,
-          size: 18,
-        ),
-        minLeadingWidth: 20,
-        title: Text(
-          plan.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyMedium,
-        ),
-        subtitle: Text(
-          switch (ref.watch(planOpenChangesProvider(plan.id)).value ?? 0) {
-            0 => where,
-            1 => '$where · 1 voorstel wacht',
-            final n => '$where · $n voorstellen wachten',
-          },
-          style: theme.textTheme.bodySmall,
-        ),
-        trailing: IconButton(
+        icon: plan.state == PlanStatus.running
+            ? Icons.event_available
+            : Icons.calendar_month_outlined,
+        title: plan.name,
+        subtitle: switch (ref.watch(planOpenChangesProvider(plan.id)).value ??
+            0) {
+          0 => where,
+          1 => '$where, 1 voorstel wacht',
+          final n => '$where, $n voorstellen wachten',
+        },
+        trailing: DrawerMore(
           tooltip: 'Meer',
-          icon: const Icon(Icons.more_vert, size: 18),
           onPressed: () => _actions(context, ref, plan, thread),
         ),
         onTap: thread == null ? null : () => onOpen(thread),

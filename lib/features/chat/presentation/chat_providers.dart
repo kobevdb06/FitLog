@@ -377,7 +377,7 @@ class CoachController extends _$CoachController {
     final workout = (await db.workoutsDao.getWorkoutDetail(workoutId))?.workout;
     final title = workout == null
         ? 'Workout'
-        : '${workout.name} · ${Formatters.dayMonth(DateTime.fromMillisecondsSinceEpoch(workout.startedAt))}';
+        : '${workout.name}, ${Formatters.dayMonth(DateTime.fromMillisecondsSinceEpoch(workout.startedAt))}';
     return db.chatDao.workoutThread(
       workoutId: workoutId,
       id: _uuid.v4(),

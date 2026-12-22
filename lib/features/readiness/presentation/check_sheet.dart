@@ -193,7 +193,7 @@ class _CheckSheet extends ConsumerWidget {
                 detail: '${muscle.sets} sets',
                 value: muscle.left == Duration.zero
                     ? 'hersteld'
-                    : '${(muscle.progress * 100).round()}% · nog '
+                    : '${(muscle.progress * 100).round()}%, nog '
                           '${(muscle.left.inMinutes / 60).ceil()} u',
                 colour: muscle.left == Duration.zero
                     ? AppColors.successOf(context)
@@ -212,7 +212,7 @@ class _CheckSheet extends ConsumerWidget {
               final slept? => [
                 checkHours(slept),
                 if (body.score case final score?) 'score $score',
-              ].join(' · '),
+              ].join(', '),
               null => 'geen nacht bekend',
             },
             colour: body.shortNight ? AppColors.recordOf(context) : null,

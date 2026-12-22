@@ -25,6 +25,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/rows.dart';
 import '../../deload/presentation/deload_providers.dart';
 import '../../deload/presentation/deload_start_sheet.dart';
 import '../../../core/photos/photo_store.dart';
@@ -52,6 +53,7 @@ import '../../../core/widgets/photo_image.dart';
 import '../../../core/widgets/fit_camera_view.dart';
 import 'nutrition_cards.dart';
 import 'supplement_cards.dart';
+import 'thread_actions.dart';
 
 class CoachScreen extends ConsumerStatefulWidget {
   const CoachScreen({super.key, required this.plans});
@@ -570,10 +572,10 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
               const <QuickQuestionRow>[])
         if (row.command != null) row,
     ];
-    final planId = (ref.watch(chatThreadsProvider).value ?? const [])
+    final thread = (ref.watch(chatThreadsProvider).value ?? const [])
         .where((t) => t.id == threadId)
-        .firstOrNull
-        ?.planId;
+        .firstOrNull;
+    final planId = thread?.planId;
     final inPlan = planId != null;
     ref.listen<CoachState>(coachControllerProvider, (previous, next) {
       if (previous == null) return;
@@ -631,7 +633,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
           icon: const Icon(Icons.menu),
           onPressed: () => showCoachDrawer(context, plans: widget.plans),
         ),
-        title: const Text('Coach'),
+        title: Text(thread?.title ?? 'Coach'),
+        titleTextStyle: Theme.of(context).textTheme.titleMedium,
+        titleSpacing: 0,
         actions: [
           if (planId != null)
             IconButton(
@@ -641,9 +645,16 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
             ),
           IconButton(
             tooltip: 'Nieuw gesprek',
-            icon: const Icon(Icons.add_comment_outlined),
+            icon: const Icon(Icons.edit_outlined),
             onPressed: _session.startNew,
           ),
+          // Of a schema's conversation the panel and the list have it.
+          if (thread != null && planId == null)
+            IconButton(
+              tooltip: 'Meer over dit gesprek',
+              icon: const Icon(Icons.more_vert),
+              onPressed: () => showThreadActions(context, ref, thread),
+            ),
         ],
       ),
       body: SafeArea(
@@ -877,15 +888,15 @@ class _WorkoutStripState extends State<_WorkoutStrip> {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
       child: Row(
         children: [
           Icon(
             Icons.fitness_center,
             size: 18,
-            color: theme.colorScheme.primary,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: AppSpacing.sm),
           // Two lines rather than one: on a narrow phone with large text
@@ -895,7 +906,7 @@ class _WorkoutStripState extends State<_WorkoutStrip> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${widget.workout.name} · loopt $minutes min',
+                  '${widget.workout.name}, loopt $minutes min',
                   style: theme.textTheme.bodySmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -960,101 +971,87 @@ class _OpeningState extends ConsumerState<_Opening> {
     final page = pages == 0 ? 0 : _page % pages;
     final shown = all.skip(page * kSuggestionsShown).take(kSuggestionsShown);
 
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.xl,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      child: Text(text, style: theme.textTheme.titleMedium),
+    );
+
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+      ),
       children: [
-        Icon(
-          Icons.chat_bubble_outline,
-          size: 48,
-          color: theme.colorScheme.primary,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text('Vraag je coach', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: AppSpacing.sm),
-        // Short, so the questions below are in sight on a small phone.
-        Text(
-          'Over trainen, herstel en de app. Onder elk antwoord staat wat hij '
-          'in je logboek opzocht.',
-          style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        if (ref.watch(quickQuestionsProvider).value ?? const [] case final own
-            when own.isNotEmpty) ...[
-          Text(
-            'Jouw vragen',
-            style: theme.textTheme.labelMedium?.copyWith(color: muted),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final question in own)
-                ActionChip(
-                  label: Text(question.question),
-                  onPressed: () => widget.onPick(question.question),
-                ),
+              const PageTitle('Vraag je coach'),
+              const SizedBox(height: AppSpacing.sm),
+              // Short, so the questions below are in sight on a small phone.
+              Text(
+                'Over trainen, herstel en de app. Onder elk antwoord staat '
+                'wat hij in je logboek opzocht.',
+                style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+              ),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-        ],
-        if (all.isNotEmpty) ...[
-          Text(
-            'Voor jou, nu',
-            style: theme.textTheme.labelMedium?.copyWith(color: muted),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        for (final suggestion in shown)
+        ),
+        if (ref.watch(quickQuestionsProvider).value ?? const [] case final own
+            when own.isNotEmpty) ...[
+          heading('Jouw vragen'),
           Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                alignment: AlignmentDirectional.centerStart,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () => widget.onPick(suggestion.question),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    suggestion.question,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                    ),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final question in own)
+                  ActionChip(
+                    label: Text(question.question),
+                    onPressed: () => widget.onPick(question.question),
                   ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Icon(_icon(suggestion.reason), size: 14, color: muted),
-                      const SizedBox(width: AppSpacing.xs),
-                      Flexible(
-                        child: Text(
-                          suggestion.why,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: muted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
+        ],
+        if (all.isNotEmpty) ...[
+          heading('Voor jou, nu'),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, suggestion) in shown.indexed) ...[
+                  if (i > 0) const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(_icon(suggestion.reason), size: 20),
+                    title: Text(
+                      suggestion.question,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    subtitle: Text(suggestion.why),
+                    onTap: () => widget.onPick(suggestion.question),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
         if (pages > 1)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: TextButton(
               onPressed: () => setState(() => _page = page + 1),
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Andere vragen'),
+              child: const Text('Andere vragen'),
             ),
           ),
       ],
@@ -1085,7 +1082,10 @@ class _Bubble extends StatelessWidget {
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.85,
+          // Yours is a bubble; the coach writes on the page, to its edge.
+          maxWidth: mine
+              ? MediaQuery.of(context).size.width * 0.85
+              : double.infinity,
         ),
         child: Column(
           crossAxisAlignment: mine
@@ -1109,20 +1109,30 @@ class _Bubble extends StatelessWidget {
                 ),
               ),
             Container(
-              margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
+              margin: EdgeInsets.only(
+                top: mine ? AppSpacing.sm : 0,
+                bottom: AppSpacing.md,
               ),
-              decoration: BoxDecoration(
-                color: mine
-                    ? theme.colorScheme.primaryContainer
-                    : theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-              ),
+              padding: mine
+                  ? const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
+                    )
+                  : const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              decoration: mine
+                  ? BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(20),
+                        topRight: Radius.circular(20),
+                        bottomLeft: Radius.circular(20),
+                        bottomRight: Radius.circular(6),
+                      ),
+                    )
+                  : null,
               child: SelectableText(
                 message.content,
-                style: theme.textTheme.bodyMedium,
+                style: theme.textTheme.bodyLarge?.copyWith(height: 1.45),
               ),
             ),
             for (final (index, proposal) in parseProposals(
@@ -1164,9 +1174,9 @@ class _Bubble extends StatelessWidget {
                   children: [
                     if (message.outputTokens != null)
                       Text(
-                        '${message.inputTokens ?? 0} in · '
+                        '${message.inputTokens ?? 0} in, '
                         '${message.outputTokens} uit',
-                        style: theme.textTheme.labelSmall?.copyWith(
+                        style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
@@ -1176,7 +1186,7 @@ class _Bubble extends StatelessWidget {
                         style: TextButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                           foregroundColor: theme.colorScheme.onSurfaceVariant,
-                          textStyle: theme.textTheme.labelSmall,
+                          textStyle: theme.textTheme.bodySmall,
                         ),
                         onPressed: () => showReportAnswer(
                           context,
@@ -1400,61 +1410,26 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Icon(
-                  switch (proposal.kind) {
-                    ProposalKind.exercise => Icons.fitness_center,
-                    ProposalKind.routine => Icons.list_alt,
-                    ProposalKind.coachRoutine => Icons.chat_bubble_outline,
-                    ProposalKind.exerciseChange => Icons.edit_outlined,
-                    ProposalKind.deload => Icons.battery_charging_full,
-                    ProposalKind.note => Icons.sticky_note_2_outlined,
-                    ProposalKind.plan ||
-                    ProposalKind.planChange ||
-                    ProposalKind.planOutline ||
-                    ProposalKind.planSession => Icons.calendar_month_outlined,
-                    ProposalKind.supplement ||
-                    ProposalKind.supplementChange ||
-                    ProposalKind.supplementLog => Icons.medication_outlined,
-                    ProposalKind.foodLog ||
-                    ProposalKind.nutritionTargets => Icons.restaurant_outlined,
-                  },
-                  size: 18,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    switch (proposal.kind) {
-                      ProposalKind.exercise => 'Voorstel: oefening',
-                      ProposalKind.routine => 'Voorstel: routine',
-                      ProposalKind.coachRoutine =>
-                        proposal.made
-                            ? 'Gemaakt door de coach'
-                            : 'Aangepast door de coach',
-                      ProposalKind.exerciseChange =>
-                        'Voorstel: oefening aanpassen',
-                      ProposalKind.deload => 'Voorstel: deload',
-                      ProposalKind.note => 'Onthouden',
-                      ProposalKind.plan => 'Schema',
-                      ProposalKind.planChange => 'Voorstel: schema',
-                      ProposalKind.planOutline => 'Opzet van je schema',
-                      ProposalKind.planSession => 'Sessie van je schema',
-                      ProposalKind.supplement ||
-                      ProposalKind.supplementChange ||
-                      ProposalKind.supplementLog => 'Supplement',
-                      ProposalKind.foodLog ||
-                      ProposalKind.nutritionTargets => 'Voeding',
-                    },
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            CardLabel(switch (proposal.kind) {
+              ProposalKind.exercise => 'Voorstel: oefening',
+              ProposalKind.routine => 'Voorstel: routine',
+              ProposalKind.coachRoutine =>
+                proposal.made
+                    ? 'Gemaakt door de coach'
+                    : 'Aangepast door de coach',
+              ProposalKind.exerciseChange => 'Voorstel: oefening aanpassen',
+              ProposalKind.deload => 'Voorstel: deload',
+              ProposalKind.note => 'Onthouden',
+              ProposalKind.plan => 'Schema',
+              ProposalKind.planChange => 'Voorstel: schema',
+              ProposalKind.planOutline => 'Opzet van je schema',
+              ProposalKind.planSession => 'Sessie van je schema',
+              ProposalKind.supplement ||
+              ProposalKind.supplementChange ||
+              ProposalKind.supplementLog => 'Supplement',
+              ProposalKind.foodLog ||
+              ProposalKind.nutritionTargets => 'Voeding',
+            }),
             const SizedBox(height: AppSpacing.xs),
             Text(proposal.title, style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.xs),
@@ -1480,7 +1455,7 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                   exercise.primaryMuscle,
                   ...exercise.secondaryMuscles,
                   ?exercise.equipment,
-                ].join(' · '),
+                ].join(', '),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -1491,16 +1466,37 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (final item in routine.exercises)
-                    Text(
-                      '${item.sets}× ${item.name}'
-                      '${item.targetReps == null ? '' : ' · ${Formatters.amount(item.targetReps!, 'herhaling', 'herhalingen')}'}',
-                      style: theme.textTheme.bodySmall,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.name,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Text(
+                            item.targetReps == null
+                                ? Formatters.amount(item.sets, 'set', 'sets')
+                                : '${item.sets} × ${item.targetReps}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    '${Formatters.amount(routine.exercises.length, 'oefening', 'oefeningen')} · '
+                    '${Formatters.amount(routine.exercises.length, 'oefening', 'oefeningen')}, '
                     '${Formatters.amount(routine.totalSets, 'set', 'sets')}',
-                    style: theme.textTheme.labelSmall?.copyWith(
+                    style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -1627,7 +1623,7 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                 Text(
                   "Je krijgt twee prompts voor Gemini; de foto's maak je daar "
                   'zelf.',
-                  style: theme.textTheme.labelSmall?.copyWith(
+                  style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -1651,7 +1647,7 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                 Text(
                   'Twee tekeningen, begin- en eindpositie. Kost tegoed bij '
                   'Hugging Face.',
-                  style: theme.textTheme.labelSmall?.copyWith(
+                  style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -1704,7 +1700,7 @@ class _NoteCard extends ConsumerWidget {
                       NoteAction.changed => 'Aangepast in het geheugen',
                       NoteAction.forgotten => 'Vergeten',
                     },
-                    style: theme.textTheme.labelSmall?.copyWith(
+                    style: theme.textTheme.bodySmall?.copyWith(
                       color: muted,
                       letterSpacing: 0.8,
                     ),
@@ -1793,7 +1789,7 @@ class _DeloadLines extends ConsumerWidget {
             [
               deloadPlanSummary(deload.plan),
               if (deload.plan.prAttempts) 'recordpogingen mogen',
-            ].join(' · '),
+            ].join(', '),
             style: theme.textTheme.bodySmall,
           ),
           if (replaced != null)
@@ -1822,7 +1818,7 @@ class _ChangeLines extends StatelessWidget {
     final muscles = [?change.primaryMuscle, ...?change.secondaryMuscles];
     final lines = [
       if (change.name case final name?) 'Naam: $name',
-      if (muscles.isNotEmpty) 'Spiergroepen: ${muscles.join(' · ')}',
+      if (muscles.isNotEmpty) 'Spiergroepen: ${muscles.join(', ')}',
       if (change.equipment case final equipment?) 'Materiaal: $equipment',
       if (change.instructions case final instructions?) 'Uitleg: $instructions',
       if (change.startPhoto != null && change.endPhoto != null)
@@ -1880,7 +1876,7 @@ class _ProposalPhotos extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
-        Text(label, style: theme.textTheme.labelSmall),
+        Text(label, style: theme.textTheme.bodySmall),
       ],
     );
 
@@ -1914,7 +1910,7 @@ class _Lookups extends StatelessWidget {
         Expanded(
           child: Text(
             'Bekeken: ${lookups.join(', ')}',
-            style: theme.textTheme.labelSmall?.copyWith(
+            style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
@@ -2053,45 +2049,28 @@ class _Writing extends StatelessWidget {
     if (text.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: Row(
-          children: [
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            looking == null ? 'De coach denkt na…' : 'Bekijkt $looking…',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                looking == null ? 'De coach denkt na…' : 'Bekijkt $looking…',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       );
     }
 
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.85,
-        ),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          ),
-          child: _Typing(text: text, style: theme.textTheme.bodyMedium),
-        ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xs,
+        0,
+        AppSpacing.xs,
+        AppSpacing.md,
+      ),
+      child: _Typing(
+        text: text,
+        style: theme.textTheme.bodyLarge?.copyWith(height: 1.45),
       ),
     );
   }
@@ -2190,7 +2169,16 @@ class _Failure extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      color: AppColors.danger.withValues(alpha: 0.12),
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2237,12 +2225,20 @@ class _Ask extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
+    final theme = Theme.of(context);
+    const none = OutlineInputBorder(borderSide: BorderSide.none);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
         AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
+      padding: const EdgeInsets.all(AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: AppColors.cardShadowOf(context),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -2250,7 +2246,7 @@ class _Ask extends StatelessWidget {
           IconButton(
             tooltip: 'Foto erbij',
             onPressed: busy ? null : onPickPhoto,
-            icon: const Icon(Icons.add_a_photo_outlined),
+            icon: const Icon(Icons.add),
           ),
           Expanded(
             child: TextField(
@@ -2259,8 +2255,16 @@ class _Ask extends StatelessWidget {
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                hintText: 'Stel je vraag',
-                border: OutlineInputBorder(),
+                hintText: 'Vraag je coach',
+                filled: false,
+                border: none,
+                enabledBorder: none,
+                focusedBorder: none,
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xs,
+                  vertical: 14,
+                ),
               ),
               onSubmitted: busy ? null : onSend,
             ),
@@ -2269,17 +2273,16 @@ class _Ask extends StatelessWidget {
           // Part of the field: sending keeps the keyboard up for the next
           // question, the way a chat does.
           TextFieldTapRegion(
-            child: busy
-                ? IconButton.filledTonal(
-                    tooltip: 'Stoppen',
-                    onPressed: onStop,
-                    icon: const Icon(Icons.stop),
-                  )
-                : IconButton.filled(
-                    tooltip: 'Versturen',
-                    onPressed: () => onSend(controller.text),
-                    icon: const Icon(Icons.arrow_upward),
-                  ),
+            child: IconButton(
+              style: IconButton.styleFrom(
+                backgroundColor: theme.colorScheme.onSurface,
+                foregroundColor: theme.colorScheme.surface,
+                minimumSize: const Size.square(AppSpacing.minTouch),
+              ),
+              tooltip: busy ? 'Stoppen' : 'Versturen',
+              onPressed: busy ? onStop : () => onSend(controller.text),
+              icon: Icon(busy ? Icons.stop : Icons.arrow_upward),
+            ),
           ),
         ],
       ),
@@ -2335,7 +2338,16 @@ class _AppReply extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     return Container(
       width: double.infinity,
-      color: theme.colorScheme.surfaceContainerHigh,
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
         AppSpacing.sm,
@@ -2351,7 +2363,7 @@ class _AppReply extends StatelessWidget {
               children: [
                 Text(
                   'Van de app',
-                  style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 if (reply.text case final text?)
@@ -2414,7 +2426,7 @@ class _Commands extends StatelessWidget {
         AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       ),
       child: ListView(
@@ -2505,21 +2517,9 @@ class _CommandRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: 2,
-              ),
-              decoration: BoxDecoration(
-                border: Border.all(color: theme.colorScheme.outlineVariant),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-              ),
-              child: Text(
-                asks ? '1 vraag' : 'gratis',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: asks ? muted : AppColors.successOf(context),
-                ),
-              ),
+            Text(
+              asks ? '1 vraag' : 'gratis',
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
           ],
         ),

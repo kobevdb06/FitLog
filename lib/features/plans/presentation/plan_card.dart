@@ -60,24 +60,8 @@ class _PlanProposalCardState extends ConsumerState<PlanProposalCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.calendar_month_outlined,
-                  size: 18,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    proposal.made ? 'Schema van de coach' : 'Schema aangepast',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-              ],
+            CardLabel(
+              proposal.made ? 'Schema van de coach' : 'Schema aangepast',
             ),
             const SizedBox(height: AppSpacing.xs),
             _PlanSummary(plan: shown, change: proposal.change),
@@ -122,10 +106,10 @@ class _PlanProposalCardState extends ConsumerState<PlanProposalCard> {
     final week = plan.weekAt(now);
     final text = switch (plan.state) {
       PlanStatus.running when week == 0 && plan.from != null =>
-        'Gestart · week 1 begint ${Formatters.weekdayDayMonth(plan.from!)}',
+        'Gestart, week 1 begint ${Formatters.weekdayDayMonth(plan.from!)}',
       PlanStatus.running when plan.isOverAt(now) => 'Alle weken zijn voorbij',
       PlanStatus.running =>
-        'Loopt · week $week${plan.weeks == null ? '' : ' van ${plan.weeks}'}',
+        'Loopt, week $week${plan.weeks == null ? '' : ' van ${plan.weeks}'}',
       _ => 'Afgelopen',
     };
     return Row(
@@ -185,7 +169,7 @@ class _PlanSummary extends StatelessWidget {
             '${Formatters.amount(plan.sessions.length, 'sessie', 'sessies')} '
                 'per week',
             if (deloads.isNotEmpty) 'deload in week ${deloads.join(' en ')}',
-          ].join(' · '),
+          ].join(', '),
           style: muted,
         ),
         if (change case final why?) ...[
@@ -201,7 +185,7 @@ class _PlanSummary extends StatelessWidget {
                 children: [
                   TextSpan(
                     text:
-                        '${session.weekday == null ? '' : '${Formatters.weekdayShort(session.weekday!)} · '}'
+                        '${session.weekday == null ? '' : '${Formatters.weekdayShort(session.weekday!)}, '}'
                         '${session.name}: ',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
@@ -290,25 +274,7 @@ class _PlanChangeCardState extends ConsumerState<PlanChangeCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.edit_calendar_outlined,
-                  size: 18,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    'Voorstel voor je schema',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            CardLabel('Voorstel voor je schema'),
             const SizedBox(height: AppSpacing.xs),
             _PlanSummary(plan: change.layout, change: proposal.change),
             const SizedBox(height: AppSpacing.sm),
@@ -333,9 +299,6 @@ class _PlanChangeCardState extends ConsumerState<PlanChangeCard> {
                 children: [
                   Expanded(
                     child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                      ),
                       onPressed: _busy ? null : () => _decide(accept: true),
                       child: const FittedBox(
                         fit: BoxFit.scaleDown,
@@ -346,9 +309,6 @@ class _PlanChangeCardState extends ConsumerState<PlanChangeCard> {
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                      ),
                       onPressed: _busy ? null : () => _decide(accept: false),
                       child: const FittedBox(
                         fit: BoxFit.scaleDown,

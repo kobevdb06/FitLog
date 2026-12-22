@@ -525,7 +525,7 @@ class _ExerciseBlock extends StatelessWidget {
                             '${detail.routineExercise.restSeconds}s rust',
                           if (group != null)
                             'superset ${String.fromCharCode(65 + group)}',
-                        ].join(' · '),
+                        ].join(', '),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

@@ -497,4 +497,4 @@ String morningSummary(MorningFacts facts) {
 /// The report's one-line title, for the notification.
 String morningTitle(MorningFacts facts) => facts.score == null
     ? 'Ochtendrapport'
-    : 'Ochtendrapport · slaapscore ${facts.score}';
+    : 'Ochtendrapport, slaapscore ${facts.score}';

@@ -160,7 +160,7 @@ void main() {
     expect(moment.amount, 5);
     expect(moment.weekdays, 0x7F);
     // On to the new one's own page.
-    expect(find.text('5 g · elke dag om 08:00'), findsOneWidget);
+    expect(find.text('5 g, elke dag om 08:00'), findsOneWidget);
   });
 
   testWidgets('without a name or a dose it says what is missing', (
@@ -184,20 +184,20 @@ void main() {
     final id = await creatine();
     await pump(tester);
 
-    expect(find.text('Vandaag · 0 van 1'), findsOneWidget);
-    expect(find.text('Ochtend · 08:00, bij het eten'), findsOneWidget);
+    expect(find.text('Vandaag, 0 van 1'), findsOneWidget);
+    expect(find.text('Ochtend, 08:00, bij het eten'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Creatine: genomen'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Vandaag · 1 van 1'), findsOneWidget);
+    expect(find.text('Vandaag, 1 van 1'), findsOneWidget);
     expect(find.textContaining('genomen om'), findsOneWidget);
     expect((await db.supplementsDao.byId(id))!.stock, 110);
 
     // And again: not taken after all.
     await tester.tap(find.byTooltip('Creatine: niet genomen'));
     await tester.pumpAndSettle();
-    expect(find.text('Vandaag · 0 van 1'), findsOneWidget);
+    expect(find.text('Vandaag, 0 van 1'), findsOneWidget);
     expect((await db.supplementsDao.byId(id))!.stock, 115);
   });
 
@@ -208,7 +208,7 @@ void main() {
     await pump(tester, at: Routes.supplementDetail(id));
 
     expect(find.text('Laatste 30 dagen'), findsOneWidget);
-    expect(find.text('Nog 115 g · 23 dagen'), findsOneWidget);
+    expect(find.text('Nog 115 g, 23 dagen'), findsOneWidget);
     expect(find.textContaining('niet genomen'), findsWidgets);
     expect(find.text('Bijgekocht'), findsOneWidget);
   });

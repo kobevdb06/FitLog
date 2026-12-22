@@ -107,7 +107,7 @@ class EditPanelState extends State<EditPanel> {
     final summary = _summary(set);
     setState(() {
       _busy = true;
-      _ticked = '${set.label} afgevinkt · $summary';
+      _ticked = '${set.label} afgevinkt, $summary';
     });
     final started = DateTime.now();
     final answer = await widget.bridge.relay('complete', _values(set));

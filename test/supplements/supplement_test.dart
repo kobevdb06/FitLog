@@ -170,7 +170,7 @@ void main() {
       );
       expect(
         [for (final g in groups) g.title],
-        ['Ochtend · 08:00', 'Na je workout', 'Avond · 21:00', 'Nacht · 01:00'],
+        ['Ochtend, 08:00', 'Na je workout', 'Avond, 21:00', 'Nacht, 01:00'],
       );
     });
 
@@ -312,7 +312,7 @@ void main() {
       expect(plan.first.title, 'Je supplementen van 08:00');
       expect(
         plan.first.body,
-        'Creatine 5 g, Vitamine D3 1 tablet · bij het eten',
+        'Creatine 5 g, Vitamine D3 1 tablet, bij het eten',
       );
       expect(plan[1].body, 'Magnesium 2 capsules');
     });
@@ -325,7 +325,7 @@ void main() {
         intakes: [intake('Creatine', 'c', monday)],
         days: 1,
       );
-      expect(plan.first.body, 'Vitamine D3 1 tablet · bij het eten');
+      expect(plan.first.body, 'Vitamine D3 1 tablet, bij het eten');
 
       final later = planReminders(
         now: DateTime(2026, 11, 30, 9),
@@ -366,7 +366,7 @@ void main() {
         reminder.payload(pin: true),
         'supplements:20261130:480:1\n'
         'Je supplementen van 08:00\n'
-        'Creatine 5 g, Vitamine D3 1 tablet · bij het eten',
+        'Creatine 5 g, Vitamine D3 1 tablet, bij het eten',
       );
     });
   });

@@ -195,7 +195,7 @@ void main() {
     clipboard = ' AQ.Ab8RNgeheimgeheim1234\n';
     await pump(tester, pasteFirst: true);
 
-    await tester.tap(find.text('Plak sleutel'));
+    await tester.tap(find.text('Plakken'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Testen en bewaren'));
     await tester.pumpAndSettle();
@@ -240,7 +240,7 @@ void main() {
     clipboard = 'AQ.Ab8RNgeheimgeheim1234';
     await pump(tester, pasteFirst: true);
 
-    expect(find.text('Er staat iets op je klembord.'), findsOneWidget);
+    expect(find.text('Er staat iets op je klembord'), findsOneWidget);
     // Android meldt het lezen van het klembord; dat gebeurt pas na een tik.
     expect(clipboardRead, isFalse);
     expect(
@@ -253,13 +253,13 @@ void main() {
     tester,
   ) async {
     await pump(tester, pasteFirst: true);
-    expect(find.text('Er staat iets op je klembord.'), findsNothing);
+    expect(find.text('Er staat iets op je klembord'), findsNothing);
 
     clipboard = 'AQ.Ab8RNgeheimgeheim1234';
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    expect(find.text('Er staat iets op je klembord.'), findsOneWidget);
+    expect(find.text('Er staat iets op je klembord'), findsOneWidget);
     expect(clipboardRead, isFalse);
   });
 
@@ -322,7 +322,7 @@ void main() {
       await db.settingsDao.setApiKey('AQ.Ab8RNgeheimgeheim1234');
       await pumpSettings(tester);
 
-      await tester.tap(find.text('AQ.Ab8RN…1234'));
+      await tester.tap(find.text('Vervangen'));
       await tester.pumpAndSettle();
 
       expect(find.text('Plak je sleutel'), findsOneWidget);

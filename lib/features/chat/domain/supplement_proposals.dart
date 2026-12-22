@@ -99,7 +99,7 @@ class SupplementProposal extends SupplementCard {
     ];
     if (when.isNotEmpty) parts.add(when.join(', '));
     if (withFood != WithFood.any) parts.add(withFood.note);
-    return parts.join(' · ');
+    return parts.join(', ');
   }
 
   static String _at(int minute, int weekdays, String? amount) {

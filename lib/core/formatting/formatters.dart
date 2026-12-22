@@ -86,7 +86,7 @@ class Formatters {
       final run = distance(distanceM);
       return durationSeconds == null
           ? '$run$effort'
-          : '$run · ${duration(durationSeconds)}$effort';
+          : '$run, ${duration(durationSeconds)}$effort';
     }
     if (durationSeconds != null && weightKg == null && reps == null) {
       return '${duration(durationSeconds)}$effort';

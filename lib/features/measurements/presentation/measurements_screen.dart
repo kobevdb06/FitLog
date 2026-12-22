@@ -568,7 +568,7 @@ class _History extends ConsumerWidget {
               [
                 Formatters.relativeDay(at(history.first)).toLowerCase(),
                 ?change(),
-              ].join(' · '),
+              ].join(', '),
               style: muted,
             ),
           ],

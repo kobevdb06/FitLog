@@ -291,7 +291,7 @@ class _TodayReport extends ConsumerWidget {
         Text(report.text, style: theme.textTheme.bodyMedium),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Ochtendrapport om ${Formatters.time(report.createdAt)} · '
+          'Ochtendrapport om ${Formatters.time(report.createdAt)}, '
           '${report.coachText != null ? 'door de coach' : 'door FitLog'}',
           style: muted,
         ),

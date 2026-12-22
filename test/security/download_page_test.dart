@@ -36,12 +36,23 @@ void main() {
 
   test('it loads nothing from elsewhere', () {
     expect(page, isNot(contains('<script src')));
-    expect(page, isNot(contains('<img')));
     expect(page, isNot(contains('<iframe')));
     expect(page, isNot(contains('@import')));
     expect(page, isNot(contains('url(')));
     for (final link in RegExp(r'<link[^>]*>').allMatches(page)) {
       expect(link.group(0), isNot(contains('http')));
+    }
+  });
+
+  test('its pictures are files of the site itself, and they are there', () {
+    final pictures = [
+      ...RegExp('<img[^>]*? src="([^"]*)"').allMatches(page),
+      ...RegExp('srcset="([^"]*)"').allMatches(page),
+    ].map((match) => match.group(1)!).toList();
+    expect(pictures, hasLength(12), reason: 'six screens, dark and light');
+    for (final picture in pictures) {
+      expect(picture, startsWith('schermen/'));
+      expect(File('docs/$picture').existsSync(), isTrue, reason: picture);
     }
   });
 

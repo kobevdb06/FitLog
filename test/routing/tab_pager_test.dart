@@ -229,6 +229,15 @@ void main() {
     expect(_CounterState.starts['Vier'], 1);
   });
 
+  testWidgets('a screen reader finds the tab you are on', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester);
+    await lookAhead(tester);
+
+    expect(find.semantics.byLabel(RegExp('Een')), findsOne);
+    semantics.dispose();
+  });
+
   testWidgets('a tab out of sight does not animate', (tester) async {
     await pump(tester);
     await lookAhead(tester);

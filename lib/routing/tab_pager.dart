@@ -228,7 +228,14 @@ class _TabPagerState extends ConsumerState<TabPager> {
             key: ValueKey(branch),
             page: page,
             position: position,
-            child: widget.branches[branch],
+            // A node of its own: every tab has a navigator, and the barrier in
+            // one hides what was painted before it from a screen reader -
+            // which was every other tab.
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: widget.branches[branch],
+            ),
           ),
       ],
     );

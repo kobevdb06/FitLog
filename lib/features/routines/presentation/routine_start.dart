@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,11 +66,32 @@ Future<void> _start(
   // Vandaag gives way to "Je workout loopt". Its context is gone by then,
   // and the start would end on Start instead of in the session.
   final router = GoRouter.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
   final controller = ref.read(workoutControllerProvider);
   if (routineId == null) {
     await controller.startEmpty();
   } else {
     await controller.startFromRoutine(routineId, lighter: lighter);
   }
+  await _tabsCaughtUp(container);
   router.push(Routes.workout);
+}
+
+/// Waits until the tabs have drawn the session that just started.
+///
+/// They all follow it, and redrawing them took the first frames of the page
+/// that rises over them. Before it moves, nobody sees that it takes a moment
+/// (DECISIONS 363). Never long: a session that does not show up is no reason
+/// not to open it.
+Future<void> _tabsCaughtUp(ProviderContainer container) async {
+  final there = Completer<void>();
+  final watching = container.listen(activeWorkoutProvider, (_, next) {
+    if (next.value != null && !there.isCompleted) there.complete();
+  }, fireImmediately: true);
+  await there.future.timeout(
+    const Duration(milliseconds: 300),
+    onTimeout: () {},
+  );
+  watching.close();
+  await WidgetsBinding.instance.endOfFrame;
 }

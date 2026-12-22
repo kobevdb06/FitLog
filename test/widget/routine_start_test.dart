@@ -93,6 +93,8 @@ void main() {
     shown.value = false;
     await tester.pump();
     controller.gate.complete();
+    // This start leaves no session to wait for, and opens all the same.
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
     expect(find.text('de workout'), findsOneWidget);

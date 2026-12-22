@@ -11,7 +11,6 @@ import '../core/theme/app_spacing.dart';
 import '../core/widgets/line_icon.dart';
 import '../features/chat/presentation/chat_providers.dart';
 import '../features/workout/presentation/workout_providers.dart';
-import 'pages.dart';
 import 'routes.dart';
 import 'tab_pager.dart';
 
@@ -31,62 +30,84 @@ const List<({LineIcons icon, String label})> _tabs = [
   (icon: LineIcons.person, label: 'Profiel'),
 ];
 
-class AppShell extends ConsumerWidget {
+class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  /// Made once. The router builds the shell again for every page that comes
+  /// or goes over it, and a menu that looks the same afterwards has no
+  /// business in the first frame of that page moving (DECISIONS 363).
+  late final Widget _bottom = _Bottom(onTab: _goTo);
+
+  void _goTo(int branch) => widget.shell.goBranch(
+    branch,
+    initialLocation: branch == widget.shell.currentIndex,
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    // The page runs on behind the bar of a running workout, which floats
+    // over it; the navigation bar itself stays the end of the page
+    // (DECISIONS 362).
+    extendBody: true,
+    // The shell is the pager: swiping between the tabs lives in TabPager.
+    body: _AboveNavigation(
+      // Read here: inside the scaffold it is gone.
+      android: MediaQuery.paddingOf(context).bottom,
+      child: widget.shell,
+    ),
+    bottomNavigationBar: _bottom,
+  );
+}
+
+/// The bar of a running workout, and the menu under it.
+class _Bottom extends ConsumerWidget {
+  const _Bottom({required this.onTab});
+
+  /// Told which of the router's branches was tapped.
+  final ValueChanged<int> onTab;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     final visible = visibleBranches(coach: ref.watch(coachEnabledProvider));
 
-    final theme = Theme.of(context);
-    return Scaffold(
-      // The page runs on behind the bar of a running workout, which floats
-      // over it; the navigation bar itself stays the end of the page
-      // (DECISIONS 362).
-      extendBody: true,
-      // The shell is the pager: swiping between the tabs lives in TabPager.
-      body: _AboveNavigation(
-        // Read here: inside the scaffold it is gone.
-        android: MediaQuery.paddingOf(context).bottom,
-        child: shell,
-      ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const _ActiveWorkoutBar(),
-          Divider(height: _lineHeight, color: theme.colorScheme.outline),
-          // The bar follows the pager rather than the router, so dragging a
-          // tab into view moves the highlight with you instead of leaving it
-          // behind until the page lands. Halfway across is where it goes over,
-          // and pull back before that and it never moved. Tapping is unchanged:
-          // the position jumps, and the bar plays its own short animation.
-          ValueListenableBuilder<double>(
-            valueListenable: ref.watch(tabPositionProvider),
-            builder: (context, position, _) => _OneLineLabels(
-              labels: [for (final branch in visible) _tabs[branch].label],
-              child: NavigationBar(
-                selectedIndex: position.round().clamp(0, visible.length - 1),
-                onDestinationSelected: (index) {
-                  final branch = visible[index];
-                  shell.goBranch(
-                    branch,
-                    initialLocation: branch == shell.currentIndex,
-                  );
-                },
-                destinations: [
-                  for (final branch in visible)
-                    NavigationDestination(
-                      icon: LineIcon(_tabs[branch].icon),
-                      label: _tabs[branch].label,
-                    ),
-                ],
-              ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _ActiveWorkoutBar(),
+        Divider(
+          height: _lineHeight,
+          color: Theme.of(context).colorScheme.outline,
+        ),
+        // The bar follows the pager rather than the router, so dragging a
+        // tab into view moves the highlight with you instead of leaving it
+        // behind until the page lands. Halfway across is where it goes over,
+        // and pull back before that and it never moved. Tapping is unchanged:
+        // the position jumps, and the bar plays its own short animation.
+        ValueListenableBuilder<double>(
+          valueListenable: ref.watch(tabPositionProvider),
+          builder: (context, position, _) => _OneLineLabels(
+            labels: [for (final branch in visible) _tabs[branch].label],
+            child: NavigationBar(
+              selectedIndex: position.round().clamp(0, visible.length - 1),
+              onDestinationSelected: (index) => onTab(visible[index]),
+              destinations: [
+                for (final branch in visible)
+                  NavigationDestination(
+                    icon: LineIcon(_tabs[branch].icon),
+                    label: _tabs[branch].label,
+                  ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -204,6 +225,16 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
 
   Timer? _reveal;
 
+  /// The room a bar that just went still takes up. Giving it back lays out
+  /// every tab again, all five of them, and that used to land in the first
+  /// frames of the page sinking away. Nobody sees the room, so it goes once
+  /// that page is gone (DECISIONS 363).
+  double _room = 0;
+
+  /// For the same reason the bar arrives well after the session's page has
+  /// landed, and not in the frame in which it builds its exercises.
+  static const _afterTheSlide = Duration(milliseconds: 500);
+
   /// The bar's clock ticks only while a workout shows in it: it ticked
   /// every second all day (DECISIONS 293).
   void _tickWhile(bool shown) {
@@ -249,17 +280,32 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
 
       // Only a session that starts while you are watching has a screen rising
       // over the shell to hide the arrival behind.
-      if (!running || !wasKnown) {
-        setState(() => _showing = running);
+      if (!running) {
+        final box = _showing ? context.findRenderObject() : null;
+        setState(() {
+          _showing = false;
+          if (box is RenderBox && box.hasSize) _room = box.size.height;
+        });
+        _reveal = Timer(_afterTheSlide, () {
+          if (mounted) setState(() => _room = 0);
+        });
         return;
       }
-      _reveal = Timer(kSheetRise, () {
-        if (mounted) setState(() => _showing = true);
+      if (!wasKnown) {
+        setState(() => _showing = true);
+        return;
+      }
+      _reveal = Timer(_afterTheSlide, () {
+        if (!mounted) return;
+        setState(() {
+          _showing = true;
+          _room = 0;
+        });
       });
     });
 
     _tickWhile(workout != null && _showing);
-    if (workout == null || !_showing) return const SizedBox.shrink();
+    if (workout == null || !_showing) return SizedBox(height: _room);
 
     // What you skipped is no longer to do.
     final sets = workout.totalSets - workout.skippedSets;

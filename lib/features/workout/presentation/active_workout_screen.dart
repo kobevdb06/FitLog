@@ -1037,10 +1037,22 @@ class _AfterTheSlideState extends State<_AfterTheSlide> {
     super.didChangeDependencies();
     if (_settled) return;
 
-    final animation = ModalRoute.of(context)?.animation;
-    if (animation == null || animation.isCompleted) {
+    final route = ModalRoute.of(context);
+    final animation = route?.animation;
+    // Flutter lays a new page out for one frame without showing it, to find
+    // where heroes land, and says meanwhile that the page has arrived. Taken
+    // at its word, the list was built in the first frame after all, and again
+    // when its history came in (DECISIONS 363).
+    final measuring = route?.offstage ?? false;
+    if (animation == null || (animation.isCompleted && !measuring)) {
       _settled = true;
       return;
+    }
+    if (measuring) {
+      // Shown without a movement, no status will follow.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (animation.isCompleted) _onStatus(animation.status);
+      });
     }
     if (identical(animation, _watching)) return;
     _watching?.removeStatusListener(_onStatus);

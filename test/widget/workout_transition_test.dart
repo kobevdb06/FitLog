@@ -3,6 +3,7 @@ import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/providers/core_providers.dart';
 import 'package:fitlog/core/widgets/exercise_image.dart';
 import 'package:fitlog/features/workout/presentation/active_workout_screen.dart';
+import 'package:fitlog/features/workout/presentation/workout_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,6 +113,50 @@ void main() {
     // And once it has landed.
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Oefening 0'), findsOneWidget);
+  });
+
+  testWidgets('also when the session was already there before the push', (
+    tester,
+  ) async {
+    // As in the app, where the bar and the tabs follow it all along. Flutter
+    // lays a new page out for one frame unseen, and calls it arrived.
+    tester.view.physicalSize = const Size(1100, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          navigatorKey: navigator,
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) =>
+                  Text('${ref.watch(activeWorkoutProvider).hasValue}'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('true'), findsOneWidget);
+
+    navigator.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (context) => const ActiveWorkoutScreen(),
+      ),
+    );
+
+    final list = find.text('Oefening 0', skipOffstage: false);
+    await tester.pump();
+    expect(list, findsNothing, reason: 'the frame nobody sees');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(list, findsNothing, reason: 'halfway');
+
+    await tester.pumpAndSettle();
+    expect(list, findsOneWidget);
   });
 
   testWidgets('and immediately where there is nothing to wait for', (

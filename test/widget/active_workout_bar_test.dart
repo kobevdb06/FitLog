@@ -92,7 +92,7 @@ void main() {
 
     await controller.startEmpty(name: 'Losse workout');
     await tester.pump();
-    await tester.pump(kSheetRise + const Duration(milliseconds: 50));
+    await tester.pump(kSheetRise * 2 + const Duration(milliseconds: 50));
 
     expect(bar, findsOneWidget);
   });
@@ -101,7 +101,7 @@ void main() {
     await pumpShell(tester);
     final id = await controller.startEmpty(name: 'Losse workout');
     await tester.pump();
-    await tester.pump(kSheetRise + const Duration(milliseconds: 50));
+    await tester.pump(kSheetRise * 2 + const Duration(milliseconds: 50));
     expect(bar, findsOneWidget);
 
     await controller.cancel(id);
@@ -170,6 +170,28 @@ void main() {
       await pumpShell(tester, page: body);
       final menu = tester.getTopLeft(find.byType(NavigationBar)).dy;
       expect(tester.getBottomLeft(find.byKey(page)).dy, menu - 1);
+      expect(under, 0);
+    });
+
+    testWidgets('de tabbladen veranderen niet terwijl een pagina schuift', (
+      tester,
+    ) async {
+      await pumpShell(tester, page: body);
+      final id = await controller.startEmpty(name: 'Losse workout');
+      await tester.pump();
+      await tester.pump(kSheetRise + const Duration(milliseconds: 50));
+      expect(under, 0, reason: 'the page has only just landed');
+      await tester.pump(kSheetRise);
+      expect(under, greaterThan(0));
+
+      // Ending it: the bar is gone at once, its room only after the slide.
+      final room = under;
+      await controller.cancel(id);
+      await tester.pump();
+      expect(bar, findsNothing);
+      expect(under, room);
+      await tester.pump(kSheetRise * 2);
+      await tester.pump();
       expect(under, 0);
     });
 

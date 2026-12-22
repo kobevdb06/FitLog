@@ -8158,3 +8158,21 @@ Zes kaarten met een volle tabel onder elkaar was zoeken waar je zat.
   zetten.
 - **Een venster van onderaan komt over het hele scherm**, ook over het menu.
   Anders zweefde de balk over het venster.
+
+## 363. Terwijl een pagina schuift, wordt er niets gebouwd
+
+Aanleiding: een training openen, sluiten en afronden haperde.
+
+- **De lijst met oefeningen wacht nu echt tot de pagina er is.** Dat was de
+  bedoeling van 113, maar het werkte niet meer zodra de training al bekend
+  was, zoals altijd in de app. Flutter legt een nieuwe pagina eerst één beeld
+  lang onzichtbaar klaar en zegt dan dat ze al is aangekomen. De lijst werd
+  dus toch in het eerste beeld gebouwd, en nog eens toen de vorige sessie
+  geladen was. De test miste het: daar kwam de training pas later binnen.
+- **Bij het starten tekenen de tabbladen eerst de nieuwe training**, en pas
+  daarna komt de pagina omhoog. Hoogstens 0,3 s, meestal een paar beelden.
+- **De zwevende balk komt en gaat buiten de beweging.** De ruimte die hij
+  onderaan vraagt, laat alle tabbladen opnieuw opmaken. Bij het beëindigen is
+  de balk meteen weg, maar zijn ruimte pas een halve seconde later.
+- **Het menu onderaan wordt niet opnieuw gebouwd** als er een pagina over de
+  schil komt of gaat.

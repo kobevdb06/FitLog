@@ -454,3 +454,35 @@ Zo is het gebouwd:
 - Er kwam bij: de regel staat ook in *Training bewerken*, zodat je één oude training kan verbeteren. De vraag van 76 komt ook als je
   de katrol in de instellingen wijzigt.
 - In de geschiedenis staat bij een record *Record* in plaats van hoeveel het telt: twee dingen naast elkaar passen niet op een smal scherm.
+
+## Ronde 9
+
+*(23 december 2026, goedgekeurd en gebouwd; DECISIONS 373)* In een zaal staat dezelfde oefening op meerdere toestellen,
+elk met een eigen katrol en een eigen stand. Nu onthoudt FitLog per oefening alleen de laatste katrol, en hoort een notitie bij een
+routine of een training. Je bewaart nu je toestellen bij de oefening.
+
+De tekeningen staan in `docs/ontwerp/ronde9/` (79 tot 85, donker en licht) en op het canvas, pagina `ronde9`. Opnieuw tekenen:
+`docs/ontwerp/bron/export9.py`.
+
+| Nr | Scherm | Wat verandert |
+|---|---|---|
+| 79 | Tijdens de training | Onder de naam staat je toestel, met de katrol en hoe je het instelt |
+| 80 | Kiezen | Een tik op die regel toont je toestellen; het potlood wijzigt er een |
+| 81 | Nieuw toestel | Een naam, hoe je het instelt en de katrol. Alleen de naam moet |
+| 82 | Gewisseld | *Vorige* en het gewicht komen van de vorige keer op dat toestel |
+| 83 | Een machine | Hetzelfde voor het zadel en de rol, zonder dat er iets over een katrol staat |
+| 84 | Bij de oefening | Al je toestellen onder *Info*, om te wijzigen of toe te voegen |
+| 85 | Geschiedenis | Op welk toestel je stond |
+
+Zo is het gebouwd:
+
+- **Wie niets bewaart, merkt niets.** Zonder toestellen blijft de regel van ronde 8 zoals ze is, met *Nieuw toestel* erbij in de
+  keuze. Bij een machine zonder toestel staat er geen regel; toevoegen kan dan onder het menu van de oefening of bij *Info*.
+- *Vorige* en het voorstel komen van de laatste keer op hetzelfde toestel, want een ander toestel voelt anders, ook bij dezelfde
+  katrol. Was je er nog nooit, dan rekent FitLog om vanaf je laatste training, zoals nu.
+- Records, volume, grafieken en je doel blijven van de oefening, niet van het toestel.
+- De app onthoudt je laatste toestel. De instelling is vrije tekst van één regel.
+- Een toestel hoort bij één oefening. Verwijderen haalt het uit de keuze; oude trainingen houden de naam en de katrol.
+
+Bijgekomen tijdens het bouwen: *Toestel verwijderen* staat onderaan bij het wijzigen, twee toestellen van één oefening kunnen niet
+dezelfde naam hebben, en wijzig je de katrol van een toestel waarop je al trainde, dan vraagt FitLog of die trainingen meegaan.

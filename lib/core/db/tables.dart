@@ -697,6 +697,37 @@ class ExercisesTable extends Table {
   /// pulls as 45. Null until one was chosen, which counts as 1. Like the
   /// star, the seeder never writes it (DECISIONS 372).
   RealColumn get pulley => real().nullable()();
+
+  /// The machine you were last on (DECISIONS 373), or null. No reference: the
+  /// machine points here already, and one that is taken away is cleared.
+  TextColumn get machineId => text().named('machine_id').nullable()();
+  IntColumn get createdAt => integer().named('created_at')();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A machine you do an exercise on: what you call it, how you set it up, and
+/// its pulley (DECISIONS 373).
+@TableIndex(name: 'idx_exercise_machines_exercise', columns: {#exerciseId})
+@DataClassName('ExerciseMachineRow')
+class ExerciseMachinesTable extends Table {
+  @override
+  String get tableName => 'exercise_machines';
+
+  TextColumn get id => text()();
+  TextColumn get exerciseId => text()
+      .named('exercise_id')
+      .references(ExercisesTable, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+
+  /// The seat, the height, the handle: one line, in your own words.
+  TextColumn get setup => text().nullable()();
+  RealColumn get pulley => real().withDefault(const Constant(1))();
+
+  /// Taken out of the choice; the sessions done on it still name it.
+  BoolColumn get isArchived =>
+      boolean().named('is_archived').withDefault(const Constant(false))();
   IntColumn get createdAt => integer().named('created_at')();
 
   @override
@@ -969,6 +1000,12 @@ class WorkoutExercisesTable extends Table {
   /// sets are what was really pulled; times this they are what the stack said
   /// (DECISIONS 372).
   RealColumn get pulley => real().withDefault(const Constant(1))();
+
+  /// Which of your machines it was, or null when you did not say.
+  TextColumn get machineId => text()
+      .named('machine_id')
+      .nullable()
+      .references(ExerciseMachinesTable, #id, onDelete: KeyAction.setNull)();
 
   /// Whether this exercise held an attempt, up to v70. Since then the set says
   /// so itself ([WorkoutSetsTable.isAttempt]); this and the two columns below

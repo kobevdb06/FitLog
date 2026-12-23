@@ -5563,6 +5563,17 @@ class $ExercisesTableTable extends ExercisesTable
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _machineIdMeta = const VerificationMeta(
+    'machineId',
+  );
+  @override
+  late final GeneratedColumn<String> machineId = GeneratedColumn<String>(
+    'machine_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -5594,6 +5605,7 @@ class $ExercisesTableTable extends ExercisesTable
     isFavourite,
     goalKg,
     pulley,
+    machineId,
     createdAt,
   ];
   @override
@@ -5748,6 +5760,12 @@ class $ExercisesTableTable extends ExercisesTable
         pulley.isAcceptableOrUnknown(data['pulley']!, _pulleyMeta),
       );
     }
+    if (data.containsKey('machine_id')) {
+      context.handle(
+        _machineIdMeta,
+        machineId.isAcceptableOrUnknown(data['machine_id']!, _machineIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5837,6 +5855,10 @@ class $ExercisesTableTable extends ExercisesTable
         DriftSqlType.double,
         data['${effectivePrefix}pulley'],
       ),
+      machineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}machine_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -5912,6 +5934,10 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
   /// pulls as 45. Null until one was chosen, which counts as 1. Like the
   /// star, the seeder never writes it (DECISIONS 372).
   final double? pulley;
+
+  /// The machine you were last on (DECISIONS 373), or null. No reference: the
+  /// machine points here already, and one that is taken away is cleared.
+  final String? machineId;
   final int createdAt;
   const ExerciseRow({
     required this.id,
@@ -5932,6 +5958,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     required this.isFavourite,
     this.goalKg,
     this.pulley,
+    this.machineId,
     required this.createdAt,
   });
   @override
@@ -5970,6 +5997,9 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     }
     if (!nullToAbsent || pulley != null) {
       map['pulley'] = Variable<double>(pulley);
+    }
+    if (!nullToAbsent || machineId != null) {
+      map['machine_id'] = Variable<String>(machineId);
     }
     map['created_at'] = Variable<int>(createdAt);
     return map;
@@ -6011,6 +6041,9 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       pulley: pulley == null && nullToAbsent
           ? const Value.absent()
           : Value(pulley),
+      machineId: machineId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(machineId),
       createdAt: Value(createdAt),
     );
   }
@@ -6039,6 +6072,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       isFavourite: serializer.fromJson<bool>(json['isFavourite']),
       goalKg: serializer.fromJson<double?>(json['goalKg']),
       pulley: serializer.fromJson<double?>(json['pulley']),
+      machineId: serializer.fromJson<String?>(json['machineId']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
@@ -6064,6 +6098,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       'isFavourite': serializer.toJson<bool>(isFavourite),
       'goalKg': serializer.toJson<double?>(goalKg),
       'pulley': serializer.toJson<double?>(pulley),
+      'machineId': serializer.toJson<String?>(machineId),
       'createdAt': serializer.toJson<int>(createdAt),
     };
   }
@@ -6087,6 +6122,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     bool? isFavourite,
     Value<double?> goalKg = const Value.absent(),
     Value<double?> pulley = const Value.absent(),
+    Value<String?> machineId = const Value.absent(),
     int? createdAt,
   }) => ExerciseRow(
     id: id ?? this.id,
@@ -6111,6 +6147,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     isFavourite: isFavourite ?? this.isFavourite,
     goalKg: goalKg.present ? goalKg.value : this.goalKg,
     pulley: pulley.present ? pulley.value : this.pulley,
+    machineId: machineId.present ? machineId.value : this.machineId,
     createdAt: createdAt ?? this.createdAt,
   );
   ExerciseRow copyWithCompanion(ExercisesTableCompanion data) {
@@ -6155,6 +6192,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
           : this.isFavourite,
       goalKg: data.goalKg.present ? data.goalKg.value : this.goalKg,
       pulley: data.pulley.present ? data.pulley.value : this.pulley,
+      machineId: data.machineId.present ? data.machineId.value : this.machineId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -6180,6 +6218,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
           ..write('isFavourite: $isFavourite, ')
           ..write('goalKg: $goalKg, ')
           ..write('pulley: $pulley, ')
+          ..write('machineId: $machineId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -6205,6 +6244,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     isFavourite,
     goalKg,
     pulley,
+    machineId,
     createdAt,
   );
   @override
@@ -6229,6 +6269,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
           other.isFavourite == this.isFavourite &&
           other.goalKg == this.goalKg &&
           other.pulley == this.pulley &&
+          other.machineId == this.machineId &&
           other.createdAt == this.createdAt);
 }
 
@@ -6251,6 +6292,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
   final Value<bool> isFavourite;
   final Value<double?> goalKg;
   final Value<double?> pulley;
+  final Value<String?> machineId;
   final Value<int> createdAt;
   final Value<int> rowid;
   const ExercisesTableCompanion({
@@ -6272,6 +6314,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     this.isFavourite = const Value.absent(),
     this.goalKg = const Value.absent(),
     this.pulley = const Value.absent(),
+    this.machineId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6294,6 +6337,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     this.isFavourite = const Value.absent(),
     this.goalKg = const Value.absent(),
     this.pulley = const Value.absent(),
+    this.machineId = const Value.absent(),
     required int createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -6320,6 +6364,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     Expression<bool>? isFavourite,
     Expression<double>? goalKg,
     Expression<double>? pulley,
+    Expression<String>? machineId,
     Expression<int>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -6342,6 +6387,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
       if (isFavourite != null) 'is_favourite': isFavourite,
       if (goalKg != null) 'goal_kg': goalKg,
       if (pulley != null) 'pulley': pulley,
+      if (machineId != null) 'machine_id': machineId,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6366,6 +6412,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     Value<bool>? isFavourite,
     Value<double?>? goalKg,
     Value<double?>? pulley,
+    Value<String?>? machineId,
     Value<int>? createdAt,
     Value<int>? rowid,
   }) {
@@ -6388,6 +6435,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
       isFavourite: isFavourite ?? this.isFavourite,
       goalKg: goalKg ?? this.goalKg,
       pulley: pulley ?? this.pulley,
+      machineId: machineId ?? this.machineId,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -6450,6 +6498,9 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     if (pulley.present) {
       map['pulley'] = Variable<double>(pulley.value);
     }
+    if (machineId.present) {
+      map['machine_id'] = Variable<String>(machineId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -6480,6 +6531,471 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
           ..write('isFavourite: $isFavourite, ')
           ..write('goalKg: $goalKg, ')
           ..write('pulley: $pulley, ')
+          ..write('machineId: $machineId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ExerciseMachinesTableTable extends ExerciseMachinesTable
+    with TableInfo<$ExerciseMachinesTableTable, ExerciseMachineRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExerciseMachinesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _exerciseIdMeta = const VerificationMeta(
+    'exerciseId',
+  );
+  @override
+  late final GeneratedColumn<String> exerciseId = GeneratedColumn<String>(
+    'exercise_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES exercises (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _setupMeta = const VerificationMeta('setup');
+  @override
+  late final GeneratedColumn<String> setup = GeneratedColumn<String>(
+    'setup',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pulleyMeta = const VerificationMeta('pulley');
+  @override
+  late final GeneratedColumn<double> pulley = GeneratedColumn<double>(
+    'pulley',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
+    'isArchived',
+  );
+  @override
+  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
+    'is_archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    exerciseId,
+    name,
+    setup,
+    pulley,
+    isArchived,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'exercise_machines';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExerciseMachineRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('exercise_id')) {
+      context.handle(
+        _exerciseIdMeta,
+        exerciseId.isAcceptableOrUnknown(data['exercise_id']!, _exerciseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_exerciseIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('setup')) {
+      context.handle(
+        _setupMeta,
+        setup.isAcceptableOrUnknown(data['setup']!, _setupMeta),
+      );
+    }
+    if (data.containsKey('pulley')) {
+      context.handle(
+        _pulleyMeta,
+        pulley.isAcceptableOrUnknown(data['pulley']!, _pulleyMeta),
+      );
+    }
+    if (data.containsKey('is_archived')) {
+      context.handle(
+        _isArchivedMeta,
+        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExerciseMachineRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExerciseMachineRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      exerciseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercise_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      setup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}setup'],
+      ),
+      pulley: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}pulley'],
+      )!,
+      isArchived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_archived'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ExerciseMachinesTableTable createAlias(String alias) {
+    return $ExerciseMachinesTableTable(attachedDatabase, alias);
+  }
+}
+
+class ExerciseMachineRow extends DataClass
+    implements Insertable<ExerciseMachineRow> {
+  final String id;
+  final String exerciseId;
+  final String name;
+
+  /// The seat, the height, the handle: one line, in your own words.
+  final String? setup;
+  final double pulley;
+
+  /// Taken out of the choice; the sessions done on it still name it.
+  final bool isArchived;
+  final int createdAt;
+  const ExerciseMachineRow({
+    required this.id,
+    required this.exerciseId,
+    required this.name,
+    this.setup,
+    required this.pulley,
+    required this.isArchived,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['exercise_id'] = Variable<String>(exerciseId);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || setup != null) {
+      map['setup'] = Variable<String>(setup);
+    }
+    map['pulley'] = Variable<double>(pulley);
+    map['is_archived'] = Variable<bool>(isArchived);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  ExerciseMachinesTableCompanion toCompanion(bool nullToAbsent) {
+    return ExerciseMachinesTableCompanion(
+      id: Value(id),
+      exerciseId: Value(exerciseId),
+      name: Value(name),
+      setup: setup == null && nullToAbsent
+          ? const Value.absent()
+          : Value(setup),
+      pulley: Value(pulley),
+      isArchived: Value(isArchived),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ExerciseMachineRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExerciseMachineRow(
+      id: serializer.fromJson<String>(json['id']),
+      exerciseId: serializer.fromJson<String>(json['exerciseId']),
+      name: serializer.fromJson<String>(json['name']),
+      setup: serializer.fromJson<String?>(json['setup']),
+      pulley: serializer.fromJson<double>(json['pulley']),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'exerciseId': serializer.toJson<String>(exerciseId),
+      'name': serializer.toJson<String>(name),
+      'setup': serializer.toJson<String?>(setup),
+      'pulley': serializer.toJson<double>(pulley),
+      'isArchived': serializer.toJson<bool>(isArchived),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  ExerciseMachineRow copyWith({
+    String? id,
+    String? exerciseId,
+    String? name,
+    Value<String?> setup = const Value.absent(),
+    double? pulley,
+    bool? isArchived,
+    int? createdAt,
+  }) => ExerciseMachineRow(
+    id: id ?? this.id,
+    exerciseId: exerciseId ?? this.exerciseId,
+    name: name ?? this.name,
+    setup: setup.present ? setup.value : this.setup,
+    pulley: pulley ?? this.pulley,
+    isArchived: isArchived ?? this.isArchived,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ExerciseMachineRow copyWithCompanion(ExerciseMachinesTableCompanion data) {
+    return ExerciseMachineRow(
+      id: data.id.present ? data.id.value : this.id,
+      exerciseId: data.exerciseId.present
+          ? data.exerciseId.value
+          : this.exerciseId,
+      name: data.name.present ? data.name.value : this.name,
+      setup: data.setup.present ? data.setup.value : this.setup,
+      pulley: data.pulley.present ? data.pulley.value : this.pulley,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExerciseMachineRow(')
+          ..write('id: $id, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('name: $name, ')
+          ..write('setup: $setup, ')
+          ..write('pulley: $pulley, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, exerciseId, name, setup, pulley, isArchived, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExerciseMachineRow &&
+          other.id == this.id &&
+          other.exerciseId == this.exerciseId &&
+          other.name == this.name &&
+          other.setup == this.setup &&
+          other.pulley == this.pulley &&
+          other.isArchived == this.isArchived &&
+          other.createdAt == this.createdAt);
+}
+
+class ExerciseMachinesTableCompanion
+    extends UpdateCompanion<ExerciseMachineRow> {
+  final Value<String> id;
+  final Value<String> exerciseId;
+  final Value<String> name;
+  final Value<String?> setup;
+  final Value<double> pulley;
+  final Value<bool> isArchived;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const ExerciseMachinesTableCompanion({
+    this.id = const Value.absent(),
+    this.exerciseId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.setup = const Value.absent(),
+    this.pulley = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExerciseMachinesTableCompanion.insert({
+    required String id,
+    required String exerciseId,
+    required String name,
+    this.setup = const Value.absent(),
+    this.pulley = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       exerciseId = Value(exerciseId),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<ExerciseMachineRow> custom({
+    Expression<String>? id,
+    Expression<String>? exerciseId,
+    Expression<String>? name,
+    Expression<String>? setup,
+    Expression<double>? pulley,
+    Expression<bool>? isArchived,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (exerciseId != null) 'exercise_id': exerciseId,
+      if (name != null) 'name': name,
+      if (setup != null) 'setup': setup,
+      if (pulley != null) 'pulley': pulley,
+      if (isArchived != null) 'is_archived': isArchived,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExerciseMachinesTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? exerciseId,
+    Value<String>? name,
+    Value<String?>? setup,
+    Value<double>? pulley,
+    Value<bool>? isArchived,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ExerciseMachinesTableCompanion(
+      id: id ?? this.id,
+      exerciseId: exerciseId ?? this.exerciseId,
+      name: name ?? this.name,
+      setup: setup ?? this.setup,
+      pulley: pulley ?? this.pulley,
+      isArchived: isArchived ?? this.isArchived,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (exerciseId.present) {
+      map['exercise_id'] = Variable<String>(exerciseId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (setup.present) {
+      map['setup'] = Variable<String>(setup.value);
+    }
+    if (pulley.present) {
+      map['pulley'] = Variable<double>(pulley.value);
+    }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExerciseMachinesTableCompanion(')
+          ..write('id: $id, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('name: $name, ')
+          ..write('setup: $setup, ')
+          ..write('pulley: $pulley, ')
+          ..write('isArchived: $isArchived, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -12275,6 +12791,20 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
+  static const VerificationMeta _machineIdMeta = const VerificationMeta(
+    'machineId',
+  );
+  @override
+  late final GeneratedColumn<String> machineId = GeneratedColumn<String>(
+    'machine_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES exercise_machines (id) ON DELETE SET NULL',
+    ),
+  );
   static const VerificationMeta _isPrAttemptMeta = const VerificationMeta(
     'isPrAttempt',
   );
@@ -12323,6 +12853,7 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
     notes,
     isUnilateral,
     pulley,
+    machineId,
     isPrAttempt,
     prTargetWeightKg,
     prResult,
@@ -12407,6 +12938,12 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
         pulley.isAcceptableOrUnknown(data['pulley']!, _pulleyMeta),
       );
     }
+    if (data.containsKey('machine_id')) {
+      context.handle(
+        _machineIdMeta,
+        machineId.isAcceptableOrUnknown(data['machine_id']!, _machineIdMeta),
+      );
+    }
     if (data.containsKey('is_pr_attempt')) {
       context.handle(
         _isPrAttemptMeta,
@@ -12476,6 +13013,10 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
         DriftSqlType.double,
         data['${effectivePrefix}pulley'],
       )!,
+      machineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}machine_id'],
+      ),
       isPrAttempt: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_pr_attempt'],
@@ -12519,6 +13060,9 @@ class WorkoutExerciseRow extends DataClass
   /// (DECISIONS 372).
   final double pulley;
 
+  /// Which of your machines it was, or null when you did not say.
+  final String? machineId;
+
   /// Whether this exercise held an attempt, up to v70. Since then the set says
   /// so itself ([WorkoutSetsTable.isAttempt]); this and the two columns below
   /// are no longer read or written, only kept (DECISIONS 365).
@@ -12539,6 +13083,7 @@ class WorkoutExerciseRow extends DataClass
     this.notes,
     required this.isUnilateral,
     required this.pulley,
+    this.machineId,
     required this.isPrAttempt,
     this.prTargetWeightKg,
     this.prResult,
@@ -12559,6 +13104,9 @@ class WorkoutExerciseRow extends DataClass
     }
     map['is_unilateral'] = Variable<bool>(isUnilateral);
     map['pulley'] = Variable<double>(pulley);
+    if (!nullToAbsent || machineId != null) {
+      map['machine_id'] = Variable<String>(machineId);
+    }
     map['is_pr_attempt'] = Variable<bool>(isPrAttempt);
     if (!nullToAbsent || prTargetWeightKg != null) {
       map['pr_target_weight_kg'] = Variable<double>(prTargetWeightKg);
@@ -12584,6 +13132,9 @@ class WorkoutExerciseRow extends DataClass
           : Value(notes),
       isUnilateral: Value(isUnilateral),
       pulley: Value(pulley),
+      machineId: machineId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(machineId),
       isPrAttempt: Value(isPrAttempt),
       prTargetWeightKg: prTargetWeightKg == null && nullToAbsent
           ? const Value.absent()
@@ -12609,6 +13160,7 @@ class WorkoutExerciseRow extends DataClass
       notes: serializer.fromJson<String?>(json['notes']),
       isUnilateral: serializer.fromJson<bool>(json['isUnilateral']),
       pulley: serializer.fromJson<double>(json['pulley']),
+      machineId: serializer.fromJson<String?>(json['machineId']),
       isPrAttempt: serializer.fromJson<bool>(json['isPrAttempt']),
       prTargetWeightKg: serializer.fromJson<double?>(json['prTargetWeightKg']),
       prResult: serializer.fromJson<String?>(json['prResult']),
@@ -12627,6 +13179,7 @@ class WorkoutExerciseRow extends DataClass
       'notes': serializer.toJson<String?>(notes),
       'isUnilateral': serializer.toJson<bool>(isUnilateral),
       'pulley': serializer.toJson<double>(pulley),
+      'machineId': serializer.toJson<String?>(machineId),
       'isPrAttempt': serializer.toJson<bool>(isPrAttempt),
       'prTargetWeightKg': serializer.toJson<double?>(prTargetWeightKg),
       'prResult': serializer.toJson<String?>(prResult),
@@ -12643,6 +13196,7 @@ class WorkoutExerciseRow extends DataClass
     Value<String?> notes = const Value.absent(),
     bool? isUnilateral,
     double? pulley,
+    Value<String?> machineId = const Value.absent(),
     bool? isPrAttempt,
     Value<double?> prTargetWeightKg = const Value.absent(),
     Value<String?> prResult = const Value.absent(),
@@ -12658,6 +13212,7 @@ class WorkoutExerciseRow extends DataClass
     notes: notes.present ? notes.value : this.notes,
     isUnilateral: isUnilateral ?? this.isUnilateral,
     pulley: pulley ?? this.pulley,
+    machineId: machineId.present ? machineId.value : this.machineId,
     isPrAttempt: isPrAttempt ?? this.isPrAttempt,
     prTargetWeightKg: prTargetWeightKg.present
         ? prTargetWeightKg.value
@@ -12683,6 +13238,7 @@ class WorkoutExerciseRow extends DataClass
           ? data.isUnilateral.value
           : this.isUnilateral,
       pulley: data.pulley.present ? data.pulley.value : this.pulley,
+      machineId: data.machineId.present ? data.machineId.value : this.machineId,
       isPrAttempt: data.isPrAttempt.present
           ? data.isPrAttempt.value
           : this.isPrAttempt,
@@ -12705,6 +13261,7 @@ class WorkoutExerciseRow extends DataClass
           ..write('notes: $notes, ')
           ..write('isUnilateral: $isUnilateral, ')
           ..write('pulley: $pulley, ')
+          ..write('machineId: $machineId, ')
           ..write('isPrAttempt: $isPrAttempt, ')
           ..write('prTargetWeightKg: $prTargetWeightKg, ')
           ..write('prResult: $prResult')
@@ -12723,6 +13280,7 @@ class WorkoutExerciseRow extends DataClass
     notes,
     isUnilateral,
     pulley,
+    machineId,
     isPrAttempt,
     prTargetWeightKg,
     prResult,
@@ -12740,6 +13298,7 @@ class WorkoutExerciseRow extends DataClass
           other.notes == this.notes &&
           other.isUnilateral == this.isUnilateral &&
           other.pulley == this.pulley &&
+          other.machineId == this.machineId &&
           other.isPrAttempt == this.isPrAttempt &&
           other.prTargetWeightKg == this.prTargetWeightKg &&
           other.prResult == this.prResult);
@@ -12756,6 +13315,7 @@ class WorkoutExercisesTableCompanion
   final Value<String?> notes;
   final Value<bool> isUnilateral;
   final Value<double> pulley;
+  final Value<String?> machineId;
   final Value<bool> isPrAttempt;
   final Value<double?> prTargetWeightKg;
   final Value<String?> prResult;
@@ -12770,6 +13330,7 @@ class WorkoutExercisesTableCompanion
     this.notes = const Value.absent(),
     this.isUnilateral = const Value.absent(),
     this.pulley = const Value.absent(),
+    this.machineId = const Value.absent(),
     this.isPrAttempt = const Value.absent(),
     this.prTargetWeightKg = const Value.absent(),
     this.prResult = const Value.absent(),
@@ -12785,6 +13346,7 @@ class WorkoutExercisesTableCompanion
     this.notes = const Value.absent(),
     this.isUnilateral = const Value.absent(),
     this.pulley = const Value.absent(),
+    this.machineId = const Value.absent(),
     this.isPrAttempt = const Value.absent(),
     this.prTargetWeightKg = const Value.absent(),
     this.prResult = const Value.absent(),
@@ -12803,6 +13365,7 @@ class WorkoutExercisesTableCompanion
     Expression<String>? notes,
     Expression<bool>? isUnilateral,
     Expression<double>? pulley,
+    Expression<String>? machineId,
     Expression<bool>? isPrAttempt,
     Expression<double>? prTargetWeightKg,
     Expression<String>? prResult,
@@ -12818,6 +13381,7 @@ class WorkoutExercisesTableCompanion
       if (notes != null) 'notes': notes,
       if (isUnilateral != null) 'is_unilateral': isUnilateral,
       if (pulley != null) 'pulley': pulley,
+      if (machineId != null) 'machine_id': machineId,
       if (isPrAttempt != null) 'is_pr_attempt': isPrAttempt,
       if (prTargetWeightKg != null) 'pr_target_weight_kg': prTargetWeightKg,
       if (prResult != null) 'pr_result': prResult,
@@ -12835,6 +13399,7 @@ class WorkoutExercisesTableCompanion
     Value<String?>? notes,
     Value<bool>? isUnilateral,
     Value<double>? pulley,
+    Value<String?>? machineId,
     Value<bool>? isPrAttempt,
     Value<double?>? prTargetWeightKg,
     Value<String?>? prResult,
@@ -12850,6 +13415,7 @@ class WorkoutExercisesTableCompanion
       notes: notes ?? this.notes,
       isUnilateral: isUnilateral ?? this.isUnilateral,
       pulley: pulley ?? this.pulley,
+      machineId: machineId ?? this.machineId,
       isPrAttempt: isPrAttempt ?? this.isPrAttempt,
       prTargetWeightKg: prTargetWeightKg ?? this.prTargetWeightKg,
       prResult: prResult ?? this.prResult,
@@ -12887,6 +13453,9 @@ class WorkoutExercisesTableCompanion
     if (pulley.present) {
       map['pulley'] = Variable<double>(pulley.value);
     }
+    if (machineId.present) {
+      map['machine_id'] = Variable<String>(machineId.value);
+    }
     if (isPrAttempt.present) {
       map['is_pr_attempt'] = Variable<bool>(isPrAttempt.value);
     }
@@ -12914,6 +13483,7 @@ class WorkoutExercisesTableCompanion
           ..write('notes: $notes, ')
           ..write('isUnilateral: $isUnilateral, ')
           ..write('pulley: $pulley, ')
+          ..write('machineId: $machineId, ')
           ..write('isPrAttempt: $isPrAttempt, ')
           ..write('prTargetWeightKg: $prTargetWeightKg, ')
           ..write('prResult: $prResult, ')
@@ -28083,6 +28653,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $ExercisesTableTable exercisesTable = $ExercisesTableTable(this);
+  late final $ExerciseMachinesTableTable exerciseMachinesTable =
+      $ExerciseMachinesTableTable(this);
   late final $CustomMusclesTableTable customMusclesTable =
       $CustomMusclesTableTable(this);
   late final $CustomEquipmentTableTable customEquipmentTable =
@@ -28169,6 +28741,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $WaterDaysTableTable waterDaysTable = $WaterDaysTableTable(this);
   late final $NutritionHealthQueueTableTable nutritionHealthQueueTable =
       $NutritionHealthQueueTableTable(this);
+  late final Index idxExerciseMachinesExercise = Index(
+    'idx_exercise_machines_exercise',
+    'CREATE INDEX idx_exercise_machines_exercise ON exercise_machines (exercise_id)',
+  );
   late final Index idxRoutineExercisesRoutine = Index(
     'idx_routine_exercises_routine',
     'CREATE INDEX idx_routine_exercises_routine ON routine_exercises (routine_id)',
@@ -28233,6 +28809,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final ExercisesDao exercisesDao = ExercisesDao(this as AppDatabase);
   late final RoutinesDao routinesDao = RoutinesDao(this as AppDatabase);
   late final WorkoutsDao workoutsDao = WorkoutsDao(this as AppDatabase);
+  late final MachinesDao machinesDao = MachinesDao(this as AppDatabase);
   late final RecordsDao recordsDao = RecordsDao(this as AppDatabase);
   late final ChatDao chatDao = ChatDao(this as AppDatabase);
   late final RecoveryDao recoveryDao = RecoveryDao(this as AppDatabase);
@@ -28256,6 +28833,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     userProfileTable,
     appSettingsTable,
     exercisesTable,
+    exerciseMachinesTable,
     customMusclesTable,
     customEquipmentTable,
     customCategoriesTable,
@@ -28297,6 +28875,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     foodMealItemsTable,
     waterDaysTable,
     nutritionHealthQueueTable,
+    idxExerciseMachinesExercise,
     idxRoutineExercisesRoutine,
     idxRoutineSetsRoutineExercise,
     idxRoutineVersionsRoutine,
@@ -28315,6 +28894,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'exercises',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('exercise_machines', kind: UpdateKind.delete)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'chat_threads',
@@ -28363,6 +28949,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('workout_exercises', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'exercise_machines',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('workout_exercises', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -30567,6 +31160,7 @@ typedef $$ExercisesTableTableCreateCompanionBuilder =
       Value<bool> isFavourite,
       Value<double?> goalKg,
       Value<double?> pulley,
+      Value<String?> machineId,
       required int createdAt,
       Value<int> rowid,
     });
@@ -30590,6 +31184,7 @@ typedef $$ExercisesTableTableUpdateCompanionBuilder =
       Value<bool> isFavourite,
       Value<double?> goalKg,
       Value<double?> pulley,
+      Value<String?> machineId,
       Value<int> createdAt,
       Value<int> rowid,
     });
@@ -30601,6 +31196,31 @@ final class $$ExercisesTableTableReferences
     super.$_table,
     super.$_typedResult,
   );
+
+  static MultiTypedResultKey<
+    $ExerciseMachinesTableTable,
+    List<ExerciseMachineRow>
+  >
+  _exerciseMachinesTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.exerciseMachinesTable,
+        aliasName: 'exercises__id__exercise_machines__exercise_id',
+      );
+
+  $$ExerciseMachinesTableTableProcessedTableManager
+  get exerciseMachinesTableRefs {
+    final manager = $$ExerciseMachinesTableTableTableManager(
+      $_db,
+      $_db.exerciseMachinesTable,
+    ).filter((f) => f.exerciseId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _exerciseMachinesTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<
     $RoutineExercisesTableTable,
@@ -30777,10 +31397,41 @@ class $$ExercisesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get machineId => $composableBuilder(
+    column: $table.machineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> exerciseMachinesTableRefs(
+    Expression<bool> Function($$ExerciseMachinesTableTableFilterComposer f) f,
+  ) {
+    final $$ExerciseMachinesTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.exerciseMachinesTable,
+          getReferencedColumn: (t) => t.exerciseId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ExerciseMachinesTableTableFilterComposer(
+                $db: $db,
+                $table: $db.exerciseMachinesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 
   Expression<bool> routineExercisesTableRefs(
     Expression<bool> Function($$RoutineExercisesTableTableFilterComposer f) f,
@@ -30959,6 +31610,11 @@ class $$ExercisesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get machineId => $composableBuilder(
+    column: $table.machineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -31050,8 +31706,37 @@ class $$ExercisesTableTableAnnotationComposer
   GeneratedColumn<double> get pulley =>
       $composableBuilder(column: $table.pulley, builder: (column) => column);
 
+  GeneratedColumn<String> get machineId =>
+      $composableBuilder(column: $table.machineId, builder: (column) => column);
+
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> exerciseMachinesTableRefs<T extends Object>(
+    Expression<T> Function($$ExerciseMachinesTableTableAnnotationComposer a) f,
+  ) {
+    final $$ExerciseMachinesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.exerciseMachinesTable,
+          getReferencedColumn: (t) => t.exerciseId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ExerciseMachinesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.exerciseMachinesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 
   Expression<T> routineExercisesTableRefs<T extends Object>(
     Expression<T> Function($$RoutineExercisesTableTableAnnotationComposer a) f,
@@ -31146,6 +31831,7 @@ class $$ExercisesTableTableTableManager
           (ExerciseRow, $$ExercisesTableTableReferences),
           ExerciseRow,
           PrefetchHooks Function({
+            bool exerciseMachinesTableRefs,
             bool routineExercisesTableRefs,
             bool workoutExercisesTableRefs,
             bool personalRecordsTableRefs,
@@ -31184,6 +31870,7 @@ class $$ExercisesTableTableTableManager
                 Value<bool> isFavourite = const Value.absent(),
                 Value<double?> goalKg = const Value.absent(),
                 Value<double?> pulley = const Value.absent(),
+                Value<String?> machineId = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesTableCompanion(
@@ -31205,6 +31892,7 @@ class $$ExercisesTableTableTableManager
                 isFavourite: isFavourite,
                 goalKg: goalKg,
                 pulley: pulley,
+                machineId: machineId,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -31228,6 +31916,7 @@ class $$ExercisesTableTableTableManager
                 Value<bool> isFavourite = const Value.absent(),
                 Value<double?> goalKg = const Value.absent(),
                 Value<double?> pulley = const Value.absent(),
+                Value<String?> machineId = const Value.absent(),
                 required int createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesTableCompanion.insert(
@@ -31249,6 +31938,7 @@ class $$ExercisesTableTableTableManager
                 isFavourite: isFavourite,
                 goalKg: goalKg,
                 pulley: pulley,
+                machineId: machineId,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -31262,6 +31952,7 @@ class $$ExercisesTableTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
+                exerciseMachinesTableRefs = false,
                 routineExercisesTableRefs = false,
                 workoutExercisesTableRefs = false,
                 personalRecordsTableRefs = false,
@@ -31269,6 +31960,7 @@ class $$ExercisesTableTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (exerciseMachinesTableRefs) db.exerciseMachinesTable,
                     if (routineExercisesTableRefs) db.routineExercisesTable,
                     if (workoutExercisesTableRefs) db.workoutExercisesTable,
                     if (personalRecordsTableRefs) db.personalRecordsTable,
@@ -31276,6 +31968,27 @@ class $$ExercisesTableTableTableManager
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (exerciseMachinesTableRefs)
+                        await $_getPrefetchedData<
+                          ExerciseRow,
+                          $ExercisesTableTable,
+                          ExerciseMachineRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ExercisesTableTableReferences
+                              ._exerciseMachinesTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ExercisesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).exerciseMachinesTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.exerciseId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (routineExercisesTableRefs)
                         await $_getPrefetchedData<
                           ExerciseRow,
@@ -31360,10 +32073,495 @@ typedef $$ExercisesTableTableProcessedTableManager =
       (ExerciseRow, $$ExercisesTableTableReferences),
       ExerciseRow,
       PrefetchHooks Function({
+        bool exerciseMachinesTableRefs,
         bool routineExercisesTableRefs,
         bool workoutExercisesTableRefs,
         bool personalRecordsTableRefs,
       })
+    >;
+typedef $$ExerciseMachinesTableTableCreateCompanionBuilder =
+    ExerciseMachinesTableCompanion Function({
+      required String id,
+      required String exerciseId,
+      required String name,
+      Value<String?> setup,
+      Value<double> pulley,
+      Value<bool> isArchived,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$ExerciseMachinesTableTableUpdateCompanionBuilder =
+    ExerciseMachinesTableCompanion Function({
+      Value<String> id,
+      Value<String> exerciseId,
+      Value<String> name,
+      Value<String?> setup,
+      Value<double> pulley,
+      Value<bool> isArchived,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$ExerciseMachinesTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ExerciseMachinesTableTable,
+          ExerciseMachineRow
+        > {
+  $$ExerciseMachinesTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ExercisesTableTable _exerciseIdTable(_$AppDatabase db) => db
+      .exercisesTable
+      .createAlias('exercise_machines__exercise_id__exercises__id');
+
+  $$ExercisesTableTableProcessedTableManager get exerciseId {
+    final $_column = $_itemColumn<String>('exercise_id')!;
+
+    final manager = $$ExercisesTableTableTableManager(
+      $_db,
+      $_db.exercisesTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_exerciseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $WorkoutExercisesTableTable,
+    List<WorkoutExerciseRow>
+  >
+  _workoutExercisesTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.workoutExercisesTable,
+        aliasName: 'exercise_machines__id__workout_exercises__machine_id',
+      );
+
+  $$WorkoutExercisesTableTableProcessedTableManager
+  get workoutExercisesTableRefs {
+    final manager = $$WorkoutExercisesTableTableTableManager(
+      $_db,
+      $_db.workoutExercisesTable,
+    ).filter((f) => f.machineId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _workoutExercisesTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ExerciseMachinesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $ExerciseMachinesTableTable> {
+  $$ExerciseMachinesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get setup => $composableBuilder(
+    column: $table.setup,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get pulley => $composableBuilder(
+    column: $table.pulley,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ExercisesTableTableFilterComposer get exerciseId {
+    final $$ExercisesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exerciseId,
+      referencedTable: $db.exercisesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExercisesTableTableFilterComposer(
+            $db: $db,
+            $table: $db.exercisesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> workoutExercisesTableRefs(
+    Expression<bool> Function($$WorkoutExercisesTableTableFilterComposer f) f,
+  ) {
+    final $$WorkoutExercisesTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.workoutExercisesTable,
+          getReferencedColumn: (t) => t.machineId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$WorkoutExercisesTableTableFilterComposer(
+                $db: $db,
+                $table: $db.workoutExercisesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ExerciseMachinesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExerciseMachinesTableTable> {
+  $$ExerciseMachinesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get setup => $composableBuilder(
+    column: $table.setup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get pulley => $composableBuilder(
+    column: $table.pulley,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ExercisesTableTableOrderingComposer get exerciseId {
+    final $$ExercisesTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exerciseId,
+      referencedTable: $db.exercisesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExercisesTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.exercisesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ExerciseMachinesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExerciseMachinesTableTable> {
+  $$ExerciseMachinesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get setup =>
+      $composableBuilder(column: $table.setup, builder: (column) => column);
+
+  GeneratedColumn<double> get pulley =>
+      $composableBuilder(column: $table.pulley, builder: (column) => column);
+
+  GeneratedColumn<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ExercisesTableTableAnnotationComposer get exerciseId {
+    final $$ExercisesTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exerciseId,
+      referencedTable: $db.exercisesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExercisesTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.exercisesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> workoutExercisesTableRefs<T extends Object>(
+    Expression<T> Function($$WorkoutExercisesTableTableAnnotationComposer a) f,
+  ) {
+    final $$WorkoutExercisesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.workoutExercisesTable,
+          getReferencedColumn: (t) => t.machineId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$WorkoutExercisesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.workoutExercisesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ExerciseMachinesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExerciseMachinesTableTable,
+          ExerciseMachineRow,
+          $$ExerciseMachinesTableTableFilterComposer,
+          $$ExerciseMachinesTableTableOrderingComposer,
+          $$ExerciseMachinesTableTableAnnotationComposer,
+          $$ExerciseMachinesTableTableCreateCompanionBuilder,
+          $$ExerciseMachinesTableTableUpdateCompanionBuilder,
+          (ExerciseMachineRow, $$ExerciseMachinesTableTableReferences),
+          ExerciseMachineRow,
+          PrefetchHooks Function({
+            bool exerciseId,
+            bool workoutExercisesTableRefs,
+          })
+        > {
+  $$ExerciseMachinesTableTableTableManager(
+    _$AppDatabase db,
+    $ExerciseMachinesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExerciseMachinesTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ExerciseMachinesTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ExerciseMachinesTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> exerciseId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> setup = const Value.absent(),
+                Value<double> pulley = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExerciseMachinesTableCompanion(
+                id: id,
+                exerciseId: exerciseId,
+                name: name,
+                setup: setup,
+                pulley: pulley,
+                isArchived: isArchived,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String exerciseId,
+                required String name,
+                Value<String?> setup = const Value.absent(),
+                Value<double> pulley = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ExerciseMachinesTableCompanion.insert(
+                id: id,
+                exerciseId: exerciseId,
+                name: name,
+                setup: setup,
+                pulley: pulley,
+                isArchived: isArchived,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ExerciseMachinesTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({exerciseId = false, workoutExercisesTableRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (workoutExercisesTableRefs) db.workoutExercisesTable,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (exerciseId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.exerciseId,
+                            referencedTable:
+                                $$ExerciseMachinesTableTableReferences
+                                    ._exerciseIdTable(db),
+                            referencedColumn:
+                                $$ExerciseMachinesTableTableReferences
+                                    ._exerciseIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (workoutExercisesTableRefs)
+                        await $_getPrefetchedData<
+                          ExerciseMachineRow,
+                          $ExerciseMachinesTableTable,
+                          WorkoutExerciseRow
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$ExerciseMachinesTableTableReferences
+                                  ._workoutExercisesTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ExerciseMachinesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).workoutExercisesTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.machineId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ExerciseMachinesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExerciseMachinesTableTable,
+      ExerciseMachineRow,
+      $$ExerciseMachinesTableTableFilterComposer,
+      $$ExerciseMachinesTableTableOrderingComposer,
+      $$ExerciseMachinesTableTableAnnotationComposer,
+      $$ExerciseMachinesTableTableCreateCompanionBuilder,
+      $$ExerciseMachinesTableTableUpdateCompanionBuilder,
+      (ExerciseMachineRow, $$ExerciseMachinesTableTableReferences),
+      ExerciseMachineRow,
+      PrefetchHooks Function({bool exerciseId, bool workoutExercisesTableRefs})
     >;
 typedef $$CustomMusclesTableTableCreateCompanionBuilder =
     CustomMusclesTableCompanion Function({
@@ -36026,6 +37224,7 @@ typedef $$WorkoutExercisesTableTableCreateCompanionBuilder =
       Value<String?> notes,
       Value<bool> isUnilateral,
       Value<double> pulley,
+      Value<String?> machineId,
       Value<bool> isPrAttempt,
       Value<double?> prTargetWeightKg,
       Value<String?> prResult,
@@ -36042,6 +37241,7 @@ typedef $$WorkoutExercisesTableTableUpdateCompanionBuilder =
       Value<String?> notes,
       Value<bool> isUnilateral,
       Value<double> pulley,
+      Value<String?> machineId,
       Value<bool> isPrAttempt,
       Value<double?> prTargetWeightKg,
       Value<String?> prResult,
@@ -36091,6 +37291,24 @@ final class $$WorkoutExercisesTableTableReferences
       $_db.exercisesTable,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_exerciseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ExerciseMachinesTableTable _machineIdTable(_$AppDatabase db) => db
+      .exerciseMachinesTable
+      .createAlias('workout_exercises__machine_id__exercise_machines__id');
+
+  $$ExerciseMachinesTableTableProcessedTableManager? get machineId {
+    final $_column = $_itemColumn<String>('machine_id');
+    if ($_column == null) return null;
+    final manager = $$ExerciseMachinesTableTableTableManager(
+      $_db,
+      $_db.exerciseMachinesTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_machineIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -36220,6 +37438,30 @@ class $$WorkoutExercisesTableTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return composer;
+  }
+
+  $$ExerciseMachinesTableTableFilterComposer get machineId {
+    final $$ExerciseMachinesTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.machineId,
+          referencedTable: $db.exerciseMachinesTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ExerciseMachinesTableTableFilterComposer(
+                $db: $db,
+                $table: $db.exerciseMachinesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return composer;
   }
 
@@ -36353,6 +37595,30 @@ class $$WorkoutExercisesTableTableOrderingComposer
     );
     return composer;
   }
+
+  $$ExerciseMachinesTableTableOrderingComposer get machineId {
+    final $$ExerciseMachinesTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.machineId,
+          referencedTable: $db.exerciseMachinesTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ExerciseMachinesTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.exerciseMachinesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
 }
 
 class $$WorkoutExercisesTableTableAnnotationComposer
@@ -36450,6 +37716,30 @@ class $$WorkoutExercisesTableTableAnnotationComposer
     return composer;
   }
 
+  $$ExerciseMachinesTableTableAnnotationComposer get machineId {
+    final $$ExerciseMachinesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.machineId,
+          referencedTable: $db.exerciseMachinesTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ExerciseMachinesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.exerciseMachinesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
   Expression<T> workoutSetsTableRefs<T extends Object>(
     Expression<T> Function($$WorkoutSetsTableTableAnnotationComposer a) f,
   ) {
@@ -36492,6 +37782,7 @@ class $$WorkoutExercisesTableTableTableManager
           PrefetchHooks Function({
             bool workoutId,
             bool exerciseId,
+            bool machineId,
             bool workoutSetsTableRefs,
           })
         > {
@@ -36528,6 +37819,7 @@ class $$WorkoutExercisesTableTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<bool> isUnilateral = const Value.absent(),
                 Value<double> pulley = const Value.absent(),
+                Value<String?> machineId = const Value.absent(),
                 Value<bool> isPrAttempt = const Value.absent(),
                 Value<double?> prTargetWeightKg = const Value.absent(),
                 Value<String?> prResult = const Value.absent(),
@@ -36542,6 +37834,7 @@ class $$WorkoutExercisesTableTableTableManager
                 notes: notes,
                 isUnilateral: isUnilateral,
                 pulley: pulley,
+                machineId: machineId,
                 isPrAttempt: isPrAttempt,
                 prTargetWeightKg: prTargetWeightKg,
                 prResult: prResult,
@@ -36558,6 +37851,7 @@ class $$WorkoutExercisesTableTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<bool> isUnilateral = const Value.absent(),
                 Value<double> pulley = const Value.absent(),
+                Value<String?> machineId = const Value.absent(),
                 Value<bool> isPrAttempt = const Value.absent(),
                 Value<double?> prTargetWeightKg = const Value.absent(),
                 Value<String?> prResult = const Value.absent(),
@@ -36572,6 +37866,7 @@ class $$WorkoutExercisesTableTableTableManager
                 notes: notes,
                 isUnilateral: isUnilateral,
                 pulley: pulley,
+                machineId: machineId,
                 isPrAttempt: isPrAttempt,
                 prTargetWeightKg: prTargetWeightKg,
                 prResult: prResult,
@@ -36589,6 +37884,7 @@ class $$WorkoutExercisesTableTableTableManager
               ({
                 workoutId = false,
                 exerciseId = false,
+                machineId = false,
                 workoutSetsTableRefs = false,
               }) {
                 return PrefetchHooks(
@@ -36635,6 +37931,19 @@ class $$WorkoutExercisesTableTableTableManager
                             referencedColumn:
                                 $$WorkoutExercisesTableTableReferences
                                     ._exerciseIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (machineId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.machineId,
+                            referencedTable:
+                                $$WorkoutExercisesTableTableReferences
+                                    ._machineIdTable(db),
+                            referencedColumn:
+                                $$WorkoutExercisesTableTableReferences
+                                    ._machineIdTable(db)
                                     .id,
                           ) as T;
                         }
@@ -36688,6 +37997,7 @@ typedef $$WorkoutExercisesTableTableProcessedTableManager =
       PrefetchHooks Function({
         bool workoutId,
         bool exerciseId,
+        bool machineId,
         bool workoutSetsTableRefs,
       })
     >;
@@ -46471,6 +47781,8 @@ class $AppDatabaseManager {
       $$AppSettingsTableTableTableManager(_db, _db.appSettingsTable);
   $$ExercisesTableTableTableManager get exercisesTable =>
       $$ExercisesTableTableTableManager(_db, _db.exercisesTable);
+  $$ExerciseMachinesTableTableTableManager get exerciseMachinesTable =>
+      $$ExerciseMachinesTableTableTableManager(_db, _db.exerciseMachinesTable);
   $$CustomMusclesTableTableTableManager get customMusclesTable =>
       $$CustomMusclesTableTableTableManager(_db, _db.customMusclesTable);
   $$CustomEquipmentTableTableTableManager get customEquipmentTable =>

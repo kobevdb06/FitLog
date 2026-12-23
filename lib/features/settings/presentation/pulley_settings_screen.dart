@@ -12,6 +12,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../exercises/presentation/exercise_providers.dart';
+import '../../exercises/presentation/machines.dart';
 import '../../exercises/presentation/pulley.dart';
 
 /// Pulleys: what a new exercise starts with, where the choice stands while
@@ -27,6 +28,7 @@ class PulleySettingsScreen extends ConsumerWidget {
     }
     final formatters = ref.watch(formattersProvider);
     final exercises = ref.watch(exercisesWithPulleyProvider).value ?? const [];
+    final machines = ref.watch(machinesByIdProvider).value ?? const {};
 
     Future<void> update(AppSettingsTableCompanion changes) =>
         ref.read(databaseProvider).settingsDao.updateSettings(changes);
@@ -91,36 +93,15 @@ class PulleySettingsScreen extends ConsumerWidget {
           for (final exercise in exercises)
             ListTile(
               title: Text(exercise.name),
-              subtitle: Text(Formatters.pulleyName(exercise.usualPulley)),
+              subtitle: Text(
+                machineOf(machines[exercise.machineId], exercise.usualPulley) ??
+                    Formatters.pulleyName(1),
+              ),
               trailing: const RowArrow(),
-              onTap: () => _change(context, ref, exercise),
+              onTap: () => changeUsualMachine(context, ref, exercise),
             ),
         ],
       ),
     );
-  }
-
-  Future<void> _change(
-    BuildContext context,
-    WidgetRef ref,
-    ExerciseRow exercise,
-  ) async {
-    final pulley = await pickPulley(context, current: exercise.usualPulley);
-    if (pulley == null || pulley == exercise.usualPulley || !context.mounted) {
-      return;
-    }
-    final dao = ref.read(databaseProvider).workoutsDao;
-    final before = await dao.sessionsWithWeight(exercise.id, notOn: pulley);
-    if (!context.mounted) return;
-    // Never done: the weights in its routines are what a stack said.
-    final numbersStand =
-        before == 0 ||
-        await askEarlierSessions(
-          context,
-          ref,
-          exercise: exercise,
-          pulley: pulley,
-        );
-    await dao.setUsualPulley(exercise.id, pulley, numbersStand: numbersStand);
   }
 }

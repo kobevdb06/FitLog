@@ -605,3 +605,14 @@ List<String> decodeSecondaryMuscles(String raw) {
 @riverpod
 Stream<List<ExerciseRow>> exercisesWithPulley(Ref ref) =>
     ref.watch(databaseProvider).exercisesDao.watchWithPulley();
+
+/// The machines of an exercise to choose from.
+@riverpod
+Stream<List<ExerciseMachineRow>> exerciseMachines(Ref ref, String exerciseId) =>
+    ref.watch(databaseProvider).machinesDao.watchMachinesOf(exerciseId);
+
+/// Every machine by id, those taken out of the choice among them: an old
+/// session still names one.
+@riverpod
+Stream<Map<String, ExerciseMachineRow>> machinesById(Ref ref) =>
+    ref.watch(databaseProvider).machinesDao.watchAll();

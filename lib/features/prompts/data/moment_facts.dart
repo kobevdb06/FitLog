@@ -133,6 +133,7 @@ Future<Map<String, Object?>?> _before(
           'name': item.exercise.name,
           'muscle': item.exercise.primaryMuscle,
           if (item.workoutExercise.isUnilateral) 'per_side': true,
+          'machine': ?item.machine?.name,
           if (item.pulley != 1) 'pulley': pulleyFact(item.pulley),
           'superset': ?item.workoutExercise.supersetGroup,
           'sets': [

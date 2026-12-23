@@ -22,6 +22,8 @@ import '../../../core/widgets/numeric_keypad.dart';
 import '../../exercises/presentation/exercise_library_screen.dart';
 import '../../workout/domain/set_columns.dart';
 import 'history_providers.dart';
+import '../../exercises/presentation/exercise_providers.dart';
+import '../../exercises/presentation/machines.dart';
 import '../../exercises/presentation/pulley.dart';
 
 /// Which routine a session added afterwards starts from: `(routineId: null)`
@@ -237,9 +239,32 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
   /// Another machine that day. Only of this session: which one you usually
   /// use is chosen while training, or in the settings.
   Future<void> _pickPulley(PastExercise exercise) async {
-    final pulley = await pickPulley(context, current: exercise.pulley);
-    if (pulley == null || pulley == exercise.pulley || !mounted) return;
-    _change(() => exercise.changePulley(pulley));
+    final own = await ref
+        .read(databaseProvider)
+        .machinesDao
+        .machinesOf(exercise.exercise.id);
+    if (!mounted) return;
+    if (own.isEmpty) {
+      final pulley = await pickPulley(
+        context,
+        current: exercise.pulley,
+        offerMachine: true,
+      );
+      if (pulley == null || pulley == exercise.pulley || !mounted) return;
+      if (pulley != kNewMachine) {
+        _change(() => exercise.changePulley(pulley));
+        return;
+      }
+    }
+    final machine = await pickMachine(
+      context,
+      ref,
+      exercise: exercise.exercise,
+      currentId: exercise.machineId,
+      canEdit: false,
+    );
+    if (machine == null || !mounted) return;
+    _change(() => exercise.changeMachine(machine));
   }
 
   Future<void> _editValue(
@@ -474,6 +499,9 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
               ),
               formatters: formatters.onPulley(draft.exercises[i].pulley),
               settings: ref.watch(settingsProvider).value,
+              machine: ref
+                  .watch(machinesByIdProvider)
+                  .value?[draft.exercises[i].machineId],
               onPulley: () => _pickPulley(draft.exercises[i]),
               onUp: i == 0 ? null : () => _move(draft, i, -1),
               onDown: i == draft.exercises.length - 1
@@ -567,6 +595,7 @@ class _ExerciseCard extends StatelessWidget {
     required this.columns,
     required this.formatters,
     required this.settings,
+    required this.machine,
     required this.onPulley,
     required this.onUp,
     required this.onDown,
@@ -581,6 +610,7 @@ class _ExerciseCard extends StatelessWidget {
   final List<KeypadFieldKind> columns;
   final Formatters formatters;
   final AppSettingsRow? settings;
+  final ExerciseMachineRow? machine;
   final VoidCallback onPulley;
   final VoidCallback? onUp;
   final VoidCallback? onDown;
@@ -592,6 +622,10 @@ class _ExerciseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasLine =
+        machine != null ||
+        exercise.pulley != 1 ||
+        exercise.exercise.showsPulley(settings);
     final theme = Theme.of(context);
     final labels = labelSetsWithSides(
       [for (final s in exercise.sets) (s.type, s.side)],
@@ -619,6 +653,13 @@ class _ExerciseCard extends StatelessWidget {
               PopupMenuButton<VoidCallback>(
                 onSelected: (action) => action(),
                 itemBuilder: (context) => [
+                  // Without a line under the name this is the way to it.
+                  if (exercise.exercise.isOnStack && !hasLine)
+                    menuItem(
+                      value: onPulley,
+                      icon: Icons.fitness_center,
+                      label: 'Toestel kiezen',
+                    ),
                   if (onUp case final up?)
                     menuItem(
                       value: up,
@@ -641,7 +682,14 @@ class _ExerciseCard extends StatelessWidget {
               ),
             ],
           ),
-          if (exercise.pulley != 1 || exercise.exercise.showsPulley(settings))
+          if (machine case final machine?)
+            MachineLine(
+              machine: machine,
+              exercise: exercise.exercise,
+              onTap: onPulley,
+              inset: 0,
+            )
+          else if (hasLine)
             PulleyLine(
               formatters: formatters,
               exampleKg: [for (final s in exercise.sets) s.weightKg ?? 0.0]

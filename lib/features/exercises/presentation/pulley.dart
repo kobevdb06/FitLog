@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
-import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -13,6 +12,7 @@ import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/numeric_keypad.dart';
+import 'machines.dart';
 
 /// The pulleys worth a line of their own; the rest is typed.
 const List<double> kUsualPulleys = [1, 2];
@@ -89,16 +89,19 @@ class PulleyLine extends StatelessWidget {
   }
 }
 
-/// Asks which machine it is. Null when nothing was chosen.
+/// Asks which machine it is. Null when nothing was chosen, [kNewMachine] when
+/// it is one to give a name, which [offerMachine] puts among the answers.
 Future<double?> pickPulley(
   BuildContext context, {
   required double current,
+  bool offerMachine = false,
 }) async {
   final picked = await showAppSheet<double>(
     context: context,
     title: 'Welk toestel is het?',
     large: true,
-    builder: (context) => _PulleyChoices(current: current),
+    builder: (context) =>
+        _PulleyChoices(current: current, offerMachine: offerMachine),
   );
   if (picked != _kOther) return picked;
   if (!context.mounted) return null;
@@ -107,6 +110,9 @@ Future<double?> pickPulley(
 
 /// Stands for "another one", which is typed on the pad.
 const double _kOther = 0;
+
+/// Stands for "a machine with a name of its own".
+const double kNewMachine = -1;
 
 /// Asks for a pulley that is not in the list. Null when it was closed, or
 /// when the number cannot be one.
@@ -140,9 +146,10 @@ Future<double?> typePulley(
 }
 
 class _PulleyChoices extends ConsumerWidget {
-  const _PulleyChoices({required this.current});
+  const _PulleyChoices({required this.current, required this.offerMachine});
 
   final double current;
+  final bool offerMachine;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -227,6 +234,10 @@ class _PulleyChoices extends ConsumerWidget {
                 selected: other,
                 value: _kOther,
               ),
+              if (offerMachine)
+                NewMachineRow(
+                  onTap: () => Navigator.of(context).pop(kNewMachine),
+                ),
             ],
           ),
         ),
@@ -264,6 +275,7 @@ class _PulleyChoices extends ConsumerWidget {
 }
 
 /// Whether the sessions before this one were on a machine like this too.
+/// With a [machineId] it is about that machine, whose pulley was wrong.
 /// False as well when there are none, or when the question was swiped away:
 /// nothing from before changes without a yes.
 Future<bool> askEarlierSessions(
@@ -271,25 +283,32 @@ Future<bool> askEarlierSessions(
   WidgetRef ref, {
   required ExerciseRow exercise,
   required double pulley,
+  String? machineId,
 }) async {
   final times = await ref
       .read(databaseProvider)
       .workoutsDao
-      .sessionsWithWeight(exercise.id, notOn: pulley);
+      .sessionsWithWeight(exercise.id, notOn: pulley, machineId: machineId);
   if (times == 0 || !context.mounted) return false;
   final did =
       'Je deed ${exercise.name} al '
-      '${Formatters.amount(times, 'keer', 'keer')}';
+      '${Formatters.amount(times, 'keer', 'keer')}'
+      '${machineId == null ? '' : ' op dit toestel'}';
   final yes = await ask<bool>(
     context,
     builder: (context) => AskSheet(
       title: 'Ook je vorige trainingen?',
-      message: pulley == 1
-          ? '$did met een katrol. Stond je toen aan een gewoon toestel, dan '
-                'telt FitLog die gewichten weer volledig.'
-          : '$did. Stond je toen aan een toestel met '
-                '${Formatters.pulleyName(pulley).toLowerCase()}, dan telt '
-                'FitLog die gewichten ook ${_counted(pulley)}.',
+      message: switch (pulley) {
+        _ when machineId != null =>
+          '$did. Was de katrol toen al ${Formatters.pulleyName(pulley).split(' ').last}, dan telt FitLog die gewichten ook zo.',
+        1 =>
+          '$did met een katrol. Stond je toen aan een gewoon toestel, dan '
+              'telt FitLog die gewichten weer volledig.',
+        _ =>
+          '$did. Stond je toen aan een toestel met '
+              '${Formatters.pulleyName(pulley).toLowerCase()}, dan telt '
+              'FitLog die gewichten ook ${_counted(pulley)}.',
+      },
       answers: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
@@ -311,39 +330,3 @@ String _counted(double pulley) => switch (pulley) {
   4 => 'voor een kwart',
   _ => 'als ${Formatters.pulleyName(pulley).split(' ').last}',
 };
-
-/// Changes the machine of an exercise in the running session, with the
-/// question about before the first time one is chosen.
-Future<void> changePulley(
-  BuildContext context,
-  WidgetRef ref,
-  WorkoutExerciseDetail detail,
-) async {
-  final pulley = await pickPulley(context, current: detail.pulley);
-  if (pulley == null || pulley == detail.pulley || !context.mounted) return;
-
-  final dao = ref.read(databaseProvider).workoutsDao;
-  // Chosen before: this is another machine, not a correction of what was
-  // typed. Never chosen and never done: the numbers so far are this stack's.
-  var numbersStand = false;
-  if (detail.exercise.pulley == null) {
-    final before = await dao.sessionsWithWeight(
-      detail.exercise.id,
-      notOn: pulley,
-    );
-    if (!context.mounted) return;
-    numbersStand =
-        before == 0 ||
-        await askEarlierSessions(
-          context,
-          ref,
-          exercise: detail.exercise,
-          pulley: pulley,
-        );
-  }
-  await dao.setPulley(
-    detail.workoutExercise.id,
-    pulley,
-    numbersStand: numbersStand,
-  );
-}

@@ -43,6 +43,7 @@ import 'pr_attempt_screen.dart';
 import 'rest_timer_bar.dart';
 import 'warmup_sheet.dart';
 import 'workout_providers.dart';
+import '../../exercises/presentation/machines.dart';
 import '../../exercises/presentation/pulley.dart';
 
 /// Which cell the keypad is editing.
@@ -909,7 +910,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                           onPulley: () {
                             // The pad holds the number of the old machine.
                             setState(() => _target = null);
-                            changePulley(context, ref, exercise);
+                            changeMachine(context, ref, exercise);
                           },
                         );
                       },
@@ -1237,6 +1238,11 @@ class _ExerciseCard extends ConsumerWidget {
       warmup:
           detail.category.hasWeight &&
           detail.category != ExerciseCategory.assistedBodyweight,
+      machine:
+          detail.exercise.isOnStack &&
+          detail.machine == null &&
+          detail.pulley == 1 &&
+          !detail.exercise.showsPulley(settings),
       onMenu: (value) => _onMenu(context, ref, value),
     );
     if (!open) {
@@ -1339,7 +1345,14 @@ class _ExerciseCard extends ConsumerWidget {
         ),
         // A stack with a pulley hides in its number, so it stands there even
         // where you did not ask for the line.
-        if (detail.pulley != 1 || detail.exercise.showsPulley(settings))
+        // One of your own machines says it with its name (DECISIONS 373).
+        if (detail.machine case final machine?)
+          MachineLine(
+            machine: machine,
+            exercise: detail.exercise,
+            onTap: onPulley,
+          )
+        else if (detail.pulley != 1 || detail.exercise.showsPulley(settings))
           PulleyLine(
             formatters: formatters,
             exampleKg: _exampleKg,
@@ -1759,6 +1772,10 @@ class _ExerciseCard extends ConsumerWidget {
           );
         }
 
+      case 'machine':
+        if (!context.mounted) return;
+        await changeMachine(context, ref, detail, pulleyFirst: false);
+
       case 'superset':
         await _toggleSuperset(ref);
 
@@ -1927,6 +1944,7 @@ class _ExerciseMenu extends StatelessWidget {
     required this.detail,
     required this.prAttempts,
     required this.warmup,
+    required this.machine,
     required this.onMenu,
   });
 
@@ -1937,6 +1955,9 @@ class _ExerciseMenu extends StatelessWidget {
 
   /// Whether there is a working weight to warm up to.
   final bool warmup;
+
+  /// Whether to offer the machine here: it has no line under the name.
+  final bool machine;
   final ValueChanged<String> onMenu;
 
   @override
@@ -1981,6 +2002,12 @@ class _ExerciseMenu extends StatelessWidget {
             value: 'warmup',
             icon: Icons.stairs_outlined,
             label: 'Warming-up berekenen',
+          ),
+        if (machine)
+          menuItem(
+            value: 'machine',
+            icon: Icons.fitness_center,
+            label: 'Toestel kiezen',
           ),
         menuItem(
           value: 'fill',

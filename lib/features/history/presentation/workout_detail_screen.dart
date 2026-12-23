@@ -19,6 +19,7 @@ import '../../../core/widgets/numeric_keypad.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../deload/presentation/deload_widgets.dart';
+import '../../exercises/presentation/machines.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import '../../routines/domain/plan_summary.dart';
 import '../../workout/domain/set_columns.dart';
@@ -294,9 +295,10 @@ class _ExerciseBlock extends ConsumerWidget {
                             detail.exercise.name,
                             style: theme.textTheme.titleMedium,
                           ),
-                          if (detail.pulley != 1)
+                          if (machineOf(detail.machine, detail.pulley)
+                              case final machine?)
                             Text(
-                              Formatters.pulleyName(detail.pulley),
+                              machine,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),

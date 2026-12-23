@@ -145,6 +145,9 @@ extension ExercisePulley on ExerciseRow {
 
   bool get isOnMachine => _kind == ExerciseCategory.machine;
 
+  /// Done on something that stands in a gym, so there may be more of them.
+  bool get isOnStack => isOnCable || isOnMachine;
+
   /// The one it is usually done on.
   double get usualPulley => pulley ?? 1;
 
@@ -159,11 +162,15 @@ class WorkoutExerciseDetail {
     required this.workoutExercise,
     required this.exercise,
     required this.sets,
+    this.machine,
   });
 
   final WorkoutExerciseRow workoutExercise;
   final ExerciseRow exercise;
   final List<WorkoutSetRow> sets;
+
+  /// Which of your machines it is on, or null when you did not say.
+  final ExerciseMachineRow? machine;
 
   ExerciseCategory get category => ExerciseCategory.fromWire(exercise.category);
 
@@ -190,6 +197,7 @@ class WorkoutExerciseDetail {
       workoutExercise: workoutExercise,
       exercise: exercise,
       sets: sets ?? this.sets,
+      machine: machine,
     );
   }
 }
@@ -234,11 +242,13 @@ class ExerciseSession {
     required this.workout,
     required this.workoutExercise,
     required this.sets,
+    this.machine,
   });
 
   final WorkoutRow workout;
   final WorkoutExerciseRow workoutExercise;
   final List<WorkoutSetRow> sets;
+  final ExerciseMachineRow? machine;
 
   DateTime get date => DateTime.fromMillisecondsSinceEpoch(workout.startedAt);
 }

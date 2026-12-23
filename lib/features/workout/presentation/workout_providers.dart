@@ -64,7 +64,7 @@ Future<PreviousSession> previousSession(
 String lineUpOf(WorkoutDetail workout) => [
   for (final e in workout.exercises)
     '${e.exercise.id}:${e.workoutExercise.isUnilateral}:'
-        '${e.pulley}:${e.exercise.pulley}',
+        '${e.pulley}:${e.exercise.pulley}:${e.workoutExercise.machineId}',
 ].join(',');
 
 /// The set ids in this workout that produced a personal record.
@@ -773,6 +773,7 @@ class WorkoutController {
       owner.exercise.id,
       excludingWorkoutId: runningWorkoutId,
       side: SetSide.fromWire(row.side),
+      machineId: owner.workoutExercise.machineId,
     );
     if (workingIndex >= previous.length) return null;
     final match = previous[workingIndex];

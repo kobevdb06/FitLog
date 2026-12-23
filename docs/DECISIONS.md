@@ -8393,3 +8393,36 @@ trekt. Bij een katrol van 2:1 voel je de helft van wat er op het toestel staat.
 - De verhouding ligt tussen 0,25 en 10. Wrijving telt niet mee.
 - De coach krijgt het gewicht dat telt, met bij die oefening de uitleg dat het
   toestel iets anders zegt. Niet in de vaste tekst: die gaat met elke vraag mee. De CSV heeft een kolom `katrol`.
+
+## 373. Je toestellen per oefening (schema 74)
+
+In een zaal staat dezelfde oefening op meerdere toestellen, elk met een eigen
+katrol en een eigen stand. Een toestel heeft nu een naam (`exercise_machines`),
+met hoe je het instelt en de katrol. Alleen de naam moet.
+
+- **Wie niets bewaart, merkt niets.** Zonder toestellen blijft de regel van de
+  katrol staan, met *Nieuw toestel* bij in de keuze. Zonder die regel staat
+  *Toestel kiezen* onder het menu van de oefening.
+- **Kies je een toestel, dan krijgen de open sets het gewicht van de laatste
+  keer daar.** Hetzelfde getal voelt op een ander toestel anders, ook bij
+  dezelfde katrol. *Vorige* en het voorstel gaan ook naar die keer. Was je er
+  nog nooit, dan blijven ze even zwaar en komt *Vorige* van je laatste
+  training. Afgevinkte sets en lege vakjes blijven zoals ze zijn. In een
+  deload blijven de lichtere gewichten staan.
+- **Records, volume, grafieken en het doel blijven van de oefening.** Per
+  toestel zouden het er te veel worden om nog iets te zeggen.
+- **De katrol van een toestel wijzigen is een verbetering**: het is hetzelfde
+  toestel, beter beschreven. Deed je er al trainingen op, dan vraagt FitLog of
+  die ook meegaan, en alleen die.
+- **Verwijderen haalt het uit de keuze** (`is_archived`). Oude trainingen
+  houden de naam en de katrol, een lopende gaat verder zonder toestel.
+- **Een toestel hoort bij een oefening.** Een kabel waar je er drie op doet,
+  bewaar je dus drie keer: de stand en het gewicht verschillen toch.
+- **Bij een machine zonder katrol staat er niets over een katrol**, alleen hoe
+  je ze instelt.
+- **Bij *Training bewerken* kun je kiezen en toevoegen, niet wijzigen.** Een
+  andere katrol zou de training aanpassen die je net openhebt. Wat je er
+  kiest, wordt ook niet je gewone toestel.
+- `exercises.machine_id` is het laatste toestel. Geen verwijzing in de
+  database, want het toestel wijst al naar de oefening.
+- De coach krijgt de naam bij de feiten, de CSV een kolom `toestel`.

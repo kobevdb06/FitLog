@@ -863,3 +863,138 @@ final class ExercisesWithPulleyProvider
 
 String _$exercisesWithPulleyHash() =>
     r'244e508b16e437068a279813b3f4afd1f2ba515d';
+
+/// The machines of an exercise to choose from.
+
+@ProviderFor(exerciseMachines)
+final exerciseMachinesProvider = ExerciseMachinesFamily._();
+
+/// The machines of an exercise to choose from.
+
+final class ExerciseMachinesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<ExerciseMachineRow>>,
+          List<ExerciseMachineRow>,
+          Stream<List<ExerciseMachineRow>>
+        >
+    with
+        $FutureModifier<List<ExerciseMachineRow>>,
+        $StreamProvider<List<ExerciseMachineRow>> {
+  /// The machines of an exercise to choose from.
+  ExerciseMachinesProvider._({
+    required ExerciseMachinesFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'exerciseMachinesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$exerciseMachinesHash();
+
+  @override
+  String toString() {
+    return r'exerciseMachinesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<ExerciseMachineRow>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<ExerciseMachineRow>> create(Ref ref) {
+    final argument = this.argument as String;
+    return exerciseMachines(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ExerciseMachinesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$exerciseMachinesHash() => r'91ca7a4c5e3fc969417830b4f2d6bdd5148bf14e';
+
+/// The machines of an exercise to choose from.
+
+final class ExerciseMachinesFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<ExerciseMachineRow>>, String> {
+  ExerciseMachinesFamily._()
+    : super(
+        retry: null,
+        name: r'exerciseMachinesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The machines of an exercise to choose from.
+
+  ExerciseMachinesProvider call(String exerciseId) =>
+      ExerciseMachinesProvider._(argument: exerciseId, from: this);
+
+  @override
+  String toString() => r'exerciseMachinesProvider';
+}
+
+/// Every machine by id, those taken out of the choice among them: an old
+/// session still names one.
+
+@ProviderFor(machinesById)
+final machinesByIdProvider = MachinesByIdProvider._();
+
+/// Every machine by id, those taken out of the choice among them: an old
+/// session still names one.
+
+final class MachinesByIdProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, ExerciseMachineRow>>,
+          Map<String, ExerciseMachineRow>,
+          Stream<Map<String, ExerciseMachineRow>>
+        >
+    with
+        $FutureModifier<Map<String, ExerciseMachineRow>>,
+        $StreamProvider<Map<String, ExerciseMachineRow>> {
+  /// Every machine by id, those taken out of the choice among them: an old
+  /// session still names one.
+  MachinesByIdProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'machinesByIdProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$machinesByIdHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<String, ExerciseMachineRow>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<String, ExerciseMachineRow>> create(Ref ref) {
+    return machinesById(ref);
+  }
+}
+
+String _$machinesByIdHash() => r'4025c24fa12b9241c0d92f53575c96db6173acab';

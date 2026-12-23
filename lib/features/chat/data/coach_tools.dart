@@ -1649,6 +1649,7 @@ class CoachTools {
               'rest_seconds': item.workoutExercise.restSeconds,
               'superset': ?item.workoutExercise.supersetGroup,
               if (item.workoutExercise.isUnilateral) 'per_side': true,
+              'machine': ?item.machine?.name,
               if (item.pulley != 1) 'pulley': pulleyFact(item.pulley),
               'sets': [
                 for (final set in item.sets)
@@ -1710,9 +1711,10 @@ class CoachTools {
           'ws.set_type AS type, ws.weight_kg AS weight, ws.reps AS reps, '
           'ws.duration_seconds AS seconds, ws.distance_m AS distance, '
           'ws.rpe AS rpe, ws.side AS side, w.is_deload AS deload, '
-          'we.pulley AS pulley '
+          'we.pulley AS pulley, em.name AS machine '
           'FROM workout_sets ws '
           'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
+          'LEFT JOIN exercise_machines em ON em.id = we.machine_id '
           'JOIN workouts w ON w.id = we.workout_id '
           'WHERE we.exercise_id = ? '
           'AND (ws.is_completed = 1 OR ws.is_missed = 1) '
@@ -1733,6 +1735,7 @@ class CoachTools {
         () => {
           'date': _day(row.read<int>('at')),
           if (row.read<bool>('deload')) 'deload': true,
+          'machine': ?row.read<String?>('machine'),
           if (row.read<double>('pulley') != 1)
             'pulley': pulleyFact(row.read<double>('pulley')),
           'notes': ?_text(row.read<String?>('notes')),

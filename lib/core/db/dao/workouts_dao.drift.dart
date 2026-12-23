@@ -8,6 +8,8 @@ mixin _$WorkoutsDaoMixin on DatabaseAccessor<AppDatabase> {
   $RoutinesTableTable get routinesTable => attachedDatabase.routinesTable;
   $WorkoutsTableTable get workoutsTable => attachedDatabase.workoutsTable;
   $ExercisesTableTable get exercisesTable => attachedDatabase.exercisesTable;
+  $ExerciseMachinesTableTable get exerciseMachinesTable =>
+      attachedDatabase.exerciseMachinesTable;
   $WorkoutExercisesTableTable get workoutExercisesTable =>
       attachedDatabase.workoutExercisesTable;
   $WorkoutSetsTableTable get workoutSetsTable =>
@@ -37,6 +39,11 @@ class WorkoutsDaoManager {
       $$ExercisesTableTableTableManager(
         _db.attachedDatabase,
         _db.exercisesTable,
+      );
+  $$ExerciseMachinesTableTableTableManager get exerciseMachinesTable =>
+      $$ExerciseMachinesTableTableTableManager(
+        _db.attachedDatabase,
+        _db.exerciseMachinesTable,
       );
   $$WorkoutExercisesTableTableTableManager get workoutExercisesTable =>
       $$WorkoutExercisesTableTableTableManager(

@@ -240,6 +240,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Staat stil sinds'), findsOneWidget);
+    // The first tab is gone, and the list of machines on it closes in the
+    // next tick.
+    await tester.pump(const Duration(milliseconds: 1));
   });
 
   testWidgets('en wat vooruitgaat, krijgt niets', (tester) async {

@@ -98,8 +98,11 @@ class PastExercise {
     this.notes,
     this.isUnilateral = false,
     double? pulley,
+    String? machineId,
     required this.sets,
-  }) : pulley = pulley ?? exercise.usualPulley;
+    // One that was there says itself what it was on, null included.
+  }) : pulley = pulley ?? exercise.usualPulley,
+       machineId = id == null ? machineId ?? exercise.machineId : machineId;
 
   /// The row it came from, or null for an exercise that is new.
   final String? id;
@@ -111,6 +114,9 @@ class PastExercise {
 
   /// The pulley of the machine it was done on.
   double pulley;
+
+  /// Which of your machines it was, or null when you did not say.
+  String? machineId;
   final List<PastSet> sets;
 
   /// Another machine than it said: the numbers stay what the stack read, and
@@ -120,6 +126,11 @@ class PastExercise {
       if (set.weightKg case final kg?) set.weightKg = kg * pulley / to;
     }
     pulley = to;
+  }
+
+  void changeMachine(ExerciseMachineRow to) {
+    changePulley(to.pulley);
+    machineId = to.id;
   }
 
   /// One set more, with the values of the last one - or one for each side
@@ -173,6 +184,7 @@ class PastWorkout {
           notes: e.workoutExercise.notes,
           isUnilateral: e.workoutExercise.isUnilateral,
           pulley: e.workoutExercise.pulley,
+          machineId: e.workoutExercise.machineId,
           sets: [
             for (final s in e.sets)
               PastSet(

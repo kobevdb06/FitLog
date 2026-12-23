@@ -54,6 +54,7 @@ Future<Map<String, Object?>?> buildWorkoutFacts(
           'notes': ?_text(item.workoutExercise.notes),
           'superset': ?item.workoutExercise.supersetGroup,
           if (item.workoutExercise.isUnilateral) 'per_side': true,
+          'machine': ?item.machine?.name,
           if (item.pulley != 1) 'pulley': pulleyFact(item.pulley),
           'target_reps': ?targets[item.exercise.id],
           'sets': [

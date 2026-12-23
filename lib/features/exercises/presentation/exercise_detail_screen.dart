@@ -26,6 +26,7 @@ import '../../prompts/presentation/moment_answer_card.dart';
 import '../../workout/presentation/pr_attempt_screen.dart';
 import 'custom_exercise_screen.dart';
 import 'exercise_providers.dart';
+import 'machines.dart';
 
 /// The eight the app comes with, for the moment the list of your own has not
 /// arrived yet.
@@ -286,6 +287,7 @@ class _InfoTab extends ConsumerWidget {
             ),
           ],
         ),
+        _Machines(exercise: exercise),
         const SectionHeader(
           'Spiergroepen',
           padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
@@ -383,6 +385,61 @@ class _PlateauMark extends ConsumerWidget {
   }
 }
 
+/// The machines you do it on, there for what stands in a gym.
+class _Machines extends ConsumerWidget {
+  const _Machines({required this.exercise});
+
+  final ExerciseRow exercise;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final machines =
+        ref.watch(exerciseMachinesProvider(exercise.id)).value ?? const [];
+    if (machines.isEmpty && !exercise.isOnStack) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(
+          'Toestellen',
+          padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+        ),
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final machine in machines)
+                LooseRow(
+                  title: machine.name,
+                  subtitle: machineSetup(machine, exercise),
+                  trailing: const RowArrow(),
+                  inset: AppSpacing.lg,
+                  onTap: () => editMachine(
+                    context,
+                    ref,
+                    exercise: exercise,
+                    machine: machine,
+                  ),
+                ),
+              NewMachineRow(onTap: () => _add(context, ref)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
+    final machine = await addMachine(context, ref, exercise: exercise);
+    // The first is the one you are on; after that a session says which.
+    if (machine == null || exercise.machineId != null || !context.mounted) {
+      return;
+    }
+    await useMachine(context, ref, exercise: exercise, machine: machine);
+  }
+}
+
 class _HistoryTab extends ConsumerWidget {
   const _HistoryTab({required this.exerciseId});
 
@@ -429,9 +486,13 @@ class _HistoryTab extends ConsumerWidget {
                       Formatters.date(session.date),
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
-                    if (session.workoutExercise.pulley != 1)
+                    if (machineOf(
+                          session.machine,
+                          session.workoutExercise.pulley,
+                        )
+                        case final machine?)
                       Text(
-                        Formatters.pulleyName(session.workoutExercise.pulley),
+                        machine,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),

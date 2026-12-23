@@ -6,6 +6,7 @@ import 'dao/coach_prompts_dao.dart';
 import 'dao/deload_dao.dart';
 import 'dao/exercises_dao.dart';
 import 'dao/health_dao.dart';
+import 'dao/machines_dao.dart';
 import 'dao/nutrition_dao.dart';
 import 'dao/plans_dao.dart';
 import 'dao/records_dao.dart';
@@ -42,6 +43,7 @@ part 'database.drift.dart';
     UserProfileTable,
     AppSettingsTable,
     ExercisesTable,
+    ExerciseMachinesTable,
     CustomMusclesTable,
     CustomEquipmentTable,
     CustomCategoriesTable,
@@ -89,6 +91,7 @@ part 'database.drift.dart';
     ExercisesDao,
     RoutinesDao,
     WorkoutsDao,
+    MachinesDao,
     RecordsDao,
     ChatDao,
     RecoveryDao,
@@ -107,7 +110,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 73;
+  static const int currentSchemaVersion = 74;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -755,6 +758,14 @@ class AppDatabase extends _$AppDatabase {
       await m.addColumn(appSettingsTable, appSettingsTable.defaultPulley);
       await m.addColumn(appSettingsTable, appSettingsTable.pulleyOnCables);
       await m.addColumn(appSettingsTable, appSettingsTable.pulleyOnMachines);
+    }
+    if (from < 74) {
+      // Machines per exercise (DECISIONS 373): none yet. Before the step for
+      // 71 for the same reason.
+      await m.createTable(exerciseMachinesTable);
+      await m.createIndex(idxExerciseMachinesExercise);
+      await m.addColumn(exercisesTable, exercisesTable.machineId);
+      await m.addColumn(workoutExercisesTable, workoutExercisesTable.machineId);
     }
     if (from < 71) {
       // An attempt is a set of its own, with its own outcome. The ones from

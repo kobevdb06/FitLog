@@ -14,6 +14,7 @@ import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../history/presentation/history_providers.dart';
+import '../data/main_lifts_loader.dart';
 import '../data/plateau_loader.dart';
 
 part 'progress_providers.g.dart';
@@ -139,14 +140,6 @@ Stream<List<TrainingBucket>> trainingBuckets(Ref ref, ProgressPeriod period) {
       .map((workouts) => _sumPerBucket(starts, workouts, period.bucketOf));
 }
 
-/// An exercise Voortgang follows, with the row it belongs to.
-class MainLift {
-  const MainLift({required this.exercise, required this.trend});
-
-  final ExerciseRow exercise;
-  final LiftTrend trend;
-}
-
 /// The exercises you did most in [period], at most [kMainLifts].
 ///
 /// A stream: the session you just finished is the newest point of the line.
@@ -156,28 +149,7 @@ Stream<List<MainLift>> mainLifts(Ref ref, ProgressPeriod period) {
   final db = ref.watch(databaseProvider);
   return db.workoutsDao
       .watchProgressSets(since: period.since(DateTime.now()))
-      .asyncMap((sets) async {
-        final weight = await db.recordsDao.weightNearest(DateTime.now());
-        // A deload's lighter sets are not a dip in the line.
-        final trends = liftTrends([
-          for (final set in sets)
-            if (!set.isDeload) set,
-        ], bodyWeightKg: weight?.value);
-        if (trends.isEmpty) return const <MainLift>[];
-        final exercises = {
-          for (final row in await db.exercisesDao.getByIds([
-            for (final trend in trends) trend.exerciseId,
-          ]))
-            row.id: row,
-        };
-        // An archived exercise is one you put away; the next one moves up.
-        return [
-          for (final trend in trends)
-            if (exercises[trend.exerciseId] case final exercise?
-                when !exercise.isArchived)
-              MainLift(exercise: exercise, trend: trend),
-        ].take(kMainLifts).toList();
-      });
+      .asyncMap((sets) => mainLiftsOf(db, sets, at: DateTime.now()));
 }
 
 /// The weight you work towards, per exercise that has one.
@@ -206,20 +178,6 @@ Future<StreakResult> streak(Ref ref) async {
   ref.watch(currentDayProvider);
   final dates = await ref.watch(finishedWorkoutDatesProvider.future);
   return computeStreak(dates);
-}
-
-/// This week in numbers, from Monday at four in the morning.
-@riverpod
-Stream<WeekStats> thisWeekStats(Ref ref) {
-  ref.watch(currentDayProvider);
-  final monday = startOfWeek(trainingDay(DateTime.now()));
-  return ref
-      .watch(databaseProvider)
-      .workoutsDao
-      .watchStatsBetween(
-        trainingDayStart(monday),
-        trainingDayStart(DateTime(monday.year, monday.month, monday.day + 7)),
-      );
 }
 
 @riverpod

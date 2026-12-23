@@ -8,7 +8,7 @@ import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/features/chat/data/ai_client.dart';
 import 'package:fitlog/features/chat/presentation/chat_providers.dart';
 import 'package:fitlog/features/chat/presentation/coach_screen.dart';
-import 'package:fitlog/features/review/presentation/week_review_screen.dart';
+import 'package:fitlog/features/prompts/presentation/overview_screen.dart';
 import 'package:fitlog/routing/routes.dart';
 import 'package:fitlog/routing/router.dart';
 import 'package:flutter/material.dart';
@@ -118,7 +118,7 @@ void main() {
     await pumpApp(tester);
     await openWeek(tester);
 
-    expect(find.byType(WeekReviewScreen), findsOneWidget);
+    expect(find.byType(OverviewScreen), findsOneWidget);
     expect(find.text('28 september tot 4 oktober'), findsOneWidget);
     expect(find.text('De coach over je week'), findsNothing);
   });

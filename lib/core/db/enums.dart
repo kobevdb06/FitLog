@@ -445,7 +445,11 @@ enum CoachMoment {
   idle('idle'),
 
   /// A day and hour of the user's choosing: a message in the chat.
-  free('free');
+  free('free'),
+
+  /// The year overview, on the first of January. Last, because the place of a
+  /// moment is the number of its notification.
+  year('year');
 
   const CoachMoment(this.wire);
 

@@ -14,7 +14,7 @@ typedef PromptExample = ({String label, String prompt});
 /// The headings the settings list the moments under.
 enum MomentGroup {
   workout('Rond een workout'),
-  regular('Elke dag, week en maand'),
+  regular('Elke dag, week, maand en jaar'),
   event('Als er iets gebeurt'),
   chosen('Op jouw moment');
 
@@ -29,6 +29,9 @@ const int kIdleHour = 18;
 
 /// The hour on the first of the month at which the month is looked back on.
 const int kMonthHour = 9;
+
+/// The hour on the first of January at which the year is.
+const int kYearHour = 9;
 
 /// After how many days without training, unless the user chose.
 const int kIdleDaysDefault = 5;
@@ -52,13 +55,15 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.weighing => 'Na een weging',
     CoachMoment.idle => 'Een tijd niet getraind',
     CoachMoment.free => 'Een vrij moment',
+    CoachMoment.year => 'Jaaroverzicht',
   };
 
   MomentGroup get group => switch (this) {
     CoachMoment.before || CoachMoment.workout => MomentGroup.workout,
     CoachMoment.morning ||
     CoachMoment.week ||
-    CoachMoment.month => MomentGroup.regular,
+    CoachMoment.month ||
+    CoachMoment.year => MomentGroup.regular,
     CoachMoment.free => MomentGroup.chosen,
     _ => MomentGroup.event,
   };
@@ -77,6 +82,7 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.weighing => 'Na een weging, bij Gewicht en maten',
     CoachMoment.idle => 'Na een aantal dagen zonder training, in de chat',
     CoachMoment.free => 'Op een dag en uur die jij kiest, in de chat',
+    CoachMoment.year => 'Op 1 januari, op het jaaroverzicht',
   };
 
   /// The two that were already there are on, as they were; a new one is
@@ -103,6 +109,7 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.weighing => 'Na een weging',
     CoachMoment.idle => 'Na een tijd zonder training',
     CoachMoment.free => 'Op jouw moment',
+    CoachMoment.year => 'De coach schrijft over je jaar',
   };
 
   String get switchHint => switch (this) {
@@ -124,6 +131,9 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.idle =>
       'Eén vraag per keer dat je stilvalt, met een melding om 18:00.',
     CoachMoment.free => 'Eén vraag per week, met een melding.',
+    CoachMoment.year =>
+      'Eén vraag per jaar, met een melding op 1 januari. Uit staan er '
+          'alleen de cijfers.',
   };
 
   String get defaultPrompt => switch (this) {
@@ -163,6 +173,9 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.free =>
       'Kijk naar mijn laatste zeven dagen en zeg wat ik de komende dagen het '
           'best doe.',
+    CoachMoment.year =>
+      'Kijk terug op mijn jaar: waar ging ik het meest vooruit, wat bleef '
+          'achter, en wat pak ik volgend jaar anders aan?',
   };
 
   AnswerLength get defaultLength => switch (this) {
@@ -323,6 +336,17 @@ extension CoachMomentText on CoachMoment {
         prompt: 'Wat ging goed en wat niet in mijn laatste zeven dagen?',
       ),
     ],
+    CoachMoment.year => const [
+      (
+        label: 'Kritisch',
+        prompt: 'Wees kritisch over mijn jaar: waar liet ik iets liggen?',
+      ),
+      (
+        label: 'Eén doel',
+        prompt: 'Geef me één doel voor volgend jaar, op basis van dit jaar.',
+      ),
+      (label: 'Trots', prompt: 'Waar mag ik trots op zijn dit jaar?'),
+    ],
   };
 
   /// What the coach writes, in its instruction.
@@ -339,6 +363,7 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.weighing => 'je woord bij een weging',
     CoachMoment.idle => 'een bericht aan iemand die een tijd niet trainde',
     CoachMoment.free => 'een bericht op een moment dat de gebruiker koos',
+    CoachMoment.year => 'het jaaroverzicht',
   };
 
   /// What the facts are, in the coach's instruction.
@@ -355,6 +380,7 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.weighing => 'het gewicht en de training van de laatste weken',
     CoachMoment.idle => 'de laatste trainingen',
     CoachMoment.free => 'de laatste zeven dagen',
+    CoachMoment.year => 'de feiten van het afgelopen jaar',
   };
 
   /// How to read what this moment's facts hold. Not the user's to change:
@@ -406,6 +432,14 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.free =>
       'Het zijn de laatste zeven dagen tot nu: trainingen, sets per '
           'spiergroep, records en nachten.',
+    CoachMoment.year =>
+      'Staat er een previous, dan zijn dat dezelfde waarden van het jaar '
+          'ervoor; anders is er geen heel jaar om mee te vergelijken. Staat '
+          'er een first_workout, dan was dit het eerste jaar, vanaf die dag. '
+          'muscles zijn werksets per spiergroep. main_lifts zijn de '
+          'oefeningen die het vaakst gedaan werden, met de waarde aan het '
+          'begin en het einde van het jaar: de geschatte 1RM in kg (oneRm, '
+          'loadedOneRm), herhalingen (reps) of seconden (hold).',
   };
 }
 
@@ -484,6 +518,13 @@ List<String> momentGets(
       health
           ? 'Je nachten, en HRV, rusthartslag en stappen van je horloge'
           : 'De nachten die je zelf invulde',
+    ],
+    CoachMoment.year => [
+      'Je trainingen van het jaar: aantal, per maand, sets, volume en '
+          'records, naast het jaar ervoor',
+      'Je hoofdoefeningen van begin tot eind, en je langste reeks',
+      'Sets per spiergroep, en je gewicht van begin tot eind',
+      health ? 'Je nachten, ook van je horloge' : 'De nachten die je invulde',
     ],
   },
   if (profile) 'Je leeftijd, geslacht en lengte',

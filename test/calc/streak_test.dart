@@ -84,4 +84,27 @@ void main() {
       expect(result.daysSinceLast, 1);
     });
   });
+
+  group('longestStreak', () {
+    test('the first day trained in the run, not its Monday', () {
+      final longest = longestStreak([
+        DateTime(2026, 3, 4),
+        DateTime(2026, 8, 19),
+        DateTime(2026, 8, 5),
+        DateTime(2026, 8, 7),
+        DateTime(2026, 8, 12),
+      ])!;
+      expect(longest.weeks, 3);
+      expect(longest.since, DateTime(2026, 8, 5));
+    });
+
+    test('of two as long, the first; without a workout nothing', () {
+      final longest = longestStreak([
+        DateTime(2026, 3, 4),
+        DateTime(2026, 8, 5),
+      ])!;
+      expect((longest.weeks, longest.since), (1, DateTime(2026, 3, 4)));
+      expect(longestStreak(const []), isNull);
+    });
+  });
 }

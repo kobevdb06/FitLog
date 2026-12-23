@@ -17,7 +17,7 @@ import 'package:fitlog/features/progress/presentation/sleep_section.dart';
 import 'package:fitlog/features/progress/presentation/sleep_week_screen.dart';
 import 'package:fitlog/features/progress/presentation/progress_screen.dart';
 import 'package:fitlog/features/progress/presentation/recovery_screen.dart';
-import 'package:fitlog/features/review/presentation/week_review_screen.dart';
+import 'package:fitlog/features/prompts/presentation/overview_screen.dart';
 import 'package:fitlog/routing/routes.dart';
 import 'package:fitlog/routing/router.dart';
 import 'package:flutter/material.dart';
@@ -211,7 +211,7 @@ void main() {
 
       final entry = find.descendant(
         of: find.byType(ProgressScreen),
-        matching: find.text('Weekoverzicht'),
+        matching: find.text('Overzicht'),
       );
       await tester.scrollUntilVisible(
         entry,
@@ -226,7 +226,7 @@ void main() {
       await tester.tap(entry);
       await tester.pumpAndSettle();
 
-      expect(find.byType(WeekReviewScreen), findsOneWidget);
+      expect(find.byType(OverviewScreen), findsOneWidget);
       expect(find.text('Deze week'), findsOneWidget);
     });
 

@@ -278,6 +278,35 @@ void main() {
       );
     });
 
+    test(
+      'het jaar op 1 januari, een keer, en alleen als hij aanstaat',
+      () async {
+        await session(DateTime(2026, 10, 12, 18));
+        final newYear = DateTime(2027, 1, 1, 9, 5);
+        Future<List<PromptRun>> run(DateTime now) =>
+            runDuePrompts(db, now: now, clientFactory: client);
+
+        expect(await run(newYear), isEmpty);
+
+        await on(CoachMoment.year);
+        expect(await run(DateTime(2027, 1, 1, 8)), isEmpty, reason: 'te vroeg');
+        final runs = await run(newYear);
+        expect(runs.single.moment, CoachMoment.year);
+        expect(runs.single.subject, '2026');
+        expect(sent.single, contains(r'\"year\":2026'));
+        expect(sent.single, contains(r'\"first_workout\"'));
+        expect(await run(DateTime(2027, 1, 2, 9, 5)), isEmpty);
+      },
+    );
+
+    test('de wekker staat op 1 januari om negen', () {
+      const times = PromptTimes(year: true);
+      expect(times.any, isTrue);
+      expect(times.nextAfter(DateTime(2026, 12, 23)), DateTime(2027, 1, 1, 9));
+      expect(times.nextAfter(DateTime(2027, 1, 1, 9)), DateTime(2028, 1, 1, 9));
+      expect(PromptTimes.fromParams(times.toParams()).year, isTrue);
+    });
+
     test('de maand op de eerste, over de maand ervoor; zonder trainingen '
         'niets', () async {
       await on(CoachMoment.month);

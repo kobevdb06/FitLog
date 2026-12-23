@@ -142,7 +142,8 @@ class MomentAnswerer {
         CoachMoment.before ||
         CoachMoment.planDone ||
         CoachMoment.weighing ||
-        CoachMoment.month => true,
+        CoachMoment.month ||
+        CoachMoment.year => true,
         _ => false,
       },
     );

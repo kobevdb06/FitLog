@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/db/database.dart';
-import 'package:fitlog/features/review/presentation/week_review_screen.dart';
+import 'package:fitlog/features/prompts/presentation/overview_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -146,10 +146,7 @@ void main() {
             size: size,
             textScaler: TextScaler.linear(textScale),
           ),
-          child: WeekReviewScreen(
-            initial: monday,
-            now: DateTime(2026, 10, 6, 9),
-          ),
+          child: OverviewScreen(initial: monday, now: DateTime(2026, 10, 6, 9)),
         ),
       ),
     );

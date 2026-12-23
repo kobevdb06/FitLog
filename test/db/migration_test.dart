@@ -2045,7 +2045,7 @@ void main() {
     await db.close();
 
     final raw = sqlite3.open(file.path);
-    expect(raw.select('PRAGMA user_version').first.values.first, 74);
+    expect(raw.select('PRAGMA user_version').first.values.first, 75);
     raw.close();
   });
 
@@ -2261,7 +2261,7 @@ void main() {
   test('a fresh database is created at the current version', () async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.settingsDao.ensureInitialized();
-    expect(db.schemaVersion, 74);
+    expect(db.schemaVersion, 75);
 
     final keys = await db
         .customSelect('PRAGMA foreign_key_list(personal_records)')
@@ -2861,6 +2861,9 @@ void main() {
       (1, true, false),
     );
 
+    // v75: no year overview opened yet (DECISIONS 374).
+    expect(settings.yearSeen, isNull);
+
     // v74: no machines, and nothing that points at one (DECISIONS 373).
     expect(await db.select(db.exerciseMachinesTable).get(), isEmpty);
     expect(before.exercises.single.machine, isNull);
@@ -2879,6 +2882,8 @@ extension on Database {
     execute('ALTER TABLE workout_exercises DROP COLUMN machine_id');
     execute('ALTER TABLE exercises DROP COLUMN machine_id');
     execute('DROP TABLE exercise_machines');
+    // Schema 75: the year overview that was opened last.
+    execute('ALTER TABLE app_settings DROP COLUMN year_seen');
   }
 
   void dropPulleys() {

@@ -55,7 +55,9 @@ class PeriodHeader extends StatelessWidget {
   /// What the arrows say to who does not see them.
   final String previous;
   final String next;
-  final VoidCallback onPrevious;
+
+  /// Null where there is nothing before it.
+  final VoidCallback? onPrevious;
 
   /// Null where there is nothing after it yet.
   final VoidCallback? onNext;
@@ -118,7 +120,8 @@ class PeriodSwipe extends StatefulWidget {
     required this.child,
   });
 
-  final VoidCallback onPrevious;
+  /// Null where there is nothing before it.
+  final VoidCallback? onPrevious;
 
   /// Null where there is nothing after it yet.
   final VoidCallback? onNext;
@@ -147,7 +150,7 @@ class _PeriodSwipeState extends State<PeriodSwipe>
   void _update(DragUpdateDetails details) {
     _dragged += details.delta.dx;
     if (AppMotion.reduced(context)) return;
-    final open = _dragged > 0 || widget.onNext != null;
+    final open = (_dragged > 0 ? widget.onPrevious : widget.onNext) != null;
     _shift.value = _dragged * (open ? 0.35 : 0.1);
   }
 
@@ -156,7 +159,7 @@ class _PeriodSwipeState extends State<PeriodSwipe>
     final to = flicked ? speed : _dragged;
     if (flicked || _dragged.abs() > _distance) {
       if (to > 0) {
-        widget.onPrevious();
+        widget.onPrevious?.call();
       } else {
         widget.onNext?.call();
       }

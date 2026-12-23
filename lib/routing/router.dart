@@ -17,7 +17,7 @@ import '../features/chat/presentation/coach_settings_screen.dart';
 import '../features/plans/presentation/plan_coach_parts.dart';
 import '../features/plans/presentation/plan_new_screen.dart';
 import '../features/prompts/presentation/coach_prompts_screen.dart';
-import '../features/prompts/presentation/month_review_screen.dart';
+import '../features/prompts/presentation/overview_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/exercises/presentation/custom_exercise_screen.dart';
 import '../features/exercises/presentation/exercise_detail_screen.dart';
@@ -60,7 +60,6 @@ import '../features/settings/presentation/training_settings_screen.dart';
 import '../features/workout/presentation/active_workout_screen.dart';
 import '../features/workout/presentation/rest_timer_screen.dart';
 import '../features/workout/presentation/workout_summary_screen.dart';
-import '../features/review/presentation/week_review_screen.dart';
 import '../features/deload/presentation/deload_settings_screen.dart';
 import '../core/calc/nutrition.dart' show Meal, nutritionDay;
 import '../core/db/database.dart' show FoodDraft;
@@ -278,18 +277,17 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: Routes.monthReview,
         parentNavigatorKey: _rootKey,
-        pageBuilder: (context, state) => appPage(
-          state,
-          MonthReviewScreen(initial: _day(state.uri.queryParameters['start'])),
-        ),
+        pageBuilder: (context, state) => _overview(state, OverviewPeriod.month),
+      ),
+      GoRoute(
+        path: Routes.yearReview,
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => _overview(state, OverviewPeriod.year),
       ),
       GoRoute(
         path: Routes.weekReview,
         parentNavigatorKey: _rootKey,
-        pageBuilder: (context, state) => appPage(
-          state,
-          WeekReviewScreen(initial: _day(state.uri.queryParameters['start'])),
-        ),
+        pageBuilder: (context, state) => _overview(state, OverviewPeriod.week),
       ),
       GoRoute(
         path: Routes.nutrition,
@@ -760,6 +758,15 @@ class StartupFailureScreen extends ConsumerWidget {
     );
   }
 }
+
+/// Overzicht on [period], on the day the address names.
+Page<void> _overview(GoRouterState state, OverviewPeriod period) => appPage(
+  state,
+  OverviewScreen(
+    period: period,
+    initial: _day(state.uri.queryParameters['start']),
+  ),
+);
 
 /// `2026-9-28` back into a date, or null for anything else.
 DateTime? _day(String? value) {

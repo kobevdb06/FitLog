@@ -110,7 +110,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 74;
+  static const int currentSchemaVersion = 75;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -766,6 +766,10 @@ class AppDatabase extends _$AppDatabase {
       await m.createIndex(idxExerciseMachinesExercise);
       await m.addColumn(exercisesTable, exercisesTable.machineId);
       await m.addColumn(workoutExercisesTable, workoutExercisesTable.machineId);
+    }
+    if (from < 75) {
+      // The year overview: none opened yet (DECISIONS 374).
+      await m.addColumn(appSettingsTable, appSettingsTable.yearSeen);
     }
     if (from < 71) {
       // An attempt is a set of its own, with its own outcome. The ones from

@@ -67,7 +67,8 @@ Future<void> saveMomentPrompt(
 bool _alarmed(CoachMoment moment) =>
     moment == CoachMoment.idle ||
     moment == CoachMoment.free ||
-    moment == CoachMoment.month;
+    moment == CoachMoment.month ||
+    moment == CoachMoment.year;
 
 /// Stores [prompt] switched [on] or off, and keeps the alarm in step.
 Future<void> switchMoment(WidgetRef ref, MomentPrompt prompt, bool on) async {

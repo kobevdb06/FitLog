@@ -1121,6 +1121,17 @@ class $AppSettingsTableTable extends AppSettingsTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _yearSeenMeta = const VerificationMeta(
+    'yearSeen',
+  );
+  @override
+  late final GeneratedColumn<int> yearSeen = GeneratedColumn<int>(
+    'year_seen',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _prDefaultExtraAttemptsMeta =
       const VerificationMeta('prDefaultExtraAttempts');
   @override
@@ -1591,6 +1602,7 @@ class $AppSettingsTableTable extends AppSettingsTable
     defaultPulley,
     pulleyOnCables,
     pulleyOnMachines,
+    yearSeen,
     prDefaultExtraAttempts,
     homeLayout,
     anthropicApiKey,
@@ -2061,6 +2073,12 @@ class $AppSettingsTableTable extends AppSettingsTable
           data['pulley_on_machines']!,
           _pulleyOnMachinesMeta,
         ),
+      );
+    }
+    if (data.containsKey('year_seen')) {
+      context.handle(
+        _yearSeenMeta,
+        yearSeen.isAcceptableOrUnknown(data['year_seen']!, _yearSeenMeta),
       );
     }
     if (data.containsKey('pr_default_extra_attempts')) {
@@ -2562,6 +2580,10 @@ class $AppSettingsTableTable extends AppSettingsTable
         DriftSqlType.bool,
         data['${effectivePrefix}pulley_on_machines'],
       )!,
+      yearSeen: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}year_seen'],
+      ),
       prDefaultExtraAttempts: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}pr_default_extra_attempts'],
@@ -2882,6 +2904,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   final bool pulleyOnCables;
   final bool pulleyOnMachines;
 
+  /// The last year whose overview was opened: until then Start points at it
+  /// in the first days of January (DECISIONS 374).
+  final int? yearSeen;
+
   /// How many further attempts to offer after a successful one, 0 to 3.
   final int prDefaultExtraAttempts;
 
@@ -3074,6 +3100,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.defaultPulley,
     required this.pulleyOnCables,
     required this.pulleyOnMachines,
+    this.yearSeen,
     required this.prDefaultExtraAttempts,
     this.homeLayout,
     this.anthropicApiKey,
@@ -3178,6 +3205,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     map['default_pulley'] = Variable<double>(defaultPulley);
     map['pulley_on_cables'] = Variable<bool>(pulleyOnCables);
     map['pulley_on_machines'] = Variable<bool>(pulleyOnMachines);
+    if (!nullToAbsent || yearSeen != null) {
+      map['year_seen'] = Variable<int>(yearSeen);
+    }
     map['pr_default_extra_attempts'] = Variable<int>(prDefaultExtraAttempts);
     if (!nullToAbsent || homeLayout != null) {
       map['home_layout'] = Variable<String>(homeLayout);
@@ -3319,6 +3349,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       defaultPulley: Value(defaultPulley),
       pulleyOnCables: Value(pulleyOnCables),
       pulleyOnMachines: Value(pulleyOnMachines),
+      yearSeen: yearSeen == null && nullToAbsent
+          ? const Value.absent()
+          : Value(yearSeen),
       prDefaultExtraAttempts: Value(prDefaultExtraAttempts),
       homeLayout: homeLayout == null && nullToAbsent
           ? const Value.absent()
@@ -3466,6 +3499,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       defaultPulley: serializer.fromJson<double>(json['defaultPulley']),
       pulleyOnCables: serializer.fromJson<bool>(json['pulleyOnCables']),
       pulleyOnMachines: serializer.fromJson<bool>(json['pulleyOnMachines']),
+      yearSeen: serializer.fromJson<int?>(json['yearSeen']),
       prDefaultExtraAttempts: serializer.fromJson<int>(
         json['prDefaultExtraAttempts'],
       ),
@@ -3578,6 +3612,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'defaultPulley': serializer.toJson<double>(defaultPulley),
       'pulleyOnCables': serializer.toJson<bool>(pulleyOnCables),
       'pulleyOnMachines': serializer.toJson<bool>(pulleyOnMachines),
+      'yearSeen': serializer.toJson<int?>(yearSeen),
       'prDefaultExtraAttempts': serializer.toJson<int>(prDefaultExtraAttempts),
       'homeLayout': serializer.toJson<String?>(homeLayout),
       'anthropicApiKey': serializer.toJson<String?>(anthropicApiKey),
@@ -3670,6 +3705,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     double? defaultPulley,
     bool? pulleyOnCables,
     bool? pulleyOnMachines,
+    Value<int?> yearSeen = const Value.absent(),
     int? prDefaultExtraAttempts,
     Value<String?> homeLayout = const Value.absent(),
     Value<String?> anthropicApiKey = const Value.absent(),
@@ -3766,6 +3802,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     defaultPulley: defaultPulley ?? this.defaultPulley,
     pulleyOnCables: pulleyOnCables ?? this.pulleyOnCables,
     pulleyOnMachines: pulleyOnMachines ?? this.pulleyOnMachines,
+    yearSeen: yearSeen.present ? yearSeen.value : this.yearSeen,
     prDefaultExtraAttempts:
         prDefaultExtraAttempts ?? this.prDefaultExtraAttempts,
     homeLayout: homeLayout.present ? homeLayout.value : this.homeLayout,
@@ -3967,6 +4004,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       pulleyOnMachines: data.pulleyOnMachines.present
           ? data.pulleyOnMachines.value
           : this.pulleyOnMachines,
+      yearSeen: data.yearSeen.present ? data.yearSeen.value : this.yearSeen,
       prDefaultExtraAttempts: data.prDefaultExtraAttempts.present
           ? data.prDefaultExtraAttempts.value
           : this.prDefaultExtraAttempts,
@@ -4117,6 +4155,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('defaultPulley: $defaultPulley, ')
           ..write('pulleyOnCables: $pulleyOnCables, ')
           ..write('pulleyOnMachines: $pulleyOnMachines, ')
+          ..write('yearSeen: $yearSeen, ')
           ..write('prDefaultExtraAttempts: $prDefaultExtraAttempts, ')
           ..write('homeLayout: $homeLayout, ')
           ..write('anthropicApiKey: $anthropicApiKey, ')
@@ -4207,6 +4246,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     defaultPulley,
     pulleyOnCables,
     pulleyOnMachines,
+    yearSeen,
     prDefaultExtraAttempts,
     homeLayout,
     anthropicApiKey,
@@ -4296,6 +4336,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.defaultPulley == this.defaultPulley &&
           other.pulleyOnCables == this.pulleyOnCables &&
           other.pulleyOnMachines == this.pulleyOnMachines &&
+          other.yearSeen == this.yearSeen &&
           other.prDefaultExtraAttempts == this.prDefaultExtraAttempts &&
           other.homeLayout == this.homeLayout &&
           other.anthropicApiKey == this.anthropicApiKey &&
@@ -4383,6 +4424,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<double> defaultPulley;
   final Value<bool> pulleyOnCables;
   final Value<bool> pulleyOnMachines;
+  final Value<int?> yearSeen;
   final Value<int> prDefaultExtraAttempts;
   final Value<String?> homeLayout;
   final Value<String?> anthropicApiKey;
@@ -4469,6 +4511,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.defaultPulley = const Value.absent(),
     this.pulleyOnCables = const Value.absent(),
     this.pulleyOnMachines = const Value.absent(),
+    this.yearSeen = const Value.absent(),
     this.prDefaultExtraAttempts = const Value.absent(),
     this.homeLayout = const Value.absent(),
     this.anthropicApiKey = const Value.absent(),
@@ -4556,6 +4599,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.defaultPulley = const Value.absent(),
     this.pulleyOnCables = const Value.absent(),
     this.pulleyOnMachines = const Value.absent(),
+    this.yearSeen = const Value.absent(),
     this.prDefaultExtraAttempts = const Value.absent(),
     this.homeLayout = const Value.absent(),
     this.anthropicApiKey = const Value.absent(),
@@ -4644,6 +4688,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<double>? defaultPulley,
     Expression<bool>? pulleyOnCables,
     Expression<bool>? pulleyOnMachines,
+    Expression<int>? yearSeen,
     Expression<int>? prDefaultExtraAttempts,
     Expression<String>? homeLayout,
     Expression<String>? anthropicApiKey,
@@ -4744,6 +4789,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       if (defaultPulley != null) 'default_pulley': defaultPulley,
       if (pulleyOnCables != null) 'pulley_on_cables': pulleyOnCables,
       if (pulleyOnMachines != null) 'pulley_on_machines': pulleyOnMachines,
+      if (yearSeen != null) 'year_seen': yearSeen,
       if (prDefaultExtraAttempts != null)
         'pr_default_extra_attempts': prDefaultExtraAttempts,
       if (homeLayout != null) 'home_layout': homeLayout,
@@ -4843,6 +4889,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<double>? defaultPulley,
     Value<bool>? pulleyOnCables,
     Value<bool>? pulleyOnMachines,
+    Value<int?>? yearSeen,
     Value<int>? prDefaultExtraAttempts,
     Value<String?>? homeLayout,
     Value<String?>? anthropicApiKey,
@@ -4932,6 +4979,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       defaultPulley: defaultPulley ?? this.defaultPulley,
       pulleyOnCables: pulleyOnCables ?? this.pulleyOnCables,
       pulleyOnMachines: pulleyOnMachines ?? this.pulleyOnMachines,
+      yearSeen: yearSeen ?? this.yearSeen,
       prDefaultExtraAttempts:
           prDefaultExtraAttempts ?? this.prDefaultExtraAttempts,
       homeLayout: homeLayout ?? this.homeLayout,
@@ -5136,6 +5184,9 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     if (pulleyOnMachines.present) {
       map['pulley_on_machines'] = Variable<bool>(pulleyOnMachines.value);
     }
+    if (yearSeen.present) {
+      map['year_seen'] = Variable<int>(yearSeen.value);
+    }
     if (prDefaultExtraAttempts.present) {
       map['pr_default_extra_attempts'] = Variable<int>(
         prDefaultExtraAttempts.value,
@@ -5307,6 +5358,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('defaultPulley: $defaultPulley, ')
           ..write('pulleyOnCables: $pulleyOnCables, ')
           ..write('pulleyOnMachines: $pulleyOnMachines, ')
+          ..write('yearSeen: $yearSeen, ')
           ..write('prDefaultExtraAttempts: $prDefaultExtraAttempts, ')
           ..write('homeLayout: $homeLayout, ')
           ..write('anthropicApiKey: $anthropicApiKey, ')
@@ -29335,6 +29387,7 @@ typedef $$AppSettingsTableTableCreateCompanionBuilder =
       Value<double> defaultPulley,
       Value<bool> pulleyOnCables,
       Value<bool> pulleyOnMachines,
+      Value<int?> yearSeen,
       Value<int> prDefaultExtraAttempts,
       Value<String?> homeLayout,
       Value<String?> anthropicApiKey,
@@ -29423,6 +29476,7 @@ typedef $$AppSettingsTableTableUpdateCompanionBuilder =
       Value<double> defaultPulley,
       Value<bool> pulleyOnCables,
       Value<bool> pulleyOnMachines,
+      Value<int?> yearSeen,
       Value<int> prDefaultExtraAttempts,
       Value<String?> homeLayout,
       Value<String?> anthropicApiKey,
@@ -29716,6 +29770,11 @@ class $$AppSettingsTableTableFilterComposer
 
   ColumnFilters<bool> get pulleyOnMachines => $composableBuilder(
     column: $table.pulleyOnMachines,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get yearSeen => $composableBuilder(
+    column: $table.yearSeen,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -30149,6 +30208,11 @@ class $$AppSettingsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get yearSeen => $composableBuilder(
+    column: $table.yearSeen,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get prDefaultExtraAttempts => $composableBuilder(
     column: $table.prDefaultExtraAttempts,
     builder: (column) => ColumnOrderings(column),
@@ -30569,6 +30633,9 @@ class $$AppSettingsTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get yearSeen =>
+      $composableBuilder(column: $table.yearSeen, builder: (column) => column);
+
   GeneratedColumn<int> get prDefaultExtraAttempts => $composableBuilder(
     column: $table.prDefaultExtraAttempts,
     builder: (column) => column,
@@ -30819,6 +30886,7 @@ class $$AppSettingsTableTableTableManager
                 Value<double> defaultPulley = const Value.absent(),
                 Value<bool> pulleyOnCables = const Value.absent(),
                 Value<bool> pulleyOnMachines = const Value.absent(),
+                Value<int?> yearSeen = const Value.absent(),
                 Value<int> prDefaultExtraAttempts = const Value.absent(),
                 Value<String?> homeLayout = const Value.absent(),
                 Value<String?> anthropicApiKey = const Value.absent(),
@@ -30905,6 +30973,7 @@ class $$AppSettingsTableTableTableManager
                 defaultPulley: defaultPulley,
                 pulleyOnCables: pulleyOnCables,
                 pulleyOnMachines: pulleyOnMachines,
+                yearSeen: yearSeen,
                 prDefaultExtraAttempts: prDefaultExtraAttempts,
                 homeLayout: homeLayout,
                 anthropicApiKey: anthropicApiKey,
@@ -30993,6 +31062,7 @@ class $$AppSettingsTableTableTableManager
                 Value<double> defaultPulley = const Value.absent(),
                 Value<bool> pulleyOnCables = const Value.absent(),
                 Value<bool> pulleyOnMachines = const Value.absent(),
+                Value<int?> yearSeen = const Value.absent(),
                 Value<int> prDefaultExtraAttempts = const Value.absent(),
                 Value<String?> homeLayout = const Value.absent(),
                 Value<String?> anthropicApiKey = const Value.absent(),
@@ -31079,6 +31149,7 @@ class $$AppSettingsTableTableTableManager
                 defaultPulley: defaultPulley,
                 pulleyOnCables: pulleyOnCables,
                 pulleyOnMachines: pulleyOnMachines,
+                yearSeen: yearSeen,
                 prDefaultExtraAttempts: prDefaultExtraAttempts,
                 homeLayout: homeLayout,
                 anthropicApiKey: anthropicApiKey,

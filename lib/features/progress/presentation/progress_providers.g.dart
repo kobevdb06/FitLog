@@ -388,7 +388,7 @@ final class MainLiftsProvider
   }
 }
 
-String _$mainLiftsHash() => r'd6a47ff6bbcd406325e7c3758ce1fb947aedf139';
+String _$mainLiftsHash() => r'3bbfd752bf08b93dd5827c0b0d2837218e0ed637';
 
 /// The exercises you did most in [period], at most [kMainLifts].
 ///
@@ -594,45 +594,6 @@ final class StreakProvider
 }
 
 String _$streakHash() => r'93ad398b910dd1d6193e92673dccf69f773daed6';
-
-/// This week in numbers, from Monday at four in the morning.
-
-@ProviderFor(thisWeekStats)
-final thisWeekStatsProvider = ThisWeekStatsProvider._();
-
-/// This week in numbers, from Monday at four in the morning.
-
-final class ThisWeekStatsProvider
-    extends
-        $FunctionalProvider<AsyncValue<WeekStats>, WeekStats, Stream<WeekStats>>
-    with $FutureModifier<WeekStats>, $StreamProvider<WeekStats> {
-  /// This week in numbers, from Monday at four in the morning.
-  ThisWeekStatsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'thisWeekStatsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$thisWeekStatsHash();
-
-  @$internal
-  @override
-  $StreamProviderElement<WeekStats> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
-
-  @override
-  Stream<WeekStats> create(Ref ref) {
-    return thisWeekStats(ref);
-  }
-}
-
-String _$thisWeekStatsHash() => r'4774a41e25faa1bfb6671b38335cf75d0db15e7c';
 
 @ProviderFor(lifetimeStats)
 final lifetimeStatsProvider = LifetimeStatsProvider._();

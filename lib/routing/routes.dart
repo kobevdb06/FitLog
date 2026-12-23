@@ -126,16 +126,20 @@ abstract final class Routes {
   /// and Gezondheid both open it.
   static const stepsWeeks = '/stappen';
 
-  /// The weekly review, a week at a time. At the root: Voortgang and the
+  /// Overzicht, on the week. At the root: Voortgang and the
   /// Sunday notification both open it.
   static const weekReview = '/week';
 
-  /// Voortgang → Maandoverzicht, on a day of the month to show.
+  /// Overzicht on the month, or on the one of the day given.
   static const monthReview = '/maand';
   static String monthReviewOf(DateTime month) =>
       '/maand?start=${month.year}-${month.month}-1';
 
-  /// The same, opened on the week from [start].
+  /// Overzicht on the year.
+  static const yearReview = '/jaar';
+  static String yearReviewOf(int year) => '/jaar?start=$year-1-1';
+
+  /// The week, opened on the one from [start].
   static String weekReviewOf(DateTime start) =>
       '/week?start=${start.year}-${start.month}-${start.day}';
 

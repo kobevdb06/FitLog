@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/schedule.dart';
 import 'package:fitlog/core/db/database.dart';
+import 'package:fitlog/core/providers/core_providers.dart';
 import 'package:fitlog/core/widgets/charts.dart';
 import 'package:fitlog/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:fitlog/features/dashboard/presentation/start_today.dart';
@@ -43,14 +44,21 @@ void main() {
     await db.close();
   });
 
-  Future<void> pump(WidgetTester tester, {double scale = 1}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    double scale = 1,
+    DateTime? day,
+  }) async {
     tester.view.physicalSize = const Size(360, 2400);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = scale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     container = ProviderContainer(
-      overrides: [databaseProvider.overrideWithValue(db)],
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        if (day != null) currentDayProvider.overrideWith(() => _OnDay(day)),
+      ],
     );
     await tester.pumpWidget(
       wrapWithContainer(container!, const DashboardScreen()),
@@ -225,4 +233,45 @@ void main() {
     expect(muscleWords(['biceps']), 'biceps is');
     expect(muscleWords(['borst', 'triceps']), 'borst en triceps zijn');
   });
+
+  testWidgets('begin januari wijst Start naar je jaar, tot je het opende', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final at = DateTime(2026, 10, 12, 18).millisecondsSinceEpoch;
+      await db
+          .into(db.workoutsTable)
+          .insert(
+            WorkoutsTableCompanion.insert(
+              id: 'w',
+              name: 'Push',
+              startedAt: at,
+              endedAt: Value(at + 3600000),
+            ),
+          );
+    });
+    await pump(tester, scale: 1.4, day: DateTime(2027, 1, 3));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Je jaar 2026'), findsOneWidget);
+    expect(find.text('1 training'), findsOneWidget);
+
+    await tester.runAsync(
+      () => db.settingsDao.updateSettings(
+        const AppSettingsTableCompanion(yearSeen: Value(2026)),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Je jaar 2026'), findsNothing);
+  });
+}
+
+class _OnDay extends CurrentDay {
+  _OnDay(this.day);
+
+  final DateTime day;
+
+  @override
+  DateTime build() => day;
 }

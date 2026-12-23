@@ -486,3 +486,39 @@ Zo is het gebouwd:
 
 Bijgekomen tijdens het bouwen: *Toestel verwijderen* staat onderaan bij het wijzigen, twee toestellen van één oefening kunnen niet
 dezelfde naam hebben, en wijzig je de katrol van een toestel waarop je al trainde, dan vraagt FitLog of die trainingen meegaan.
+
+## Ronde 10
+
+*(23 december 2026, goedgekeurd en gebouwd; DECISIONS 374)* Het jaaroverzicht komt erbij, met je trainingsdagen als kaart van
+het jaar. Week, maand en jaar krijgen samen één pagina, *Overzicht*, zodat er onder *Meer* één regel staat in plaats van drie.
+
+De tekeningen staan in `docs/ontwerp/ronde10/` (86 tot 92, donker en licht) en op het canvas, pagina `ronde10`. Opnieuw tekenen:
+`docs/ontwerp/bron/export10.py`.
+
+| Nr | Scherm | Wat verandert |
+|---|---|---|
+| 86 | Voortgang, Meer | *Weekoverzicht* en *Maandoverzicht* worden één regel, *Overzicht* |
+| 87 | Week | Het weekoverzicht van nu, met de keuze Week, Maand, Jaar erboven |
+| 88 | Maand | Het maandoverzicht van nu, met dezelfde keuze |
+| 89 | Jaar | Je trainingsdagen, uren, volume, records, hoofdoefeningen, hoogtepunten, spiergroepen en lichaam |
+| 90 | Het jaar is om | Hetzelfde naast het jaar ervoor, met wat de coach ervan vindt |
+| 91 | Je eerste jaar | Alleen de maanden sinds je begon, zonder vergelijking |
+| 92 | Start, begin januari | Een regel naar je jaar |
+
+Zo is het bedoeld:
+
+- **De keuze is de schuifbalk van Voortgang**, geen uitklaplijst: alle drie de keuzes zijn meteen te zien en wisselen is één tik.
+- *Overzicht* opent op de week. Een melding van de coach en de regel op Start openen meteen de juiste week, maand of het juiste jaar.
+- **Een jaar dat nog loopt wordt niet naast een heel jaar gelegd**, zoals bij de maand. Er staat alleen hoeveel het er vorig jaar waren.
+- Een rij is een maand, een bolletje een dag, en rechts staat het aantal trainingen. Dagen die nog moeten komen, blijven leeg.
+- *Sterker geworden* toont je hoofdoefeningen van de eerste tot de laatste training van het jaar.
+- De coach schrijft een keer per jaar, op 1 januari, en alleen als hij aanstaat.
+- De regel op Start staat er van 1 tot en met 14 januari en verdwijnt zodra je het overzicht opende.
+- Alles komt uit wat de app al bewaart. Alleen welk jaar je al bekeek, is nieuw.
+
+Anders dan getekend:
+
+- Onder de tekst van de coach staan *Verder vragen* en *Opnieuw*, zoals bij de maand, in plaats van *Laat het aanpassen*.
+- De coach schrijft pas over je jaar als je dat aanzet, onder *Geplande prompts*. Tot dan staat zijn kaart er niet.
+- Een heel jaar wordt ook niet vergeleken met het jaar waarin je halverwege begon.
+- Maanden die nog moeten komen, krijgen geen lege rij.

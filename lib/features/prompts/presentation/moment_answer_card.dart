@@ -28,6 +28,7 @@ class MomentAnswerCard extends ConsumerStatefulWidget {
     this.about,
     this.title = 'Coach',
     this.onlyAnswered = false,
+    this.waiting,
     this.icon = Icons.chat_bubble_outline,
     this.actionsOnTap = false,
   });
@@ -61,6 +62,10 @@ class MomentAnswerCard extends ConsumerStatefulWidget {
   /// Nothing until something was asked: for what is not the moment itself,
   /// like an older schema in a list.
   final bool onlyAnswered;
+
+  /// When the coach writes it, in place of a question to ask now: shown while
+  /// the prompt is on and there is nothing yet.
+  final String? waiting;
 
   final IconData icon;
 
@@ -99,7 +104,10 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
     final prompt = ref.watch(momentPromptProvider(widget.moment));
     if (answer.isLoading || prompt == null) return const SizedBox.shrink();
     final row = answer.value;
-    if (row == null &&
+    final waits =
+        row == null && !state.busy && prompt.enabled && widget.waiting != null;
+    if (!waits &&
+        row == null &&
         !state.busy &&
         (!prompt.enabled || !widget.actions || widget.onlyAnswered)) {
       return const SizedBox.shrink();
@@ -144,6 +152,8 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
                 Expanded(child: Text('De coach schrijft')),
               ],
             )
+          else if (waits)
+            Text(widget.waiting!, style: muted)
           else if (row == null)
             Text(
               'Vraag de coach, met je eigen prompt. Dat is één vraag.',
@@ -182,7 +192,10 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
                 style: muted?.copyWith(color: theme.colorScheme.error),
               ),
             ),
-          if (!state.busy && widget.actions && (!folds || _open || row == null))
+          if (!state.busy &&
+              !waits &&
+              widget.actions &&
+              (!folds || _open || row == null))
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.md),
               // Side by side where they fit, the one under the other on a

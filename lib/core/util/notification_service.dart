@@ -46,9 +46,11 @@ class NotificationService {
   static int promptNotificationId(int moment) => 1011 + moment;
 
   /// A tap on one opens the conversation it is in (`thread:` and its id) or
-  /// the month it is about (`month:` and `2026-10`).
+  /// the month or year it is about (`month:` and `2026-10`, `year:` and
+  /// `2026`).
   static const String threadPayloadPrefix = 'thread:';
   static const String monthPayloadPrefix = 'month:';
+  static const String yearPayloadPrefix = 'year:';
 
   /// Supplement reminders: `supplements:<yyyymmdd>:<minute>:<pin>`, with the
   /// title and the text after it on lines of their own, so "Over 30 min" can

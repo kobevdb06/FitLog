@@ -265,6 +265,10 @@ class AppSettingsTable extends Table {
       .named('pulley_on_machines')
       .withDefault(const Constant(false))();
 
+  /// The last year whose overview was opened: until then Start points at it
+  /// in the first days of January (DECISIONS 374).
+  IntColumn get yearSeen => integer().named('year_seen').nullable()();
+
   /// How many further attempts to offer after a successful one, 0 to 3.
   IntColumn get prDefaultExtraAttempts => integer()
       .named('pr_default_extra_attempts')

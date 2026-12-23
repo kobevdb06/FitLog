@@ -66,16 +66,35 @@ StreakResult computeStreak(Iterable<DateTime> workoutDates, {DateTime? now}) {
 ///
 /// What a milestone counts: a streak of twelve weeks you once had stays
 /// yours after it ends, where [computeStreak] only knows the one running now.
-int longestStreakWeeks(Iterable<DateTime> workoutDates) {
-  final weeks = workoutDates.map(startOfWeek).toSet().toList()..sort();
-  var longest = 0;
+int longestStreakWeeks(Iterable<DateTime> workoutDates) =>
+    longestStreak(workoutDates)?.weeks ?? 0;
+
+/// The longest run of weeks with a workout in it, and the first day trained
+/// in it; the first of them where two are as long. Null without a workout.
+({int weeks, DateTime since})? longestStreak(Iterable<DateTime> workoutDates) {
+  final firstOf = <DateTime, DateTime>{};
+  for (final date in workoutDates) {
+    final day = _startOfDay(date);
+    firstOf.update(
+      startOfWeek(day),
+      (known) => day.isBefore(known) ? day : known,
+      ifAbsent: () => day,
+    );
+  }
+  ({int weeks, DateTime since})? longest;
   var run = 0;
   DateTime? previous;
-  for (final week in weeks) {
+  late DateTime since;
+  for (final week in firstOf.keys.toList()..sort()) {
     // The Monday before this one: a week earlier, whatever the clocks did.
     final before = startOfWeek(week.subtract(const Duration(days: 1)));
-    run = previous == before ? run + 1 : 1;
-    if (run > longest) longest = run;
+    if (previous == before) {
+      run++;
+    } else {
+      run = 1;
+      since = firstOf[week]!;
+    }
+    if (run > (longest?.weeks ?? 0)) longest = (weeks: run, since: since);
     previous = week;
   }
   return longest;

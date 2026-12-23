@@ -828,7 +828,13 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
   Stream<List<ProgressSet>> watchProgressSets({required DateTime since}) =>
       _progressSetsQuery(since).watch().map(_toProgressSets);
 
-  Selectable<QueryRow> _progressSetsQuery(DateTime since) {
+  /// The same once, up to [until].
+  Future<List<ProgressSet>> progressSetsBetween(
+    DateTime since,
+    DateTime until,
+  ) async => _toProgressSets(await _progressSetsQuery(since, until).get());
+
+  Selectable<QueryRow> _progressSetsQuery(DateTime since, [DateTime? until]) {
     return customSelect(
       'SELECT w.id AS workout_id, w.started_at AS started_at, '
       'w.is_deload AS is_deload, w.is_light AS is_light, '
@@ -842,10 +848,12 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       'JOIN exercises e ON e.id = we.exercise_id '
       'WHERE ws.is_completed = 1 AND ws.set_type != ? '
       'AND w.ended_at IS NOT NULL AND w.started_at >= ? '
+      '${until == null ? '' : 'AND w.started_at < ? '}'
       'ORDER BY w.started_at, we.sort_order, ws.sort_order',
       variables: [
         Variable.withString(SetType.warmup.wire),
         Variable.withInt(since.millisecondsSinceEpoch),
+        if (until != null) Variable.withInt(until.millisecondsSinceEpoch),
       ],
       readsFrom: {
         workoutSetsTable,
@@ -2347,54 +2355,6 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
   }
 
   // --- Aggregates -----------------------------------------------------------
-
-  Future<WeekStats> statsBetween(DateTime from, DateTime to) async {
-    final rows = await customSelect(
-      'SELECT COUNT(*) AS workouts, '
-      'COALESCE(SUM(total_sets), 0) AS sets, '
-      'COALESCE(SUM(total_volume_kg), 0) AS volume, '
-      'COALESCE(SUM(duration_seconds), 0) AS duration '
-      'FROM workouts WHERE ended_at IS NOT NULL '
-      'AND started_at >= ? AND started_at < ?',
-      variables: [
-        Variable.withInt(from.millisecondsSinceEpoch),
-        Variable.withInt(to.millisecondsSinceEpoch),
-      ],
-      readsFrom: {workoutsTable},
-    ).get();
-
-    final r = rows.first;
-    return WeekStats(
-      workouts: r.read<int>('workouts'),
-      sets: r.read<int>('sets'),
-      volumeKg: r.read<double>('volume'),
-      durationSeconds: r.read<int>('duration'),
-    );
-  }
-
-  Stream<WeekStats> watchStatsBetween(DateTime from, DateTime to) {
-    return customSelect(
-      'SELECT COUNT(*) AS workouts, '
-      'COALESCE(SUM(total_sets), 0) AS sets, '
-      'COALESCE(SUM(total_volume_kg), 0) AS volume, '
-      'COALESCE(SUM(duration_seconds), 0) AS duration '
-      'FROM workouts WHERE ended_at IS NOT NULL '
-      'AND started_at >= ? AND started_at < ?',
-      variables: [
-        Variable.withInt(from.millisecondsSinceEpoch),
-        Variable.withInt(to.millisecondsSinceEpoch),
-      ],
-      readsFrom: {workoutsTable},
-    ).watch().map((rows) {
-      final r = rows.first;
-      return WeekStats(
-        workouts: r.read<int>('workouts'),
-        sets: r.read<int>('sets'),
-        volumeKg: r.read<double>('volume'),
-        durationSeconds: r.read<int>('duration'),
-      );
-    });
-  }
 
   Future<LifetimeStats> lifetimeStats() async {
     final rows = await customSelect(

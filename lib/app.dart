@@ -225,6 +225,13 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
         NotificationService.monthPayloadPrefix.length,
       );
       _pendingRoute = '${Routes.monthReview}?start=$month-1';
+    } else if (payload.startsWith(NotificationService.yearPayloadPrefix)) {
+      final year = int.tryParse(
+        payload.substring(NotificationService.yearPayloadPrefix.length),
+      );
+      _pendingRoute = year == null
+          ? Routes.yearReview
+          : Routes.yearReviewOf(year);
     } else if (payload == NotificationService.nutritionPayload) {
       _pendingRoute = Routes.nutrition;
     } else if (payload.startsWith(

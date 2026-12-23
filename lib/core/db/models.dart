@@ -322,27 +322,6 @@ class RecordSet {
   final double? distanceM;
 }
 
-/// The aggregated numbers shown on the dashboard.
-class WeekStats {
-  const WeekStats({
-    required this.workouts,
-    required this.sets,
-    required this.volumeKg,
-    required this.durationSeconds,
-  });
-
-  const WeekStats.empty()
-    : workouts = 0,
-      sets = 0,
-      volumeKg = 0,
-      durationSeconds = 0;
-
-  final int workouts;
-  final int sets;
-  final double volumeKg;
-  final int durationSeconds;
-}
-
 /// Lifetime totals shown on the profile screen.
 class LifetimeStats {
   const LifetimeStats({

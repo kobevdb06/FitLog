@@ -8426,3 +8426,32 @@ met hoe je het instelt en de katrol. Alleen de naam moet.
 - `exercises.machine_id` is het laatste toestel. Geen verwijzing in de
   database, want het toestel wijst al naar de oefening.
 - De coach krijgt de naam bij de feiten, de CSV een kolom `toestel`.
+
+## 374. Eén overzicht voor week, maand en jaar (schema 75)
+
+Er kwam een jaaroverzicht bij. Een derde regel onder *Meer* zou te veel zijn,
+dus staan week, maand en jaar nu op één pagina, *Overzicht*, met de schuifbalk
+van Voortgang erboven. Geen uitklaplijst: alle keuzes zijn te zien en wisselen
+is één tik. De adressen `/week` en `/maand` blijven bestaan, `/jaar` komt erbij.
+
+- **Je blijft waar je was.** Ga je van de maand naar het jaar en terug, dan
+  staat de maand nog open die je bekeek. Wat je niet opent, wordt niet
+  uitgerekend.
+- **Een jaar dat nog loopt wordt niet naast een heel jaar gelegd**, zoals bij
+  de maand. Er staat alleen hoeveel het er vorig jaar waren.
+- **Ook niet naast het jaar waarin je begon**, tenzij je in januari begon. "112
+  meer dan in 2025" zegt niets als 2025 pas in oktober begon. De coach krijgt
+  dat jaar dan ook niet als vergelijking.
+- **Een bolletje is een trainingsdag, het getal rechts is het aantal
+  trainingen.** Twee op een dag is dus één bolletje en telt als twee. Dagen en
+  maanden die nog moeten komen, staan er niet.
+- **Alles gaat per trainingsdag**: een training na middernacht op oudejaar
+  hoort bij het oude jaar.
+- *Sterker geworden* leest dezelfde lijn als Voortgang (`mainLiftsOf`): het
+  beste van de eerste twee trainingen tegenover het beste van de laatste twee.
+  Ging er niets vooruit, dan heet het gewoon *Hoofdoefeningen*.
+- **De coach schrijft over het jaar op 1 januari om 9 uur, en staat uit tot je
+  hem aanzet**, zoals bij de maand. Uitproberen kan alleen op een jaar dat om
+  is: een antwoord over een lopend jaar zou de plaats innemen van het echte.
+- **Start wijst van 1 tot en met 14 januari naar het jaar dat om is**, tot je
+  het opende (`app_settings.year_seen`).

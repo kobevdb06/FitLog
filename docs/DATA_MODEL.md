@@ -99,6 +99,7 @@ een standaard die zegt wat er al waar was voor ze bestond - meestal "uit" of
 | 72 | `exercises.goal_kg`: het gewicht waar je op die oefening naartoe werkt (DECISIONS 370). |
 | 73 | Katrollen (DECISIONS 372): `exercises.pulley`, `workout_exercises.pulley` en `app_settings.default_pulley`, `pulley_on_cables`, `pulley_on_machines`. |
 | 74 | Toestellen per oefening (DECISIONS 373): de tabel `exercise_machines`, `exercises.machine_id` en `workout_exercises.machine_id`. |
+| 75 | `app_settings.year_seen`: het laatste jaar waarvan je het overzicht opende (DECISIONS 374). |
 
 **De valkuil bij een nieuwe kolom in een jongere tabel.** Een tabel die een
 migratiestap aanmaakt (`m.createTable`), krijgt de definitie van vandaag, met
@@ -161,6 +162,7 @@ Geboortedatum, geslacht en lengte gaan alleen naar de coach met
 | `default_warmup_sets` | INT | 0 (0-5, warming-ups bovenaan een nieuw toegevoegde oefening) |
 | `default_pulley` | REAL | 1 (0,25-10, de katrol van een oefening die je nooit deed) |
 | `pulley_on_cables`, `pulley_on_machines` | BOOL | aan, uit (toont de katrol onder de naam) |
+| `year_seen` | INT? | het laatste jaar waarvan je het overzicht opende; tot dan wijst Start ernaar, van 1 tot 14 januari |
 | `pr_default_warmup_sets` | INT | 4 (2-8, lengte van de PR-ladder) |
 | `pr_default_extra_attempts` | INT | 1 (0-3, aanbod na een geslaagde poging) |
 | `track_rpe` | BOOL | false |

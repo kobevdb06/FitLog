@@ -14,6 +14,7 @@ import '../../progress/data/plateau_loader.dart';
 import '../../readiness/domain/training_check.dart';
 import '../../review/data/week_facts_builder.dart';
 import 'workout_facts.dart';
+import 'year_numbers.dart';
 import '../../supplements/data/supplement_reminders.dart'
     show assembleSupplements;
 import '../../supplements/domain/supplement.dart';
@@ -39,6 +40,8 @@ abstract final class MomentSubject {
     return DateTime(int.parse(parts[0]), int.parse(parts[1]));
   }
 
+  static String year(int year) => '$year';
+
   static String day(DateTime day) => RecoveryDao.dayKey(day);
 }
 
@@ -57,6 +60,12 @@ Future<Map<String, Object?>?> momentFacts(
   CoachMoment.workout => _workout(db, subject, health: health, now: now),
   CoachMoment.before => _before(db, subject, health: health, now: now),
   CoachMoment.month => _month(db, subject, health: health),
+  CoachMoment.year => yearFacts(
+    db,
+    int.parse(subject),
+    health: health,
+    now: now,
+  ),
   CoachMoment.plateau => _plateau(db, subject, health: health, now: now),
   CoachMoment.wait => _wait(db, health: health, now: now),
   CoachMoment.planDone => _planDone(db, subject),
@@ -667,6 +676,14 @@ Future<TrySubject> trySubject(
         subject: MomentSubject.month(month),
         note: 'Op de maand die voorbij is.',
       );
+    case CoachMoment.year:
+      // Only a year that is over: an answer about one that still runs would
+      // stand where the one of the first of January belongs.
+      final year = trainingDay(now).year - 1;
+      final done = await yearNumbers(db, year, now: now, health: health);
+      return done.totals.workouts == 0
+          ? (subject: null, note: 'Na nieuwjaar kan je dit uitproberen.')
+          : (subject: MomentSubject.year(year), note: 'Op $year.');
     case CoachMoment.plateau:
       final found = await loadPlateaus(db, now: now, healthConnect: health);
       if (found.isEmpty) {

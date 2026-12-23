@@ -6,8 +6,6 @@ import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/common.dart';
-import '../../../core/widgets/muscle_bars.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settled.dart';
 import '../../../core/widgets/week_navigator.dart';
@@ -16,6 +14,7 @@ import '../data/moment_facts.dart';
 import '../domain/coach_moments.dart';
 import 'moment_answer_card.dart';
 import 'prompt_providers.dart';
+import 'review_parts.dart';
 
 /// The numbers of the month from [start], next to the month before.
 final monthNumbersProvider = FutureProvider.autoDispose
@@ -58,24 +57,27 @@ String monthSentence(
   return '$count, ${more.abs()} ${more > 0 ? 'meer' : 'minder'} dan in $last';
 }
 
-/// Voortgang → Maandoverzicht: a month at a time, the numbers next to the
+/// Overzicht → Maand: a month at a time, the numbers next to the
 /// month before, and what the coach says once it is over.
-class MonthReviewScreen extends ConsumerStatefulWidget {
-  const MonthReviewScreen({super.key, this.initial});
+class MonthReviewPage extends ConsumerStatefulWidget {
+  const MonthReviewPage({super.key, this.initial, this.now});
 
   /// A day in the month to open on; the month that last ended otherwise.
   final DateTime? initial;
 
+  /// Fixed in tests; the real clock otherwise.
+  final DateTime? now;
+
   @override
-  ConsumerState<MonthReviewScreen> createState() => _MonthReviewScreenState();
+  ConsumerState<MonthReviewPage> createState() => _MonthReviewState();
 }
 
-class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
+class _MonthReviewState extends ConsumerState<MonthReviewPage> {
   late DateTime _start = _open();
 
   DateTime _open() {
     if (widget.initial case final day?) return DateTime(day.year, day.month);
-    final now = DateTime.now();
+    final now = widget.now ?? DateTime.now();
     return DateTime(now.year, now.month - 1);
   }
 
@@ -84,58 +86,49 @@ class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
+    final now = widget.now ?? DateTime.now();
     final current = DateTime(now.year, now.month);
     final onNext = _start.isBefore(current) ? () => _move(1) : null;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Maandoverzicht')),
-      body: PeriodSwipe(
-        onPrevious: () => _move(-1),
-        onNext: onNext,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-          children: [
-            PeriodHeader(
-              title: Formatters.monthYear(_start),
-              subtitle: switch ((now.year - _start.year) * 12 +
-                  now.month -
-                  _start.month) {
-                <= 0 => 'Deze maand',
-                1 => 'Vorige maand',
-                final back => '$back maanden geleden',
-              },
-              previous: 'Vorige maand',
-              next: 'Volgende maand',
-              onPrevious: () => _move(-1),
-              onNext: onNext,
-            ),
-            Settled<DateTime>(
-              wanted: _start,
-              needs: (ref, start) => [
-                ref.watch(monthNumbersProvider(start)),
-                ref.watch(
-                  momentAnswerProvider(
-                    CoachMoment.month,
-                    MomentSubject.month(start),
-                  ),
-                ),
-              ],
-              // Another month is another page: the coach's card asks for its
-              // own month when it comes in.
-              builder: (context, ref, start) => Column(
-                key: ValueKey(start),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: _month(
-                  context,
-                  ref,
-                  start,
-                  current: current,
-                  now: now,
+    return PeriodSwipe(
+      onPrevious: () => _move(-1),
+      onNext: onNext,
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        children: [
+          PeriodHeader(
+            title: Formatters.monthYear(_start),
+            subtitle: switch ((now.year - _start.year) * 12 +
+                now.month -
+                _start.month) {
+              <= 0 => 'Deze maand',
+              1 => 'Vorige maand',
+              final back => '$back maanden geleden',
+            },
+            previous: 'Vorige maand',
+            next: 'Volgende maand',
+            onPrevious: () => _move(-1),
+            onNext: onNext,
+          ),
+          Settled<DateTime>(
+            wanted: _start,
+            needs: (ref, start) => [
+              ref.watch(monthNumbersProvider(start)),
+              ref.watch(
+                momentAnswerProvider(
+                  CoachMoment.month,
+                  MomentSubject.month(start),
                 ),
               ),
+            ],
+            // Another month is another page: the coach's card asks for its
+            // own month when it comes in.
+            builder: (context, ref, start) => Column(
+              key: ValueKey(start),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _month(context, ref, start, current: current, now: now),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -147,12 +140,8 @@ class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
     required DateTime current,
     required DateTime now,
   }) {
-    final theme = Theme.of(context);
     final numbers = ref.watch(monthNumbersProvider(start)).value;
     final formatters = ref.watch(formattersProvider);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
     final ready = monthReadyForCoach(start, now);
     final subject = MomentSubject.month(start);
     final before = Formatters.monthName(DateTime(start.year, start.month - 1));
@@ -216,90 +205,19 @@ class _MonthReviewScreenState extends ConsumerState<MonthReviewScreen> {
               0,
             ),
           ),
-        if (numbers.month.muscles.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.md,
-              0,
-            ),
-            child: AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SectionHeader(
-                    'Sets per spiergroep',
-                    padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                  ),
-                  MuscleBars(
-                    gap: AppSpacing.sm,
-                    bars: [
-                      for (final MapEntry(key: muscle, value: sets)
-                          in numbers.month.muscles.entries)
-                        MuscleBar(
-                          muscle: muscle,
-                          value: sets.toDouble(),
-                          label: '$sets',
-                          difference: numbers.previous.workouts == 0
-                              ? null
-                              : _difference(
-                                  sets -
-                                      (numbers.previous.muscles[muscle] ?? 0),
-                                ),
-                        ),
-                    ],
-                  ),
-                  if (numbers.previous.workouts > 0) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Text('Rechts het verschil met $before.', style: muted),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        if (numbers.month.weightFirst != null ||
-            numbers.month.sleepMinutes != null) ...[
-          const SectionHeader('Lichaam'),
-          RowList(
-            children: [
-              if (numbers.month.weightFirst case final first?)
-                _weight(first, numbers.month.weightLast!, formatters),
-              if (numbers.month.sleepMinutes case final minutes?)
-                LooseRow(
-                  title: 'Slaap per nacht',
-                  subtitle: switch (numbers.previous.sleepMinutes) {
-                    final was? =>
-                      'In $before ${nightLength(Duration(minutes: was))}',
-                    null => null,
-                  },
-                  value: nightLength(Duration(minutes: minutes)),
-                ),
-            ],
-          ),
-        ],
+        MuscleCard(
+          numbers.month,
+          previous: numbers.previous.workouts == 0 ? null : numbers.previous,
+          against: before,
+        ),
+        BodySection(
+          numbers.month,
+          sleepNote: switch (numbers.previous.sleepMinutes) {
+            final was? => 'In $before ${nightLength(Duration(minutes: was))}',
+            null => null,
+          },
+        ),
       ],
     ];
-  }
-
-  static String _difference(int sets) => sets == 0
-      ? 'gelijk'
-      : sets > 0
-      ? '+$sets'
-      : '−${-sets}';
-
-  static Widget _weight(double first, double last, Formatters formatters) {
-    // From what is shown: 79,4 to 80,1 is 0,7, whatever is behind it.
-    final change = last - first;
-    if (first == last) {
-      return LooseRow(title: 'Gewicht', value: formatters.weight(first));
-    }
-    return LooseRow(
-      title: 'Gewicht',
-      subtitle:
-          'Van ${formatters.weightValue(first)} naar '
-          '${formatters.weight(last)}',
-      value: '${change > 0 ? '+' : '−'}${formatters.weight(change.abs())}',
-    );
   }
 }

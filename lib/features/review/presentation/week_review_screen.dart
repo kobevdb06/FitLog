@@ -21,12 +21,12 @@ import '../data/week_reviewer.dart';
 import '../domain/week_facts.dart';
 import 'review_providers.dart';
 
-/// Your week on one screen: what you planned and did, the sets per muscle
+/// Overzicht → Week. Your week on one screen: what you planned and did, the sets per muscle
 /// against the weeks before, the records, what stalled or moved again, and
 /// how you slept and recovered. A week at a time, like the other week
 /// screens.
-class WeekReviewScreen extends StatelessWidget {
-  const WeekReviewScreen({super.key, this.initial, this.now});
+class WeekReviewPage extends StatelessWidget {
+  const WeekReviewPage({super.key, this.initial, this.now});
 
   /// The week to open on; the current one otherwise.
   final DateTime? initial;
@@ -36,18 +36,15 @@ class WeekReviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Weekoverzicht')),
-      body: WeekPager(
-        now: now,
-        initial: initial,
-        needs: (ref, start) => [
-          ref.watch(weekFactsProvider(start)),
-          ref.watch(weekReviewProvider(start)),
-        ],
-        builder: (context, start, end) =>
-            _Week(start: start, now: now ?? DateTime.now()),
-      ),
+    return WeekPager(
+      now: now,
+      initial: initial,
+      needs: (ref, start) => [
+        ref.watch(weekFactsProvider(start)),
+        ref.watch(weekReviewProvider(start)),
+      ],
+      builder: (context, start, end) =>
+          _Week(start: start, now: now ?? DateTime.now()),
     );
   }
 }

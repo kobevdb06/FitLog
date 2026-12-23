@@ -20,12 +20,18 @@ import 'moment_facts.dart';
 /// alarm carries them: so the next one can be set without the database,
 /// which a PIN keeps shut.
 class PromptTimes {
-  const PromptTimes({this.idle = false, this.free, this.month = false});
+  const PromptTimes({
+    this.idle = false,
+    this.free,
+    this.month = false,
+    this.year = false,
+  });
 
   factory PromptTimes.of(Iterable<MomentPrompt> prompts) {
     var idle = false;
     FreeTime? free;
     var month = false;
+    var year = false;
     for (final prompt in prompts) {
       if (!prompt.enabled) continue;
       switch (prompt.moment) {
@@ -35,10 +41,12 @@ class PromptTimes {
           free = prompt.freeTime;
         case CoachMoment.month:
           month = true;
+        case CoachMoment.year:
+          year = true;
         default:
       }
     }
-    return PromptTimes(idle: idle, free: free, month: month);
+    return PromptTimes(idle: idle, free: free, month: month, year: year);
   }
 
   factory PromptTimes.fromParams(Map<String, dynamic> params) {
@@ -50,6 +58,7 @@ class PromptTimes {
           ? (weekday: weekday, hour: hour)
           : null,
       month: params['month'] == true,
+      year: params['year'] == true,
     );
   }
 
@@ -58,6 +67,7 @@ class PromptTimes {
       CoachMoment.idle,
       CoachMoment.free,
       CoachMoment.month,
+      CoachMoment.year,
     ])
       await MomentPrompt.load(db, moment),
   ]);
@@ -66,14 +76,16 @@ class PromptTimes {
   final bool idle;
   final FreeTime? free;
   final bool month;
+  final bool year;
 
-  bool get any => idle || free != null || month;
+  bool get any => idle || free != null || month || year;
 
   Map<String, dynamic> toParams() => {
     'idle': idle,
     'freeWeekday': ?free?.weekday,
     'freeHour': ?free?.hour,
     'month': month,
+    'year': year,
   };
 
   /// The first moment after [now] at which one of them is due; null when
@@ -83,6 +95,7 @@ class PromptTimes {
       if (idle) _nextDaily(now, kIdleHour),
       if (free case final time?) _nextWeekly(now, time),
       if (month) _nextMonthly(now),
+      if (year) _nextYearly(now),
     ];
     if (candidates.isEmpty) return null;
     return candidates.reduce((a, b) => a.isBefore(b) ? a : b);
@@ -111,6 +124,11 @@ DateTime _nextMonthly(DateTime now) {
       : DateTime(now.year, now.month + 1, 1, kMonthHour);
 }
 
+DateTime _nextYearly(DateTime now) {
+  final first = DateTime(now.year, 1, 1, kYearHour);
+  return first.isAfter(now) ? first : DateTime(now.year + 1, 1, 1, kYearHour);
+}
+
 /// The vrij moment that last went by, up to and including [now].
 DateTime lastFreeTime(DateTime now, FreeTime time) {
   final next = _nextWeekly(now, time);
@@ -123,6 +141,12 @@ DateTime lastMonthTurn(DateTime now) {
   return first.isAfter(now)
       ? DateTime(now.year, now.month - 1, 1, kMonthHour)
       : first;
+}
+
+/// The first of January that last went by at [kYearHour].
+DateTime lastYearTurn(DateTime now) {
+  final first = DateTime(now.year, 1, 1, kYearHour);
+  return first.isAfter(now) ? DateTime(now.year - 1, 1, 1, kYearHour) : first;
 }
 
 /// What a run of the alarm found to say: the moment, and the answer.
@@ -189,6 +213,14 @@ Future<List<PromptRun>> runDuePrompts(
         CoachMoment.month,
         MomentSubject.month(DateTime(turn.year, turn.month - 1)),
       );
+    }
+  }
+
+  final year = await MomentPrompt.load(db, CoachMoment.year);
+  if (year.enabled) {
+    final turn = lastYearTurn(now);
+    if (now.difference(turn) <= kPromptCatchUp) {
+      await run(CoachMoment.year, MomentSubject.year(turn.year - 1));
     }
   }
   return runs;
@@ -286,14 +318,18 @@ class NotificationPromptNotices implements PromptNotices {
     await NotificationService.instance.initialise();
     await NotificationService.instance.showCoachMoment(
       id: NotificationService.promptNotificationId(run.moment.index),
-      title: run.moment == CoachMoment.month
-          ? 'Je maand'
-          : 'De coach: ${run.moment.title.toLowerCase()}',
+      title: switch (run.moment) {
+        CoachMoment.month => 'Je maand',
+        CoachMoment.year => 'Je jaar',
+        _ => 'De coach: ${run.moment.title.toLowerCase()}',
+      },
       body: answer.coachText ?? answer.coachError ?? run.moment.title,
       payload: switch (answer.threadId) {
         final thread? => '${NotificationService.threadPayloadPrefix}$thread',
         null when run.moment == CoachMoment.month =>
           '${NotificationService.monthPayloadPrefix}${run.subject}',
+        null when run.moment == CoachMoment.year =>
+          '${NotificationService.yearPayloadPrefix}${run.subject}',
         null => null,
       },
     );

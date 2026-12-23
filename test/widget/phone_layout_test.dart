@@ -22,8 +22,7 @@ import 'package:fitlog/features/morning/presentation/report_week_screen.dart';
 import 'package:fitlog/features/photos/presentation/photos_screen.dart';
 import 'package:fitlog/features/progress/presentation/recovery_screen.dart';
 import 'package:fitlog/features/progress/presentation/sleep_week_screen.dart';
-import 'package:fitlog/features/prompts/presentation/month_review_screen.dart';
-import 'package:fitlog/features/review/presentation/week_review_screen.dart';
+import 'package:fitlog/features/prompts/presentation/overview_screen.dart';
 import 'package:fitlog/features/routines/presentation/routine_editor_screen.dart';
 import 'package:fitlog/features/routines/presentation/routines_screen.dart';
 import 'package:flutter/material.dart';
@@ -267,8 +266,9 @@ void main() {
     'Workouts': RoutinesScreen.new,
     'een workout maken': RoutineEditorScreen.new,
     'Geschiedenis': HistoryScreen.new,
-    'de weekterugblik': () => WeekReviewScreen(now: DateTime(2026, 10, 4, 21)),
-    'de maandterugblik': MonthReviewScreen.new,
+    for (final period in OverviewPeriod.values)
+      'het overzicht per ${period.label.toLowerCase()}': () =>
+          OverviewScreen(period: period, now: DateTime(2026, 10, 4, 21)),
     'Herstel': RecoveryScreen.new,
     'Slaap': () => SleepWeekScreen(now: DateTime(2026, 10, 4, 21)),
     'Stappen': () => StepsWeekScreen(now: DateTime(2026, 10, 4, 21)),

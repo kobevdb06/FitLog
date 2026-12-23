@@ -12,6 +12,7 @@ import '../../../routing/routes.dart';
 import '../../backup/domain/backup_reminder.dart';
 import '../../backup/presentation/backup_providers.dart';
 import '../../deload/presentation/deload_banner.dart';
+import '../../prompts/presentation/year_card.dart';
 import 'start_days.dart';
 import 'start_rows.dart';
 import 'start_today.dart';
@@ -55,6 +56,7 @@ class DashboardScreen extends ConsumerWidget {
               const DeloadSuggestionCard(),
               const SizedBox(height: AppSpacing.xl),
               const StartToday(),
+              const YearCard(),
               const StartRows(),
             ],
           ),

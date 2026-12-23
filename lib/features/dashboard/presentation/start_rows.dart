@@ -10,6 +10,7 @@ import '../../health/presentation/health_providers.dart';
 import '../../health/presentation/steps_week_screen.dart';
 import '../../nutrition/domain/nutrition_format.dart';
 import '../../nutrition/presentation/nutrition_providers.dart';
+import '../../prompts/presentation/year_card.dart';
 import '../../supplements/presentation/supplement_providers.dart';
 
 /// The rest of your day under what today is for: what you ate, what you
@@ -21,7 +22,8 @@ class StartRows extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final supplements = ref.watch(supplementsProvider).value ?? const [];
     return RowList(
-      lineAbove: true,
+      // The card of the year is an edge of its own.
+      lineAbove: ref.watch(yearOnStartProvider) == null,
       children: [
         if (ref.watch(nutritionEnabledProvider)) const _NutritionRow(),
         if (supplements.isNotEmpty) const _SupplementsRow(),

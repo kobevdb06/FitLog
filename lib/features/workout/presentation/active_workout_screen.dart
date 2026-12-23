@@ -160,54 +160,55 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       _together(workout, _openId).any((e) => e.workoutExercise.id == id) ||
       _together(workout, _doneId).any((e) => e.workoutExercise.id == id);
 
-  void _openCard(BuildContext card, WorkoutExerciseDetail exercise) =>
-      _keepInPlace(card, () {
-        _target = null;
-        _doneId = null;
-        _openId = exercise.workoutExercise.id;
-        _openHadWork = _hasWork(exercise);
-      });
+  /// The one that stays where it is on the screen while others fold: what
+  /// folds above it would pull it away from under your finger.
+  String? _stillId;
+
+  void _openCard(WorkoutExerciseDetail exercise) => setState(() {
+    _target = null;
+    _doneId = null;
+    _openId = _stillId = exercise.workoutExercise.id;
+    _openHadWork = _hasWork(exercise);
+  });
 
   /// You start on this exercise: the finished one above it folds.
-  void _startOn(
-    BuildContext card,
-    WorkoutDetail workout,
-    WorkoutExerciseDetail exercise,
-  ) {
+  void _startOn(WorkoutDetail workout, WorkoutExerciseDetail exercise) {
     if (_doneId == null) return;
+    final id = exercise.workoutExercise.id;
     final isDone = _together(
       workout,
       _doneId,
-    ).any((e) => e.workoutExercise.id == exercise.workoutExercise.id);
-    if (!isDone) _keepInPlace(card, () => _doneId = null);
+    ).any((e) => e.workoutExercise.id == id);
+    if (isDone) return;
+    setState(() {
+      _doneId = null;
+      _stillId = id;
+    });
   }
 
-  /// Folds or opens cards with [card] staying where it is on the screen: one
-  /// above it that folds would pull it away from under your finger.
-  void _keepInPlace(BuildContext card, VoidCallback change) {
-    double? top() {
-      if (!card.mounted) return null;
-      final box = card.findRenderObject();
-      return box is RenderBox && box.attached && box.hasSize
-          ? box.localToGlobal(Offset.zero).dy
-          : null;
-    }
+  /// The exercises in another order. What you bring forward past the one you
+  /// are at is what you do now, so that opens and the other folds. Changes
+  /// further down leave it as it is (DECISIONS 376).
+  void _reorder(WorkoutDetail workout, List<String> order) {
+    unawaited(ref.read(workoutControllerProvider).reorderExercises(order));
 
-    final before = top();
-    setState(change);
-    if (before == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final after = top();
-      if (after == null || !card.mounted) return;
-      final position = Scrollable.maybeOf(card)?.position;
-      if (position == null || (after - before).abs() < 1) return;
-      position.jumpTo(
-        (position.pixels + after - before).clamp(
-          position.minScrollExtent,
-          position.maxScrollExtent,
-        ),
-      );
-    });
+    final all = workout.exercises;
+    final open = {
+      for (final e in _together(workout, _openId)) e.workoutExercise.id,
+    };
+    if (open.isEmpty) return;
+    final was = all.indexWhere((e) => open.contains(e.workoutExercise.id));
+    final behind = {
+      for (final e in all.skip(was))
+        if (_hasWork(e) && !open.contains(e.workoutExercise.id))
+          e.workoutExercise.id: e,
+    };
+    final next = order
+        .takeWhile((id) => !open.contains(id))
+        .map((id) => behind[id])
+        .nonNulls
+        .firstOrNull;
+    if (next != null) _openCard(next);
   }
 
   // --- Keypad ---------------------------------------------------------------
@@ -238,6 +239,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     setState(() {
       if (owner != null && !_isOpen(workout!, owner.workoutExercise.id)) {
         _doneId = null;
+        // The set you go to is brought into view by itself.
+        _stillId = null;
         _openId = owner.workoutExercise.id;
         _openHadWork = _hasWork(owner);
       }
@@ -851,11 +854,9 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                         horizontal: AppSpacing.md,
                         vertical: AppSpacing.xs,
                       ),
-                      onOrder: (keys) =>
-                          ref.read(workoutControllerProvider).reorderExercises([
-                            for (final key in keys)
-                              (key as ValueKey<String>).value,
-                          ]),
+                      onOrder: (keys) => _reorder(workout, [
+                        for (final key in keys) (key as ValueKey<String>).value,
+                      ]),
                       // Three lines until tapped open: the sets are what
                       // this screen is for.
                       header: MomentAnswerCard(
@@ -879,13 +880,16 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                       ),
                       cardBuilder: (context, index, handle) {
                         final exercise = workout.exercises[index];
-                        void starting() => _startOn(context, workout, exercise);
+                        void starting() => _startOn(workout, exercise);
                         return _ExerciseCard(
                           workout: workout,
                           detail: exercise,
                           handle: handle,
                           open: _isOpen(workout, exercise.workoutExercise.id),
-                          onOpen: () => _openCard(context, exercise),
+                          aboveStill: workout.exercises
+                              .skip(index + 1)
+                              .any((e) => e.workoutExercise.id == _stillId),
+                          onOpen: () => _openCard(exercise),
                           formatters: formatters.onPulley(exercise.pulley),
                           settings: settings,
                           previous: previous,
@@ -1179,6 +1183,7 @@ class _ExerciseCard extends ConsumerWidget {
     required this.detail,
     required this.handle,
     required this.open,
+    required this.aboveStill,
     required this.onOpen,
     required this.formatters,
     required this.settings,
@@ -1202,6 +1207,9 @@ class _ExerciseCard extends ConsumerWidget {
 
   /// Its sets in sight, or folded to a row that [onOpen] opens.
   final bool open;
+
+  /// Whether the list gives way when it folds, so what is below stays put.
+  final bool aboveStill;
   final VoidCallback onOpen;
 
   /// Those of the machine it is on today.
@@ -1224,7 +1232,13 @@ class _ExerciseCard extends ConsumerWidget {
   final VoidCallback onPulley;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => FoldingCard(
+    open: open,
+    holdsBelow: aboveStill,
+    child: _card(context, ref),
+  );
+
+  Widget _card(BuildContext context, WidgetRef ref) {
     final group = detail.workoutExercise.supersetGroup;
     final groupColor = group == null
         ? null

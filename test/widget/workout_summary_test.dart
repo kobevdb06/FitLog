@@ -64,8 +64,12 @@ void main() {
     return id;
   }
 
-  Future<void> pump(WidgetTester tester, String id) async {
-    tester.view.physicalSize = const Size(400, 1800);
+  Future<void> pump(
+    WidgetTester tester,
+    String id, {
+    Size size = const Size(400, 1800),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
@@ -142,6 +146,34 @@ void main() {
       () => db.workoutsDao.getWorkoutDetail(id),
     );
     expect(row!.workout.perceivedEffort, PerceivedEffort.allOut.wire);
+    await done(tester);
+  });
+
+  testWidgets('terug naar boven scrollen springt niet', (tester) async {
+    final id = await tester.runAsync(() async {
+      await session(87.5, 5);
+      return session(90, 5);
+    });
+    await pump(tester, id!, size: const Size(360, 300));
+
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pump();
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pump(const Duration(milliseconds: 100));
+    final bottom = position.pixels;
+    expect(bottom, greaterThan(500), reason: 'a page to scroll back up');
+
+    // What was out of sight came back empty while it loaded again, and the
+    // page jumped to the top.
+    for (var to = bottom - 50; to > 0; to -= 50) {
+      position.jumpTo(to);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(position.pixels, closeTo(to, 1), reason: 'back up to $to');
+    }
     await done(tester);
   });
 }

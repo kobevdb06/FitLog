@@ -190,148 +190,154 @@ class _Summary extends ConsumerWidget {
     final stronger = records.where((r) => r.before != null).length;
     final muted = theme.colorScheme.onSurfaceVariant;
 
-    return ListView(
+    // Not a ListView: that lets go of what is out of sight, and what loads for
+    // itself - the coach, what you ate - came back empty. Scrolling back up,
+    // the page then jumped to the top.
+    return SingleChildScrollView(
       padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.lg),
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(
-            left: kPageInset,
-            right: AppSpacing.md,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${row.name}, ${Formatters.weekdayDayMonth(DateTime.fromMillisecondsSinceEpoch(row.startedAt))}',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Delen als tekst',
-                onPressed: () => unawaited(_share(ref)),
-                icon: const Icon(Icons.ios_share),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            kPageInset,
-            AppSpacing.md,
-            kPageInset,
-            AppSpacing.xl,
-          ),
-          child: PageTitle(
-            stronger > 0
-                ? 'Sterker op ${Formatters.amount(stronger, 'oefening', 'oefeningen')}'
-                : 'Goed gedaan',
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: kPageInset),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Figure(
-                value: Formatters.durationWords(row.durationSeconds),
-                label: 'Duur',
-              ),
-              _Figure(
-                value: formatters.volume(row.totalVolumeKg),
-                label: 'Volume',
-              ),
-              _Figure(value: '${row.totalSets}', label: 'Sets', flex: 2),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        // Right under the numbers: it is what this screen is read for when it
-        // is on.
-        MomentAnswerCard(
-          moment: CoachMoment.workout,
-          subject: _id,
-          askNow: true,
-          about: 'mijn workout "${row.name}"',
-          padding: _card,
-        ),
-        if (ref.watch(milestoneReachedProvider(_id)).value
-            case final milestone?)
-          MomentAnswerCard(
-            moment: CoachMoment.milestone,
-            subject: milestone,
-            askNow: true,
-            icon: Icons.emoji_events_outlined,
-            actionsOnTap: true,
-            title: 'Mijlpaal: ${milestoneLabel(milestone)}',
-            about: 'mijn mijlpaal, ${milestoneLabel(milestone)}',
-            padding: _card,
-          ),
-        if (records.isNotEmpty) ...[
-          const SectionHeader(
-            'Nieuwe records',
-            padding: EdgeInsets.fromLTRB(
-              kPageInset,
-              AppSpacing.sm,
-              kPageInset,
-              0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(
+              left: kPageInset,
+              right: AppSpacing.md,
             ),
-          ),
-          RowList(
-            children: [
-              for (final record in records)
-                LooseRow(
-                  title: record.exercise.name,
-                  subtitle: _before(record, formatters),
-                  value: _worth(record, record.now, formatters),
-                  valueColor: AppColors.successOf(context),
-                  onTap: () => unawaited(
-                    context.push(Routes.exerciseDetail(record.exercise.id)),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${row.name}, ${Formatters.weekdayDayMonth(DateTime.fromMillisecondsSinceEpoch(row.startedAt))}',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                   ),
                 ),
+                IconButton(
+                  tooltip: 'Delen als tekst',
+                  onPressed: () => unawaited(_share(ref)),
+                  icon: const Icon(Icons.ios_share),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              kPageInset,
+              AppSpacing.md,
+              kPageInset,
+              AppSpacing.xl,
+            ),
+            child: PageTitle(
+              stronger > 0
+                  ? 'Sterker op ${Formatters.amount(stronger, 'oefening', 'oefeningen')}'
+                  : 'Goed gedaan',
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Figure(
+                  value: Formatters.durationWords(row.durationSeconds),
+                  label: 'Duur',
+                ),
+                _Figure(
+                  value: formatters.volume(row.totalVolumeKg),
+                  label: 'Volume',
+                ),
+                _Figure(value: '${row.totalSets}', label: 'Sets', flex: 2),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          // Right under the numbers: it is what this screen is read for when it
+          // is on.
+          MomentAnswerCard(
+            moment: CoachMoment.workout,
+            subject: _id,
+            askNow: true,
+            about: 'mijn workout "${row.name}"',
+            padding: _card,
+          ),
+          if (ref.watch(milestoneReachedProvider(_id)).value
+              case final milestone?)
+            MomentAnswerCard(
+              moment: CoachMoment.milestone,
+              subject: milestone,
+              askNow: true,
+              icon: Icons.emoji_events_outlined,
+              actionsOnTap: true,
+              title: 'Mijlpaal: ${milestoneLabel(milestone)}',
+              about: 'mijn mijlpaal, ${milestoneLabel(milestone)}',
+              padding: _card,
+            ),
+          if (records.isNotEmpty) ...[
+            const SectionHeader(
+              'Nieuwe records',
+              padding: EdgeInsets.fromLTRB(
+                kPageInset,
+                AppSpacing.sm,
+                kPageInset,
+                0,
+              ),
+            ),
+            RowList(
+              children: [
+                for (final record in records)
+                  LooseRow(
+                    title: record.exercise.name,
+                    subtitle: _before(record, formatters),
+                    value: _worth(record, record.now, formatters),
+                    valueColor: AppColors.successOf(context),
+                    onTap: () => unawaited(
+                      context.push(Routes.exerciseDetail(record.exercise.id)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          const SectionHeader('Getrainde spieren', padding: _heading),
+          Padding(
+            padding: _card,
+            child: _TrainedMuscles(workout: workout),
+          ),
+          // Not asked when you are already scoring sets. Both questions are
+          // "how hard was that", and the per-set answer is the one the recovery
+          // estimate listens to - see lib/core/calc/recovery.dart, where an RPE
+          // replaces this rating rather than stacking with it. Asking anyway
+          // would be asking twice and using one.
+          if (!(ref.watch(settingsProvider).value?.trackRpe ?? false))
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: _EffortSlider(
+                workoutId: _id,
+                initial: PerceivedEffort.fromWire(row.perceivedEffort),
+              ),
+            ),
+          AfterWorkoutFood(startedAt: row.startedAt, endedAt: row.endedAt),
+          const SizedBox(height: AppSpacing.lg),
+          RowList(
+            lineAbove: true,
+            children: [
+              _RecoveryRow(workoutId: _id),
+              LooseRow(
+                title: 'Notitie',
+                subtitle: (row.notes ?? '').isEmpty
+                    ? 'Hoe voelde het?'
+                    : row.notes,
+                trailing: const RowArrow(),
+                onTap: () => unawaited(_note(context, ref)),
+              ),
+              LooseRow(
+                title: 'Opslaan als routine',
+                subtitle: 'Met de oefeningen van vandaag',
+                trailing: const RowArrow(),
+                onTap: () => unawaited(_saveAsRoutine(context, ref)),
+              ),
             ],
           ),
         ],
-        const SectionHeader('Getrainde spieren', padding: _heading),
-        Padding(
-          padding: _card,
-          child: _TrainedMuscles(workout: workout),
-        ),
-        // Not asked when you are already scoring sets. Both questions are
-        // "how hard was that", and the per-set answer is the one the recovery
-        // estimate listens to - see lib/core/calc/recovery.dart, where an RPE
-        // replaces this rating rather than stacking with it. Asking anyway
-        // would be asking twice and using one.
-        if (!(ref.watch(settingsProvider).value?.trackRpe ?? false))
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: _EffortSlider(
-              workoutId: _id,
-              initial: PerceivedEffort.fromWire(row.perceivedEffort),
-            ),
-          ),
-        AfterWorkoutFood(startedAt: row.startedAt, endedAt: row.endedAt),
-        const SizedBox(height: AppSpacing.lg),
-        RowList(
-          lineAbove: true,
-          children: [
-            _RecoveryRow(workoutId: _id),
-            LooseRow(
-              title: 'Notitie',
-              subtitle: (row.notes ?? '').isEmpty
-                  ? 'Hoe voelde het?'
-                  : row.notes,
-              trailing: const RowArrow(),
-              onTap: () => unawaited(_note(context, ref)),
-            ),
-            LooseRow(
-              title: 'Opslaan als routine',
-              subtitle: 'Met de oefeningen van vandaag',
-              trailing: const RowArrow(),
-              onTap: () => unawaited(_saveAsRoutine(context, ref)),
-            ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 

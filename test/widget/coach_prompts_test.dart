@@ -8,6 +8,7 @@ import 'package:fitlog/features/chat/data/ai_client.dart';
 import 'package:fitlog/features/chat/presentation/chat_providers.dart';
 import 'package:fitlog/features/prompts/domain/coach_moments.dart';
 import 'package:fitlog/features/prompts/presentation/coach_prompts_screen.dart';
+import 'package:fitlog/features/history/presentation/workout_detail_screen.dart';
 import 'package:fitlog/features/workout/presentation/workout_summary_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,6 +172,78 @@ void main() {
 
       expect(find.text('Coach'), findsNothing);
       expect(asked, 0);
+    });
+  });
+
+  group('terug naar boven scrollen springt niet', () {
+    setUp(() => db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg'));
+
+    /// A session with a long answer of the coach at the top of its page.
+    Future<String> answered() async {
+      final id = await finished();
+      final exercise = (await db.workoutsDao.getWorkoutDetail(id))!
+          .exercises
+          .single
+          .workoutExercise
+          .id;
+      for (var i = 0; i < 12; i++) {
+        await db.workoutsDao.addSet(exercise);
+      }
+      await db.coachPromptsDao.saveAnswer(
+        workoutId: id,
+        createdAt: DateTime.now(),
+        prompt: 'Kritisch graag.',
+        facts: '',
+        coachText: List.filled(30, 'Neem 2,5 kg minder.').join(' '),
+      );
+      return id;
+    }
+
+    Future<void> scrollBackUp(WidgetTester tester, Widget screen) async {
+      tester.view.physicalSize = const Size(360, 420);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Future<void> load() async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await tester.pumpWidget(wrapWithContainer(containerFor(), screen));
+      for (var i = 0; i < 6; i++) {
+        await load();
+      }
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      for (var i = 0; i < 3; i++) {
+        position.jumpTo(position.maxScrollExtent);
+        await load();
+      }
+      final bottom = position.pixels;
+      expect(bottom, greaterThan(500), reason: 'a page to scroll back up');
+
+      // What was out of sight came back empty while it loaded again, and
+      // the page jumped to the top.
+      for (var to = bottom - 40; to > 0; to -= 40) {
+        position.jumpTo(to);
+        await load();
+        expect(position.pixels, closeTo(to, 1), reason: 'back up to $to');
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('in de samenvatting', (tester) async {
+      final id = await tester.runAsync(answered);
+      await scrollBackUp(tester, WorkoutSummaryScreen(workoutId: id!));
+    });
+
+    testWidgets('en bij een workout van vroeger', (tester) async {
+      final id = await tester.runAsync(answered);
+      await scrollBackUp(tester, WorkoutDetailScreen(workoutId: id!));
     });
   });
 

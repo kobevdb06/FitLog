@@ -77,8 +77,15 @@ class MomentAnswerCard extends ConsumerStatefulWidget {
   ConsumerState<MomentAnswerCard> createState() => _MomentAnswerCardState();
 }
 
-class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
+class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard>
+    with AutomaticKeepAliveClientMixin {
   bool _open = false;
+
+  /// Kept when a list scrolls it out of sight. Made anew it is empty until
+  /// the answer is loaded, and scrolling back up the page jumped by its
+  /// height.
+  @override
+  bool get wantKeepAlive => true;
 
   MomentAskProvider get _ask =>
       momentAskProvider(widget.moment, widget.subject);
@@ -96,6 +103,7 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (!ref.watch(coachEnabledProvider)) return const SizedBox.shrink();
     final answer = ref.watch(
       momentAnswerProvider(widget.moment, widget.subject),

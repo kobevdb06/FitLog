@@ -8506,3 +8506,20 @@ Gewichten liggen hele stappen van je laatste gewicht, zodat ze bestaan.
 
 Niet gedaan: een tikfout die maanden blijft tellen, en sets van meer dan 12
 herhalingen, waar de geschatte 1RM niet betrouwbaar is.
+
+## 376. Wat open- of weggaat, doet dat zichtbaar
+
+- **Haal je een oefening naar voren, dan gaat die open** en de andere dicht.
+  De regel: van de oefeningen met nog sets te doen die voor de open oefening
+  kwamen te staan, opent de eerste. Schuif je de open oefening zelf naar
+  onder, dan opent dus de volgende. Wisselen onder de open oefening verandert
+  niets, en een afgewerkte oefening gaat niet vanzelf weer open.
+- **De ene klapt dicht even snel als de andere opengaat** (`FoldingCard`), in
+  de tijd van het verslepen. Wat je aantikt blijft staan waar het stond, zolang
+  er erboven nog lijst is om mee te geven.
+- **Een melding zakt en vervaagt in dezelfde tijd als ze binnenkomt.** De balk
+  van Flutter vervaagt in een vijfde daarvan, en leek gewoon weg.
+- **De samenvatting is een kolom, geen lijst**, zoals Voortgang, Start en
+  Herstel. Een kaart van de coach blijft in elke lijst bestaan als ze uit beeld
+  scrolt. Opnieuw gemaakt is ze leeg tot het antwoord geladen is, en dan sprong
+  de pagina bij het terugscrollen.

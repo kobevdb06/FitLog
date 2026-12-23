@@ -462,7 +462,10 @@ class _ReorderableCardsState extends State<ReorderableCards>
                       Offstage(
                         key: const ValueKey('card'),
                         offstage: closed,
-                        child: widget.cardBuilder(context, source, handle),
+                        child: _FoldScope(
+                          folded: _folded,
+                          child: widget.cardBuilder(context, source, handle),
+                        ),
                       ),
                       if (summary != null)
                         FoldedCard(
@@ -927,6 +930,128 @@ class FoldedCard extends StatelessWidget {
       child: card,
     );
   }
+}
+
+/// A card that folds to a row and opens again, in the same time and along
+/// the same curve as every other: of two that change places, one closes as
+/// fast as the other opens (DECISIONS 376).
+class FoldingCard extends StatefulWidget {
+  const FoldingCard({
+    super.key,
+    required this.open,
+    required this.child,
+    this.holdsBelow = false,
+  });
+
+  final bool open;
+
+  /// The full card when [open], and otherwise its row.
+  final Widget child;
+
+  /// Scrolls the list along while this one changes height, so what is below
+  /// it stays where it is on the screen - as far as there is a list above.
+  final bool holdsBelow;
+
+  @override
+  State<FoldingCard> createState() => _FoldingCardState();
+}
+
+class _FoldingCardState extends State<FoldingCard>
+    with SingleTickerProviderStateMixin {
+  late final _closed = AnimationController(
+    vsync: this,
+    value: widget.open ? 0 : 1,
+  )..addListener(_hold);
+  final _fold = GlobalKey();
+
+  /// What it was, for as long as it is on its way.
+  Widget? _was;
+
+  /// How far closed the list has already given way for.
+  double _held = 0;
+
+  @override
+  void didUpdateWidget(FoldingCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.open == oldWidget.open) return;
+    final to = widget.open ? 0.0 : 1.0;
+    _held = _closed.value;
+    // The whole list is folded, or unfolding by itself: it opens to what this
+    // card is by then.
+    final scope = context.getInheritedWidgetOfExactType<_FoldScope>();
+    if (scope?.folded ?? false) {
+      _was = null;
+      _closed.value = to;
+      return;
+    }
+    _was = oldWidget.child;
+    if (AppMotion.reduced(context)) {
+      // Laid out once, to know how much the list has to give way.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _was == null) return;
+        _closed.value = widget.open ? 0 : 1;
+        _settle();
+      });
+      return;
+    }
+    unawaited(
+      _closed
+          .animateTo(to, duration: kFoldTime, curve: _kFoldCurve)
+          .then((_) => _settle()),
+    );
+  }
+
+  void _settle() {
+    if (mounted) setState(() => _was = null);
+  }
+
+  void _hold() {
+    final fold = _fold.currentContext?.findRenderObject();
+    if (_was == null || fold is! _RenderFold || !fold.hasSize) return;
+    final row = fold.rowHeight;
+    if (row == null) return;
+    final by = (row - fold.cardHeight) * (_closed.value - _held);
+    _held = _closed.value;
+    if (!widget.holdsBelow || by == 0) return;
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position == null) return;
+    // Its end is that of the last layout, and only ever nearer by now.
+    final to = math.max(position.minScrollExtent, position.pixels + by);
+    if (to != position.pixels) position.jumpTo(to);
+  }
+
+  @override
+  void dispose() {
+    _closed.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final card = widget.open ? widget.child : _was;
+    final row = widget.open ? _was : widget.child;
+    return _Fold(
+      key: _fold,
+      closed: _closed,
+      ground: Theme.of(context).colorScheme.surface,
+      shadows: AppColors.cardShadowOf(context),
+      children: [
+        if (card != null)
+          KeyedSubtree(key: const ValueKey('card'), child: card),
+        if (row != null) KeyedSubtree(key: const ValueKey('row'), child: row),
+      ],
+    );
+  }
+}
+
+/// Says to a card whether the whole list is folded.
+class _FoldScope extends InheritedWidget {
+  const _FoldScope({required this.folded, required super.child});
+
+  final bool folded;
+
+  @override
+  bool updateShouldNotify(_FoldScope oldWidget) => false;
 }
 
 /// The card you hold: drawn lifted, and gone when the drag is over.

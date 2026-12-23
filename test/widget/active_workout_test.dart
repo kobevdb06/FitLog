@@ -8,6 +8,7 @@ import 'package:fitlog/features/workout/presentation/active_workout_screen.dart'
 import 'package:fitlog/features/workout/presentation/rest_timer_bar.dart';
 import 'package:fitlog/features/workout/presentation/workout_summary_screen.dart';
 import 'package:fitlog/core/widgets/numeric_keypad.dart';
+import 'package:fitlog/core/widgets/reorderable_cards.dart';
 import 'package:fitlog/features/workout/presentation/workout_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -1272,6 +1273,115 @@ void main() {
         lessThanOrEqualTo(before.top),
       );
       await settle(tester);
+    });
+
+    /// The height of the card of [name], on its way or not.
+    double height(WidgetTester tester, String name) => tester
+        .getSize(
+          find
+              .ancestor(of: find.text(name), matching: find.byType(FoldingCard))
+              .first,
+        )
+        .height;
+
+    testWidgets('een andere openen: de ene dicht, de andere open, even snel', (
+      tester,
+    ) async {
+      await more();
+      await pumpScreen(tester);
+      final full = height(tester, 'Barbell Bench Press');
+      final row = height(tester, 'OHP');
+      expect(full, greaterThan(row + 100));
+
+      await tester.tap(find.text('OHP'));
+      await tester.pump();
+      final closing = <double>[];
+      final opening = <double>[];
+      for (var i = 0; i < 16; i++) {
+        closing.add(height(tester, 'Barbell Bench Press'));
+        opening.add(height(tester, 'OHP'));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      final closed = height(tester, 'Barbell Bench Press');
+      final open = height(tester, 'OHP');
+      expect(closed, closeTo(row, 25));
+      expect(open, greaterThan(row + 100));
+
+      var onTheWay = 0;
+      for (var i = 0; i < closing.length; i++) {
+        final gone = (full - closing[i]) / (full - closed);
+        final come = (opening[i] - row) / (open - row);
+        expect(gone, closeTo(come, 0.02), reason: 'frame $i');
+        if (come > 0.02 && come < 0.98) onTheWay++;
+      }
+      expect(onTheWay, greaterThan(4));
+    });
+
+    testWidgets('wat je opent, blijft staan waar je tikte', (tester) async {
+      tester.view.physicalSize = const Size(360, 420);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await more();
+      final bench = (await db.workoutsDao.getWorkoutDetail(workoutId))!
+          .exercises
+          .first
+          .workoutExercise
+          .id;
+      for (var i = 0; i < 5; i++) {
+        await db.workoutsDao.addSet(bench);
+      }
+      await pumpScreen(tester);
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump();
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump();
+
+      double top() => tester
+          .getTopLeft(
+            find
+                .ancestor(
+                  of: find.text('Barbell Row'),
+                  matching: find.byType(FoldingCard),
+                )
+                .first,
+          )
+          .dy;
+      final at = top();
+      final from = position.pixels;
+      await tester.tap(find.text('Barbell Row'));
+      await tester.pump();
+      var last = at;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final now = top();
+        // Kept in place for as long as there is a list above to hold it, and
+        // never a leap.
+        if (position.pixels > 0) expect(now, closeTo(at, 1));
+        expect((now - last).abs(), lessThan(80), reason: 'frame $i');
+        last = now;
+      }
+      expect(position.pixels, lessThan(from));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('met minder beweging gaat ze meteen open', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await more();
+      await pumpScreen(tester);
+      await tester.tap(find.text('OHP'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(SetRow), findsOneWidget);
+      expect(find.text('1 set, 100 kg'), findsOneWidget);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('a superset is open together', (tester) async {

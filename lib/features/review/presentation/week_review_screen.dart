@@ -437,14 +437,26 @@ bool weekReadyForCoach(DateTime start, DateTime now) =>
 ///
 /// Nothing at all without a coach, or with the question switched off and
 /// nothing written: the numbers are the review then.
-class _CoachCard extends ConsumerWidget {
+class _CoachCard extends ConsumerStatefulWidget {
   const _CoachCard({required this.start, required this.now});
 
   final DateTime start;
   final DateTime now;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_CoachCard> createState() => _CoachCardState();
+}
+
+class _CoachCardState extends ConsumerState<_CoachCard>
+    with AutomaticKeepAliveClientMixin {
+  /// Kept when it scrolls out of sight, as [MomentAnswerCard] is.
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final _CoachCard(:start, :now) = widget;
     if (!ref.watch(coachEnabledProvider)) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final review = ref.watch(weekReviewProvider(start)).value;
@@ -563,7 +575,7 @@ class _CoachCard extends ConsumerWidget {
     ref
         .read(coachDraftProvider.notifier)
         .put(
-          'In mijn weekoverzicht van ${weekLabel(start)} schreef je: '
+          'In mijn weekoverzicht van ${weekLabel(widget.start)} schreef je: '
           '"${review.suggestion}" Pas mijn routines in de map Coach daarop '
           'aan.',
         );

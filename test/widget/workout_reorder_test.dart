@@ -134,4 +134,76 @@ void main() {
 
     expect((await order()).first, isNot('ex-squat'));
   });
+
+  group('wat open staat na het verplaatsen', () {
+    Finder folded(String name) =>
+        find.descendant(of: find.byType(FoldedCard), matching: find.text(name));
+
+    /// Picks up the card at [index] and lets it go [by] further.
+    Future<void> move(WidgetTester tester, int index, double by) async {
+      final drag = await tester.startGesture(
+        tester.getCenter(find.byType(ReorderHandle).at(index)),
+      );
+      for (var i = 0; i < 20; i++) {
+        await drag.moveBy(Offset(0, by / 20));
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      await drag.up();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pump(WidgetTester tester) async {
+      await tester.pumpWidget(
+        wrapWithContainer(container, const ActiveWorkoutScreen()),
+      );
+      await tester.pumpAndSettle();
+      expect(folded('Barbell Squat'), findsNothing);
+      expect(folded('Barbell Bench Press'), findsOneWidget);
+      expect(folded('Barbell Row'), findsOneWidget);
+    }
+
+    testWidgets('naar boven gehaald: die gaat open, de andere dicht', (
+      tester,
+    ) async {
+      await pump(tester);
+      await move(tester, 2, -400);
+      expect(await order(), ['ex-row', 'ex-squat', 'ex-bench']);
+      expect(folded('Barbell Row'), findsNothing);
+      expect(folded('Barbell Squat'), findsOneWidget);
+      expect(folded('Barbell Bench Press'), findsOneWidget);
+    });
+
+    testWidgets('de open oefening naar onder: de volgende gaat open', (
+      tester,
+    ) async {
+      await pump(tester);
+      await move(tester, 0, 400);
+      expect(await order(), ['ex-bench', 'ex-row', 'ex-squat']);
+      expect(folded('Barbell Bench Press'), findsNothing);
+      expect(folded('Barbell Row'), findsOneWidget);
+      expect(folded('Barbell Squat'), findsOneWidget);
+    });
+
+    testWidgets('eronder wisselen verandert niets', (tester) async {
+      await pump(tester);
+      await move(tester, 1, 300);
+      expect(await order(), ['ex-squat', 'ex-row', 'ex-bench']);
+      expect(folded('Barbell Squat'), findsNothing);
+      expect(folded('Barbell Row'), findsOneWidget);
+    });
+
+    testWidgets('een afgewerkte naar boven halen opent niets', (tester) async {
+      final detail = (await db.workoutsDao.getWorkoutDetail(workoutId))!;
+      await controller.completeSet(
+        setId: detail.exercises.last.sets.first.id,
+        weightKg: 100,
+        reps: 5,
+      );
+      await pump(tester);
+      await move(tester, 2, -400);
+      expect((await order()).first, 'ex-row');
+      expect(folded('Barbell Row'), findsOneWidget);
+      expect(folded('Barbell Squat'), findsNothing);
+    });
+  });
 }

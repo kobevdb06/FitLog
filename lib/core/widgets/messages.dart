@@ -123,40 +123,150 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _show(
   final light = Theme.of(messenger.context).brightness == Brightness.light;
   messenger.hideCurrentSnackBar();
   return messenger.showSnackBar(
-    SnackBar(
-      behavior: SnackBarBehavior.floating,
-      dismissDirection: DismissDirection.horizontal,
-      margin: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        0,
-        AppSpacing.md,
-        AppSpacing.md,
-      ),
-      padding: EdgeInsets.zero,
-      elevation: 6,
-      backgroundColor: light
-          ? const Color(0xFF1B2130)
-          : const Color(0xFF303A4B),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      duration: runsOut ?? reading,
-      persist: stays,
-      content: MessageBar(
-        kind: kind,
-        text: text,
-        detail: detail,
-        actionLabel: actionLabel,
-        onAction: onAction == null
-            ? null
-            : () {
-                messenger.hideCurrentSnackBar();
-                onAction();
-              },
-        ring: runsOut == null || stays
-            ? null
-            : (since: DateTime.now(), time: runsOut),
+    _LeavingSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        dismissDirection: DismissDirection.horizontal,
+        margin: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        padding: EdgeInsets.zero,
+        elevation: 6,
+        backgroundColor: light
+            ? const Color(0xFF1B2130)
+            : const Color(0xFF303A4B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        duration: runsOut ?? reading,
+        persist: stays,
+        content: MessageBar(
+          kind: kind,
+          text: text,
+          detail: detail,
+          actionLabel: actionLabel,
+          onAction: onAction == null
+              ? null
+              : () {
+                  messenger.hideCurrentSnackBar();
+                  onAction();
+                },
+          ring: runsOut == null || stays
+              ? null
+              : (since: DateTime.now(), time: runsOut),
+        ),
       ),
     ),
   );
+}
+
+/// A bar that goes away as calmly as it comes.
+///
+/// Flutter's own keeps its full height on the way out and fades within a
+/// fifth of the time, some fifty milliseconds: it looked simply gone. Here
+/// it sinks and fades for as long as it took to come in.
+class _LeavingSnackBar extends SnackBar {
+  _LeavingSnackBar(this.bar, {super.key, super.animation})
+    : super(
+        content: bar.content,
+        behavior: bar.behavior,
+        margin: bar.margin,
+        duration: bar.duration,
+        persist: bar.persist,
+      );
+
+  final SnackBar bar;
+
+  @override
+  SnackBar withAnimation(Animation<double> newAnimation, {Key? fallbackKey}) =>
+      _LeavingSnackBar(bar, key: key ?? fallbackKey, animation: newAnimation);
+
+  @override
+  State<SnackBar> createState() => _LeavingSnackBarState();
+}
+
+class _LeavingSnackBarState extends State<SnackBar> {
+  late _Arrival _arrival;
+
+  /// 1 while it stands there, to 0 when it is gone.
+  late Animation<double> _left;
+
+  @override
+  void initState() {
+    super.initState();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(SnackBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.animation != oldWidget.animation) _follow();
+  }
+
+  void _follow() {
+    _arrival = _Arrival(widget.animation!);
+    _left = _arrival.left;
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    // At its own lower edge, so it sinks behind what is under it.
+    child: FadeTransition(
+      opacity: _left,
+      child: SlideTransition(
+        position: _left.drive(
+          Tween(begin: const Offset(0, 0.6), end: Offset.zero),
+        ),
+        child: (widget as _LeavingSnackBar).bar.withAnimation(_arrival),
+      ),
+    ),
+  );
+}
+
+/// The way in of a bar, which stays where it got to once the bar leaves.
+class _Arrival extends Animation<double> with AnimationWithParentMixin<double> {
+  _Arrival(this.parent);
+
+  @override
+  final Animation<double> parent;
+
+  double _reached = 1;
+
+  bool get _leaving =>
+      parent.status == AnimationStatus.reverse ||
+      parent.status == AnimationStatus.dismissed;
+
+  @override
+  AnimationStatus get status =>
+      _leaving ? AnimationStatus.completed : parent.status;
+
+  @override
+  double get value {
+    // Before its first frame it is at rest at 0: not yet on its way out.
+    if (!_leaving) return _reached = parent.value;
+    return _reached;
+  }
+
+  late final Animation<double> left = _Left(this);
+}
+
+/// What is left of a bar on its way out.
+class _Left extends Animation<double> with AnimationWithParentMixin<double> {
+  _Left(this._arrival);
+
+  final _Arrival _arrival;
+
+  @override
+  Animation<double> get parent => _arrival.parent;
+
+  @override
+  double get value {
+    if (!_arrival._leaving) return 1;
+    final from = _arrival._reached;
+    if (from <= 0) return 0;
+    return AppMotion.moveCurve.transform((parent.value / from).clamp(0, 1));
+  }
 }
 
 /// What is in the bar: the sign, the words, and the button next to them.

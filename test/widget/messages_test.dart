@@ -240,4 +240,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(answer, '2000');
   });
+
+  /// How visible the bar is: every fade around it together.
+  double seen(WidgetTester tester, String text) => tester
+      .widgetList<FadeTransition>(
+        find.ancestor(
+          of: find.text(text),
+          matching: find.byType(FadeTransition),
+        ),
+      )
+      .fold(1, (all, fade) => all * fade.opacity.value);
+
+  testWidgets('een melding gaat even rustig weg als ze komt', (tester) async {
+    await pump(tester);
+    showMessage(page, MessageKind.done, 'Bewaard');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(seen(tester, 'Bewaard'), 1);
+    final top = tester.getTopLeft(find.text('Bewaard')).dy;
+
+    await tester.pump(const Duration(seconds: 3));
+    final fades = <double>[];
+    final tops = <double>[];
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.text('Bewaard').evaluate().isEmpty) break;
+      fades.add(seen(tester, 'Bewaard'));
+      tops.add(tester.getTopLeft(find.text('Bewaard')).dy);
+    }
+    expect(find.text('Bewaard'), findsNothing);
+
+    // Seen on its way out for most of the time, sinking as it goes.
+    expect(fades.where((f) => f > 0.05 && f < 0.95).length, greaterThan(12));
+    for (var i = 1; i < fades.length; i++) {
+      expect(fades[i], lessThanOrEqualTo(fades[i - 1] + 1e-9));
+      expect(fades[i - 1] - fades[i], lessThan(0.2), reason: 'step $i');
+      expect(tops[i], greaterThanOrEqualTo(tops[i - 1] - 1e-9));
+    }
+    expect(tops.last, greaterThan(top + 15));
+  });
+
+  testWidgets('ook als je ze zelf wegdoet terwijl ze nog komt', (tester) async {
+    await pump(tester);
+    showMessage(page, MessageKind.done, 'Bewaard');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    final before = seen(tester, 'Bewaard');
+    ScaffoldMessenger.of(page).hideCurrentSnackBar();
+    await tester.pump();
+    expect(seen(tester, 'Bewaard'), closeTo(before, 0.1));
+    await tester.pumpAndSettle();
+    expect(find.text('Bewaard'), findsNothing);
+  });
 }

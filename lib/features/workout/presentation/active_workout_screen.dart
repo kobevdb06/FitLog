@@ -1921,7 +1921,10 @@ class _CardHeader extends ConsumerWidget {
                       Text(
                         'Superset ${String.fromCharCode(65 + group!)}',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: groupColor,
+                          color: AppColors.readableOn(
+                            groupColor!,
+                            theme.colorScheme.surface,
+                          ),
                         ),
                       ),
                   ],

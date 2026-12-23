@@ -105,12 +105,18 @@ abstract final class AppColors {
     BoxShadow(color: Color(0x0D1B2130), offset: Offset(0, 6), blurRadius: 20),
   ];
 
-  /// [colour] darkened until it reads at 4.5:1 on [ground]: for letters in
-  /// a colour that has to stay recognisable, like a muscle's.
+  /// [colour] darkened, or on a dark [ground] lightened, until it reads at
+  /// 4.5:1 there: for letters in a colour that has to stay recognisable, like
+  /// a muscle's.
   static Color readableOn(Color colour, Color ground) {
+    const black = Color(0xFF000000);
+    const white = Color(0xFFFFFFFF);
+    final towards = contrast(white, ground) > contrast(black, ground)
+        ? white
+        : black;
     var readable = colour;
     for (var step = 1; step <= 20 && contrast(readable, ground) < 4.5; step++) {
-      readable = Color.lerp(colour, const Color(0xFF000000), step / 20)!;
+      readable = Color.lerp(colour, towards, step / 20)!;
     }
     return readable;
   }

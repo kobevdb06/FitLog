@@ -198,7 +198,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
                   exerciseId: exerciseId,
                   category: ExerciseCategory.fromWire(row.category),
                 ),
-                _RecordsTab(exerciseId: exerciseId),
+                _RecordsTab(exercise: row),
               ],
             );
           },
@@ -687,7 +687,7 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
         ? widget.category == ExerciseCategory.bodyweight
               ? 'Zoveel til je naar schatting één keer, je lichaam meegeteld.'
               : 'Zoveel til je naar schatting één keer.'
-        : 'Je laatste keer, ${Formatters.relativeDay(points.last.at).toLowerCase()}.';
+        : 'Je laatste keer, ${Formatters.trainedDay(points.last.at).toLowerCase()}.';
     if (points.length < 2) return TextSpan(text: what);
     final since =
         'op ${Formatters.unbroken(Formatters.dayMonth(points.first.at))}';
@@ -719,20 +719,20 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
 
 /// The number the page is about, with its unit small beside it.
 class _RecordsTab extends ConsumerWidget {
-  const _RecordsTab({required this.exerciseId});
+  const _RecordsTab({required this.exercise});
 
-  final String exerciseId;
+  final ExerciseRow exercise;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final records = ref.watch(exerciseRecordsProvider(exerciseId));
+    final records = ref.watch(exerciseRecordsProvider(exercise.id));
     final formatters = ref.watch(formattersProvider);
 
     return records.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => ErrorState(
         error: error,
-        onRetry: () => ref.invalidate(exerciseRecordsProvider(exerciseId)),
+        onRetry: () => ref.invalidate(exerciseRecordsProvider(exercise.id)),
       ),
       data: (list) {
         if (list.isEmpty) {
@@ -745,10 +745,27 @@ class _RecordsTab extends ConsumerWidget {
           );
         }
 
+        double? of(PrType type) =>
+            list.where((r) => r.recordType == type.wire).firstOrNull?.value;
+        final best = of(PrType.maxWeight);
+        // With help, less weight is the progress: a goal to grow towards
+        // says nothing there.
+        final hasGoal =
+            best != null &&
+            ExerciseCategory.fromWire(exercise.category) !=
+                ExerciseCategory.assistedBodyweight;
+
         return ListView(
           padding: _underButtonWide,
           children: [
+            if (hasGoal)
+              _Goal(
+                exercise: exercise,
+                bestKg: best,
+                estimateKg: of(PrType.est1rm),
+              ),
             RowList(
+              lineAbove: hasGoal,
               children: [
                 for (final record in list)
                   LooseRow(
@@ -773,12 +790,121 @@ class _RecordsTab extends ConsumerWidget {
       case PrType.maxSetVolume:
         return formatters.volume(record.value);
       case PrType.maxWeight:
-      case PrType.est1rm:
         return formatters.weight(record.value);
+      case PrType.est1rm:
+        return formatters.estimate(record.value);
       case PrType.maxDuration:
         return Formatters.duration(record.value.round());
       case PrType.maxDistance:
         return formatters.distance(record.value);
     }
   }
+}
+
+/// The weight you work towards, and how far you are. A tap changes it.
+class _Goal extends ConsumerWidget {
+  const _Goal({
+    required this.exercise,
+    required this.bestKg,
+    required this.estimateKg,
+  });
+
+  final ExerciseRow exercise;
+
+  /// The heaviest you lifted, and what you could lift once by the estimate.
+  final double bestKg;
+  final double? estimateKg;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final formatters = ref.watch(formattersProvider);
+    final goal = exercise.goalKg;
+    if (goal == null) {
+      return LooseRow(
+        title: 'Doel instellen',
+        subtitle: 'Het gewicht waar je naartoe werkt',
+        trailing: const RowArrow(),
+        onTap: () => _change(context, ref, formatters),
+      );
+    }
+
+    // Compared as they are shown: 100 kg typed in pounds is a hair off.
+    final left =
+        formatters.toDisplayWeight(goal) - formatters.toDisplayWeight(bestKg);
+    final reached = left <= 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LooseRow(
+          title: 'Doel',
+          subtitle: reached
+              ? 'Gehaald, je zwaarste is ${formatters.weight(bestKg)}'
+              : 'Nog ${formatters.weight(formatters.fromDisplayWeight(left))}'
+                    '${(estimateKg ?? 0) >= goal ? ', en je geschatte 1RM haalt het al' : ''}',
+          subtitleColor: reached ? AppColors.successOf(context) : null,
+          value: formatters.weight(goal),
+          trailing: const RowArrow(),
+          onTap: () => _change(context, ref, formatters),
+        ),
+        ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              kPageInset,
+              AppSpacing.xs,
+              kPageInset,
+              AppSpacing.lg,
+            ),
+            child: LinearProgressIndicator(
+              value: (bestKg / goal).clamp(0.0, 1.0),
+              minHeight: 4,
+              borderRadius: BorderRadius.circular(2),
+              color: reached ? AppColors.successOf(context) : null,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _change(
+    BuildContext context,
+    WidgetRef ref,
+    Formatters formatters,
+  ) async {
+    final goal = exercise.goalKg;
+    final answer = await promptForText(
+      context,
+      title: 'Doel in ${formatters.weightUnitLabel}',
+      // Without a dot for the thousands, which would be read as a comma.
+      initialValue: goal == null
+          ? null
+          : formatters
+                .toDisplayWeight(goal)
+                .toString()
+                .replaceFirst(RegExp(r'\.0$'), '')
+                .replaceFirst('.', ','),
+      hintText: goal == null ? null : 'Leeg is geen doel',
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      problem: (text) {
+        if (text.trim().isEmpty) {
+          return goal == null ? 'Vul een gewicht in' : null;
+        }
+        final value = _number(text);
+        return value == null || value <= 0 || value > 2000
+            ? 'Vul een gewicht in, zoals 100 of 82,5'
+            : null;
+      },
+    );
+    if (answer == null) return;
+    final value = _number(answer);
+    await ref
+        .read(exerciseEditorProvider)
+        .setGoal(
+          exercise.id,
+          value == null ? null : formatters.fromDisplayWeight(value),
+        );
+  }
+
+  static double? _number(String text) =>
+      double.tryParse(text.trim().replaceAll(',', '.'));
 }

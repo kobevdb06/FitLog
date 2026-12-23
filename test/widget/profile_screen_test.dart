@@ -109,8 +109,8 @@ void main() {
       'instellingen of je metingen', (tester) async {
     await pump(tester);
 
-    await tester.ensureVisible(find.text('Persoonlijke records'));
-    expect(find.text('Persoonlijke records'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(ValueRow, 'Records'));
+    expect(find.widgetWithText(ValueRow, 'Records'), findsOneWidget);
     // Your measurements are reached from Gegevens, with your weight.
     expect(find.text('Lichaamsmetingen'), findsNothing);
     // The photos are under Voortgang, and only there.

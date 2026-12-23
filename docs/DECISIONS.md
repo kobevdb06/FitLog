@@ -8313,3 +8313,49 @@ Aanleiding: een nazicht van de hele app op rekenwerk, gebruik en uitzicht.
 - **Eén kalender** (`MonthCalendar`) voor Voeding en Geschiedenis. Een dag
   met iets erop is gevuld, vandaag heeft een streepje. Bij Voeding opent een
   tik de dag meteen; *Bevestigen* is weg (vervangt dat deel van 328).
+
+## 369. Rust na de tweede arm, en een training opnieuw doen met één arm
+
+Aanleiding: een nazicht van de hele app op fouten.
+
+- **Een training opnieuw doen houdt *één arm per keer* aan.** Drie sets per
+  arm kwamen terug als zes sets met twee handen. Een routine begint nog altijd
+  met twee handen (49).
+- **Bewaar je zo'n training als routine, dan zijn links en rechts één set**,
+  zonder gewicht: wat één arm tilt, is geen doel voor twee (51).
+- **De rust begint na de tweede arm.** Tussen links en rechts ga je door,
+  zoals tussen twee oefeningen van een superset.
+- **Een superset met ongelijke aantallen rust ook aan het einde.** De rust
+  begon alleen na de laatste oefening van de groep. Had de eerste een set
+  meer, dan kwam er na die set geen rust. Nu telt wat er nog open staat, en
+  het rustscherm noemt de oefening die echt volgt.
+- **Een nieuw record in een lopende training is meteen te zien**, en niet pas
+  als je het scherm opnieuw opent. Een gemiste poging blijft bewaard in een
+  training die je achteraf toevoegt.
+
+## 370. Een doel per oefening (schema 72)
+
+- Onder *Records* van een oefening stel je een gewicht in waar je naartoe
+  werkt. Er staat hoeveel er nog bij moet, en of je geschatte 1RM het al
+  haalt. Bij *Hoofdoefeningen* op Voortgang staat het klein onder de naam.
+- **Gehaald is het pas als je het tilde**, niet als de schatting het zegt.
+- Het is één gewicht, zonder datum en zonder melding: rustig, en je past het
+  aan met een tik. Leeg laten haalt het weg.
+- Niet bij *Geassisteerd*: daar is minder gewicht juist vooruitgang. En pas na
+  je eerste record, want zonder is er niets om van te vertrekken.
+- `exercises.goal_kg`, leeg voor wie bijwerkt. De catalogus schrijft het nooit.
+
+## 371. Kleine dingen die niet klopten
+
+- **Na middernacht was een training een dag te oud.** 368 telt een training
+  voor vier uur bij de dag ervoor, maar *vandaag* zelf bleef de kalender
+  volgen: om één uur 's nachts heette de training van die avond *Gisteren*.
+  `Formatters.trainedDay` rekent allebei op dezelfde manier.
+- **Een geschatte 1RM staat ook bij Records op een hele kilo**, zoals al
+  beslist was. Daar stond nog 107,25 kg.
+- **Titels naast een knop worden kleiner in plaats van afgekapt**: *Nieuw
+  supplement*, *Training bewerken*, *Eigen oefening*, *Weergave en eenheden*.
+- **Cijfers naast elkaar zijn even groot.** Met grote letters kromp alleen het
+  langste.
+- **Een waarde in een rij breekt niet meer midden in een woord**, en op
+  Profiel heet de rij *Records*, zoals het scherm erachter.

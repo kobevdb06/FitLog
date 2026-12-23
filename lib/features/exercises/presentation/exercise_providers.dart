@@ -544,6 +544,10 @@ class ExerciseEditor {
       .exercisesDao
       .setFavourite(id, favourite: favourite);
 
+  /// The weight you work towards on an exercise; null takes it away.
+  Future<void> setGoal(String id, double? kg) =>
+      ref.read(databaseProvider).exercisesDao.setGoal(id, kg);
+
   /// Copies a photo the user sent the coach onto an exercise, as a frame of
   /// its own.
   ///

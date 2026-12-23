@@ -402,6 +402,7 @@ Anders dan getekend:
 Daarna: elke grote paginatitel is 30, zoals *Trainen*, en de getrainde dagen op Start zijn lichtblauw
 (DECISIONS 366). De tekeningen van Start en Chat tonen nog de oude maten en kleur. Ook de schuivende keuzebalk zonder
 flikkeren (DECISIONS 367) en de acht verbeteringen van 23 december 2026 (DECISIONS 368) zijn gebouwd en getest.
+In de nacht erna volgden herstelde fouten en een doel per oefening (DECISIONS 369 tot 371).
 
 ## Open punten
 

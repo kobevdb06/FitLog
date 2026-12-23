@@ -311,7 +311,7 @@ class _Session extends ConsumerWidget {
     final last = lead.routine.lastPerformedAt;
     if (last == null) return 'Nog nooit gedaan.';
     final at = DateTime.fromMillisecondsSinceEpoch(last);
-    return 'Laatst gedaan ${Formatters.relativeDay(at).toLowerCase()}.';
+    return 'Laatst gedaan ${Formatters.trainedDay(at).toLowerCase()}.';
   }
 
   /// `Je borst en schouders zijn hersteld en je sliep 7 u 40.`

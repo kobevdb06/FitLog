@@ -123,7 +123,7 @@ void main() {
 
   test('the schema is created at the current version', () async {
     final db = AppDatabase(NativeDatabase.memory());
-    expect(db.schemaVersion, 71);
+    expect(db.schemaVersion, 72);
     await db.settingsDao.ensureInitialized();
     final tables = await db
         .customSelect(

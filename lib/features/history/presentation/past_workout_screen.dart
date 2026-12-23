@@ -10,6 +10,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/add_row.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
@@ -369,7 +370,7 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
+          title: BarTitle(
             widget.workoutId == null
                 ? 'Training toevoegen'
                 : 'Training bewerken',

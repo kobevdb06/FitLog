@@ -802,6 +802,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                 ),
               ),
               actions: [
+                // Room before it: the count of the sets stood against it.
+                const SizedBox(width: AppSpacing.sm),
                 OutlinedButton(
                   onPressed: () => _finish(workout),
                   child: const Text('Afronden'),

@@ -5380,6 +5380,15 @@ class $ExercisesTableTable extends ExercisesTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _goalKgMeta = const VerificationMeta('goalKg');
+  @override
+  late final GeneratedColumn<double> goalKg = GeneratedColumn<double>(
+    'goal_kg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -5409,6 +5418,7 @@ class $ExercisesTableTable extends ExercisesTable
     categoryOverridden,
     isArchived,
     isFavourite,
+    goalKg,
     createdAt,
   ];
   @override
@@ -5551,6 +5561,12 @@ class $ExercisesTableTable extends ExercisesTable
         ),
       );
     }
+    if (data.containsKey('goal_kg')) {
+      context.handle(
+        _goalKgMeta,
+        goalKg.isAcceptableOrUnknown(data['goal_kg']!, _goalKgMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5632,6 +5648,10 @@ class $ExercisesTableTable extends ExercisesTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_favourite'],
       )!,
+      goalKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}goal_kg'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -5698,6 +5718,10 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
   /// catalogue has. The seeder never writes this column after the first
   /// fill, so a catalogue update cannot take a star away.
   final bool isFavourite;
+
+  /// The weight the user works towards on this exercise, or null. Like the
+  /// star, the seeder never writes it (DECISIONS 370).
+  final double? goalKg;
   final int createdAt;
   const ExerciseRow({
     required this.id,
@@ -5716,6 +5740,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     required this.categoryOverridden,
     required this.isArchived,
     required this.isFavourite,
+    this.goalKg,
     required this.createdAt,
   });
   @override
@@ -5749,6 +5774,9 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     map['category_overridden'] = Variable<bool>(categoryOverridden);
     map['is_archived'] = Variable<bool>(isArchived);
     map['is_favourite'] = Variable<bool>(isFavourite);
+    if (!nullToAbsent || goalKg != null) {
+      map['goal_kg'] = Variable<double>(goalKg);
+    }
     map['created_at'] = Variable<int>(createdAt);
     return map;
   }
@@ -5783,6 +5811,9 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       categoryOverridden: Value(categoryOverridden),
       isArchived: Value(isArchived),
       isFavourite: Value(isFavourite),
+      goalKg: goalKg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(goalKg),
       createdAt: Value(createdAt),
     );
   }
@@ -5809,6 +5840,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       categoryOverridden: serializer.fromJson<bool>(json['categoryOverridden']),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
       isFavourite: serializer.fromJson<bool>(json['isFavourite']),
+      goalKg: serializer.fromJson<double?>(json['goalKg']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
@@ -5832,6 +5864,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       'categoryOverridden': serializer.toJson<bool>(categoryOverridden),
       'isArchived': serializer.toJson<bool>(isArchived),
       'isFavourite': serializer.toJson<bool>(isFavourite),
+      'goalKg': serializer.toJson<double?>(goalKg),
       'createdAt': serializer.toJson<int>(createdAt),
     };
   }
@@ -5853,6 +5886,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     bool? categoryOverridden,
     bool? isArchived,
     bool? isFavourite,
+    Value<double?> goalKg = const Value.absent(),
     int? createdAt,
   }) => ExerciseRow(
     id: id ?? this.id,
@@ -5875,6 +5909,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     categoryOverridden: categoryOverridden ?? this.categoryOverridden,
     isArchived: isArchived ?? this.isArchived,
     isFavourite: isFavourite ?? this.isFavourite,
+    goalKg: goalKg.present ? goalKg.value : this.goalKg,
     createdAt: createdAt ?? this.createdAt,
   );
   ExerciseRow copyWithCompanion(ExercisesTableCompanion data) {
@@ -5917,6 +5952,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       isFavourite: data.isFavourite.present
           ? data.isFavourite.value
           : this.isFavourite,
+      goalKg: data.goalKg.present ? data.goalKg.value : this.goalKg,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -5940,6 +5976,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
           ..write('categoryOverridden: $categoryOverridden, ')
           ..write('isArchived: $isArchived, ')
           ..write('isFavourite: $isFavourite, ')
+          ..write('goalKg: $goalKg, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -5963,6 +6000,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     categoryOverridden,
     isArchived,
     isFavourite,
+    goalKg,
     createdAt,
   );
   @override
@@ -5985,6 +6023,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
           other.categoryOverridden == this.categoryOverridden &&
           other.isArchived == this.isArchived &&
           other.isFavourite == this.isFavourite &&
+          other.goalKg == this.goalKg &&
           other.createdAt == this.createdAt);
 }
 
@@ -6005,6 +6044,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
   final Value<bool> categoryOverridden;
   final Value<bool> isArchived;
   final Value<bool> isFavourite;
+  final Value<double?> goalKg;
   final Value<int> createdAt;
   final Value<int> rowid;
   const ExercisesTableCompanion({
@@ -6024,6 +6064,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     this.categoryOverridden = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.isFavourite = const Value.absent(),
+    this.goalKg = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6044,6 +6085,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     this.categoryOverridden = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.isFavourite = const Value.absent(),
+    this.goalKg = const Value.absent(),
     required int createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -6068,6 +6110,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     Expression<bool>? categoryOverridden,
     Expression<bool>? isArchived,
     Expression<bool>? isFavourite,
+    Expression<double>? goalKg,
     Expression<int>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -6088,6 +6131,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
       if (categoryOverridden != null) 'category_overridden': categoryOverridden,
       if (isArchived != null) 'is_archived': isArchived,
       if (isFavourite != null) 'is_favourite': isFavourite,
+      if (goalKg != null) 'goal_kg': goalKg,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6110,6 +6154,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     Value<bool>? categoryOverridden,
     Value<bool>? isArchived,
     Value<bool>? isFavourite,
+    Value<double?>? goalKg,
     Value<int>? createdAt,
     Value<int>? rowid,
   }) {
@@ -6130,6 +6175,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
       categoryOverridden: categoryOverridden ?? this.categoryOverridden,
       isArchived: isArchived ?? this.isArchived,
       isFavourite: isFavourite ?? this.isFavourite,
+      goalKg: goalKg ?? this.goalKg,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -6186,6 +6232,9 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     if (isFavourite.present) {
       map['is_favourite'] = Variable<bool>(isFavourite.value);
     }
+    if (goalKg.present) {
+      map['goal_kg'] = Variable<double>(goalKg.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -6214,6 +6263,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
           ..write('categoryOverridden: $categoryOverridden, ')
           ..write('isArchived: $isArchived, ')
           ..write('isFavourite: $isFavourite, ')
+          ..write('goalKg: $goalKg, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -30188,6 +30238,7 @@ typedef $$ExercisesTableTableCreateCompanionBuilder =
       Value<bool> categoryOverridden,
       Value<bool> isArchived,
       Value<bool> isFavourite,
+      Value<double?> goalKg,
       required int createdAt,
       Value<int> rowid,
     });
@@ -30209,6 +30260,7 @@ typedef $$ExercisesTableTableUpdateCompanionBuilder =
       Value<bool> categoryOverridden,
       Value<bool> isArchived,
       Value<bool> isFavourite,
+      Value<double?> goalKg,
       Value<int> createdAt,
       Value<int> rowid,
     });
@@ -30386,6 +30438,11 @@ class $$ExercisesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<double> get goalKg => $composableBuilder(
+    column: $table.goalKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -30558,6 +30615,11 @@ class $$ExercisesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get goalKg => $composableBuilder(
+    column: $table.goalKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -30642,6 +30704,9 @@ class $$ExercisesTableTableAnnotationComposer
     column: $table.isFavourite,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get goalKg =>
+      $composableBuilder(column: $table.goalKg, builder: (column) => column);
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -30775,6 +30840,7 @@ class $$ExercisesTableTableTableManager
                 Value<bool> categoryOverridden = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<bool> isFavourite = const Value.absent(),
+                Value<double?> goalKg = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesTableCompanion(
@@ -30794,6 +30860,7 @@ class $$ExercisesTableTableTableManager
                 categoryOverridden: categoryOverridden,
                 isArchived: isArchived,
                 isFavourite: isFavourite,
+                goalKg: goalKg,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -30815,6 +30882,7 @@ class $$ExercisesTableTableTableManager
                 Value<bool> categoryOverridden = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<bool> isFavourite = const Value.absent(),
+                Value<double?> goalKg = const Value.absent(),
                 required int createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesTableCompanion.insert(
@@ -30834,6 +30902,7 @@ class $$ExercisesTableTableTableManager
                 categoryOverridden: categoryOverridden,
                 isArchived: isArchived,
                 isFavourite: isFavourite,
+                goalKg: goalKg,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

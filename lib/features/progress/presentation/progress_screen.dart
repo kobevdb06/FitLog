@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/calc/schedule.dart';
 import '../../../core/calc/plateau.dart';
 import '../../../core/calc/progress_period.dart';
 import '../../../core/calc/main_lifts.dart';
@@ -214,6 +215,7 @@ class _LiftRow extends ConsumerWidget {
     final theme = Theme.of(context);
     final formatters = ref.watch(formattersProvider);
     final trend = lift.trend;
+    final goal = ref.watch(exerciseGoalsProvider).value?[lift.exercise.id];
     final what = switch (trend.measure) {
       ProgressMeasure.oneRm => 'Geschatte 1RM',
       ProgressMeasure.loadedOneRm => 'Geschatte 1RM met je lichaam',
@@ -245,11 +247,23 @@ class _LiftRow extends ConsumerWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  lift.exercise.name,
-                  style: theme.textTheme.bodyLarge,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      lift.exercise.name,
+                      style: theme.textTheme.bodyLarge,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (goal != null)
+                      Text(
+                        'Doel ${formatters.weight(goal)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -690,8 +704,9 @@ class _More extends ConsumerWidget {
     final dates = ref.watch(finishedWorkoutDatesProvider).value;
     final week = ref.watch(thisWeekStatsProvider).value;
     final photos = ref.watch(progressPhotosProvider).value;
-    String last(DateTime at) =>
-        'laatste ${Formatters.relativeDay(at).toLowerCase()}';
+    // The dates are training days already, so now has to be one too.
+    String last(DateTime at, {DateTime? now}) =>
+        'laatste ${Formatters.relativeDay(at, now: now).toLowerCase()}';
 
     // Until the numbers are in, an empty line rather than none: the rows
     // keep their height instead of jumping when they arrive.
@@ -700,7 +715,7 @@ class _More extends ConsumerWidget {
       [] => 'Nog geen workouts',
       [..., final newest] =>
         '${Formatters.amount(dates.length, 'workout', 'workouts')}, '
-            '${last(newest)}',
+            '${last(newest, now: trainingDay(DateTime.now()))}',
     };
     final thisWeek = switch (week?.workouts) {
       null => '',

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../formatting/formatters.dart';
@@ -206,17 +208,60 @@ class StatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(width: AppSpacing.md),
-          Expanded(child: children[i]),
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, box) {
+        // One size for all of them: with only the long one smaller, "1 u 4
+        // min" looked like it mattered less than the number beside it.
+        final column =
+            (box.maxWidth - AppSpacing.md * (children.length - 1)) /
+            children.length;
+        var scale = 1.0;
+        for (final tile in children.whereType<StatTile>()) {
+          final width = textWidth(
+            context,
+            tile.value,
+            Theme.of(context).textTheme.headlineSmall,
+          );
+          // A hair smaller than exactly fitting, or rounding breaks it.
+          if (width > column) scale = min(scale, column / width * 0.98);
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.md),
+              Expanded(child: child is StatTile ? child._scaled(scale) : child),
+            ],
+          ],
+        );
+      },
     );
   }
 }
+
+/// How wide [text] is on one line, in the letters it is shown in.
+double textWidth(BuildContext context, String text, TextStyle? style) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
+/// Whether every word of [text] fits [width] without being broken.
+bool wordsFit(
+  BuildContext context,
+  String text,
+  TextStyle? style,
+  double width,
+) => text.split(' ').every((word) => textWidth(context, word, style) <= width);
 
 /// A quiet link to everything behind a card: `Alle nachten ›`.
 ///
@@ -279,6 +324,15 @@ class StatTile extends StatelessWidget {
     required this.label,
     this.icon,
     this.emphasis = false,
+  }) : _scale = 1;
+
+  const StatTile._({
+    super.key,
+    required this.value,
+    required this.label,
+    required this.icon,
+    required this.emphasis,
+    required this._scale,
   });
 
   final String value;
@@ -286,11 +340,24 @@ class StatTile extends StatelessWidget {
   final IconData? icon;
   final bool emphasis;
 
+  /// How much smaller the number is, set by the [StatRow] it stands in.
+  final double _scale;
+
+  StatTile _scaled(double scale) => StatTile._(
+    key: key,
+    value: value,
+    label: label,
+    icon: icon,
+    emphasis: emphasis,
+    scale: scale,
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final style = theme.textTheme.headlineSmall?.copyWith(
       color: emphasis ? AppColors.accentOf(context) : null,
+      fontSize: theme.textTheme.headlineSmall!.fontSize! * _scale,
     );
 
     // A full line high, whatever the number shrinks to, and a shrunk one at

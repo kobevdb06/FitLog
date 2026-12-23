@@ -58,6 +58,7 @@ Future<String?> promptForText(
   int maxLines = 1,
   int? maxLength,
   TextCapitalization capitalization = TextCapitalization.sentences,
+  TextInputType? keyboardType,
   String? Function(String value)? problem,
 }) {
   return showDialog<String>(
@@ -70,6 +71,7 @@ Future<String?> promptForText(
       maxLines: maxLines,
       maxLength: maxLength,
       capitalization: capitalization,
+      keyboardType: keyboardType,
       problem: problem,
     ),
   );
@@ -89,6 +91,7 @@ class _TextPrompt extends StatefulWidget {
     required this.maxLines,
     required this.maxLength,
     required this.capitalization,
+    required this.keyboardType,
     required this.problem,
   });
 
@@ -102,6 +105,7 @@ class _TextPrompt extends StatefulWidget {
   /// without being seen.
   final int? maxLength;
   final TextCapitalization capitalization;
+  final TextInputType? keyboardType;
   final String? Function(String value)? problem;
 
   @override
@@ -140,6 +144,7 @@ class _TextPromptState extends State<_TextPrompt> {
         maxLines: widget.maxLines,
         maxLength: widget.maxLength,
         textCapitalization: widget.capitalization,
+        keyboardType: widget.keyboardType,
         decoration: InputDecoration(
           hintText: widget.hintText,
           error: _problem == null ? null : FieldError(_problem!),

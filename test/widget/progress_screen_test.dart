@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:fitlog/core/calc/schedule.dart';
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/nutrition.dart';
 import 'package:fitlog/core/calc/streak.dart';
@@ -675,9 +676,11 @@ void main() {
       );
     }
 
-    final relative = Formatters.relativeDay(daysAgo(2)).toLowerCase();
+    final relative = Formatters.trainedDay(daysAgo(2)).toLowerCase();
     expect(find.text('3 workouts, laatste $relative'), findsOneWidget);
-    final thisWeek = done.where((at) => !at.isBefore(startOfWeek(now))).length;
+    final thisWeek = done
+        .where((at) => !trainingDay(at).isBefore(startOfWeek(trainingDay(now))))
+        .length;
     expect(
       find.text(
         thisWeek == 0

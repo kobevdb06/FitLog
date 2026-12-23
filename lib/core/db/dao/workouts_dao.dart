@@ -232,27 +232,38 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
             restSeconds: Value(from.workoutExercise.restSeconds),
             supersetGroup: Value(from.workoutExercise.supersetGroup),
             notes: Value(from.workoutExercise.notes),
+            isUnilateral: Value(from.workoutExercise.isUnilateral),
           ),
         );
 
         // An attempt at a record is not part of doing the session again. With
         // nothing else to do in it, the exercise gets one ordinary set.
-        final types = [
+        //
+        // Which arm a set was for comes along: without it, three sets per arm
+        // came back as six with both (DECISIONS 369).
+        final shape = [
           for (final set in from.sets)
-            if (!set.isAttempt) set.setType,
+            if (!set.isAttempt) (type: set.setType, side: set.side),
         ];
-        if (from.hasAttempt && types.every((t) => t == SetType.warmup.wire)) {
-          types.add(SetType.normal.wire);
+        if (from.hasAttempt &&
+            shape.every((s) => s.type == SetType.warmup.wire)) {
+          for (final side
+              in from.workoutExercise.isUnilateral
+                  ? const [SetSide.left, SetSide.right]
+                  : const <SetSide?>[null]) {
+            shape.add((type: SetType.normal.wire, side: side?.wire));
+          }
         }
         await batch((b) {
-          for (var j = 0; j < types.length; j++) {
+          for (var j = 0; j < shape.length; j++) {
             b.insert(
               workoutSetsTable,
               WorkoutSetsTableCompanion.insert(
                 id: _uuid.v4(),
                 workoutExerciseId: weId,
                 sortOrder: j,
-                setType: Value(types[j]),
+                setType: Value(shape[j].type),
+                side: Value(shape[j].side),
               ),
             );
           }

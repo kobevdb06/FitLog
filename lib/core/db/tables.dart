@@ -675,6 +675,10 @@ class ExercisesTable extends Table {
   /// fill, so a catalogue update cannot take a star away.
   BoolColumn get isFavourite =>
       boolean().named('is_favourite').withDefault(const Constant(false))();
+
+  /// The weight the user works towards on this exercise, or null. Like the
+  /// star, the seeder never writes it (DECISIONS 370).
+  RealColumn get goalKg => real().named('goal_kg').nullable()();
   IntColumn get createdAt => integer().named('created_at')();
 
   @override

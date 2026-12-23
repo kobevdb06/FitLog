@@ -459,6 +459,19 @@ class ExercisesDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Sets the weight you work towards on an exercise, or takes it away.
+  Future<void> setGoal(String id, double? kg) async {
+    await (update(exercisesTable)..where((t) => t.id.equals(id))).write(
+      ExercisesTableCompanion(goalKg: Value(kg)),
+    );
+  }
+
+  /// The goals there are, by exercise.
+  Stream<Map<String, double>> watchGoals() =>
+      (select(exercisesTable)..where((t) => t.goalKg.isNotNull())).watch().map(
+        (rows) => {for (final row in rows) row.id: row.goalKg!},
+      );
+
   Future<void> setFavourite(String id, {required bool favourite}) async {
     await (update(exercisesTable)..where((t) => t.id.equals(id))).write(
       ExercisesTableCompanion(isFavourite: Value(favourite)),

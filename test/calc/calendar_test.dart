@@ -56,4 +56,16 @@ void main() {
     expect(startOfWeek(DateTime(2026, 4, 1, 1)), DateTime(2026, 3, 30));
     expect(startOfWeek(DateTime(2026, 10, 25, 23)), DateTime(2026, 10, 19));
   });
+
+  test(
+    'a workout is from the day you trained on, also at one in the night',
+    () {
+      final now = DateTime(2026, 12, 23, 1);
+      String said(DateTime at) => Formatters.trainedDay(at, now: now);
+      expect(said(DateTime(2026, 12, 23, 0, 30)), 'Vandaag');
+      expect(said(DateTime(2026, 12, 22, 18)), 'Vandaag');
+      expect(said(DateTime(2026, 12, 21, 18)), 'Gisteren');
+      expect(said(DateTime(2026, 12, 21, 1)), '2 dagen geleden');
+    },
+  );
 }

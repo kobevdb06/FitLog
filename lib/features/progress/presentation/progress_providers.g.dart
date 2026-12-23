@@ -416,6 +416,52 @@ final class MainLiftsFamily extends $Family
   String toString() => r'mainLiftsProvider';
 }
 
+/// The weight you work towards, per exercise that has one.
+
+@ProviderFor(exerciseGoals)
+final exerciseGoalsProvider = ExerciseGoalsProvider._();
+
+/// The weight you work towards, per exercise that has one.
+
+final class ExerciseGoalsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, double>>,
+          Map<String, double>,
+          Stream<Map<String, double>>
+        >
+    with
+        $FutureModifier<Map<String, double>>,
+        $StreamProvider<Map<String, double>> {
+  /// The weight you work towards, per exercise that has one.
+  ExerciseGoalsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'exerciseGoalsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$exerciseGoalsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<String, double>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<String, double>> create(Ref ref) {
+    return exerciseGoals(ref);
+  }
+}
+
+String _$exerciseGoalsHash() => r'38b72cb3dea6ab48527483a5a67630ab8f2ad9ef';
+
 /// The working sets per muscle per week of [period], against the stretch
 /// as long before it.
 

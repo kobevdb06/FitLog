@@ -354,7 +354,7 @@ class _Summary extends ConsumerWidget {
           reps: set.reps,
         ),
         PrType.maxReps => '${set.value.round()} reps',
-        PrType.est1rm => formatters.weight(set.value),
+        PrType.est1rm => formatters.estimate(set.value),
         PrType.maxSetVolume => formatters.volume(set.value),
         PrType.maxDuration => Formatters.duration(set.value.round()),
         PrType.maxDistance => formatters.distance(set.value),

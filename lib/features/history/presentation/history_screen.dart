@@ -251,7 +251,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ),
           if (day != null)
             ..._group(
-              Formatters.relativeDay(day),
+              Formatters.relativeDay(day, now: trainingDay(DateTime.now())),
               [
                 for (final w in workouts)
                   if (_isOn(day, w.workout.startedAt)) w,

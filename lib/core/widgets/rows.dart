@@ -26,6 +26,21 @@ class Loose extends StatelessWidget {
   );
 }
 
+/// The title in a bar beside a button: whole, and smaller where the button
+/// leaves too little room. "Nieuw supp..." says less than small letters do.
+class BarTitle extends StatelessWidget {
+  const BarTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Text(text, maxLines: 1),
+  );
+}
+
 /// The title of a page, set large.
 ///
 /// Wraps to a second line where it has to, and gets smaller only when one

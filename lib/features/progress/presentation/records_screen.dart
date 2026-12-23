@@ -189,8 +189,9 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
       case PrType.maxSetVolume:
         return formatters.volume(record.record.value);
       case PrType.maxWeight:
-      case PrType.est1rm:
         return formatters.weight(record.record.value);
+      case PrType.est1rm:
+        return formatters.estimate(record.record.value);
       case PrType.maxDuration:
         return Formatters.duration(record.record.value.round());
       case PrType.maxDistance:

@@ -353,17 +353,26 @@ class ValueRow extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: Text(
-                      value,
-                      semanticsLabel: spoken,
-                      textAlign: TextAlign.end,
-                      maxLines: MediaQuery.textScalerOf(context).scale(10) > 12
-                          ? 2
-                          : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                    child: LayoutBuilder(
+                      builder: (context, left) {
+                        final style = theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        );
+                        return Text(
+                          value,
+                          semanticsLabel: spoken,
+                          textAlign: TextAlign.end,
+                          // Two lines in large letters, unless a word would
+                          // be broken in half to fill them.
+                          maxLines:
+                              MediaQuery.textScalerOf(context).scale(10) > 12 &&
+                                  wordsFit(context, value, style, left.maxWidth)
+                              ? 2
+                              : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),

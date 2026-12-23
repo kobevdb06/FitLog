@@ -7,6 +7,7 @@ import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/fitlog_mark.dart';
 import '../../../core/widgets/settings_list.dart';
@@ -30,7 +31,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
         ref.read(databaseProvider).settingsDao.updateSettings(changes);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Weergave en eenheden')),
+      appBar: AppBar(title: const BarTitle('Weergave en eenheden')),
       body: SettingsList(
         children: [
           const SectionHeader('Weergave'),

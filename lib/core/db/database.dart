@@ -107,7 +107,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 71;
+  static const int currentSchemaVersion = 72;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -742,6 +742,11 @@ class AppDatabase extends _$AppDatabase {
       }
     }
 
+    if (from < 72) {
+      // A goal per exercise: none yet (DECISIONS 370). Before the step for
+      // 71, which reads exercises and asks for every column they have today.
+      await m.addColumn(exercisesTable, exercisesTable.goalKg);
+    }
     if (from < 71) {
       // An attempt is a set of its own, with its own outcome. The ones from
       // before are pointed out, and one you had marked as failed stops being

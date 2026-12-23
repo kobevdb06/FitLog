@@ -101,7 +101,7 @@ class ProfileScreen extends ConsumerWidget {
           SettingsCard(
             children: [
               ValueRow(
-                title: 'Persoonlijke records',
+                title: 'Records',
                 value: records.firstOrNull?.exercise.name ?? 'Nog geen',
                 spoken: records.isEmpty
                     ? null

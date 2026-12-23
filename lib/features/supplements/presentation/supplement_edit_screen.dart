@@ -6,6 +6,7 @@ import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../routing/routes.dart';
@@ -154,7 +155,7 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isNew ? 'Nieuw supplement' : 'Supplement bewerken'),
+        title: BarTitle(_isNew ? 'Nieuw supplement' : 'Bewerken'),
         actions: [
           if (!_isNew)
             IconButton(

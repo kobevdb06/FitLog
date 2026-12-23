@@ -367,6 +367,14 @@ class Formatters {
     return date(at);
   }
 
+  /// [relativeDay] for a workout, by the day you trained on: at one in the
+  /// night, the session of an hour ago is still from today (DECISIONS 371).
+  ///
+  /// For the moment itself; a value that is a training day already goes to
+  /// [relativeDay] with the training day of now.
+  static String trainedDay(DateTime at, {DateTime? now}) =>
+      relativeDay(trainingDay(at), now: trainingDay(now ?? DateTime.now()));
+
   /// `Vandaag om 18:30` for history headers.
   static String relativeDayTime(DateTime at, {DateTime? now}) =>
       '${relativeDay(at, now: now)} om ${time(at)}';

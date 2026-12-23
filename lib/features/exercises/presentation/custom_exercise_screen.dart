@@ -10,6 +10,7 @@ import '../../../core/db/models.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/paths.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/formatting/formatters.dart';
@@ -422,7 +423,7 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: BarTitle(
           widget.exerciseId == null ? 'Eigen oefening' : 'Oefening bewerken',
         ),
         actions: [TextButton(onPressed: _save, child: const Text('Opslaan'))],

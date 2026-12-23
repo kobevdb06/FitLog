@@ -96,6 +96,7 @@ een standaard die zegt wat er al waar was voor ze bestond - meestal "uit" of
 | 66 | `app_settings.large_text`: tekst groter dan 1,4 toestaan, standaard niet (DECISIONS 307). |
 | 67 | `supplements`, `supplement_moments`, `supplement_intakes`, en `app_settings.supplement_reminders` (standaard aan) (DECISIONS 314, 315). |
 | 68 | `foods` en `food_entries` met `idx_food_entries_day`; in `app_settings` `track_nutrition`, `nutrition_online`, `nutrition_photo_ok`, `nutrition_home_offered` (alle standaard uit) en de doelen `target_kcal`, `target_protein`, `target_carbs`, `target_fat` (leeg) (DECISIONS 320, 321). |
+| 72 | `exercises.goal_kg`: het gewicht waar je op die oefening naartoe werkt (DECISIONS 370). |
 
 **De valkuil bij een nieuwe kolom in een jongere tabel.** Een tabel die een
 migratiestap aanmaakt (`m.createTable`), krijgt de definitie van vandaag, met
@@ -225,6 +226,7 @@ gebruiker niet opnieuw te zoeken.
 | `is_custom` | BOOL | door de gebruiker gemaakt |
 | `is_archived` | BOOL | verborgen, maar blijft bestaan voor de geschiedenis |
 | `is_favourite` | BOOL | met een ster; de catalogus schrijft dit nooit opnieuw |
+| `goal_kg` | REAL? | het gewicht waar je naartoe werkt; de catalogus schrijft dit nooit |
 | `created_at` | INT | |
 
 De twee beeldkolommen bewaren alleen de **bestandsnaam**, om dezelfde reden

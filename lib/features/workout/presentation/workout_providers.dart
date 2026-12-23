@@ -707,7 +707,7 @@ class WorkoutController {
     return SetCompletionResult(
       records: records,
       restSeconds: _restFor(workout, owner, row, setType),
-      exerciseName: _nextExerciseName(workout, owner),
+      exerciseName: _nextExerciseName(workout, owner, row),
     );
   }
 
@@ -747,7 +747,7 @@ class WorkoutController {
           answer == AttemptAnswer.made &&
           (await _db.recordsDao.recordSetIds(running.id)).contains(setId),
       restSeconds: answer == AttemptAnswer.open ? 0 : kAttemptRestSeconds,
-      exerciseName: _nextExerciseName(workout, owner),
+      exerciseName: _nextExerciseName(workout, owner, row),
     );
   }
 
@@ -840,8 +840,12 @@ class WorkoutController {
     await _rebuildRecordsOfSet(setId, always: true);
   }
 
-  /// Inside a superset the rest only starts after the last exercise of the
-  /// group; between the members you move straight on.
+  /// Inside a superset the rest only starts once there is no exercise after
+  /// this one left to move on to; between the members you go straight on. By
+  /// what is still open, not by who is last: with a set more on the first
+  /// exercise than on the second, that set got no rest at all.
+  ///
+  /// The two arms of one set go the same way: rest comes after the second.
   int _restFor(
     WorkoutDetail workout,
     WorkoutExerciseDetail exercise,
@@ -856,22 +860,43 @@ class WorkoutController {
       return exercise.hasAttempt ? restForReps(row.reps ?? 1) : 0;
     }
 
+    if (_otherArmOpen(exercise, row)) return 0;
+
     final group = exercise.workoutExercise.supersetGroup;
     if (group != null) {
-      final members = workout.supersetMembers(group);
-      final isLast =
-          members.isNotEmpty &&
-          members.last.workoutExercise.id == exercise.workoutExercise.id;
-      if (!isLast) return 0;
+      final after = workout
+          .supersetMembers(group)
+          .skipWhile((m) => m.workoutExercise.id != exercise.workoutExercise.id)
+          .skip(1);
+      if (after.any((m) => m.openSets > 0)) return 0;
     }
     return exercise.workoutExercise.restSeconds;
   }
 
-  /// The name shown on the rest screen: the next exercise in a superset, or
-  /// the current one.
+  /// Whether the other arm of the set [row] is still to be done.
+  static bool _otherArmOpen(WorkoutExerciseDetail exercise, WorkoutSetRow row) {
+    if (row.side == null) return false;
+    final labels = labelsOf(exercise.sets);
+    final at = exercise.sets.indexWhere((s) => s.id == row.id);
+    if (at < 0) return false;
+    for (final (i, set) in exercise.sets.indexed) {
+      if (set.side != null &&
+          set.side != row.side &&
+          !set.isSettled &&
+          labels[i].workingIndex != null &&
+          labels[i].workingIndex == labels[at].workingIndex) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// The name shown on the rest screen: the next exercise in a superset that
+  /// still has something to do besides [row], or the current one.
   String _nextExerciseName(
     WorkoutDetail workout,
     WorkoutExerciseDetail exercise,
+    WorkoutSetRow row,
   ) {
     final group = exercise.workoutExercise.supersetGroup;
     if (group != null) {
@@ -879,10 +904,12 @@ class WorkoutController {
       final index = members.indexWhere(
         (m) => m.workoutExercise.id == exercise.workoutExercise.id,
       );
-      if (index >= 0 && index + 1 < members.length) {
-        return members[index + 1].exercise.name;
+      for (var step = 1; index >= 0 && step <= members.length; step++) {
+        final member = members[(index + step) % members.length];
+        if (member.sets.any((s) => !s.isSettled && s.id != row.id)) {
+          return member.exercise.name;
+        }
       }
-      if (members.isNotEmpty) return members.first.exercise.name;
     }
     return exercise.exercise.name;
   }
@@ -946,14 +973,21 @@ class WorkoutController {
   /// What a routine keeps of an exercise: not the warm-ups, and not an
   /// attempt at a record, which is no plan for next week. One where that was
   /// all there was gets an empty set.
+  ///
+  /// A routine is done with both hands (DECISIONS 49), so left and right are
+  /// one set in it, and what one arm lifted is no target for two.
   static List<RoutineSetDraft> _routineSets(WorkoutExerciseDetail exercise) {
+    final labels = labelsOf(exercise.sets);
+    final pairs = <int>{};
     final sets = [
-      for (final s in exercise.sets)
-        if (!s.isAttempt && SetType.fromWire(s.setType) != SetType.warmup)
+      for (final (i, s) in exercise.sets.indexed)
+        if (!s.isAttempt &&
+            SetType.fromWire(s.setType) != SetType.warmup &&
+            (s.side == null || pairs.add(labels[i].workingIndex ?? -1 - i)))
           RoutineSetDraft(
             setType: SetType.fromWire(s.setType),
             targetReps: s.reps,
-            targetWeightKg: s.weightKg,
+            targetWeightKg: s.side == null ? s.weightKg : null,
             targetDurationSeconds: s.durationSeconds,
             targetDistanceM: s.distanceM,
           ),

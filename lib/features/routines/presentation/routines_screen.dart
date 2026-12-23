@@ -706,14 +706,16 @@ String routineMuscles(List<String> muscles) =>
     Formatters.capitalised(muscles.take(3).join(', ').toLowerCase());
 
 /// When a routine is on: its days, today said as today, or without days when
-/// it was last done.
+/// it was last done. [now] is the training day it is.
 String routineWhen(RoutineRow routine, DateTime now) {
   final days = WeekdaySet(routine.scheduledDays);
   if (days.isEmpty) {
     final last = routine.lastPerformedAt;
     if (last == null) return 'Nog niet gedaan';
     final at = DateTime.fromMillisecondsSinceEpoch(last);
-    return Formatters.capitalised(Formatters.relativeDay(at, now: now));
+    return Formatters.capitalised(
+      Formatters.relativeDay(trainingDay(at), now: now),
+    );
   }
   if (days.has(now.weekday)) return 'Vandaag';
   final names = days.weekdays;

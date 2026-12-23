@@ -180,6 +180,11 @@ Stream<List<MainLift>> mainLifts(Ref ref, ProgressPeriod period) {
       });
 }
 
+/// The weight you work towards, per exercise that has one.
+@riverpod
+Stream<Map<String, double>> exerciseGoals(Ref ref) =>
+    ref.watch(databaseProvider).exercisesDao.watchGoals();
+
 /// The working sets per muscle per week of [period], against the stretch
 /// as long before it.
 @riverpod

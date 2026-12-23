@@ -36,6 +36,15 @@ const Duration kPlateauBreak = Duration(days: 21);
 /// most sets, or the smallest plate on a heavy lift.
 const double kProgressMargin = 0.01;
 
+/// How many more repetitions, over the same sets at the same weight, count as
+/// a step forward: 8, 5 and 4 going to 8, 8 and 8 is one, though the best set
+/// stayed what it was (DECISIONS 375).
+const double kWorkMargin = 0.03;
+
+/// How far under its best an exercise has to be to be dropping rather than
+/// standing still: the middle one of its last [kPlateauSessions] sessions.
+const double kFallingMargin = 0.05;
+
 /// How far back the app looks for a step forward.
 const Duration kPlateauLookback = Duration(days: 182);
 
@@ -54,6 +63,7 @@ class ProgressSet {
     this.reps,
     this.durationSeconds,
     this.side,
+    this.machineId,
     this.isDeload = false,
     this.isLight = false,
     this.exerciseName = '',
@@ -74,6 +84,9 @@ class ProgressSet {
 
   /// Set while the exercise was done one side at a time.
   final String? side;
+
+  /// The machine it was done on, when you said so.
+  final String? machineId;
 
   /// What it counts for among the sets of its muscle: left and right are two
   /// rows, but one set for each arm (DECISIONS 368).
@@ -165,6 +178,9 @@ class ProgressPoint {
     required this.workoutId,
     required this.value,
     this.sided = false,
+    this.best,
+    this.topKg,
+    this.amounts = const [],
   });
 
   final DateTime at;
@@ -173,6 +189,42 @@ class ProgressPoint {
 
   /// Read off sets done one side at a time.
   final bool sided;
+
+  /// The set [value] came from.
+  final ProgressSet? best;
+
+  /// The heaviest weight of the session, 0 for work without one.
+  final double? topKg;
+
+  /// The repetitions - or seconds - of every set at [topKg], most first.
+  final List<int> amounts;
+}
+
+/// The sets of one exercise that can be told apart from each other: another
+/// machine feels different at the same number, so 40 kg there is no worse day
+/// than 60 here (DECISIONS 375).
+///
+/// Of [sets] only those on the machine it was done on most since
+/// [kPlateauAfter] before the last time; of two done as often the last one.
+/// With one machine or none, everything: naming the machine you were always
+/// on starts nothing over.
+List<ProgressSet> onOneMachine(List<ProgressSet> sets) {
+  if ({for (final s in sets) ?s.machineId}.length < 2) return sets;
+  final last = sets.reduce((a, b) => b.startedAt.isBefore(a.startedAt) ? a : b);
+  final since = last.startedAt.subtract(kPlateauAfter);
+  final sessions = <String?, Set<String>>{};
+  for (final s in sets) {
+    if (s.startedAt.isBefore(since)) continue;
+    sessions.putIfAbsent(s.machineId, () => {}).add(s.workoutId);
+  }
+  var most = last.machineId;
+  for (final MapEntry(:key, :value) in sessions.entries) {
+    if (value.length > sessions[most]!.length) most = key;
+  }
+  return [
+    for (final s in sets)
+      if (s.machineId == most) s,
+  ];
 }
 
 /// The sessions of one exercise in [sets], oldest first.
@@ -202,9 +254,25 @@ List<ProgressPoint> progressPoints(
     ];
     final sided = both.isEmpty;
     double? best;
+    ProgressSet? bestSet;
+    var top = 0.0;
+    var amounts = <int>[];
     for (final set in sided ? entry.value : both) {
       final value = measure._of(set, bodyWeightKg);
-      if (value != null && (best == null || value > best)) best = value;
+      if (value == null) continue;
+      if (best == null || value > best) {
+        best = value;
+        bestSet = set;
+      }
+      final kg = set.weightKg ?? 0;
+      if (kg > top) {
+        top = kg;
+        amounts = [];
+      }
+      final amount = measure == ProgressMeasure.hold
+          ? set.durationSeconds
+          : set.reps;
+      if (kg == top && amount != null) amounts.add(amount);
     }
     if (best == null) continue;
     points.add(
@@ -213,6 +281,9 @@ List<ProgressPoint> progressPoints(
         workoutId: entry.key,
         value: best,
         sided: sided,
+        best: bestSet,
+        topKg: top,
+        amounts: amounts..sort((a, b) => b.compareTo(a)),
       ),
     );
   }
@@ -236,6 +307,10 @@ class Plateau {
     required this.latest,
     required this.lastAt,
     required this.sessionsSince,
+    this.isFalling = false,
+    this.fallingSince,
+    this.peak,
+    this.last,
   });
 
   final ProgressMeasure measure;
@@ -259,8 +334,18 @@ class Plateau {
   /// How many sessions came after [since] without a step forward.
   final int sessionsSince;
 
-  /// Whole weeks since the last step forward.
-  int weeksAt(DateTime now) => calendarDays(since, now) ~/ 7;
+  /// Whether it is going down rather than standing still.
+  final bool isFalling;
+
+  /// The last session it was still at its best, while [isFalling].
+  final DateTime? fallingSince;
+
+  /// The best set of the best session, and of the newest.
+  final ProgressSet? peak;
+  final ProgressSet? last;
+
+  /// Whole weeks since the last step forward, or since it began to drop.
+  int weeksAt(DateTime now) => calendarDays(fallingSince ?? since, now) ~/ 7;
 }
 
 /// Whether the exercise behind [points] has stalled, as of [now].
@@ -268,10 +353,17 @@ class Plateau {
 /// Null when it is still going forward, when there is too little to go on,
 /// and when it has not been done for [kPlateauBreak]: not doing an exercise
 /// is not being stuck on it.
+///
+/// At each of [restarts] it starts over, as after a long break: what you do
+/// after a deload, or after a step back you chose, is not measured against
+/// what came before it. Without that, the first session after a deload was
+/// one more without progress, and the deload was proposed again at once
+/// (DECISIONS 375).
 Plateau? detectPlateau(
   List<ProgressPoint> points, {
   required ProgressMeasure measure,
   required DateTime now,
+  Iterable<DateTime> restarts = const [],
 }) {
   if (points.isEmpty) return null;
   if (now.difference(points.last.at) >= kPlateauBreak) return null;
@@ -279,6 +371,15 @@ Plateau? detectPlateau(
   var start = 0;
   for (var i = 1; i < points.length; i++) {
     if (points[i].at.difference(points[i - 1].at) >= kPlateauBreak) start = i;
+    if (restarts.any(
+      (r) => r.isAfter(points[i - 1].at) && !r.isAfter(points[i].at),
+    )) {
+      start = i;
+    }
+  }
+  // Started over, and not done since: nothing to say yet.
+  if (restarts.any((r) => r.isAfter(points.last.at) && !r.isAfter(now))) {
+    return null;
   }
   final run = points.sublist(start);
 
@@ -289,13 +390,28 @@ Plateau? detectPlateau(
   var since = run.first.at;
   var best = level;
   var after = 0;
+  // And next to that number, the work at one weight: the same best set with
+  // more repetitions in the sets after it is a step forward as well. Not
+  // below the weight of the level: more of something lighter is not.
+  var levelKg = run.first.topKg;
+  final work = <double, List<int>>{?levelKg: run.first.amounts};
   for (final point in run.skip(1)) {
-    if (point.value >= level * (1 + kProgressMargin)) {
-      level = point.value;
+    final kg = point.topKg;
+    final higher = point.value >= level * (1 + kProgressMargin);
+    final more =
+        kg != null &&
+        levelKg != null &&
+        kg >= levelKg &&
+        _moreWork(point.amounts, work[kg]);
+    if (higher || more) {
+      if (point.value > level) level = point.value;
+      levelKg = kg;
+      if (kg != null) work[kg] = point.amounts;
       since = point.at;
       after = 0;
     } else {
       after++;
+      if (kg != null) work.putIfAbsent(kg, () => point.amounts);
     }
     if (point.value > best) best = point.value;
   }
@@ -303,7 +419,12 @@ Plateau? detectPlateau(
   if (now.difference(since) < kPlateauAfter || after < kPlateauSessions) {
     return null;
   }
+  final falling = _fallingFrom(run, best);
   return Plateau(
+    isFalling: falling != null,
+    fallingSince: falling?.at,
+    peak: (falling ?? run.lastWhere((p) => p.value == best)).best,
+    last: run.last.best,
     measure: measure,
     since: since,
     runStart: run.first.at,
@@ -312,6 +433,37 @@ Plateau? detectPlateau(
     lastAt: run.last.at,
     sessionsSince: after,
   );
+}
+
+/// Whether [now] holds clearly more than [known] over as many sets: one more
+/// set is more work, not a set that went better.
+bool _moreWork(List<int> now, List<int>? known) {
+  if (known == null) return false;
+  final sets = now.length < known.length ? now.length : known.length;
+  if (sets == 0) return false;
+  int sum(List<int> list) => list.take(sets).fold(0, (a, b) => a + b);
+  return sum(now) > sum(known) * (1 + kWorkMargin);
+}
+
+/// The last session at the [best] of [run] when it has been going down since,
+/// or null while it stands still.
+ProgressPoint? _fallingFrom(List<ProgressPoint> run, double best) {
+  final top = run.lastIndexWhere(
+    (p) => p.value >= best * (1 - kProgressMargin),
+  );
+  if (run.length - 1 - top < kPlateauSessions) return null;
+  final last = [
+    for (final p in run.skip(run.length - kPlateauSessions)) p.value,
+  ]..sort();
+  final under = best * (1 - kFallingMargin);
+  if (last[kPlateauSessions ~/ 2] > under || run.last.value > under) {
+    return null;
+  }
+  // Heavier for fewer repetitions is another way of doing it, not a drop.
+  final before = run[top].topKg;
+  final now = run.last.topKg;
+  if (before != null && now != null && now > before) return null;
+  return run[top];
 }
 
 /// What went on while an exercise stood still, and in the stretch before it

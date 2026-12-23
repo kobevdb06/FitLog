@@ -832,57 +832,49 @@ final class LatestRecordsFamily extends $Family
   String toString() => r'latestRecordsProvider';
 }
 
-/// The exercises that have stalled, the longest first.
+/// What stands still, and what you are doing about it.
 ///
 /// A stream: finishing a workout can end a plateau as easily as start one.
 
-@ProviderFor(plateaus)
-final plateausProvider = PlateausProvider._();
+@ProviderFor(stalls)
+final stallsProvider = StallsProvider._();
 
-/// The exercises that have stalled, the longest first.
+/// What stands still, and what you are doing about it.
 ///
 /// A stream: finishing a workout can end a plateau as easily as start one.
 
-final class PlateausProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<ExercisePlateau>>,
-          List<ExercisePlateau>,
-          Stream<List<ExercisePlateau>>
-        >
-    with
-        $FutureModifier<List<ExercisePlateau>>,
-        $StreamProvider<List<ExercisePlateau>> {
-  /// The exercises that have stalled, the longest first.
+final class StallsProvider
+    extends $FunctionalProvider<AsyncValue<Stalls>, Stalls, Stream<Stalls>>
+    with $FutureModifier<Stalls>, $StreamProvider<Stalls> {
+  /// What stands still, and what you are doing about it.
   ///
   /// A stream: finishing a workout can end a plateau as easily as start one.
-  PlateausProvider._()
+  StallsProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'plateausProvider',
+        name: r'stallsProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$plateausHash();
+  String debugGetCreateSourceHash() => _$stallsHash();
 
   @$internal
   @override
-  $StreamProviderElement<List<ExercisePlateau>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<Stalls> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
-  Stream<List<ExercisePlateau>> create(Ref ref) {
-    return plateaus(ref);
+  Stream<Stalls> create(Ref ref) {
+    return stalls(ref);
   }
 }
 
-String _$plateausHash() => r'f9cdecc01a49ab8b59c7d2ee46810cbb4bbf7da8';
+String _$stallsHash() => r'ef79673fc2eaa89f599ef5d79f4603ded3dd3d53';
 
 /// The plateau of [exerciseId], or null while it is still going forward.
 
@@ -951,7 +943,7 @@ final class ExercisePlateauProvider
   }
 }
 
-String _$exercisePlateauHash() => r'0728218d8fb8bbff0d8785383e44f56def914788';
+String _$exercisePlateauHash() => r'b987083e26d21585f0048f862df294c3b8d2b016';
 
 /// The plateau of [exerciseId], or null while it is still going forward.
 

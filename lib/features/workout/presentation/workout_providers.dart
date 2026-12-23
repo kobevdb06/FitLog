@@ -246,6 +246,7 @@ class WorkoutController {
       await _planWeek(id, routineId);
       final deload = await _deloadIfOn(id);
       if (lighter && !deload) await _lighter(id);
+      await _stallSteps(id);
       return id;
     });
     await _askAboutNotifications();
@@ -341,8 +342,31 @@ class WorkoutController {
       defaultRestSeconds: await _defaultRest,
     );
     await _deloadIfOn(id);
+    await _stallSteps(id);
     await _askAboutNotifications();
     return id;
+  }
+
+  /// What you chose to do about an exercise that stands still, put ready in
+  /// the session (DECISIONS 375). After a deload was applied: in one, not.
+  Future<void> _stallSteps(String workoutId, {Set<String>? only}) async {
+    final settings = await _db.settingsDao.getSettings();
+    await _db.stallDao.prepare(
+      workoutId,
+      only: only,
+      defaultStep: (exercise) => defaultWeightStep(
+        exercise.category,
+        platesKg: decodePlates(settings.availablePlatesKg),
+        pounds: settings.unitWeight == WeightUnit.lb.wire,
+        pulley: exercise.pulley,
+      ),
+    );
+  }
+
+  /// "Not today": what was put ready goes back to what the session had.
+  Future<void> skipStallStep(String workoutExerciseId) async {
+    await _db.stallDao.notToday(workoutExerciseId);
+    await _recalculate();
   }
 
   Future<void> rename(String workoutId, String name) =>
@@ -350,12 +374,13 @@ class WorkoutController {
 
   Future<void> addExercises(String workoutId, List<String> exerciseIds) async {
     final settings = await _db.settingsDao.getSettings();
-    await _db.workoutsDao.addExercises(
+    final created = await _db.workoutsDao.addExercises(
       workoutId,
       exerciseIds,
       defaultRestSeconds: settings.defaultRestSeconds,
       warmupSets: settings.defaultWarmupSets,
     );
+    await _stallSteps(workoutId, only: created.toSet());
   }
 
   /// Takes an exercise out of the session, and with it whatever record its

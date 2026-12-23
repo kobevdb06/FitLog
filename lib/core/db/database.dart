@@ -14,6 +14,7 @@ import 'dao/recovery_dao.dart';
 import 'dao/reports_dao.dart';
 import 'dao/routines_dao.dart';
 import 'dao/settings_dao.dart';
+import 'dao/stall_dao.dart';
 import 'dao/supplements_dao.dart';
 import 'dao/workouts_dao.dart';
 import 'tables.dart';
@@ -30,6 +31,7 @@ export 'dao/plans_dao.dart'
 export 'dao/routines_dao.dart'
     show RoutineDraft, RoutineExerciseDraft, RoutineSetDraft;
 export 'dao/settings_dao.dart' show kSingletonId;
+export 'dao/stall_dao.dart' show PreparedStep, StallStepTime;
 export 'dao/supplements_dao.dart' show SupplementMomentDraft, SupplementsDao;
 export 'enums.dart';
 export 'tables.dart';
@@ -44,6 +46,7 @@ part 'database.drift.dart';
     AppSettingsTable,
     ExercisesTable,
     ExerciseMachinesTable,
+    StallStepsTable,
     CustomMusclesTable,
     CustomEquipmentTable,
     CustomCategoriesTable,
@@ -92,6 +95,7 @@ part 'database.drift.dart';
     RoutinesDao,
     WorkoutsDao,
     MachinesDao,
+    StallDao,
     RecordsDao,
     ChatDao,
     RecoveryDao,
@@ -110,7 +114,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 75;
+  static const int currentSchemaVersion = 76;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -770,6 +774,14 @@ class AppDatabase extends _$AppDatabase {
     if (from < 75) {
       // The year overview: none opened yet (DECISIONS 374).
       await m.addColumn(appSettingsTable, appSettingsTable.yearSeen);
+    }
+    if (from < 76) {
+      // Proposals for an exercise that stands still (DECISIONS 375): none
+      // yet. Before the step for 71 for the same reason.
+      await m.createTable(stallStepsTable);
+      await m.createIndex(idxStallStepsExercise);
+      await m.addColumn(exercisesTable, exercisesTable.stallMuted);
+      await m.addColumn(workoutExercisesTable, workoutExercisesTable.stallStep);
     }
     if (from < 71) {
       // An attempt is a set of its own, with its own outcome. The ones from

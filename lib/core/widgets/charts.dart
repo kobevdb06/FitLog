@@ -21,10 +21,15 @@ class TrendLineChart extends StatelessWidget {
     this.displayScale = 1,
     this.dateRange,
     this.edgeToEdge = false,
+    this.markAt,
   });
 
   final List<ChartPoint> points;
   final double height;
+
+  /// A dashed line down at this moment, where it falls in the chart: what
+  /// the page is about began there.
+  final DateTime? markAt;
 
   /// The accent of the theme when null.
   final Color? color;
@@ -138,6 +143,18 @@ class TrendLineChart extends StatelessWidget {
                 FlLine(color: theme.colorScheme.outline, strokeWidth: 1),
           ),
           borderData: FlBorderData(show: false),
+          extraLinesData: ExtraLinesData(
+            verticalLines: [
+              if (markAt?.millisecondsSinceEpoch.toDouble() case final x?
+                  when x >= first && x <= last)
+                VerticalLine(
+                  x: x,
+                  strokeWidth: 1,
+                  dashArray: [4, 4],
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+            ],
+          ),
           titlesData: FlTitlesData(
             topTitles: const AxisTitles(),
             rightTitles: const AxisTitles(),

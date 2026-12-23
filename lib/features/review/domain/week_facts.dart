@@ -130,6 +130,7 @@ class StalledExercise {
     required this.exercise,
     required this.weeks,
     this.exerciseId,
+    this.falling = false,
   });
 
   /// To open it from the screen; not kept with what the coach was shown.
@@ -138,11 +139,19 @@ class StalledExercise {
   final String exercise;
   final int weeks;
 
-  Map<String, Object?> toJson() => {'exercise': exercise, 'weeks': weeks};
+  /// Going down rather than standing still.
+  final bool falling;
+
+  Map<String, Object?> toJson() => {
+    'exercise': exercise,
+    'weeks': weeks,
+    if (falling) 'falling': true,
+  };
 
   static StalledExercise fromJson(Map<String, Object?> json) => StalledExercise(
     exercise: '${json['exercise']}',
     weeks: (json['weeks'] as num).toInt(),
+    falling: json['falling'] == true,
   );
 }
 

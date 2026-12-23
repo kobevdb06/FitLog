@@ -343,6 +343,7 @@ class _PlateauMark extends ConsumerWidget {
     if (found == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final weeks = found.plateau.weeksAt(DateTime.now());
+    final step = found.step;
 
     return InkWell(
       onTap: () {
@@ -362,13 +363,21 @@ class _PlateauMark extends ConsumerWidget {
         child: Row(
           children: [
             Icon(
-              Icons.trending_flat,
+              step != null
+                  ? Icons.check
+                  : found.plateau.isFalling
+                  ? Icons.trending_down
+                  : Icons.trending_flat,
               size: 14,
               color: theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: AppSpacing.xs),
             Text(
-              'Staat $weeks weken stil',
+              step != null
+                  ? 'Je pakt het aan'
+                  : found.plateau.isFalling
+                  ? 'Zakt al $weeks ${weeks == 1 ? 'week' : 'weken'}'
+                  : 'Staat $weeks weken stil',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -639,27 +648,26 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
     return ListView(
       padding: _underButtonWide,
       children: [
+        StallCard(exerciseId: widget.exerciseId),
         if (plateau != null) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: PlateauCard(found: plateau),
-          ),
           MomentAnswerCard(
             moment: CoachMoment.plateau,
             subject: MomentSubject.plateau(
               plateau.exercise.id,
               plateau.plateau.since,
             ),
-            askNow: true,
-            about: 'mijn ${plateau.exercise.name} die stilstaat',
+            // Once you chose what to do, the coach need not think it over.
+            askNow: plateau.step == null,
+            about:
+                'mijn ${plateau.exercise.name} die '
+                '${plateau.plateau.isFalling ? 'zakt' : 'stilstaat'}',
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.md,
               0,
+              AppSpacing.md,
+              AppSpacing.md,
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
         ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: kPageInset),
@@ -700,6 +708,7 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
           points: points,
           height: 220,
           edgeToEdge: true,
+          markAt: plateau?.plateau.fallingSince ?? plateau?.plateau.since,
           valueLabel: (value) =>
               formatExerciseMetric(metric, value, formatters),
           displayScale: switch (metric) {

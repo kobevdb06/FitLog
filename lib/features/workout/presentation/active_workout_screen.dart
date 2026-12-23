@@ -1285,6 +1285,7 @@ class _ExerciseCard extends ConsumerWidget {
         label: labels[i],
         previous: _previousFor(previousBySide[labels[i].side], labels[i]),
         showPrevious: showPrevious,
+        isNew: _step?.added.contains(detail.sets[i].id) ?? false,
         columns: columns,
         formatters: formatters,
         isRecord: recordSetIds.contains(detail.sets[i].id),
@@ -1367,11 +1368,29 @@ class _ExerciseCard extends ConsumerWidget {
         ),
         if (workout.workout.isDeload)
           ?_deloadLine(previousBySide)
+        else if (_step case final step? when _hasOpen)
+          _HintLine(
+            title: _stepTitle(step),
+            basis: _basisOf(_lastSets(previousBySide), formatters),
+            forward: true,
+            action: 'Niet vandaag',
+            quiet: true,
+            onAction: () => ref
+                .read(workoutControllerProvider)
+                .skipStallStep(detail.workoutExercise.id),
+          )
         else if (_hint(previousBySide) case final hint?)
           _HintLine(
-            hint: hint,
-            formatters: formatters,
-            onApply: () => _applyHint(context, ref, hint),
+            title: _hintTitle(hint, formatters),
+            basis: _basisOf(
+              hint.last,
+              formatters,
+              atKg: hint.lastWeightKg,
+              rpe: hint.lastRpe,
+            ),
+            forward: _isForward(hint.kind),
+            action: 'Invullen',
+            onAction: () => _applyHint(context, ref, hint),
           ),
         if (detail.hasAttempt)
           ..._withAttempt(context, ref, table: table, addSet: addSet)
@@ -1595,20 +1614,20 @@ class _ExerciseCard extends ConsumerWidget {
     );
   }
 
-  /// What to try today, or null: switched off, a PR attempt (which has its
-  /// own ladder), nothing to go on, or nothing left to fill in.
-  ProgressionHint? _hint(Map<SetSide?, List<WorkoutSetRow>?> previousBySide) {
-    if (!(settings?.progressionHints ?? true)) return null;
-    if (detail.hasAttempt) return null;
-    final open = detail.sets.any(
-      (s) => !s.isSettled && SetType.fromWire(s.setType) != SetType.warmup,
-    );
-    if (!open) return null;
+  /// What a proposal for a stalled exercise put ready here (DECISIONS 375).
+  PreparedStep? get _step => PreparedStep.of(detail.workoutExercise.stallStep);
 
-    final exerciseId = detail.exercise.id;
-    return progressionHint(
-      category: detail.category,
-      last: [
+  bool get _hasOpen => detail.sets.any(
+    (s) => !s.isSettled && SetType.fromWire(s.setType) != SetType.warmup,
+  );
+
+  String _stepTitle(PreparedStep step) => switch (step.weightKg) {
+    final kg? => 'Vandaag ${formatters.weight(kg)} × ${step.reps}',
+    null => 'Vandaag een set meer',
+  };
+
+  List<HintSet> _lastSets(Map<SetSide?, List<WorkoutSetRow>?> previousBySide) =>
+      [
         for (final sets in previousBySide.values)
           for (final s in sets ?? const <WorkoutSetRow>[])
             if (s.isCompleted && !s.isSkipped)
@@ -1618,7 +1637,19 @@ class _ExerciseCard extends ConsumerWidget {
                 durationSeconds: s.durationSeconds,
                 rpe: s.rpe,
               ),
-      ],
+      ];
+
+  /// What to try today, or null: switched off, a PR attempt (which has its
+  /// own ladder), nothing to go on, or nothing left to fill in.
+  ProgressionHint? _hint(Map<SetSide?, List<WorkoutSetRow>?> previousBySide) {
+    if (!(settings?.progressionHints ?? true)) return null;
+    if (detail.hasAttempt) return null;
+    if (!_hasOpen) return null;
+
+    final exerciseId = detail.exercise.id;
+    return progressionHint(
+      category: detail.category,
+      last: _lastSets(previousBySide),
       targetReps: previous.targetReps[exerciseId],
       step: _weightStep,
     );
@@ -2196,73 +2227,86 @@ bool isWideColumn(KeypadFieldKind kind) => kind != KeypadFieldKind.rpe;
 /// Wide enough for "10", and for a thumb.
 const double kRpeColumnWidth = 46;
 
-/// What to try today on this exercise, and what that is based on.
+bool _isForward(HintKind kind) => switch (kind) {
+  HintKind.heavier || HintKind.moreReps || HintKind.longer => true,
+  HintKind.sameWeight || HintKind.repeat || HintKind.evenReps => false,
+};
+
+/// Short, and naming the weight where there is one: it shares its line with
+/// "Invullen", and on a 360 dp phone with large text that leaves room for
+/// about twenty characters.
+String _hintTitle(ProgressionHint hint, Formatters formatters) =>
+    switch (hint.kind) {
+      HintKind.heavier =>
+        'Probeer ${formatters.weight(hint.weightKg)} × ${hint.reps}',
+      HintKind.sameWeight =>
+        '${formatters.weight(hint.weightKg)}, mik op ${hint.reps}',
+      HintKind.repeat =>
+        'Nog eens ${formatters.weight(hint.weightKg)} × ${hint.reps}',
+      HintKind.moreReps => 'Mik op ${hint.reps} reps',
+      HintKind.evenReps => 'Mik op ${hint.reps} per set',
+      HintKind.longer => 'Probeer ${Formatters.duration(hint.seconds!)}',
+    };
+
+/// `Vorige keer 3 × 8 met 80 kg, RPE 8`, or `12, 11, 10` where they
+/// differed; null without a last time.
+///
+/// Of the sets [atKg] when given, otherwise of the heaviest.
+String? _basisOf(
+  List<HintSet> last,
+  Formatters formatters, {
+  double? atKg,
+  double? rpe,
+}) {
+  final heaviest = [for (final s in last) s.weightKg ?? 0]
+      .fold<double>(0, (a, b) => a > b ? a : b);
+  final kg = atKg ?? (heaviest > 0 ? heaviest : null);
+  final reps = [
+    for (final s in last)
+      if (s.reps != null && (kg == null || s.weightKg == kg)) s.reps!,
+  ];
+  if (reps.isEmpty) {
+    final longest = last
+        .map((s) => s.durationSeconds ?? 0)
+        .fold<int>(0, (a, b) => a > b ? a : b);
+    return longest == 0 ? null : 'Vorige keer ${Formatters.duration(longest)}';
+  }
+  final sets = reps.toSet().length == 1
+      ? '${reps.length} × ${reps.first}'
+      : reps.join(', ');
+  final weight = kg == null ? '' : ' met ${formatters.weight(kg)}';
+  final felt = rpe == null ? '' : ', RPE ${formatters.rpeValue(rpe)}';
+  return 'Vorige keer $sets$weight$felt';
+}
+
+/// What to do today on this exercise, and what that is based on: a hint to
+/// take over, or what was put ready.
 ///
 /// Two short lines under the name: there to glance at between sets, not to
-/// read.
-/// Filling it in is a tap; ticking the sets off stays yours.
+/// read. Ticking the sets off stays yours.
 class _HintLine extends StatelessWidget {
   const _HintLine({
-    required this.hint,
-    required this.formatters,
-    required this.onApply,
+    required this.title,
+    required this.basis,
+    required this.forward,
+    required this.action,
+    required this.onAction,
+    this.quiet = false,
   });
 
-  final ProgressionHint hint;
-  final Formatters formatters;
-  final VoidCallback onApply;
+  final String title;
+  final String? basis;
+  final bool forward;
+  final String action;
+  final VoidCallback onAction;
 
-  bool get _forward => switch (hint.kind) {
-    HintKind.heavier || HintKind.moreReps || HintKind.longer => true,
-    HintKind.sameWeight || HintKind.repeat || HintKind.evenReps => false,
-  };
-
-  /// Short, and naming the weight where there is one: it shares its line
-  /// with "Invullen", and on a 360 dp phone with large text that leaves room
-  /// for about twenty characters.
-  String get _title => switch (hint.kind) {
-    HintKind.heavier =>
-      'Probeer ${formatters.weight(hint.weightKg)} × ${hint.reps}',
-    HintKind.sameWeight =>
-      '${formatters.weight(hint.weightKg)}, mik op ${hint.reps}',
-    HintKind.repeat =>
-      'Nog eens ${formatters.weight(hint.weightKg)} × ${hint.reps}',
-    HintKind.moreReps => 'Mik op ${hint.reps} reps',
-    HintKind.evenReps => 'Mik op ${hint.reps} per set',
-    HintKind.longer => 'Probeer ${Formatters.duration(hint.seconds!)}',
-  };
-
-  /// `Vorige keer 3 × 8 met 80 kg, RPE 8`, or `12, 11, 10` where they
-  /// differed.
-  String get _basis {
-    if (hint.kind == HintKind.longer) {
-      final longest = hint.last
-          .map((s) => s.durationSeconds ?? 0)
-          .fold<int>(0, (a, b) => a > b ? a : b);
-      return 'Vorige keer ${Formatters.duration(longest)}';
-    }
-    final sets = [
-      for (final s in hint.last)
-        if (s.reps != null &&
-            (hint.lastWeightKg == null || s.weightKg == hint.lastWeightKg))
-          s.reps!,
-    ];
-    final reps = sets.toSet().length == 1
-        ? '${sets.length} × ${sets.first}'
-        : sets.join(', ');
-    final weight = hint.lastWeightKg == null
-        ? ''
-        : ' met ${formatters.weight(hint.lastWeightKg)}';
-    final rpe = hint.lastRpe == null
-        ? ''
-        : ', RPE ${formatters.rpeValue(hint.lastRpe)}';
-    return 'Vorige keer $reps$weight$rpe';
-  }
+  /// The button is a way out rather than what to do.
+  final bool quiet;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colour = _forward
+    final colour = forward
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurface;
 
@@ -2283,29 +2327,33 @@ class _HintLine extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  _title,
+                  title,
                   style: theme.textTheme.titleSmall?.copyWith(color: colour),
                 ),
               ),
               TextButton(
-                onPressed: onApply,
+                onPressed: onAction,
                 style: TextButton.styleFrom(
+                  foregroundColor: quiet
+                      ? theme.colorScheme.onSurfaceVariant
+                      : null,
                   visualDensity: VisualDensity.compact,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('Invullen'),
+                child: Text(action),
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.md),
-            child: Text(
-              _basis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+          if (basis case final basis?)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.md),
+              child: Text(
+                basis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -2478,6 +2526,7 @@ class SetRow extends StatelessWidget {
     required this.onDelete,
     required this.onSetType,
     this.showPrevious = true,
+    this.isNew = false,
   });
 
   final WorkoutSetRow row;
@@ -2486,6 +2535,9 @@ class SetRow extends StatelessWidget {
 
   /// Whether the column with last time says anything, a dash included.
   final bool showPrevious;
+
+  /// A set that was put in for you: there is no last time to show.
+  final bool isNew;
 
   /// The value columns this exercise shows, in order.
   final List<KeypadFieldKind> columns;
@@ -2586,7 +2638,11 @@ class SetRow extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    showPrevious ? _previousText(previous, formatters) : '',
+                    !showPrevious
+                        ? ''
+                        : previous == null && isNew
+                        ? 'nieuw'
+                        : _previousText(previous, formatters),
                     maxLines: 1,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,

@@ -263,7 +263,16 @@ Future<WeekFacts> buildWeekFacts(
             .get())
       row.read<String>('id'),
   };
-  final stillAtEnd = {for (final p in atEnd) p.exercise.id};
+  final stillAtEnd = {
+    for (final p in atEnd) p.exercise.id,
+    if (atStart.isNotEmpty)
+      ...await stillStalled(
+        db,
+        from: from,
+        now: upTo,
+        healthConnect: healthConnect,
+      ),
+  };
 
   // --- Nights and the watch ------------------------------------------------
 
@@ -403,6 +412,7 @@ Future<WeekFacts> buildWeekFacts(
           exercise: p.exercise.name,
           exerciseId: p.exercise.id,
           weeks: p.plateau.weeksAt(upTo),
+          falling: p.plateau.isFalling,
         ),
     ],
     movingAgain: [

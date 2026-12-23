@@ -8455,3 +8455,54 @@ is één tik. De adressen `/week` en `/maand` blijven bestaan, `/jaar` komt erbi
   is: een antwoord over een lopend jaar zou de plaats innemen van het echte.
 - **Start wijst van 1 tot en met 14 januari naar het jaar dat om is**, tot je
   het opende (`app_settings.year_seen`).
+
+## 375. Stilstand eerlijker herkennen, met één voorstel (schema 76)
+
+Bouwt voort op 173. FitLog sloeg soms onterecht alarm en zei niet wat je eraan
+kon doen. Het voorstel komt uit je eigen cijfers: geen coach, geen internet.
+Ook nieuw tegenover 173: je kunt een oefening laten zwijgen.
+
+**Wat anders geteld wordt**
+
+- **Na een deload begint het tellen opnieuw** (vanaf drie dagen deload). Eerst
+  was de eerste gewone training er weer een zonder vooruitgang, en stond het
+  voorstel voor een deload er meteen terug. Hetzelfde na een stap terug die je
+  zelf koos.
+- **Meer herhalingen over evenveel sets op hetzelfde gewicht is vooruitgang**,
+  vanaf 3%: van 8, 5, 4 naar 8, 8, 8. Een set erbij is meer werk, geen betere
+  set, en telt niet.
+- **Elk toestel apart**: alleen het toestel waarop je de oefening de laatste
+  vier weken het vaakst deed. Een naam geven aan het enige toestel waar je
+  altijd op zat, begint niets opnieuw.
+- **Zakken is iets anders dan stilstaan**: de middelste van de laatste drie
+  keren en de laatste zelf liggen meer dan 5% onder het beste. Zwaarder voor
+  minder herhalingen is geen zakken.
+
+**Het voorstel** (`stall_advice.dart`). Altijd één, de eerste die past: zakken
+(zo'n 10% lichter en weer opbouwen), de helft van de keren niet hersteld (een dag
+meer rust), minder sets dan ervoor (een set meer), een halfuur minder slaap,
+altijd 6 of meer herhalingen (minder, met meer gewicht), en anders even lichter.
+Gewichten liggen hele stappen van je laatste gewicht, zodat ze bestaan.
+
+- **Bij rust en slaap staat geen knop**: dat kan FitLog niet klaarzetten.
+- **Een gekozen voorstel loopt drie weken** (`stall_steps`) en staat klaar in
+  elke gewone training. Hielp het niet, dan komt het volgende dat past. Hielp
+  het wel, dan zegt de kaart dat nog twee weken, of tot je hem sluit.
+- **Een set meer blijft één set meer.** Hoeveel het er worden, ligt vast van de
+  eerste keer; anders kwam er elke training een bij.
+- **Lichter gaat van daar weer omhoog**: haal je alles, dan een stap zwaarder.
+- **Niet vandaag** zet terug wat er stond, behalve wat je al afvinkte. Wat werd
+  klaargezet staat bij de oefening van die training
+  (`workout_exercises.stall_step`).
+- **Niet klaargezet** in een deload, bij een PR-poging, bij één arm tegelijk, en
+  een gewicht niet op een ander toestel dan waar het voor bedoeld was.
+- **Dit is bewust** (`exercises.stall_muted`) haalt de oefening uit de lijst, en
+  ze telt niet mee voor het voorstel van een deload. De coach krijgt te horen
+  dat hij er niet over begint.
+- Onder *Vraagt aandacht* staat alleen wat nog niets kreeg. Kies je een
+  voorstel, dan gaat ze uit de lijst.
+- **In het weekoverzicht is opnieuw beginnen tellen geen vooruitgang**: na een
+  deload staat een oefening niet bij wat weer vooruitgaat.
+
+Niet gedaan: een tikfout die maanden blijft tellen, en sets van meer dan 12
+herhalingen, waar de geschatte 1RM niet betrouwbaar is.

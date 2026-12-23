@@ -100,6 +100,7 @@ een standaard die zegt wat er al waar was voor ze bestond - meestal "uit" of
 | 73 | Katrollen (DECISIONS 372): `exercises.pulley`, `workout_exercises.pulley` en `app_settings.default_pulley`, `pulley_on_cables`, `pulley_on_machines`. |
 | 74 | Toestellen per oefening (DECISIONS 373): de tabel `exercise_machines`, `exercises.machine_id` en `workout_exercises.machine_id`. |
 | 75 | `app_settings.year_seen`: het laatste jaar waarvan je het overzicht opende (DECISIONS 374). |
+| 76 | Wat je doet aan een oefening die stilstaat (DECISIONS 375): de tabel `stall_steps`, `exercises.stall_muted` en `workout_exercises.stall_step`. |
 
 **De valkuil bij een nieuwe kolom in een jongere tabel.** Een tabel die een
 migratiestap aanmaakt (`m.createTable`), krijgt de definitie van vandaag, met
@@ -235,6 +236,7 @@ gebruiker niet opnieuw te zoeken.
 | `goal_kg` | REAL? | het gewicht waar je naartoe werkt; de catalogus schrijft dit nooit |
 | `pulley` | REAL? | de katrol waarop je ze gewoonlijk doet; leeg = nooit gekozen, telt als 1; de catalogus schrijft dit nooit |
 | `machine_id` | TEXT? | je laatste toestel (`exercise_machines.id`, zonder FK); leeg als je er geen koos of het verwijderde |
+| `stall_muted` | BOOL | bewust gelijk gehouden: FitLog meldt niet dat ze stilstaat |
 | `created_at` | INT | |
 
 De twee beeldkolommen bewaren alleen de **bestandsnaam**, om dezelfde reden
@@ -245,6 +247,22 @@ de back-up en door dezelfde opstartcontrole worden opgeruimd. Die controle
 kijkt daarom naar alle tabellen die een bestand aanwijzen
 (`progress_photos`, `exercises`, `chat_messages`): een bestand dat alleen van
 een van de andere wordt aangewezen, zou anders als wees verdwijnen.
+
+#### `stall_steps`
+
+Een voorstel dat je koos voor een oefening die stilstond of zakte. Het loopt drie
+weken; daarna kijkt FitLog of het hielp.
+
+| Kolom | Type | |
+|---|---|---|
+| `id` | TEXT PK | |
+| `exercise_id` | TEXT | → `exercises.id` **CASCADE** |
+| `kind` | TEXT | `lighter`, `rest`, `more_sets`, `sleep` of `fewer_reps` |
+| `started_at` | INT | wanneer je het koos |
+| `ended_at` | INT? | vervangen, bewust gelijk, of *Dat hielp* gesloten |
+| `weight_kg`, `reps` | REAL?, INT? | wat het vraagt, als het een getal vraagt |
+| `machine_id` | TEXT? | het toestel waar dat gewicht voor is, zonder FK |
+| `best_before` | REAL | wat het moet verbeteren |
 
 #### `exercise_machines`
 
@@ -399,6 +417,7 @@ verdwijnt.
 | `is_unilateral` | BOOL | één kant per keer; hoort bij de sessie, niet bij de routine |
 | `pulley` | REAL | de katrol van het toestel die dag, standaard 1; `weight_kg` maal dit is wat er op het toestel stond |
 | `machine_id` | TEXT? | → `exercise_machines.id` **SET NULL**; op welk toestel, of leeg |
+| `stall_step` | TEXT? | JSON: wat een gekozen voorstel hier klaarzette en wat er stond; leeg na *Niet vandaag* |
 | `is_pr_attempt` | BOOL | een één-rep-max-poging met een eigen opwarmladder |
 | `pr_target_weight_kg` | REAL? | het doelgewicht van die poging |
 | `pr_result` | TEXT? | `success` \| `failed` \| `abandoned`, of leeg zolang ze loopt |

@@ -410,7 +410,8 @@ extension CoachMomentText on CoachMoment {
       'Elke waarde staat naast die van de maand ervoor (previous). muscles '
           'zijn werksets per spiergroep.',
     CoachMoment.plateau =>
-      'since is de laatste stap vooruit. Wat ernaast staat als before, is de '
+      'state zegt of ze stilstaat of zakt. since is de laatste stap vooruit. '
+          'fitlog_proposes is wat de app zelf voorstelt. Wat ernaast staat als before, is de '
           'even lange periode ervoor. started_before_recovered is hoe vaak de '
           'oefening begon terwijl de spier volgens de schatting nog niet '
           'hersteld was.',

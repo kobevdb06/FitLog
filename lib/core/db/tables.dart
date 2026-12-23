@@ -705,7 +705,48 @@ class ExercisesTable extends Table {
   /// The machine you were last on (DECISIONS 373), or null. No reference: the
   /// machine points here already, and one that is taken away is cleared.
   TextColumn get machineId => text().named('machine_id').nullable()();
+
+  /// You keep this one level, or let it drop, on purpose: FitLog says nothing
+  /// about it standing still. Like the star, the seeder never writes it
+  /// (DECISIONS 375).
+  BoolColumn get stallMuted =>
+      boolean().named('stall_muted').withDefault(const Constant(false))();
   IntColumn get createdAt => integer().named('created_at')();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// What you chose to do about an exercise that stood still or dropped
+/// (DECISIONS 375).
+@TableIndex(name: 'idx_stall_steps_exercise', columns: {#exerciseId})
+@DataClassName('StallStepRow')
+class StallStepsTable extends Table {
+  @override
+  String get tableName => 'stall_steps';
+
+  TextColumn get id => text()();
+  TextColumn get exerciseId => text()
+      .named('exercise_id')
+      .references(ExercisesTable, #id, onDelete: KeyAction.cascade)();
+
+  /// One of `StallKind`.
+  TextColumn get kind => text()();
+  IntColumn get startedAt => integer().named('started_at')();
+
+  /// When another took its place, or you put away that it helped.
+  IntColumn get endedAt => integer().named('ended_at').nullable()();
+
+  /// What it asks for, where it asks for a number.
+  RealColumn get weightKg => real().named('weight_kg').nullable()();
+  IntColumn get reps => integer().nullable()();
+
+  /// The machine that weight is for, or null. No reference: a machine is
+  /// never deleted, only taken out of the choice.
+  TextColumn get machineId => text().named('machine_id').nullable()();
+
+  /// The best of the exercise when it began: what it has to beat.
+  RealColumn get bestBefore => real().named('best_before')();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -1010,6 +1051,11 @@ class WorkoutExercisesTable extends Table {
       .named('machine_id')
       .nullable()
       .references(ExerciseMachinesTable, #id, onDelete: KeyAction.setNull)();
+
+  /// What a proposal for a stalled exercise put ready here, and what stood
+  /// there before it, as JSON; null where nothing was, or once you said "not
+  /// today" (DECISIONS 375).
+  TextColumn get stallStep => text().named('stall_step').nullable()();
 
   /// Whether this exercise held an attempt, up to v70. Since then the set says
   /// so itself ([WorkoutSetsTable.isAttempt]); this and the two columns below

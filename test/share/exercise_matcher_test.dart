@@ -14,6 +14,7 @@ void main() {
     String category = 'barbell',
     bool custom = true,
   }) => ExerciseRow(
+    stallMuted: false,
     id: id,
     name: name,
     primaryMuscle: muscle,

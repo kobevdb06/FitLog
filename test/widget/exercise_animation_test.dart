@@ -37,6 +37,7 @@ void main() {
   });
 
   ExerciseRow exercise({String? start, String? end}) => ExerciseRow(
+    stallMuted: false,
     id: 'own-1',
     name: 'Kabel curl schuin',
     primaryMuscle: 'biceps',

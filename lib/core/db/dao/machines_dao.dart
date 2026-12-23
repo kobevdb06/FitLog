@@ -101,9 +101,20 @@ class MachinesDao extends DatabaseAccessor<AppDatabase>
       machine.pulley,
       numbersStand: numbersStand,
     );
-    await (update(workoutExercisesTable)
-          ..where((t) => t.id.equals(workoutExerciseId)))
-        .write(WorkoutExercisesTableCompanion(machineId: Value(machineId)));
+    await (update(
+      workoutExercisesTable,
+    )..where((t) => t.id.equals(workoutExerciseId))).write(
+      WorkoutExercisesTableCompanion(
+        machineId: Value(machineId),
+        // A weight put ready for the other one says nothing here
+        // (DECISIONS 375).
+        stallStep:
+            row.machineId != machineId &&
+                PreparedStep.of(row.stallStep)?.weightKg != null
+            ? const Value(null)
+            : const Value.absent(),
+      ),
+    );
     await (update(exercisesTable)..where((t) => t.id.equals(row.exerciseId)))
         .write(ExercisesTableCompanion(machineId: Value(machineId)));
     if (row.machineId != machineId) {

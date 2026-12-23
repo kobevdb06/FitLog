@@ -522,3 +522,50 @@ Anders dan getekend:
 - De coach schrijft pas over je jaar als je dat aanzet, onder *Geplande prompts*. Tot dan staat zijn kaart er niet.
 - Een heel jaar wordt ook niet vergeleken met het jaar waarin je halverwege begon.
 - Maanden die nog moeten komen, krijgen geen lege rij.
+
+## Ronde 11
+
+*(23 december 2026, goedgekeurd en gebouwd; DECISIONS 375)* FitLog herkent al een oefening die stilstaat (DECISIONS 173),
+maar slaat soms onterecht alarm en zegt niet wat je eraan kunt doen. Het herkennen wordt eerlijker en de kaart krijgt een voorstel.
+
+De tekeningen staan in `docs/ontwerp/ronde11/` (93 tot 101, donker en licht) en op het canvas, pagina `ronde11`. Opnieuw tekenen:
+`docs/ontwerp/bron/export11.py`.
+
+| Nr | Scherm | Wat verandert |
+|---|---|---|
+| 93 | Voortgang | *Staat stil* wordt *Vraagt aandacht*, met stilstaan en zakken uit elkaar |
+| 94 | Staat stil | De kaart bij de oefening doet één voorstel; de cijfers zitten eronder |
+| 95 | Zakt | Een eigen tekst en een eigen voorstel |
+| 96 | De cijfers open | De cijfers van nu, met wat het ervoor was |
+| 97 | Andere voorstellen | Geen scherm in de app: de teksten die op de kaart kunnen staan |
+| 98 | Je koos het voorstel | De kaart toont wat je doet, tot FitLog weet of het hielp |
+| 99 | Tijdens de training | Het voorstel staat klaar op de plaats van de hint |
+| 100 | Dit is bewust | Geen melding meer, tot je de oefening weer laat volgen |
+| 101 | Het voorstel hielp | Bij het bouwen erbij gekomen: twee weken te zien, of tot je op *Sluiten* tikt |
+
+Zo is het bedoeld:
+
+- **Na een deload begint het tellen opnieuw.** Nu komt het voorstel voor een deload terug na de eerste gewone training.
+- **Meer herhalingen over al je sets op hetzelfde gewicht is vooruitgang.** Nu telt alleen de beste set: van 8, 5, 4 naar 8, 8, 8 heet stil.
+- **Elk toestel telt apart.** Nu lijkt een toestel waarop je minder gewicht haalt een oefening die stilstaat.
+- **Zakken is iets anders dan stilstaan** en krijgt een eigen tekst.
+- **Altijd één voorstel, uit je eigen cijfers**, zonder coach en zonder internet. De eerste die past: zakken (lichter en weer opbouwen),
+  te weinig hersteld (een dag meer rust), minder sets dan ervoor (een set meer), duidelijk minder slaap, al die tijd dezelfde
+  herhalingen (minder herhalingen met meer gewicht), en anders even lichter.
+- Bij rust en slaap staat er geen knop, want dat kan FitLog niet klaarzetten in een training.
+- Hielp het voorstel na drie weken niet, dan doet FitLog het volgende dat past.
+- *Dit is bewust* haalt de oefening uit de lijst, en ze telt niet mee voor het voorstel van een deload.
+
+Zo is het gebouwd:
+
+- Zoals getekend, op dit na. **Een voorstel dat hielp** krijgt nog twee weken een kleine kaart *Dat hielp*, met wat je won en
+  *Sluiten*. Dat was eerst niet getekend; nu is het tekening 101.
+- **Kies je een voorstel, dan staat de oefening niet meer onder *Vraagt aandacht*.** Op haar pagina staat bij *Info* dan *Je pakt
+  het aan*.
+- Deed je de oefening al sinds je koos, dan staat er *Sinds 3 december. Op 24 december kijkt FitLog of het hielp.*
+- De stippellijn in de grafiek staat bij de laatste stap vooruit, of waar ze begon te zakken.
+- Het weekoverzicht zegt ook *Vraagt aandacht* en *Zakt al 3 weken*.
+- *Een dag meer rust* kan ook zonder cijfers over herstel komen, als er niets anders past; dan staat er een andere reden bij.
+
+Niet in deze ronde: een tikfout die maanden blijft tellen (te verbeteren in de training zelf), en sets van meer dan 12 herhalingen
+(daar is de geschatte 1RM niet betrouwbaar).

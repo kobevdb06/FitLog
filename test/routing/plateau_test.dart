@@ -162,13 +162,13 @@ void main() {
     // Both are main lifts as well; only the one that stalled is here.
     final stalled = find.byType(PlateauSection);
     expect(
-      find.descendant(of: stalled, matching: find.text('Staat stil')),
+      find.descendant(of: stalled, matching: find.text('Vraagt aandacht')),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: stalled,
-        matching: find.text('6 weken stil, beste 99 kg'),
+        matching: find.text('Staat 6 weken stil op 99 kg'),
       ),
       findsOneWidget,
     );
@@ -194,6 +194,12 @@ void main() {
       find.textContaining('Je geschatte 1RM kwam in 6 weken niet boven 99 kg'),
       findsOneWidget,
     );
+    // Eén voorstel, en de cijfers achter een tik.
+    expect(find.text('Volgende keer doen'), findsOneWidget);
+    expect(find.text('Keer per week'), findsNothing);
+    await tester.tap(find.text('Bekijk de cijfers'));
+    await tester.pumpAndSettle();
+    expect(find.text('Verberg de cijfers'), findsOneWidget);
     expect(find.text('Keer per week'), findsOneWidget);
     expect(find.text('Herhalingen'), findsOneWidget);
     expect(find.text('meestal 5'), findsOneWidget);
@@ -243,6 +249,50 @@ void main() {
     // The first tab is gone, and the list of machines on it closes in the
     // next tick.
     await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('een voorstel kiezen, en toch niet doen', (tester) async {
+    await pumpApp(tester);
+    container!.read(routerProvider).push(Routes.exerciseCharts('ex-bench'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Volgende keer doen'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Vanaf je volgende training'), findsOneWidget);
+    expect(find.text('Volgende keer doen'), findsNothing);
+
+    await tester.tap(find.text('Toch niet doen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Volgende keer doen'), findsOneWidget);
+  });
+
+  testWidgets('dit is bewust: nergens meer, en weer te volgen', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Voortgang').last);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PlateauSection),
+        matching: find.text('Bench Press'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Dit is bewust'));
+    await tester.tap(find.text('Dit is bewust'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dit is bewust zo'), findsOneWidget);
+    expect(find.textContaining('Staat stil sinds'), findsNothing);
+
+    container!.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Vraagt aandacht'), findsNothing);
+
+    container!.read(routerProvider).push(Routes.exerciseCharts('ex-bench'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Weer volgen'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Staat stil sinds'), findsOneWidget);
   });
 
   testWidgets('en wat vooruitgaat, krijgt niets', (tester) async {

@@ -5626,6 +5626,21 @@ class $ExercisesTableTable extends ExercisesTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _stallMutedMeta = const VerificationMeta(
+    'stallMuted',
+  );
+  @override
+  late final GeneratedColumn<bool> stallMuted = GeneratedColumn<bool>(
+    'stall_muted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("stall_muted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -5658,6 +5673,7 @@ class $ExercisesTableTable extends ExercisesTable
     goalKg,
     pulley,
     machineId,
+    stallMuted,
     createdAt,
   ];
   @override
@@ -5818,6 +5834,12 @@ class $ExercisesTableTable extends ExercisesTable
         machineId.isAcceptableOrUnknown(data['machine_id']!, _machineIdMeta),
       );
     }
+    if (data.containsKey('stall_muted')) {
+      context.handle(
+        _stallMutedMeta,
+        stallMuted.isAcceptableOrUnknown(data['stall_muted']!, _stallMutedMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5911,6 +5933,10 @@ class $ExercisesTableTable extends ExercisesTable
         DriftSqlType.string,
         data['${effectivePrefix}machine_id'],
       ),
+      stallMuted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}stall_muted'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -5990,6 +6016,11 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
   /// The machine you were last on (DECISIONS 373), or null. No reference: the
   /// machine points here already, and one that is taken away is cleared.
   final String? machineId;
+
+  /// You keep this one level, or let it drop, on purpose: FitLog says nothing
+  /// about it standing still. Like the star, the seeder never writes it
+  /// (DECISIONS 375).
+  final bool stallMuted;
   final int createdAt;
   const ExerciseRow({
     required this.id,
@@ -6011,6 +6042,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     this.goalKg,
     this.pulley,
     this.machineId,
+    required this.stallMuted,
     required this.createdAt,
   });
   @override
@@ -6053,6 +6085,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     if (!nullToAbsent || machineId != null) {
       map['machine_id'] = Variable<String>(machineId);
     }
+    map['stall_muted'] = Variable<bool>(stallMuted);
     map['created_at'] = Variable<int>(createdAt);
     return map;
   }
@@ -6096,6 +6129,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       machineId: machineId == null && nullToAbsent
           ? const Value.absent()
           : Value(machineId),
+      stallMuted: Value(stallMuted),
       createdAt: Value(createdAt),
     );
   }
@@ -6125,6 +6159,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       goalKg: serializer.fromJson<double?>(json['goalKg']),
       pulley: serializer.fromJson<double?>(json['pulley']),
       machineId: serializer.fromJson<String?>(json['machineId']),
+      stallMuted: serializer.fromJson<bool>(json['stallMuted']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
@@ -6151,6 +6186,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       'goalKg': serializer.toJson<double?>(goalKg),
       'pulley': serializer.toJson<double?>(pulley),
       'machineId': serializer.toJson<String?>(machineId),
+      'stallMuted': serializer.toJson<bool>(stallMuted),
       'createdAt': serializer.toJson<int>(createdAt),
     };
   }
@@ -6175,6 +6211,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     Value<double?> goalKg = const Value.absent(),
     Value<double?> pulley = const Value.absent(),
     Value<String?> machineId = const Value.absent(),
+    bool? stallMuted,
     int? createdAt,
   }) => ExerciseRow(
     id: id ?? this.id,
@@ -6200,6 +6237,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     goalKg: goalKg.present ? goalKg.value : this.goalKg,
     pulley: pulley.present ? pulley.value : this.pulley,
     machineId: machineId.present ? machineId.value : this.machineId,
+    stallMuted: stallMuted ?? this.stallMuted,
     createdAt: createdAt ?? this.createdAt,
   );
   ExerciseRow copyWithCompanion(ExercisesTableCompanion data) {
@@ -6245,6 +6283,9 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       goalKg: data.goalKg.present ? data.goalKg.value : this.goalKg,
       pulley: data.pulley.present ? data.pulley.value : this.pulley,
       machineId: data.machineId.present ? data.machineId.value : this.machineId,
+      stallMuted: data.stallMuted.present
+          ? data.stallMuted.value
+          : this.stallMuted,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -6271,13 +6312,14 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
           ..write('goalKg: $goalKg, ')
           ..write('pulley: $pulley, ')
           ..write('machineId: $machineId, ')
+          ..write('stallMuted: $stallMuted, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     name,
     primaryMuscle,
@@ -6297,8 +6339,9 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     goalKg,
     pulley,
     machineId,
+    stallMuted,
     createdAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6322,6 +6365,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
           other.goalKg == this.goalKg &&
           other.pulley == this.pulley &&
           other.machineId == this.machineId &&
+          other.stallMuted == this.stallMuted &&
           other.createdAt == this.createdAt);
 }
 
@@ -6345,6 +6389,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
   final Value<double?> goalKg;
   final Value<double?> pulley;
   final Value<String?> machineId;
+  final Value<bool> stallMuted;
   final Value<int> createdAt;
   final Value<int> rowid;
   const ExercisesTableCompanion({
@@ -6367,6 +6412,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     this.goalKg = const Value.absent(),
     this.pulley = const Value.absent(),
     this.machineId = const Value.absent(),
+    this.stallMuted = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6390,6 +6436,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     this.goalKg = const Value.absent(),
     this.pulley = const Value.absent(),
     this.machineId = const Value.absent(),
+    this.stallMuted = const Value.absent(),
     required int createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -6417,6 +6464,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     Expression<double>? goalKg,
     Expression<double>? pulley,
     Expression<String>? machineId,
+    Expression<bool>? stallMuted,
     Expression<int>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -6440,6 +6488,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
       if (goalKg != null) 'goal_kg': goalKg,
       if (pulley != null) 'pulley': pulley,
       if (machineId != null) 'machine_id': machineId,
+      if (stallMuted != null) 'stall_muted': stallMuted,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6465,6 +6514,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     Value<double?>? goalKg,
     Value<double?>? pulley,
     Value<String?>? machineId,
+    Value<bool>? stallMuted,
     Value<int>? createdAt,
     Value<int>? rowid,
   }) {
@@ -6488,6 +6538,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
       goalKg: goalKg ?? this.goalKg,
       pulley: pulley ?? this.pulley,
       machineId: machineId ?? this.machineId,
+      stallMuted: stallMuted ?? this.stallMuted,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -6553,6 +6604,9 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     if (machineId.present) {
       map['machine_id'] = Variable<String>(machineId.value);
     }
+    if (stallMuted.present) {
+      map['stall_muted'] = Variable<bool>(stallMuted.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -6584,6 +6638,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
           ..write('goalKg: $goalKg, ')
           ..write('pulley: $pulley, ')
           ..write('machineId: $machineId, ')
+          ..write('stallMuted: $stallMuted, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -7049,6 +7104,582 @@ class ExerciseMachinesTableCompanion
           ..write('pulley: $pulley, ')
           ..write('isArchived: $isArchived, ')
           ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StallStepsTableTable extends StallStepsTable
+    with TableInfo<$StallStepsTableTable, StallStepRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StallStepsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _exerciseIdMeta = const VerificationMeta(
+    'exerciseId',
+  );
+  @override
+  late final GeneratedColumn<String> exerciseId = GeneratedColumn<String>(
+    'exercise_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES exercises (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<int> startedAt = GeneratedColumn<int>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<int> endedAt = GeneratedColumn<int>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _weightKgMeta = const VerificationMeta(
+    'weightKg',
+  );
+  @override
+  late final GeneratedColumn<double> weightKg = GeneratedColumn<double>(
+    'weight_kg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _repsMeta = const VerificationMeta('reps');
+  @override
+  late final GeneratedColumn<int> reps = GeneratedColumn<int>(
+    'reps',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _machineIdMeta = const VerificationMeta(
+    'machineId',
+  );
+  @override
+  late final GeneratedColumn<String> machineId = GeneratedColumn<String>(
+    'machine_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bestBeforeMeta = const VerificationMeta(
+    'bestBefore',
+  );
+  @override
+  late final GeneratedColumn<double> bestBefore = GeneratedColumn<double>(
+    'best_before',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    exerciseId,
+    kind,
+    startedAt,
+    endedAt,
+    weightKg,
+    reps,
+    machineId,
+    bestBefore,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stall_steps';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StallStepRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('exercise_id')) {
+      context.handle(
+        _exerciseIdMeta,
+        exerciseId.isAcceptableOrUnknown(data['exercise_id']!, _exerciseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_exerciseIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    }
+    if (data.containsKey('weight_kg')) {
+      context.handle(
+        _weightKgMeta,
+        weightKg.isAcceptableOrUnknown(data['weight_kg']!, _weightKgMeta),
+      );
+    }
+    if (data.containsKey('reps')) {
+      context.handle(
+        _repsMeta,
+        reps.isAcceptableOrUnknown(data['reps']!, _repsMeta),
+      );
+    }
+    if (data.containsKey('machine_id')) {
+      context.handle(
+        _machineIdMeta,
+        machineId.isAcceptableOrUnknown(data['machine_id']!, _machineIdMeta),
+      );
+    }
+    if (data.containsKey('best_before')) {
+      context.handle(
+        _bestBeforeMeta,
+        bestBefore.isAcceptableOrUnknown(data['best_before']!, _bestBeforeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bestBeforeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StallStepRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StallStepRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      exerciseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercise_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ended_at'],
+      ),
+      weightKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}weight_kg'],
+      ),
+      reps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reps'],
+      ),
+      machineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}machine_id'],
+      ),
+      bestBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}best_before'],
+      )!,
+    );
+  }
+
+  @override
+  $StallStepsTableTable createAlias(String alias) {
+    return $StallStepsTableTable(attachedDatabase, alias);
+  }
+}
+
+class StallStepRow extends DataClass implements Insertable<StallStepRow> {
+  final String id;
+  final String exerciseId;
+
+  /// One of `StallKind`.
+  final String kind;
+  final int startedAt;
+
+  /// When another took its place, or you put away that it helped.
+  final int? endedAt;
+
+  /// What it asks for, where it asks for a number.
+  final double? weightKg;
+  final int? reps;
+
+  /// The machine that weight is for, or null. No reference: a machine is
+  /// never deleted, only taken out of the choice.
+  final String? machineId;
+
+  /// The best of the exercise when it began: what it has to beat.
+  final double bestBefore;
+  const StallStepRow({
+    required this.id,
+    required this.exerciseId,
+    required this.kind,
+    required this.startedAt,
+    this.endedAt,
+    this.weightKg,
+    this.reps,
+    this.machineId,
+    required this.bestBefore,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['exercise_id'] = Variable<String>(exerciseId);
+    map['kind'] = Variable<String>(kind);
+    map['started_at'] = Variable<int>(startedAt);
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<int>(endedAt);
+    }
+    if (!nullToAbsent || weightKg != null) {
+      map['weight_kg'] = Variable<double>(weightKg);
+    }
+    if (!nullToAbsent || reps != null) {
+      map['reps'] = Variable<int>(reps);
+    }
+    if (!nullToAbsent || machineId != null) {
+      map['machine_id'] = Variable<String>(machineId);
+    }
+    map['best_before'] = Variable<double>(bestBefore);
+    return map;
+  }
+
+  StallStepsTableCompanion toCompanion(bool nullToAbsent) {
+    return StallStepsTableCompanion(
+      id: Value(id),
+      exerciseId: Value(exerciseId),
+      kind: Value(kind),
+      startedAt: Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+      weightKg: weightKg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(weightKg),
+      reps: reps == null && nullToAbsent ? const Value.absent() : Value(reps),
+      machineId: machineId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(machineId),
+      bestBefore: Value(bestBefore),
+    );
+  }
+
+  factory StallStepRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StallStepRow(
+      id: serializer.fromJson<String>(json['id']),
+      exerciseId: serializer.fromJson<String>(json['exerciseId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      startedAt: serializer.fromJson<int>(json['startedAt']),
+      endedAt: serializer.fromJson<int?>(json['endedAt']),
+      weightKg: serializer.fromJson<double?>(json['weightKg']),
+      reps: serializer.fromJson<int?>(json['reps']),
+      machineId: serializer.fromJson<String?>(json['machineId']),
+      bestBefore: serializer.fromJson<double>(json['bestBefore']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'exerciseId': serializer.toJson<String>(exerciseId),
+      'kind': serializer.toJson<String>(kind),
+      'startedAt': serializer.toJson<int>(startedAt),
+      'endedAt': serializer.toJson<int?>(endedAt),
+      'weightKg': serializer.toJson<double?>(weightKg),
+      'reps': serializer.toJson<int?>(reps),
+      'machineId': serializer.toJson<String?>(machineId),
+      'bestBefore': serializer.toJson<double>(bestBefore),
+    };
+  }
+
+  StallStepRow copyWith({
+    String? id,
+    String? exerciseId,
+    String? kind,
+    int? startedAt,
+    Value<int?> endedAt = const Value.absent(),
+    Value<double?> weightKg = const Value.absent(),
+    Value<int?> reps = const Value.absent(),
+    Value<String?> machineId = const Value.absent(),
+    double? bestBefore,
+  }) => StallStepRow(
+    id: id ?? this.id,
+    exerciseId: exerciseId ?? this.exerciseId,
+    kind: kind ?? this.kind,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+    weightKg: weightKg.present ? weightKg.value : this.weightKg,
+    reps: reps.present ? reps.value : this.reps,
+    machineId: machineId.present ? machineId.value : this.machineId,
+    bestBefore: bestBefore ?? this.bestBefore,
+  );
+  StallStepRow copyWithCompanion(StallStepsTableCompanion data) {
+    return StallStepRow(
+      id: data.id.present ? data.id.value : this.id,
+      exerciseId: data.exerciseId.present
+          ? data.exerciseId.value
+          : this.exerciseId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      weightKg: data.weightKg.present ? data.weightKg.value : this.weightKg,
+      reps: data.reps.present ? data.reps.value : this.reps,
+      machineId: data.machineId.present ? data.machineId.value : this.machineId,
+      bestBefore: data.bestBefore.present
+          ? data.bestBefore.value
+          : this.bestBefore,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StallStepRow(')
+          ..write('id: $id, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('kind: $kind, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('weightKg: $weightKg, ')
+          ..write('reps: $reps, ')
+          ..write('machineId: $machineId, ')
+          ..write('bestBefore: $bestBefore')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    exerciseId,
+    kind,
+    startedAt,
+    endedAt,
+    weightKg,
+    reps,
+    machineId,
+    bestBefore,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StallStepRow &&
+          other.id == this.id &&
+          other.exerciseId == this.exerciseId &&
+          other.kind == this.kind &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.weightKg == this.weightKg &&
+          other.reps == this.reps &&
+          other.machineId == this.machineId &&
+          other.bestBefore == this.bestBefore);
+}
+
+class StallStepsTableCompanion extends UpdateCompanion<StallStepRow> {
+  final Value<String> id;
+  final Value<String> exerciseId;
+  final Value<String> kind;
+  final Value<int> startedAt;
+  final Value<int?> endedAt;
+  final Value<double?> weightKg;
+  final Value<int?> reps;
+  final Value<String?> machineId;
+  final Value<double> bestBefore;
+  final Value<int> rowid;
+  const StallStepsTableCompanion({
+    this.id = const Value.absent(),
+    this.exerciseId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.weightKg = const Value.absent(),
+    this.reps = const Value.absent(),
+    this.machineId = const Value.absent(),
+    this.bestBefore = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StallStepsTableCompanion.insert({
+    required String id,
+    required String exerciseId,
+    required String kind,
+    required int startedAt,
+    this.endedAt = const Value.absent(),
+    this.weightKg = const Value.absent(),
+    this.reps = const Value.absent(),
+    this.machineId = const Value.absent(),
+    required double bestBefore,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       exerciseId = Value(exerciseId),
+       kind = Value(kind),
+       startedAt = Value(startedAt),
+       bestBefore = Value(bestBefore);
+  static Insertable<StallStepRow> custom({
+    Expression<String>? id,
+    Expression<String>? exerciseId,
+    Expression<String>? kind,
+    Expression<int>? startedAt,
+    Expression<int>? endedAt,
+    Expression<double>? weightKg,
+    Expression<int>? reps,
+    Expression<String>? machineId,
+    Expression<double>? bestBefore,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (exerciseId != null) 'exercise_id': exerciseId,
+      if (kind != null) 'kind': kind,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (weightKg != null) 'weight_kg': weightKg,
+      if (reps != null) 'reps': reps,
+      if (machineId != null) 'machine_id': machineId,
+      if (bestBefore != null) 'best_before': bestBefore,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StallStepsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? exerciseId,
+    Value<String>? kind,
+    Value<int>? startedAt,
+    Value<int?>? endedAt,
+    Value<double?>? weightKg,
+    Value<int?>? reps,
+    Value<String?>? machineId,
+    Value<double>? bestBefore,
+    Value<int>? rowid,
+  }) {
+    return StallStepsTableCompanion(
+      id: id ?? this.id,
+      exerciseId: exerciseId ?? this.exerciseId,
+      kind: kind ?? this.kind,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      weightKg: weightKg ?? this.weightKg,
+      reps: reps ?? this.reps,
+      machineId: machineId ?? this.machineId,
+      bestBefore: bestBefore ?? this.bestBefore,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (exerciseId.present) {
+      map['exercise_id'] = Variable<String>(exerciseId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<int>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<int>(endedAt.value);
+    }
+    if (weightKg.present) {
+      map['weight_kg'] = Variable<double>(weightKg.value);
+    }
+    if (reps.present) {
+      map['reps'] = Variable<int>(reps.value);
+    }
+    if (machineId.present) {
+      map['machine_id'] = Variable<String>(machineId.value);
+    }
+    if (bestBefore.present) {
+      map['best_before'] = Variable<double>(bestBefore.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StallStepsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('kind: $kind, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('weightKg: $weightKg, ')
+          ..write('reps: $reps, ')
+          ..write('machineId: $machineId, ')
+          ..write('bestBefore: $bestBefore, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12857,6 +13488,17 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
       'REFERENCES exercise_machines (id) ON DELETE SET NULL',
     ),
   );
+  static const VerificationMeta _stallStepMeta = const VerificationMeta(
+    'stallStep',
+  );
+  @override
+  late final GeneratedColumn<String> stallStep = GeneratedColumn<String>(
+    'stall_step',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isPrAttemptMeta = const VerificationMeta(
     'isPrAttempt',
   );
@@ -12906,6 +13548,7 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
     isUnilateral,
     pulley,
     machineId,
+    stallStep,
     isPrAttempt,
     prTargetWeightKg,
     prResult,
@@ -12996,6 +13639,12 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
         machineId.isAcceptableOrUnknown(data['machine_id']!, _machineIdMeta),
       );
     }
+    if (data.containsKey('stall_step')) {
+      context.handle(
+        _stallStepMeta,
+        stallStep.isAcceptableOrUnknown(data['stall_step']!, _stallStepMeta),
+      );
+    }
     if (data.containsKey('is_pr_attempt')) {
       context.handle(
         _isPrAttemptMeta,
@@ -13069,6 +13718,10 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
         DriftSqlType.string,
         data['${effectivePrefix}machine_id'],
       ),
+      stallStep: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stall_step'],
+      ),
       isPrAttempt: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_pr_attempt'],
@@ -13115,6 +13768,11 @@ class WorkoutExerciseRow extends DataClass
   /// Which of your machines it was, or null when you did not say.
   final String? machineId;
 
+  /// What a proposal for a stalled exercise put ready here, and what stood
+  /// there before it, as JSON; null where nothing was, or once you said "not
+  /// today" (DECISIONS 375).
+  final String? stallStep;
+
   /// Whether this exercise held an attempt, up to v70. Since then the set says
   /// so itself ([WorkoutSetsTable.isAttempt]); this and the two columns below
   /// are no longer read or written, only kept (DECISIONS 365).
@@ -13136,6 +13794,7 @@ class WorkoutExerciseRow extends DataClass
     required this.isUnilateral,
     required this.pulley,
     this.machineId,
+    this.stallStep,
     required this.isPrAttempt,
     this.prTargetWeightKg,
     this.prResult,
@@ -13158,6 +13817,9 @@ class WorkoutExerciseRow extends DataClass
     map['pulley'] = Variable<double>(pulley);
     if (!nullToAbsent || machineId != null) {
       map['machine_id'] = Variable<String>(machineId);
+    }
+    if (!nullToAbsent || stallStep != null) {
+      map['stall_step'] = Variable<String>(stallStep);
     }
     map['is_pr_attempt'] = Variable<bool>(isPrAttempt);
     if (!nullToAbsent || prTargetWeightKg != null) {
@@ -13187,6 +13849,9 @@ class WorkoutExerciseRow extends DataClass
       machineId: machineId == null && nullToAbsent
           ? const Value.absent()
           : Value(machineId),
+      stallStep: stallStep == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stallStep),
       isPrAttempt: Value(isPrAttempt),
       prTargetWeightKg: prTargetWeightKg == null && nullToAbsent
           ? const Value.absent()
@@ -13213,6 +13878,7 @@ class WorkoutExerciseRow extends DataClass
       isUnilateral: serializer.fromJson<bool>(json['isUnilateral']),
       pulley: serializer.fromJson<double>(json['pulley']),
       machineId: serializer.fromJson<String?>(json['machineId']),
+      stallStep: serializer.fromJson<String?>(json['stallStep']),
       isPrAttempt: serializer.fromJson<bool>(json['isPrAttempt']),
       prTargetWeightKg: serializer.fromJson<double?>(json['prTargetWeightKg']),
       prResult: serializer.fromJson<String?>(json['prResult']),
@@ -13232,6 +13898,7 @@ class WorkoutExerciseRow extends DataClass
       'isUnilateral': serializer.toJson<bool>(isUnilateral),
       'pulley': serializer.toJson<double>(pulley),
       'machineId': serializer.toJson<String?>(machineId),
+      'stallStep': serializer.toJson<String?>(stallStep),
       'isPrAttempt': serializer.toJson<bool>(isPrAttempt),
       'prTargetWeightKg': serializer.toJson<double?>(prTargetWeightKg),
       'prResult': serializer.toJson<String?>(prResult),
@@ -13249,6 +13916,7 @@ class WorkoutExerciseRow extends DataClass
     bool? isUnilateral,
     double? pulley,
     Value<String?> machineId = const Value.absent(),
+    Value<String?> stallStep = const Value.absent(),
     bool? isPrAttempt,
     Value<double?> prTargetWeightKg = const Value.absent(),
     Value<String?> prResult = const Value.absent(),
@@ -13265,6 +13933,7 @@ class WorkoutExerciseRow extends DataClass
     isUnilateral: isUnilateral ?? this.isUnilateral,
     pulley: pulley ?? this.pulley,
     machineId: machineId.present ? machineId.value : this.machineId,
+    stallStep: stallStep.present ? stallStep.value : this.stallStep,
     isPrAttempt: isPrAttempt ?? this.isPrAttempt,
     prTargetWeightKg: prTargetWeightKg.present
         ? prTargetWeightKg.value
@@ -13291,6 +13960,7 @@ class WorkoutExerciseRow extends DataClass
           : this.isUnilateral,
       pulley: data.pulley.present ? data.pulley.value : this.pulley,
       machineId: data.machineId.present ? data.machineId.value : this.machineId,
+      stallStep: data.stallStep.present ? data.stallStep.value : this.stallStep,
       isPrAttempt: data.isPrAttempt.present
           ? data.isPrAttempt.value
           : this.isPrAttempt,
@@ -13314,6 +13984,7 @@ class WorkoutExerciseRow extends DataClass
           ..write('isUnilateral: $isUnilateral, ')
           ..write('pulley: $pulley, ')
           ..write('machineId: $machineId, ')
+          ..write('stallStep: $stallStep, ')
           ..write('isPrAttempt: $isPrAttempt, ')
           ..write('prTargetWeightKg: $prTargetWeightKg, ')
           ..write('prResult: $prResult')
@@ -13333,6 +14004,7 @@ class WorkoutExerciseRow extends DataClass
     isUnilateral,
     pulley,
     machineId,
+    stallStep,
     isPrAttempt,
     prTargetWeightKg,
     prResult,
@@ -13351,6 +14023,7 @@ class WorkoutExerciseRow extends DataClass
           other.isUnilateral == this.isUnilateral &&
           other.pulley == this.pulley &&
           other.machineId == this.machineId &&
+          other.stallStep == this.stallStep &&
           other.isPrAttempt == this.isPrAttempt &&
           other.prTargetWeightKg == this.prTargetWeightKg &&
           other.prResult == this.prResult);
@@ -13368,6 +14041,7 @@ class WorkoutExercisesTableCompanion
   final Value<bool> isUnilateral;
   final Value<double> pulley;
   final Value<String?> machineId;
+  final Value<String?> stallStep;
   final Value<bool> isPrAttempt;
   final Value<double?> prTargetWeightKg;
   final Value<String?> prResult;
@@ -13383,6 +14057,7 @@ class WorkoutExercisesTableCompanion
     this.isUnilateral = const Value.absent(),
     this.pulley = const Value.absent(),
     this.machineId = const Value.absent(),
+    this.stallStep = const Value.absent(),
     this.isPrAttempt = const Value.absent(),
     this.prTargetWeightKg = const Value.absent(),
     this.prResult = const Value.absent(),
@@ -13399,6 +14074,7 @@ class WorkoutExercisesTableCompanion
     this.isUnilateral = const Value.absent(),
     this.pulley = const Value.absent(),
     this.machineId = const Value.absent(),
+    this.stallStep = const Value.absent(),
     this.isPrAttempt = const Value.absent(),
     this.prTargetWeightKg = const Value.absent(),
     this.prResult = const Value.absent(),
@@ -13418,6 +14094,7 @@ class WorkoutExercisesTableCompanion
     Expression<bool>? isUnilateral,
     Expression<double>? pulley,
     Expression<String>? machineId,
+    Expression<String>? stallStep,
     Expression<bool>? isPrAttempt,
     Expression<double>? prTargetWeightKg,
     Expression<String>? prResult,
@@ -13434,6 +14111,7 @@ class WorkoutExercisesTableCompanion
       if (isUnilateral != null) 'is_unilateral': isUnilateral,
       if (pulley != null) 'pulley': pulley,
       if (machineId != null) 'machine_id': machineId,
+      if (stallStep != null) 'stall_step': stallStep,
       if (isPrAttempt != null) 'is_pr_attempt': isPrAttempt,
       if (prTargetWeightKg != null) 'pr_target_weight_kg': prTargetWeightKg,
       if (prResult != null) 'pr_result': prResult,
@@ -13452,6 +14130,7 @@ class WorkoutExercisesTableCompanion
     Value<bool>? isUnilateral,
     Value<double>? pulley,
     Value<String?>? machineId,
+    Value<String?>? stallStep,
     Value<bool>? isPrAttempt,
     Value<double?>? prTargetWeightKg,
     Value<String?>? prResult,
@@ -13468,6 +14147,7 @@ class WorkoutExercisesTableCompanion
       isUnilateral: isUnilateral ?? this.isUnilateral,
       pulley: pulley ?? this.pulley,
       machineId: machineId ?? this.machineId,
+      stallStep: stallStep ?? this.stallStep,
       isPrAttempt: isPrAttempt ?? this.isPrAttempt,
       prTargetWeightKg: prTargetWeightKg ?? this.prTargetWeightKg,
       prResult: prResult ?? this.prResult,
@@ -13508,6 +14188,9 @@ class WorkoutExercisesTableCompanion
     if (machineId.present) {
       map['machine_id'] = Variable<String>(machineId.value);
     }
+    if (stallStep.present) {
+      map['stall_step'] = Variable<String>(stallStep.value);
+    }
     if (isPrAttempt.present) {
       map['is_pr_attempt'] = Variable<bool>(isPrAttempt.value);
     }
@@ -13536,6 +14219,7 @@ class WorkoutExercisesTableCompanion
           ..write('isUnilateral: $isUnilateral, ')
           ..write('pulley: $pulley, ')
           ..write('machineId: $machineId, ')
+          ..write('stallStep: $stallStep, ')
           ..write('isPrAttempt: $isPrAttempt, ')
           ..write('prTargetWeightKg: $prTargetWeightKg, ')
           ..write('prResult: $prResult, ')
@@ -28707,6 +29391,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ExercisesTableTable exercisesTable = $ExercisesTableTable(this);
   late final $ExerciseMachinesTableTable exerciseMachinesTable =
       $ExerciseMachinesTableTable(this);
+  late final $StallStepsTableTable stallStepsTable = $StallStepsTableTable(
+    this,
+  );
   late final $CustomMusclesTableTable customMusclesTable =
       $CustomMusclesTableTable(this);
   late final $CustomEquipmentTableTable customEquipmentTable =
@@ -28797,6 +29484,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_exercise_machines_exercise',
     'CREATE INDEX idx_exercise_machines_exercise ON exercise_machines (exercise_id)',
   );
+  late final Index idxStallStepsExercise = Index(
+    'idx_stall_steps_exercise',
+    'CREATE INDEX idx_stall_steps_exercise ON stall_steps (exercise_id)',
+  );
   late final Index idxRoutineExercisesRoutine = Index(
     'idx_routine_exercises_routine',
     'CREATE INDEX idx_routine_exercises_routine ON routine_exercises (routine_id)',
@@ -28862,6 +29553,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final RoutinesDao routinesDao = RoutinesDao(this as AppDatabase);
   late final WorkoutsDao workoutsDao = WorkoutsDao(this as AppDatabase);
   late final MachinesDao machinesDao = MachinesDao(this as AppDatabase);
+  late final StallDao stallDao = StallDao(this as AppDatabase);
   late final RecordsDao recordsDao = RecordsDao(this as AppDatabase);
   late final ChatDao chatDao = ChatDao(this as AppDatabase);
   late final RecoveryDao recoveryDao = RecoveryDao(this as AppDatabase);
@@ -28886,6 +29578,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appSettingsTable,
     exercisesTable,
     exerciseMachinesTable,
+    stallStepsTable,
     customMusclesTable,
     customEquipmentTable,
     customCategoriesTable,
@@ -28928,6 +29621,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     waterDaysTable,
     nutritionHealthQueueTable,
     idxExerciseMachinesExercise,
+    idxStallStepsExercise,
     idxRoutineExercisesRoutine,
     idxRoutineSetsRoutineExercise,
     idxRoutineVersionsRoutine,
@@ -28952,6 +29646,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('exercise_machines', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'exercises',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('stall_steps', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -31232,6 +31933,7 @@ typedef $$ExercisesTableTableCreateCompanionBuilder =
       Value<double?> goalKg,
       Value<double?> pulley,
       Value<String?> machineId,
+      Value<bool> stallMuted,
       required int createdAt,
       Value<int> rowid,
     });
@@ -31256,6 +31958,7 @@ typedef $$ExercisesTableTableUpdateCompanionBuilder =
       Value<double?> goalKg,
       Value<double?> pulley,
       Value<String?> machineId,
+      Value<bool> stallMuted,
       Value<int> createdAt,
       Value<int> rowid,
     });
@@ -31287,6 +31990,26 @@ final class $$ExercisesTableTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _exerciseMachinesTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$StallStepsTableTable, List<StallStepRow>>
+  _stallStepsTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.stallStepsTable,
+    aliasName: 'exercises__id__stall_steps__exercise_id',
+  );
+
+  $$StallStepsTableTableProcessedTableManager get stallStepsTableRefs {
+    final manager = $$StallStepsTableTableTableManager(
+      $_db,
+      $_db.stallStepsTable,
+    ).filter((f) => f.exerciseId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _stallStepsTableRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -31473,6 +32196,11 @@ class $$ExercisesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get stallMuted => $composableBuilder(
+    column: $table.stallMuted,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -31501,6 +32229,31 @@ class $$ExercisesTableTableFilterComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<bool> stallStepsTableRefs(
+    Expression<bool> Function($$StallStepsTableTableFilterComposer f) f,
+  ) {
+    final $$StallStepsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stallStepsTable,
+      getReferencedColumn: (t) => t.exerciseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StallStepsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.stallStepsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
@@ -31686,6 +32439,11 @@ class $$ExercisesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get stallMuted => $composableBuilder(
+    column: $table.stallMuted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -31780,6 +32538,11 @@ class $$ExercisesTableTableAnnotationComposer
   GeneratedColumn<String> get machineId =>
       $composableBuilder(column: $table.machineId, builder: (column) => column);
 
+  GeneratedColumn<bool> get stallMuted => $composableBuilder(
+    column: $table.stallMuted,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -31806,6 +32569,31 @@ class $$ExercisesTableTableAnnotationComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<T> stallStepsTableRefs<T extends Object>(
+    Expression<T> Function($$StallStepsTableTableAnnotationComposer a) f,
+  ) {
+    final $$StallStepsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stallStepsTable,
+      getReferencedColumn: (t) => t.exerciseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StallStepsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.stallStepsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 
@@ -31903,6 +32691,7 @@ class $$ExercisesTableTableTableManager
           ExerciseRow,
           PrefetchHooks Function({
             bool exerciseMachinesTableRefs,
+            bool stallStepsTableRefs,
             bool routineExercisesTableRefs,
             bool workoutExercisesTableRefs,
             bool personalRecordsTableRefs,
@@ -31942,6 +32731,7 @@ class $$ExercisesTableTableTableManager
                 Value<double?> goalKg = const Value.absent(),
                 Value<double?> pulley = const Value.absent(),
                 Value<String?> machineId = const Value.absent(),
+                Value<bool> stallMuted = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesTableCompanion(
@@ -31964,6 +32754,7 @@ class $$ExercisesTableTableTableManager
                 goalKg: goalKg,
                 pulley: pulley,
                 machineId: machineId,
+                stallMuted: stallMuted,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -31988,6 +32779,7 @@ class $$ExercisesTableTableTableManager
                 Value<double?> goalKg = const Value.absent(),
                 Value<double?> pulley = const Value.absent(),
                 Value<String?> machineId = const Value.absent(),
+                Value<bool> stallMuted = const Value.absent(),
                 required int createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesTableCompanion.insert(
@@ -32010,6 +32802,7 @@ class $$ExercisesTableTableTableManager
                 goalKg: goalKg,
                 pulley: pulley,
                 machineId: machineId,
+                stallMuted: stallMuted,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -32024,6 +32817,7 @@ class $$ExercisesTableTableTableManager
           prefetchHooksCallback:
               ({
                 exerciseMachinesTableRefs = false,
+                stallStepsTableRefs = false,
                 routineExercisesTableRefs = false,
                 workoutExercisesTableRefs = false,
                 personalRecordsTableRefs = false,
@@ -32032,6 +32826,7 @@ class $$ExercisesTableTableTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (exerciseMachinesTableRefs) db.exerciseMachinesTable,
+                    if (stallStepsTableRefs) db.stallStepsTable,
                     if (routineExercisesTableRefs) db.routineExercisesTable,
                     if (workoutExercisesTableRefs) db.workoutExercisesTable,
                     if (personalRecordsTableRefs) db.personalRecordsTable,
@@ -32054,6 +32849,27 @@ class $$ExercisesTableTableTableManager
                                 table,
                                 p0,
                               ).exerciseMachinesTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.exerciseId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (stallStepsTableRefs)
+                        await $_getPrefetchedData<
+                          ExerciseRow,
+                          $ExercisesTableTable,
+                          StallStepRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ExercisesTableTableReferences
+                              ._stallStepsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ExercisesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stallStepsTableRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.exerciseId == item.id,
@@ -32145,6 +32961,7 @@ typedef $$ExercisesTableTableProcessedTableManager =
       ExerciseRow,
       PrefetchHooks Function({
         bool exerciseMachinesTableRefs,
+        bool stallStepsTableRefs,
         bool routineExercisesTableRefs,
         bool workoutExercisesTableRefs,
         bool personalRecordsTableRefs,
@@ -32633,6 +33450,405 @@ typedef $$ExerciseMachinesTableTableProcessedTableManager =
       (ExerciseMachineRow, $$ExerciseMachinesTableTableReferences),
       ExerciseMachineRow,
       PrefetchHooks Function({bool exerciseId, bool workoutExercisesTableRefs})
+    >;
+typedef $$StallStepsTableTableCreateCompanionBuilder =
+    StallStepsTableCompanion Function({
+      required String id,
+      required String exerciseId,
+      required String kind,
+      required int startedAt,
+      Value<int?> endedAt,
+      Value<double?> weightKg,
+      Value<int?> reps,
+      Value<String?> machineId,
+      required double bestBefore,
+      Value<int> rowid,
+    });
+typedef $$StallStepsTableTableUpdateCompanionBuilder =
+    StallStepsTableCompanion Function({
+      Value<String> id,
+      Value<String> exerciseId,
+      Value<String> kind,
+      Value<int> startedAt,
+      Value<int?> endedAt,
+      Value<double?> weightKg,
+      Value<int?> reps,
+      Value<String?> machineId,
+      Value<double> bestBefore,
+      Value<int> rowid,
+    });
+
+final class $$StallStepsTableTableReferences
+    extends BaseReferences<_$AppDatabase, $StallStepsTableTable, StallStepRow> {
+  $$StallStepsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ExercisesTableTable _exerciseIdTable(_$AppDatabase db) =>
+      db.exercisesTable.createAlias('stall_steps__exercise_id__exercises__id');
+
+  $$ExercisesTableTableProcessedTableManager get exerciseId {
+    final $_column = $_itemColumn<String>('exercise_id')!;
+
+    final manager = $$ExercisesTableTableTableManager(
+      $_db,
+      $_db.exercisesTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_exerciseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$StallStepsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $StallStepsTableTable> {
+  $$StallStepsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get weightKg => $composableBuilder(
+    column: $table.weightKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reps => $composableBuilder(
+    column: $table.reps,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get machineId => $composableBuilder(
+    column: $table.machineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get bestBefore => $composableBuilder(
+    column: $table.bestBefore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ExercisesTableTableFilterComposer get exerciseId {
+    final $$ExercisesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exerciseId,
+      referencedTable: $db.exercisesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExercisesTableTableFilterComposer(
+            $db: $db,
+            $table: $db.exercisesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StallStepsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $StallStepsTableTable> {
+  $$StallStepsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get weightKg => $composableBuilder(
+    column: $table.weightKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reps => $composableBuilder(
+    column: $table.reps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get machineId => $composableBuilder(
+    column: $table.machineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get bestBefore => $composableBuilder(
+    column: $table.bestBefore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ExercisesTableTableOrderingComposer get exerciseId {
+    final $$ExercisesTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exerciseId,
+      referencedTable: $db.exercisesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExercisesTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.exercisesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StallStepsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StallStepsTableTable> {
+  $$StallStepsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<double> get weightKg =>
+      $composableBuilder(column: $table.weightKg, builder: (column) => column);
+
+  GeneratedColumn<int> get reps =>
+      $composableBuilder(column: $table.reps, builder: (column) => column);
+
+  GeneratedColumn<String> get machineId =>
+      $composableBuilder(column: $table.machineId, builder: (column) => column);
+
+  GeneratedColumn<double> get bestBefore => $composableBuilder(
+    column: $table.bestBefore,
+    builder: (column) => column,
+  );
+
+  $$ExercisesTableTableAnnotationComposer get exerciseId {
+    final $$ExercisesTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exerciseId,
+      referencedTable: $db.exercisesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExercisesTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.exercisesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StallStepsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StallStepsTableTable,
+          StallStepRow,
+          $$StallStepsTableTableFilterComposer,
+          $$StallStepsTableTableOrderingComposer,
+          $$StallStepsTableTableAnnotationComposer,
+          $$StallStepsTableTableCreateCompanionBuilder,
+          $$StallStepsTableTableUpdateCompanionBuilder,
+          (StallStepRow, $$StallStepsTableTableReferences),
+          StallStepRow,
+          PrefetchHooks Function({bool exerciseId})
+        > {
+  $$StallStepsTableTableTableManager(
+    _$AppDatabase db,
+    $StallStepsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StallStepsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StallStepsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StallStepsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> exerciseId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> startedAt = const Value.absent(),
+                Value<int?> endedAt = const Value.absent(),
+                Value<double?> weightKg = const Value.absent(),
+                Value<int?> reps = const Value.absent(),
+                Value<String?> machineId = const Value.absent(),
+                Value<double> bestBefore = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StallStepsTableCompanion(
+                id: id,
+                exerciseId: exerciseId,
+                kind: kind,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                weightKg: weightKg,
+                reps: reps,
+                machineId: machineId,
+                bestBefore: bestBefore,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String exerciseId,
+                required String kind,
+                required int startedAt,
+                Value<int?> endedAt = const Value.absent(),
+                Value<double?> weightKg = const Value.absent(),
+                Value<int?> reps = const Value.absent(),
+                Value<String?> machineId = const Value.absent(),
+                required double bestBefore,
+                Value<int> rowid = const Value.absent(),
+              }) => StallStepsTableCompanion.insert(
+                id: id,
+                exerciseId: exerciseId,
+                kind: kind,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                weightKg: weightKg,
+                reps: reps,
+                machineId: machineId,
+                bestBefore: bestBefore,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$StallStepsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({exerciseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (exerciseId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.exerciseId,
+                        referencedTable: $$StallStepsTableTableReferences
+                            ._exerciseIdTable(db),
+                        referencedColumn: $$StallStepsTableTableReferences
+                            ._exerciseIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$StallStepsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StallStepsTableTable,
+      StallStepRow,
+      $$StallStepsTableTableFilterComposer,
+      $$StallStepsTableTableOrderingComposer,
+      $$StallStepsTableTableAnnotationComposer,
+      $$StallStepsTableTableCreateCompanionBuilder,
+      $$StallStepsTableTableUpdateCompanionBuilder,
+      (StallStepRow, $$StallStepsTableTableReferences),
+      StallStepRow,
+      PrefetchHooks Function({bool exerciseId})
     >;
 typedef $$CustomMusclesTableTableCreateCompanionBuilder =
     CustomMusclesTableCompanion Function({
@@ -37296,6 +38512,7 @@ typedef $$WorkoutExercisesTableTableCreateCompanionBuilder =
       Value<bool> isUnilateral,
       Value<double> pulley,
       Value<String?> machineId,
+      Value<String?> stallStep,
       Value<bool> isPrAttempt,
       Value<double?> prTargetWeightKg,
       Value<String?> prResult,
@@ -37313,6 +38530,7 @@ typedef $$WorkoutExercisesTableTableUpdateCompanionBuilder =
       Value<bool> isUnilateral,
       Value<double> pulley,
       Value<String?> machineId,
+      Value<String?> stallStep,
       Value<bool> isPrAttempt,
       Value<double?> prTargetWeightKg,
       Value<String?> prResult,
@@ -37448,6 +38666,11 @@ class $$WorkoutExercisesTableTableFilterComposer
 
   ColumnFilters<double> get pulley => $composableBuilder(
     column: $table.pulley,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stallStep => $composableBuilder(
+    column: $table.stallStep,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -37606,6 +38829,11 @@ class $$WorkoutExercisesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get stallStep => $composableBuilder(
+    column: $table.stallStep,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isPrAttempt => $composableBuilder(
     column: $table.isPrAttempt,
     builder: (column) => ColumnOrderings(column),
@@ -37727,6 +38955,9 @@ class $$WorkoutExercisesTableTableAnnotationComposer
 
   GeneratedColumn<double> get pulley =>
       $composableBuilder(column: $table.pulley, builder: (column) => column);
+
+  GeneratedColumn<String> get stallStep =>
+      $composableBuilder(column: $table.stallStep, builder: (column) => column);
 
   GeneratedColumn<bool> get isPrAttempt => $composableBuilder(
     column: $table.isPrAttempt,
@@ -37891,6 +39122,7 @@ class $$WorkoutExercisesTableTableTableManager
                 Value<bool> isUnilateral = const Value.absent(),
                 Value<double> pulley = const Value.absent(),
                 Value<String?> machineId = const Value.absent(),
+                Value<String?> stallStep = const Value.absent(),
                 Value<bool> isPrAttempt = const Value.absent(),
                 Value<double?> prTargetWeightKg = const Value.absent(),
                 Value<String?> prResult = const Value.absent(),
@@ -37906,6 +39138,7 @@ class $$WorkoutExercisesTableTableTableManager
                 isUnilateral: isUnilateral,
                 pulley: pulley,
                 machineId: machineId,
+                stallStep: stallStep,
                 isPrAttempt: isPrAttempt,
                 prTargetWeightKg: prTargetWeightKg,
                 prResult: prResult,
@@ -37923,6 +39156,7 @@ class $$WorkoutExercisesTableTableTableManager
                 Value<bool> isUnilateral = const Value.absent(),
                 Value<double> pulley = const Value.absent(),
                 Value<String?> machineId = const Value.absent(),
+                Value<String?> stallStep = const Value.absent(),
                 Value<bool> isPrAttempt = const Value.absent(),
                 Value<double?> prTargetWeightKg = const Value.absent(),
                 Value<String?> prResult = const Value.absent(),
@@ -37938,6 +39172,7 @@ class $$WorkoutExercisesTableTableTableManager
                 isUnilateral: isUnilateral,
                 pulley: pulley,
                 machineId: machineId,
+                stallStep: stallStep,
                 isPrAttempt: isPrAttempt,
                 prTargetWeightKg: prTargetWeightKg,
                 prResult: prResult,
@@ -47854,6 +49089,8 @@ class $AppDatabaseManager {
       $$ExercisesTableTableTableManager(_db, _db.exercisesTable);
   $$ExerciseMachinesTableTableTableManager get exerciseMachinesTable =>
       $$ExerciseMachinesTableTableTableManager(_db, _db.exerciseMachinesTable);
+  $$StallStepsTableTableTableManager get stallStepsTable =>
+      $$StallStepsTableTableTableManager(_db, _db.stallStepsTable);
   $$CustomMusclesTableTableTableManager get customMusclesTable =>
       $$CustomMusclesTableTableTableManager(_db, _db.customMusclesTable);
   $$CustomEquipmentTableTableTableManager get customEquipmentTable =>

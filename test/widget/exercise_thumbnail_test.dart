@@ -117,6 +117,7 @@ void main() {
 
   group('the thumb itself', () {
     ExerciseRow row({bool isCustom = false}) => ExerciseRow(
+      stallMuted: false,
       id: isCustom ? 'mine' : seeded,
       name: 'Barbell Squat',
       primaryMuscle: 'quadriceps',

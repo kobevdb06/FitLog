@@ -426,6 +426,7 @@ void main() {
           createdAt: 0,
         );
     ExerciseRow exercise(String category) => ExerciseRow(
+      stallMuted: false,
       id: 'e',
       name: 'e',
       primaryMuscle: 'triceps',

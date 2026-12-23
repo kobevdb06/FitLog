@@ -2045,7 +2045,7 @@ void main() {
     await db.close();
 
     final raw = sqlite3.open(file.path);
-    expect(raw.select('PRAGMA user_version').first.values.first, 75);
+    expect(raw.select('PRAGMA user_version').first.values.first, 76);
     raw.close();
   });
 
@@ -2261,7 +2261,7 @@ void main() {
   test('a fresh database is created at the current version', () async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.settingsDao.ensureInitialized();
-    expect(db.schemaVersion, 75);
+    expect(db.schemaVersion, 76);
 
     final keys = await db
         .customSelect('PRAGMA foreign_key_list(personal_records)')
@@ -2861,6 +2861,11 @@ void main() {
       (1, true, false),
     );
 
+    // v76: nothing chosen, nothing on purpose (DECISIONS 375).
+    expect(await db.stallDao.all(), isEmpty);
+    expect(await db.stallDao.muted(), isEmpty);
+    expect(before.exercises.single.workoutExercise.stallStep, isNull);
+
     // v75: no year overview opened yet (DECISIONS 374).
     expect(settings.yearSeen, isNull);
 
@@ -2884,6 +2889,10 @@ extension on Database {
     execute('DROP TABLE exercise_machines');
     // Schema 75: the year overview that was opened last.
     execute('ALTER TABLE app_settings DROP COLUMN year_seen');
+    // Schema 76: what to do about an exercise that stands still.
+    execute('DROP TABLE stall_steps');
+    execute('ALTER TABLE exercises DROP COLUMN stall_muted');
+    execute('ALTER TABLE workout_exercises DROP COLUMN stall_step');
   }
 
   void dropPulleys() {

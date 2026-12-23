@@ -273,22 +273,22 @@ Stream<List<RecordWithExercise>> allRecords(Ref ref, {PrType? type}) =>
 Stream<List<RecordWithExercise>> latestRecords(Ref ref, {int limit = 3}) =>
     ref.watch(databaseProvider).recordsDao.watchRecords(limit: limit);
 
-/// The exercises that have stalled, the longest first.
+/// What stands still, and what you are doing about it.
 ///
 /// A stream: finishing a workout can end a plateau as easily as start one.
 @riverpod
-Stream<List<ExercisePlateau>> plateaus(Ref ref) {
+Stream<Stalls> stalls(Ref ref) {
   ref.watch(currentDayProvider);
   final db = ref.watch(databaseProvider);
   return db.workoutsDao
       .watchProgressSets(since: DateTime.now().subtract(kPlateauLookback))
-      .asyncMap((sets) => findPlateaus(db, sets, now: DateTime.now()));
+      .asyncMap((sets) => findStalls(db, sets, now: DateTime.now()));
 }
 
 /// The plateau of [exerciseId], or null while it is still going forward.
 @riverpod
 ExercisePlateau? exercisePlateau(Ref ref, String exerciseId) {
-  for (final found in ref.watch(plateausProvider).value ?? const []) {
+  for (final found in ref.watch(stallsProvider).value?.plateaus ?? const []) {
     if (found.exercise.id == exerciseId) return found;
   }
   return null;

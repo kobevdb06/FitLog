@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
+import 'package:fitlog/core/calc/stall_advice.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/security/secret_store.dart';
 import 'package:fitlog/features/workout/presentation/active_workout_screen.dart';
@@ -108,12 +109,13 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.runAsync(
-      () => db.workoutsDao.startWorkout(
+    await tester.runAsync(() async {
+      final id = await db.workoutsDao.startWorkout(
         routineId: routineId,
         defaultRestSeconds: 90,
-      ),
-    );
+      );
+      await db.stallDao.prepare(id, defaultStep: (_) => 2.5);
+    });
     final container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
@@ -188,6 +190,50 @@ void main() {
 
     expect(find.textContaining('Probeer'), findsNothing);
     expect(find.text('Invullen'), findsNothing);
+  });
+
+  testWidgets('een gekozen set meer staat klaar, en kan vandaag niet', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await logBench(7, 80, [8, 8, 8]);
+      await db.stallDao.choose(
+        'ex-bench',
+        const StallAdvice(StallKind.moreSets),
+        bestBefore: 101,
+      );
+    });
+    await pumpWorkout(tester, size: const Size(360, 1600), textScale: 1.3);
+
+    expect(tester.takeException(), isNull);
+    // In de plaats van de hint.
+    expect(find.text('Vandaag een set meer'), findsOneWidget);
+    expect(find.textContaining('Probeer'), findsNothing);
+    expect(find.text('Vorige keer 3 × 8 met 80 kg'), findsOneWidget);
+    expect(find.text('nieuw'), findsOneWidget);
+
+    await tester.tap(find.text('Niet vandaag'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('nieuw'), findsNothing);
+    expect(find.text('Vandaag een set meer'), findsNothing);
+    expect(find.text('Probeer 82,5 kg × 8'), findsOneWidget);
+  });
+
+  testWidgets('een lichter gewicht ook', (tester) async {
+    await tester.runAsync(() async {
+      await logBench(7, 80, [8, 8, 8]);
+      await db.stallDao.choose(
+        'ex-bench',
+        const StallAdvice(StallKind.lighter, weightKg: 72.5, reps: 8),
+        bestBefore: 101,
+      );
+    });
+    await pumpWorkout(tester);
+
+    expect(find.text('Vandaag 72,5 kg × 8'), findsOneWidget);
+    expect(find.text('nieuw'), findsNothing);
   });
 
   testWidgets('past op een gsm met grote tekst', (tester) async {

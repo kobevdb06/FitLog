@@ -692,7 +692,9 @@ Future<TrySubject> trySubject(
       final first = found.first;
       return (
         subject: MomentSubject.plateau(first.exercise.id, first.plateau.since),
-        note: 'Op ${first.exercise.name}, die stilstaat.',
+        note:
+            'Op ${first.exercise.name}, die '
+            '${first.plateau.isFalling ? 'zakt' : 'stilstaat'}.',
       );
     case CoachMoment.wait:
       final today = await loadMorningFacts(db, now, healthConnect: health);

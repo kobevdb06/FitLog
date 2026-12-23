@@ -463,6 +463,8 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     )..where((t) => t.id.equals(workoutExerciseId))).write(
       WorkoutExercisesTableCompanion(
         exerciseId: Value(newExerciseId),
+        // What was put ready was for the other one.
+        stallStep: const Value(null),
         pulley: Value(usual[newExerciseId]?.pulley ?? 1),
         machineId: Value(usual[newExerciseId]?.machineId),
       ),
@@ -841,7 +843,8 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       'we.exercise_id AS exercise_id, e.name AS exercise_name, '
       'e.primary_muscle AS primary_muscle, '
       'e.category AS category, ws.weight_kg AS weight_kg, ws.reps AS reps, '
-      'ws.duration_seconds AS duration_seconds, ws.side AS side '
+      'ws.duration_seconds AS duration_seconds, ws.side AS side, '
+      'we.machine_id AS machine_id '
       'FROM workout_sets ws '
       'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
       'JOIN workouts w ON w.id = we.workout_id '
@@ -860,6 +863,9 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
         workoutExercisesTable,
         workoutsTable,
         exercisesTable,
+        // Not in the query, but what stands still is counted from there.
+        db.stallStepsTable,
+        db.deloadWeeksTable,
       },
     );
   }
@@ -880,6 +886,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
           reps: row.readNullable<int>('reps'),
           durationSeconds: row.readNullable<int>('duration_seconds'),
           side: row.readNullable<String>('side'),
+          machineId: row.readNullable<String>('machine_id'),
           isDeload: row.read<bool>('is_deload'),
           isLight: row.read<bool>('is_light'),
         ),

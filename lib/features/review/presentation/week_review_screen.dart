@@ -279,15 +279,17 @@ class _Week extends ConsumerWidget {
               ),
             ],
             if (week.stalled.isNotEmpty) ...[
-              const SectionHeader('Staat stil'),
+              const SectionHeader('Vraagt aandacht'),
               CardRows(
                 children: [
                   for (final s in week.stalled)
                     LooseRow(
                       title: s.exercise,
-                      subtitle:
-                          'Al ${Formatters.amount(s.weeks, 'week', 'weken')} '
-                          'even zwaar',
+                      subtitle: s.falling
+                          ? 'Zakt al '
+                                '${Formatters.amount(s.weeks, 'week', 'weken')}'
+                          : 'Al ${Formatters.amount(s.weeks, 'week', 'weken')} '
+                                'even zwaar',
                       inset: kCardInset,
                       trailing: s.exerciseId == null ? null : const RowArrow(),
                       onTap: switch (s.exerciseId) {

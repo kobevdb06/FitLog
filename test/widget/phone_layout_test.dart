@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
+import 'package:fitlog/core/calc/plateau.dart';
+import 'package:fitlog/core/calc/stall_advice.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/db/models.dart';
 import 'package:fitlog/core/util/paths.dart';
@@ -550,13 +552,131 @@ void main() {
       ),
     );
 
-    expect(tester.takeException(), isNull);
     expect(find.text('Vraag de coach'), findsOneWidget);
+    await tester.tap(find.text('Bekijk de cijfers'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     for (final label in ['Sets voor bovenrug per week', 'Slaap per nacht']) {
       expect(
         tester.getBottomRight(find.text(label)).dx,
         lessThanOrEqualTo(412),
         reason: '$label valt van het scherm',
+      );
+    }
+  });
+
+  testWidgets('elk voorstel past op 360 punten met grote tekst', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => db
+          .into(db.exercisesTable)
+          .insert(
+            ExercisesTableCompanion.insert(
+              id: 'ex',
+              name: 'Press',
+              primaryMuscle: 'schouders',
+              category: 'dumbbell',
+              createdAt: 0,
+            ),
+          ),
+    );
+    final exercise = (await tester.runAsync(
+      () => db.exercisesDao.getById('ex'),
+    ))!;
+    final now = DateTime(2026, 12, 20);
+    ProgressSet set(double kg, int reps) => ProgressSet(
+      workoutId: 'w',
+      startedAt: now,
+      exerciseId: 'ex',
+      primaryMuscle: 'schouders',
+      category: ExerciseCategory.dumbbell,
+      weightKg: kg,
+      reps: reps,
+    );
+    final said = <StallKind, (String, String)>{
+      StallKind.lighter: (
+        'Ga terug naar 45 kg',
+        'Je tilde 50 kg eerst 8 keer en nu nog 5 keer. Doe 3 sets van 8 met '
+            '45 kg en bouw weer op.',
+      ),
+      StallKind.rest: (
+        'Geef je schouders een dag meer rust',
+        'Bij 6 van je 10 trainingen waren je schouders nog niet hersteld.',
+      ),
+      StallKind.moreSets: (
+        'Doe een set meer',
+        'Je deed 9 sets voor schouders per week. Daarvoor waren het er 13.',
+      ),
+      StallKind.sleep: (
+        'Slaap eerst weer wat langer',
+        'Je sliep 6 u 5 per nacht. Daarvoor was dat 7 u 10.',
+      ),
+      StallKind.fewerReps: (
+        'Doe minder herhalingen, met meer gewicht',
+        'Je deed 4 weken lang sets van 8. Doe er nu 3 van 5 met 45 kg.',
+      ),
+    };
+    for (final kind in StallKind.values) {
+      await pumpPhone(
+        tester,
+        Scaffold(
+          body: SingleChildScrollView(
+            child: PlateauCard(
+              key: ValueKey(kind),
+              now: now,
+              found: ExercisePlateau(
+                exercise: exercise,
+                advice: StallAdvice(
+                  kind,
+                  weightKg: 45,
+                  reps: kind == StallKind.fewerReps ? 5 : 8,
+                ),
+                plateau: Plateau(
+                  measure: ProgressMeasure.oneRm,
+                  since: now.subtract(const Duration(days: 40)),
+                  runStart: now.subtract(const Duration(days: 80)),
+                  best: 63,
+                  latest: 58,
+                  lastAt: now,
+                  sessionsSince: 10,
+                  isFalling: true,
+                  fallingSince: now.subtract(const Duration(days: 28)),
+                  peak: set(50, 8),
+                  last: set(50, 5),
+                ),
+                context: const PlateauContext(
+                  sessions: 10,
+                  sessionsPerWeek: 2,
+                  setsPerSession: 3,
+                  typicalReps: 8,
+                  muscleSetsPerWeek: 9,
+                  muscleSetsPerWeekBefore: 13,
+                  averageSleep: Duration(hours: 6, minutes: 5),
+                  averageSleepBefore: Duration(hours: 7, minutes: 10),
+                  unrecovered: 6,
+                ),
+              ),
+            ),
+          ),
+        ),
+        size: const Size(360, 1600),
+        textScale: 1.4,
+      );
+      await tester.tap(find.text('Bekijk de cijfers'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: kind.name);
+      expect(find.text(said[kind]!.$1), findsOneWidget);
+      expect(find.text(said[kind]!.$2), findsOneWidget);
+      expect(find.text('Zakt sinds 22 november'), findsOneWidget);
+      expect(
+        find.text('Je geschatte 1RM ging van 63 naar 58 kg.'),
+        findsOneWidget,
+      );
+      // Rust en slaap kan FitLog niet klaarzetten.
+      expect(
+        find.text('Volgende keer doen'),
+        kind.inSession ? findsOneWidget : findsNothing,
       );
     }
   });

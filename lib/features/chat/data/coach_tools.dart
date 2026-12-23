@@ -695,14 +695,19 @@ class CoachTools {
     {
       'name': 'plateaus',
       'description':
-          'De oefeningen die volgens FitLog stilstaan: minstens vier weken en '
-          'drie keer zonder een stap vooruit van minstens 1% (in geschatte '
-          '1RM, of de meeste herhalingen zonder gewicht, of de langste tijd). '
+          'De oefeningen die volgens FitLog stilstaan of zakken (state): '
+          'minstens vier weken en drie keer zonder een stap vooruit van '
+          'minstens 1% (in geschatte 1RM, of de meeste herhalingen zonder '
+          'gewicht, of de langste tijd). Een deload begint het tellen '
+          'opnieuw, en elk toestel telt apart. '
           'Per oefening: sinds wanneer, het beste en het laatste resultaat, '
           'en wat er sindsdien gebeurde - keer per week, werksets per keer, '
           'de gewone herhalingen, sets per week voor de spiergroep en slaap '
           'per nacht, die twee ook voor even lang ervoor als dat er is - en '
           'hoe vaak de spier nog niet hersteld was toen de oefening begon. '
+          'fitlog_proposes is wat de app zelf voorstelt, trying_since wat de '
+          'gebruiker al koos om te proberen. on_purpose zijn oefeningen die '
+          'bewust gelijk blijven: begin daar niet over. '
           'Een lege lijst betekent: niets staat stil.',
       'input_schema': {'type': 'object', 'properties': <String, Object?>{}},
     },
@@ -2210,10 +2215,15 @@ class CoachTools {
 
   Future<CoachLookup> _plateaus() async {
     final found = await loadPlateaus(db, healthConnect: health);
+    final onPurpose = await db.exercisesDao.getByIds(await db.stallDao.muted());
 
     return CoachLookup(
       json: jsonEncode({
         ..._unshared,
+        if (onPurpose.isNotEmpty)
+          'on_purpose': [
+            for (final row in onPurpose.take(kCoachRowCap)) row.name,
+          ],
         'plateaus': [
           for (final item in found.take(kCoachRowCap)) plateauForCoach(item),
         ],

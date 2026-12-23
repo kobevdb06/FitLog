@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/db/models.dart';
 import 'package:fitlog/core/security/secret_store.dart';
+import 'package:fitlog/core/util/paths.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_detail_screen.dart';
 import 'package:fitlog/features/exercises/presentation/machines.dart';
 import 'package:fitlog/features/history/presentation/past_workout_screen.dart';
@@ -109,6 +112,8 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         secretStoreProvider.overrideWithValue(InMemorySecretStore()),
+        // No plugin for the folder of the photos here: it would keep trying.
+        appPathsProvider.overrideWith((ref) => AppPaths(Directory.systemTemp)),
       ],
     );
     addTearDown(container.dispose);

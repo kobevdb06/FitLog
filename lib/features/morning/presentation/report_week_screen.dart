@@ -20,6 +20,7 @@ class ReportWeekScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Rapporten')),
       body: WeekPager(
         now: now,
+        needs: (ref, start) => [ref.watch(reportsInWeekProvider(start))],
         builder: (context, start, end) => _Reports(start: start),
       ),
     );

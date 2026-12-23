@@ -41,6 +41,10 @@ class WeekReviewScreen extends StatelessWidget {
       body: WeekPager(
         now: now,
         initial: initial,
+        needs: (ref, start) => [
+          ref.watch(weekFactsProvider(start)),
+          ref.watch(weekReviewProvider(start)),
+        ],
         builder: (context, start, end) =>
             _Week(start: start, now: now ?? DateTime.now()),
       ),

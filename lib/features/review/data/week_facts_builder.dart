@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show QueryRow, Variable;
 
 import '../../../core/calc/deload.dart';
+import '../../../core/calc/muscle_sets.dart';
 import '../../../core/calc/nutrition.dart';
 import '../../../core/calc/pr.dart';
 import '../../../core/calc/recovery.dart';
@@ -44,8 +45,7 @@ Future<WeekFacts> buildWeekFacts(
 }) async {
   final at = now ?? DateTime.now();
   final end = DateTime(start.year, start.month, start.day + 7);
-  final upTo = at.isBefore(end) ? at : end;
-  final today = DateTime(at.year, at.month, at.day);
+  final today = trainingDay(at);
   final before = DateTime(
     start.year,
     start.month,
@@ -53,13 +53,20 @@ Future<WeekFacts> buildWeekFacts(
   );
   int ms(DateTime d) => d.millisecondsSinceEpoch;
 
+  // A session begun before four in the morning belongs to the day before, as
+  // on Start: training is read from four to four, nights and the watch by the
+  // calendar (DECISIONS 368).
+  final from = trainingDayStart(start);
+  final until = trainingDayStart(end);
+  final upTo = at.isBefore(until) ? at : until;
+
   // --- Sessions, and the plan they were measured against -------------------
 
   final workouts = await db
       .customSelect(
         'SELECT routine_id, total_volume_kg FROM workouts '
         'WHERE ended_at IS NOT NULL AND started_at >= ? AND started_at < ?',
-        variables: [Variable.withInt(ms(start)), Variable.withInt(ms(end))],
+        variables: [Variable.withInt(ms(from)), Variable.withInt(ms(until))],
       )
       .get();
   final doneByRoutine = <String, int>{};
@@ -152,7 +159,7 @@ Future<WeekFacts> buildWeekFacts(
       .customSelect(
         'SELECT e.primary_muscle AS muscle, '
         'CASE WHEN w.started_at >= ? THEN 1 ELSE 0 END AS this_week, '
-        'COUNT(*) AS sets '
+        '$kMuscleSetsSql AS sets, COUNT(*) AS done '
         'FROM workout_sets ws '
         'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
         'JOIN workouts w ON w.id = we.workout_id '
@@ -164,25 +171,29 @@ Future<WeekFacts> buildWeekFacts(
         'AND (w.started_at >= ? OR w.is_deload = 0) '
         'GROUP BY e.primary_muscle, this_week',
         variables: [
-          Variable.withInt(ms(start)),
-          Variable.withInt(ms(before)),
-          Variable.withInt(ms(end)),
-          Variable.withInt(ms(start)),
+          Variable.withInt(ms(from)),
+          Variable.withInt(ms(trainingDayStart(before))),
+          Variable.withInt(ms(until)),
+          Variable.withInt(ms(from)),
         ],
       )
       .get();
-  final thisWeek = <String, int>{};
-  final earlier = <String, int>{};
+  // Every set in the total, left and right both; per muscle they are one.
+  var done = 0;
+  final thisWeek = <String, double>{};
+  final earlier = <String, double>{};
   for (final row in perMuscle) {
-    final target = row.read<int>('this_week') == 1 ? thisWeek : earlier;
-    target[row.read<String>('muscle')] = row.read<int>('sets');
+    final ours = row.read<int>('this_week') == 1;
+    if (ours) done += row.read<int>('done');
+    final target = ours ? thisWeek : earlier;
+    target[row.read<String>('muscle')] = row.read<double>('sets');
   }
   final muscles =
       [
         for (final muscle in {...thisWeek.keys, ...earlier.keys})
           MuscleWeek(
             muscle: muscle,
-            sets: thisWeek[muscle] ?? 0,
+            sets: (thisWeek[muscle] ?? 0).round(),
             usual: usualWeeks == 0 ? 0 : (earlier[muscle] ?? 0) / usualWeeks,
             deload: deloadDays > 0,
           ),
@@ -200,11 +211,11 @@ Future<WeekFacts> buildWeekFacts(
         'pr.workout_set_id AS set_id '
         'FROM personal_records pr JOIN exercises e ON e.id = pr.exercise_id '
         'WHERE pr.achieved_at >= ? AND pr.achieved_at < ?',
-        variables: [Variable.withInt(ms(start)), Variable.withInt(ms(end))],
+        variables: [Variable.withInt(ms(from)), Variable.withInt(ms(until))],
       )
       .get();
   final best = <String, WeekRecord>{};
-  final from = <String, QueryRow>{};
+  final rowOf = <String, QueryRow>{};
   int rank(String type) {
     final i = _recordOrder.indexOf(type);
     return i < 0 ? _recordOrder.length : i;
@@ -219,12 +230,12 @@ Future<WeekFacts> buildWeekFacts(
     final known = best[record.exercise];
     if (known == null || rank(record.type) < rank(known.type)) {
       best[record.exercise] = record;
-      from[record.exercise] = row;
+      rowOf[record.exercise] = row;
     }
   }
   final records = [
     for (final record in best.values)
-      await _withSets(db, record, from[record.exercise]!),
+      await _withSets(db, record, rowOf[record.exercise]!),
   ];
 
   // --- Standing still, and moving again ------------------------------------
@@ -232,7 +243,7 @@ Future<WeekFacts> buildWeekFacts(
   final atEnd = await loadPlateaus(db, now: upTo, healthConnect: healthConnect);
   final atStart = await loadPlateaus(
     db,
-    now: start,
+    now: from,
     healthConnect: healthConnect,
   );
   final doneThisWeek = {
@@ -245,8 +256,8 @@ Future<WeekFacts> buildWeekFacts(
               'WHERE ws.is_completed = 1 AND w.ended_at IS NOT NULL '
               'AND w.started_at >= ? AND w.started_at < ?',
               variables: [
-                Variable.withInt(ms(start)),
-                Variable.withInt(ms(end)),
+                Variable.withInt(ms(from)),
+                Variable.withInt(ms(until)),
               ],
             )
             .get())
@@ -379,7 +390,7 @@ Future<WeekFacts> buildWeekFacts(
     plannedDone: plannedDone,
     missed: missed,
     ahead: ahead..sort((a, b) => a.weekday.compareTo(b.weekday)),
-    sets: thisWeek.values.fold(0, (a, b) => a + b),
+    sets: done,
     volumeKg: workouts.fold<double>(
       0,
       (sum, row) => sum + row.read<double>('total_volume_kg'),

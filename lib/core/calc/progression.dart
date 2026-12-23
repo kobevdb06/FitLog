@@ -169,7 +169,10 @@ ProgressionHint? progressionHint({
     );
   }
 
-  if (category == ExerciseCategory.bodyweight) {
+  // With a belt or a vest it is the weight that goes up, as on a bar: twelve
+  // clean pull-ups with 10 kg said "go for 13" (DECISIONS 368).
+  final loaded = last.any((s) => (s.weightKg ?? 0) > 0);
+  if (category == ExerciseCategory.bodyweight && !loaded) {
     final reps = [
       for (final s in last)
         if (s.reps != null && s.reps! > 0) s.reps!,

@@ -22,6 +22,7 @@ class HeartRateWeekScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Hartslag')),
       body: WeekPager(
         now: now,
+        needs: (ref, start) => [ref.watch(workoutsInWeekProvider(start))],
         builder: (context, start, end) => _Workouts(start: start),
       ),
     );

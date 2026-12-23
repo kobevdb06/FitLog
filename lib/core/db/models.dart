@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 
 import '../calc/routine_time.dart';
+import '../calc/set_numbering.dart';
 import 'database.dart';
 
 // Read-model types that join a few tables together. They are plain immutable
@@ -106,6 +107,34 @@ class RoutineDetail {
   int get totalSets => exercises.fold(0, (sum, e) => sum + e.sets.length);
 }
 
+extension WorkoutSetState on WorkoutSetRow {
+  /// Nothing left to do here: done, left out on purpose, or an attempt that
+  /// was lifted and did not go up.
+  bool get isSettled => isCompleted || isSkipped || isMissed;
+
+  /// Lifted, whether it went up or not.
+  bool get isDone => isCompleted || isMissed;
+
+  /// The answer an attempt has so far.
+  AttemptAnswer get attemptAnswer => isMissed
+      ? AttemptAnswer.missed
+      : isCompleted
+      ? AttemptAnswer.made
+      : AttemptAnswer.open;
+}
+
+/// How every set of an exercise is labelled (`set_numbering.dart`).
+List<SetLabel> labelsOf(List<WorkoutSetRow> sets) => labelSetsWithSides(
+  [
+    for (final s in sets)
+      (SetType.fromWire(s.setType), SetSide.fromWire(s.side)),
+  ],
+  attempts: {
+    for (final (i, s) in sets.indexed)
+      if (s.isAttempt) i,
+  },
+);
+
 class WorkoutExerciseDetail {
   const WorkoutExerciseDetail({
     required this.workoutExercise,
@@ -122,6 +151,18 @@ class WorkoutExerciseDetail {
   int get completedSets => sets.where((s) => s.isCompleted).length;
 
   int get skippedSets => sets.where((s) => s.isSkipped).length;
+
+  /// Lifted: what is ticked off, and the attempts that did not go up.
+  int get doneSets => sets.where((s) => s.isDone).length;
+
+  int get openSets => sets.where((s) => !s.isSettled).length;
+
+  /// Whether one of its sets is an attempt at a record.
+  bool get hasAttempt => sets.any((s) => s.isAttempt);
+
+  /// The attempt still to be answered, or null.
+  WorkoutSetRow? get openAttempt =>
+      sets.firstWhereOrNull((s) => s.isAttempt && !s.isSettled);
 
   WorkoutExerciseDetail copyWith({List<WorkoutSetRow>? sets}) {
     return WorkoutExerciseDetail(
@@ -146,11 +187,15 @@ class WorkoutDetail {
 
   int get skippedSets => exercises.fold(0, (s, e) => s + e.skippedSets);
 
-  /// Sets that are neither done nor deliberately skipped.
+  /// Lifted, an attempt that did not go up included: how far you are.
+  int get doneSets => exercises.fold(0, (s, e) => s + e.doneSets);
+
+  /// Sets that are neither done nor deliberately skipped, nor an attempt you
+  /// answered.
   ///
   /// A skipped set is not pending: you already said what you wanted to happen
   /// to it, so finishing the session has nothing to ask about it.
-  int get pendingSets => totalSets - completedSets - skippedSets;
+  int get pendingSets => exercises.fold(0, (s, e) => s + e.openSets);
 
   /// All exercises that belong to the same superset group as [group],
   /// in display order.

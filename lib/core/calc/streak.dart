@@ -6,6 +6,7 @@
 library;
 
 import 'calendar.dart';
+import 'schedule.dart';
 
 class StreakResult {
   const StreakResult({required this.weeks, required this.daysSinceLast});
@@ -31,9 +32,11 @@ DateTime startOfWeek(DateTime date) => DateTime(
 DateTime _startOfDay(DateTime date) =>
     DateTime(date.year, date.month, date.day);
 
-/// [workoutDates] may be in any order and may contain several entries per day.
+/// [workoutDates] are training days, in any order and with several entries
+/// per day where there were; [now] is the training day it is, today's when
+/// left out.
 StreakResult computeStreak(Iterable<DateTime> workoutDates, {DateTime? now}) {
-  final today = _startOfDay(now ?? DateTime.now());
+  final today = _startOfDay(now ?? trainingDay(DateTime.now()));
   final dates = workoutDates.toList();
   if (dates.isEmpty) return const StreakResult.none();
 

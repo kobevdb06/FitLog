@@ -76,6 +76,7 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
       baseline: baseline,
       settings: settings,
       setup: setup,
+      category: ExerciseCategory.fromWire(widget.exercise.category),
     );
     final ramp = config.ramp;
 
@@ -152,75 +153,68 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
                     () => _config = config.copyWith(warmupSets: value),
                   ),
                 ),
-                _Stepper(
-                  label: 'Extra pogingen bij succes',
-                  value: config.extraAttempts,
-                  min: 0,
-                  max: 3,
-                  onChanged: (value) => setState(
-                    () => _config = config.copyWith(extraAttempts: value),
-                  ),
-                ),
               ],
             ),
           ),
 
-          const SectionHeader(
-            'Stang en schijven',
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-          ),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: ListTile(
-              title: const Text('Gewicht van de stang'),
-              subtitle: const Text('Alleen voor deze poging'),
-              trailing: Text(
-                formatters.weight(config.barKg),
-                style: rowValueStyle(context),
+          if (config.stepKg == null) ...[
+            const SectionHeader(
+              'Stang en schijven',
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.sm,
               ),
-              onTap: () async {
-                final result = await showKeypadSheet(
-                  context: context,
-                  kind: KeypadFieldKind.weight,
-                  initialValue: KeypadValue.fromNumber(
-                    formatters.toDisplayWeight(config.barKg),
-                  ),
-                  unitLabel: formatters.weightUnitLabel,
-                  title: 'Gewicht van de stang',
-                );
-                final value = result?.number;
-                if (value == null) return;
-                setState(
-                  () => _config = config.copyWith(
-                    barKg: formatters.fromDisplayWeight(value),
-                  ),
-                );
-              },
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final plate in kDefaultPlatesKg)
-                FilterChip(
-                  label: Text(formatters.weight(plate)),
-                  selected: config.platesKg.contains(plate),
-                  onSelected: (selected) {
-                    final next = [...config.platesKg];
-                    selected ? next.add(plate) : next.remove(plate);
-                    if (next.isEmpty) return;
-                    setState(() => _config = config.copyWith(platesKg: next));
-                  },
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                title: const Text('Gewicht van de stang'),
+                subtitle: const Text('Alleen voor deze poging'),
+                trailing: Text(
+                  formatters.weight(config.barKg),
+                  style: rowValueStyle(context),
                 ),
-            ],
-          ),
+                onTap: () async {
+                  final result = await showKeypadSheet(
+                    context: context,
+                    kind: KeypadFieldKind.weight,
+                    initialValue: KeypadValue.fromNumber(
+                      formatters.toDisplayWeight(config.barKg),
+                    ),
+                    unitLabel: formatters.weightUnitLabel,
+                    title: 'Gewicht van de stang',
+                  );
+                  final value = result?.number;
+                  if (value == null) return;
+                  setState(
+                    () => _config = config.copyWith(
+                      barKg: formatters.fromDisplayWeight(value),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final plate in kDefaultPlatesKg)
+                  FilterChip(
+                    label: Text(formatters.weight(plate)),
+                    selected: config.platesKg.contains(plate),
+                    onSelected: (selected) {
+                      final next = [...config.platesKg];
+                      selected ? next.add(plate) : next.remove(plate);
+                      if (next.isEmpty) return;
+                      setState(() => _config = config.copyWith(platesKg: next));
+                    },
+                  ),
+              ],
+            ),
+          ],
 
           const SectionHeader(
             'Zo ziet je poging eruit',
@@ -235,9 +229,10 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
             InfoBanner(
               icon: Icons.error_outline,
               color: AppColors.dangerOf(context),
-              message:
-                  'Dit doelgewicht ligt onder het gewicht van de lege stang. '
-                  'Kies iets zwaarders.',
+              message: config.stepKg != null
+                  ? 'Kies een gewicht boven nul.'
+                  : 'Dit doelgewicht ligt onder het gewicht van de lege '
+                        'stang. Kies iets zwaarders.',
             )
           else
             PrRampPreview(ramp: ramp, formatters: formatters),
@@ -404,7 +399,7 @@ class _Stepper extends StatelessWidget {
   }
 }
 
-/// The live preview of the ladder, with the plates for each rung.
+/// The live preview of the ladder, with the plates for each rung on a bar.
 class PrRampPreview extends StatelessWidget {
   const PrRampPreview({
     super.key,
@@ -465,12 +460,13 @@ class PrRampPreview extends StatelessWidget {
                                 : FontWeight.w400,
                           ),
                         ),
-                        Text(
-                          _platesLabel(ramp.sets[i].plates, formatters),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                        if (ramp.stepKg == null)
+                          Text(
+                            _platesLabel(ramp.sets[i].plates, formatters),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),

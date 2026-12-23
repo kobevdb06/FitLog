@@ -70,7 +70,7 @@ final class WeeklyBucketsProvider
   }
 }
 
-String _$weeklyBucketsHash() => r'b7a8ba73a1c6ce8d9e9c8d784b83a32b2de41869';
+String _$weeklyBucketsHash() => r'5709e3a5a6bd2787b2f7d4d8311ed9c2752fc82f';
 
 /// Volume, workouts and sets per calendar week, oldest bucket first.
 
@@ -294,7 +294,7 @@ final class TrainingBucketsProvider
   }
 }
 
-String _$trainingBucketsHash() => r'97747107a3c843e9cd1096c48d3c7ad3894818db';
+String _$trainingBucketsHash() => r'7faae56421827240e4cb46d35975639105a8e2f1';
 
 /// Volume, workouts and sets per bar of [period], oldest first.
 
@@ -388,7 +388,7 @@ final class MainLiftsProvider
   }
 }
 
-String _$mainLiftsHash() => r'101ed00e637a1ec20460de6159975fa747ddb0c4';
+String _$mainLiftsHash() => r'd6a47ff6bbcd406325e7c3758ce1fb947aedf139';
 
 /// The exercises you did most in [period], at most [kMainLifts].
 ///
@@ -479,7 +479,7 @@ final class MuscleSetsProvider
   }
 }
 
-String _$muscleSetsHash() => r'6dfbf4cb7ad8a19ab91d6538f4e4fe8462427bc5';
+String _$muscleSetsHash() => r'4bc641769e6ec5187fec3f51cd2196552cac5fd3';
 
 /// The working sets per muscle per week of [period], against the stretch
 /// as long before it.
@@ -549,18 +549,18 @@ final class StreakProvider
 
 String _$streakHash() => r'93ad398b910dd1d6193e92673dccf69f773daed6';
 
-/// This calendar week in numbers.
+/// This week in numbers, from Monday at four in the morning.
 
 @ProviderFor(thisWeekStats)
 final thisWeekStatsProvider = ThisWeekStatsProvider._();
 
-/// This calendar week in numbers.
+/// This week in numbers, from Monday at four in the morning.
 
 final class ThisWeekStatsProvider
     extends
         $FunctionalProvider<AsyncValue<WeekStats>, WeekStats, Stream<WeekStats>>
     with $FutureModifier<WeekStats>, $StreamProvider<WeekStats> {
-  /// This calendar week in numbers.
+  /// This week in numbers, from Monday at four in the morning.
   ThisWeekStatsProvider._()
     : super(
         from: null,
@@ -586,7 +586,7 @@ final class ThisWeekStatsProvider
   }
 }
 
-String _$thisWeekStatsHash() => r'a7c77116eb64c831e9b5fa50c3ac7bd4bb387071';
+String _$thisWeekStatsHash() => r'4774a41e25faa1bfb6671b38335cf75d0db15e7c';
 
 @ProviderFor(lifetimeStats)
 final lifetimeStatsProvider = LifetimeStatsProvider._();

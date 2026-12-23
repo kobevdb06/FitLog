@@ -34,6 +34,7 @@ class SupplementsScreen extends ConsumerWidget {
         ],
       ),
       body: supplements.when(
+        skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => ErrorState(
           error: error,

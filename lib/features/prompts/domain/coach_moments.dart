@@ -367,7 +367,8 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.workout =>
       'Per oefening staan de sets in volgorde, met hun type (warmup is '
           'opwarming; drop en failure zijn zo bedoeld) en status (done is '
-          'afgevinkt, skipped bewust overgeslagen, open niet gedaan). '
+          'afgevinkt, skipped bewust overgeslagen, missed een recordpoging die '
+          'niet lukte, open niet gedaan). '
           'target_reps is wat de routine vraagt; last_time is dezelfde '
           'oefening de vorige keer, alleen de werksets. felt is hoe zwaar de '
           'gebruiker de workout vond. Staat deload of light erbij, dan was ze '

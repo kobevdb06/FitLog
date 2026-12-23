@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../calc/calendar.dart';
 import '../formatting/formatters.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
+import 'settled.dart';
 
 /// Monday at midnight of the week [day] falls in. Weeks run Monday to
 /// Sunday, as calendars do in Belgium.
@@ -101,14 +104,109 @@ class PeriodHeader extends StatelessWidget {
   }
 }
 
-/// One week at a time, with arrows to the one before and after - never past
-/// the week of [now].
+/// Lets a swipe over [child] do what the arrows do: to the right for the
+/// stretch before, to the left for the one after (DECISIONS 368).
+///
+/// What you hold gives a little under your finger, and hardly where there is
+/// nothing further on. The arrows stay: not everyone can swipe. A row that is
+/// itself swiped away keeps its own gesture.
+class PeriodSwipe extends StatefulWidget {
+  const PeriodSwipe({
+    super.key,
+    required this.onPrevious,
+    required this.onNext,
+    required this.child,
+  });
+
+  final VoidCallback onPrevious;
+
+  /// Null where there is nothing after it yet.
+  final VoidCallback? onNext;
+  final Widget child;
+
+  @override
+  State<PeriodSwipe> createState() => _PeriodSwipeState();
+}
+
+class _PeriodSwipeState extends State<PeriodSwipe>
+    with SingleTickerProviderStateMixin {
+  /// How far a slow drag has to go, and how fast a flick, to count.
+  static const double _distance = 72;
+  static const double _speed = 400;
+
+  /// How far [PeriodSwipe.child] stands from its place.
+  late final _shift = AnimationController.unbounded(vsync: this);
+  double _dragged = 0;
+
+  @override
+  void dispose() {
+    _shift.dispose();
+    super.dispose();
+  }
+
+  void _update(DragUpdateDetails details) {
+    _dragged += details.delta.dx;
+    if (AppMotion.reduced(context)) return;
+    final open = _dragged > 0 || widget.onNext != null;
+    _shift.value = _dragged * (open ? 0.35 : 0.1);
+  }
+
+  void _release(double speed) {
+    final flicked = speed.abs() > _speed;
+    final to = flicked ? speed : _dragged;
+    if (flicked || _dragged.abs() > _distance) {
+      if (to > 0) {
+        widget.onPrevious();
+      } else {
+        widget.onNext?.call();
+      }
+    }
+    _dragged = 0;
+    _shift.animateTo(
+      0,
+      duration: AppMotion.of(context, AppMotion.move),
+      curve: AppMotion.enterCurve,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    // The arrows say it to a screen reader.
+    excludeFromSemantics: true,
+    onHorizontalDragStart: (_) {
+      _shift.stop();
+      _dragged = 0;
+    },
+    onHorizontalDragUpdate: _update,
+    onHorizontalDragEnd: (details) => _release(details.primaryVelocity ?? 0),
+    child: AnimatedBuilder(
+      animation: _shift,
+      builder: (context, child) =>
+          Transform.translate(offset: Offset(_shift.value, 0), child: child),
+      child: widget.child,
+    ),
+  );
+}
+
+/// One week at a time, with arrows or a swipe to the one before and after -
+/// never past the week of [now].
 ///
 /// Opens on the current week, or on [initial] when given. Used wherever
 /// there is a log that keeps growing - nights, reports, sessions - so the
 /// screen stays as long as one week, whatever the history.
 class WeekPager extends StatefulWidget {
-  const WeekPager({super.key, required this.builder, this.now, this.initial});
+  const WeekPager({
+    super.key,
+    required this.needs,
+    required this.builder,
+    this.now,
+    this.initial,
+  });
+
+  /// What the week from [start] is drawn from. The week before stays up
+  /// until all of it is there (DECISIONS 367).
+  final List<AsyncValue<Object?>> Function(WidgetRef ref, DateTime start) needs;
 
   /// What is shown for the week from [start] up to [end], exclusive.
   final Widget Function(BuildContext context, DateTime start, DateTime end)
@@ -144,7 +242,8 @@ class _WeekPagerState extends State<WeekPager> {
     final isCurrent = !_start.isBefore(_current);
     final back = calendarDays(_start, _current) ~/ 7;
 
-    return Column(
+    final onNext = isCurrent ? null : () => _move(1);
+    final pages = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PeriodHeader(
@@ -158,10 +257,26 @@ class _WeekPagerState extends State<WeekPager> {
           next: 'Volgende week',
           onPrevious: () => _move(-1),
           // No weeks from the future: there is nothing in them yet.
-          onNext: isCurrent ? null : () => _move(1),
+          onNext: onNext,
         ),
-        Expanded(child: widget.builder(context, _start, weekEndOf(_start))),
+        Expanded(
+          child: Settled<DateTime>(
+            wanted: _start,
+            needs: widget.needs,
+            // Another week is another page: from the top, and nothing of
+            // the one before in it.
+            builder: (context, _, shown) => KeyedSubtree(
+              key: ValueKey(shown),
+              child: widget.builder(context, shown, weekEndOf(shown)),
+            ),
+          ),
+        ),
       ],
+    );
+    return PeriodSwipe(
+      onPrevious: () => _move(-1),
+      onNext: onNext,
+      child: pages,
     );
   }
 }

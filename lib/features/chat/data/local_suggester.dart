@@ -1,6 +1,7 @@
 import '../../../core/calc/calendar.dart';
 import '../../../core/calc/deload.dart';
 import '../../../core/calc/recovery.dart';
+import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../dashboard/domain/today_plan.dart';
@@ -37,7 +38,7 @@ class LocalCoachSuggester implements CoachSuggester {
     if (running != null) {
       final detail = await db.workoutsDao.getWorkoutDetail(running.id);
       for (final item in detail?.exercises ?? const <WorkoutExerciseDetail>[]) {
-        if (item.sets.any((set) => !set.isCompleted && !set.isSkipped)) {
+        if (item.openSets > 0) {
           exercise = item.exercise.name;
           break;
         }
@@ -126,7 +127,7 @@ class LocalCoachSuggester implements CoachSuggester {
       weeksWithoutBreak: weeks,
       deloadDue: due,
       record: record,
-      daysSinceLast: dates.isEmpty ? null : _days(dates.last, now),
+      daysSinceLast: dates.isEmpty ? null : _days(dates.last, trainingDay(now)),
       workouts: dates.length,
       lastNight: lastNight,
       dayOfYear: _days(DateTime(now.year), now),

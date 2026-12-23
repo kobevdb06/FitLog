@@ -122,16 +122,6 @@ class TrainingSettingsScreen extends ConsumerWidget {
               AppSettingsTableCompanion(prDefaultWarmupSets: Value(value)),
             ),
           ),
-          PickRow<int>(
-            title: 'Extra pogingen bij succes',
-            subtitle: 'Aanbod na een geslaagde poging',
-            values: const [0, 1, 2, 3],
-            label: (v) => v == 0 ? 'Geen' : '$v',
-            selected: settings.prDefaultExtraAttempts.clamp(0, 3),
-            onChanged: (value) => update(
-              AppSettingsTableCompanion(prDefaultExtraAttempts: Value(value)),
-            ),
-          ),
           const SectionHeader('Stang en schijven'),
           PickRow<double>(
             title: 'Gewicht van de stang',

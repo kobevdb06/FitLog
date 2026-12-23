@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart' show WidgetTester;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
@@ -74,4 +75,13 @@ Widget wrapWithContainer(
     container: container,
     child: appFrame(child, theme: theme, largeText: largeText),
   );
+}
+
+/// [WidgetTester.pumpAndSettle], and what a database stream leaves behind
+/// when nobody listens any more: drift puts it away a timer later, and
+/// nothing on screen asks for the frame that would run it.
+Future<void> settleAll(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 1));
+  await tester.pumpAndSettle();
 }

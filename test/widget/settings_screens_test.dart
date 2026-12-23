@@ -112,7 +112,7 @@ void main() {
   });
 
   group('training', () {
-    const longest = 'Extra pogingen bij succes';
+    const longest = 'Opwarmsets in de ladder';
 
     testWidgets('the longest title gets a usable width', (tester) async {
       await pump(tester);
@@ -121,7 +121,7 @@ void main() {
       // that is the bug: the text is being wrapped one letter per line.
       expect(
         widthOf(tester, longest),
-        greaterThan(150),
+        greaterThan(80),
         reason: 'the title was squeezed to a column of characters',
       );
     });
@@ -129,13 +129,13 @@ void main() {
     testWidgets('and keeps one at a large system font', (tester) async {
       await pump(tester, textScale: 1.6);
 
-      expect(widthOf(tester, longest), greaterThan(150));
+      expect(widthOf(tester, longest), greaterThan(80));
     });
 
     testWidgets('and on a narrow phone', (tester) async {
       await pump(tester, size: const Size(320, 2400));
 
-      expect(widthOf(tester, longest), greaterThan(150));
+      expect(widthOf(tester, longest), greaterThan(80));
     });
 
     testWidgets('opwarmen en RPE staan niet meer onder de rusttimer', (

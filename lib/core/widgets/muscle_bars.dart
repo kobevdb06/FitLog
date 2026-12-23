@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_motion.dart';
 import '../formatting/formatters.dart';
 
 /// One muscle's line in [MuscleBars].
@@ -145,7 +146,9 @@ class MuscleBars extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             ),
-                            Container(
+                            AnimatedContainer(
+                              duration: AppMotion.of(context, AppMotion.move),
+                              curve: AppMotion.moveCurve,
                               width: box.maxWidth * m.value / scale,
                               height: 5,
                               decoration: BoxDecoration(

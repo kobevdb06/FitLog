@@ -69,15 +69,24 @@ Stream<List<TrainingBucket>> weeklyBuckets(Ref ref, {int weeks = 8}) {
   ref.watch(currentDayProvider);
   final db = ref.watch(databaseProvider);
   final now = DateTime.now();
-  final thisWeek = startOfWeek(now);
+  final thisWeek = startOfWeek(trainingDay(now));
   final starts = [
     for (var i = weeks - 1; i >= 0; i--)
       DateTime(thisWeek.year, thisWeek.month, thisWeek.day - 7 * i),
   ];
 
   return db.workoutsDao
-      .watchWorkoutsBetween(starts.first, now.add(const Duration(days: 1)))
-      .map((workouts) => _sumPerBucket(starts, workouts, startOfWeek));
+      .watchWorkoutsBetween(
+        trainingDayStart(starts.first),
+        now.add(const Duration(days: 1)),
+      )
+      .map(
+        (workouts) => _sumPerBucket(
+          starts,
+          workouts,
+          (at) => startOfWeek(trainingDay(at)),
+        ),
+      );
 }
 
 /// What Voortgang looks back over.
@@ -123,7 +132,10 @@ Stream<List<TrainingBucket>> trainingBuckets(Ref ref, ProgressPeriod period) {
   final starts = period.bucketStarts(now);
 
   return db.workoutsDao
-      .watchWorkoutsBetween(starts.first, now.add(const Duration(days: 1)))
+      .watchWorkoutsBetween(
+        trainingDayStart(starts.first),
+        now.add(const Duration(days: 1)),
+      )
       .map((workouts) => _sumPerBucket(starts, workouts, period.bucketOf));
 }
 
@@ -143,13 +155,14 @@ Stream<List<MainLift>> mainLifts(Ref ref, ProgressPeriod period) {
   ref.watch(currentDayProvider);
   final db = ref.watch(databaseProvider);
   return db.workoutsDao
-      .watchProgressSets(since: period.start(DateTime.now()))
+      .watchProgressSets(since: period.since(DateTime.now()))
       .asyncMap((sets) async {
+        final weight = await db.recordsDao.weightNearest(DateTime.now());
         // A deload's lighter sets are not a dip in the line.
         final trends = liftTrends([
           for (final set in sets)
             if (!set.isDeload) set,
-        ]);
+        ], bodyWeightKg: weight?.value);
         if (trends.isEmpty) return const <MainLift>[];
         final exercises = {
           for (final row in await db.exercisesDao.getByIds([
@@ -174,7 +187,7 @@ Stream<List<MuscleSets>> muscleSets(Ref ref, ProgressPeriod period) {
   ref.watch(currentDayProvider);
   final db = ref.watch(databaseProvider);
   final now = DateTime.now();
-  final start = period.start(now);
+  final start = period.since(now);
   return db.workoutsDao
       .watchProgressSets(since: start.subtract(now.difference(start)))
       .map(
@@ -190,15 +203,18 @@ Future<StreakResult> streak(Ref ref) async {
   return computeStreak(dates);
 }
 
-/// This calendar week in numbers.
+/// This week in numbers, from Monday at four in the morning.
 @riverpod
 Stream<WeekStats> thisWeekStats(Ref ref) {
   ref.watch(currentDayProvider);
-  final from = startOfWeek(DateTime.now());
+  final monday = startOfWeek(trainingDay(DateTime.now()));
   return ref
       .watch(databaseProvider)
       .workoutsDao
-      .watchStatsBetween(from, from.add(const Duration(days: 7)));
+      .watchStatsBetween(
+        trainingDayStart(monday),
+        trainingDayStart(DateTime(monday.year, monday.month, monday.day + 7)),
+      );
 }
 
 @riverpod

@@ -28,6 +28,7 @@ class StepsWeekScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Stappen')),
       body: WeekPager(
         now: now,
+        needs: (ref, start) => [ref.watch(stepsInWeekProvider(start))],
         builder: (context, start, end) =>
             _Steps(start: start, now: now ?? DateTime.now()),
       ),

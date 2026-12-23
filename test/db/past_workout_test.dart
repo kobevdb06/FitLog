@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/calc/deload.dart';
 import 'package:fitlog/core/db/database.dart';
+import 'package:fitlog/core/db/models.dart';
 import 'package:fitlog/core/db/past_workout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,6 +44,53 @@ void main() {
 
   PastSet done(double kg, int reps) =>
       PastSet(weightKg: kg, reps: reps, isDone: true);
+
+  test('een poging op een record houdt haar uitkomst, en is te verbeteren '
+      '(DECISIONS 365)', () async {
+    PastSet attempt() =>
+        PastSet(weightKg: 102.5, reps: 1, isAttempt: true, isMissed: true);
+    final id = (await db.workoutsDao.savePastWorkout(
+      PastWorkout(
+        name: 'Push',
+        startedAt: friday,
+        exercises: [
+          PastExercise(exercise: bench, sets: [attempt(), done(80, 8)]),
+        ],
+      ),
+      defaultRestSeconds: 90,
+    )).id;
+
+    Future<WorkoutDetail> stored() async =>
+        (await db.workoutsDao.getWorkoutDetail(id))!;
+    var set = (await stored()).exercises.single.sets.first;
+    expect((set.isAttempt, set.isMissed, set.isCompleted), (true, true, false));
+    expect((await stored()).workout.totalVolumeKg, 640);
+
+    // Alles afvinken beslist niet hoe een poging ging.
+    final draft = PastWorkout.of(await stored());
+    expect(draft.canTickAll, isFalse);
+    // Een set erbij komt van de set voor reps, niet van de poging.
+    draft.exercises.single.addSet();
+    expect(draft.exercises.single.sets.last.weightKg, 80);
+
+    // Tikken: niet gehaald, niet gedaan, gehaald, niet gehaald.
+    final past = draft.exercises.single.sets.first..tick();
+    expect((past.isDone, past.isMissed), (false, false));
+    past.tick();
+    expect((past.isDone, past.isMissed), (true, false));
+    past.tick();
+    expect((past.isDone, past.isMissed), (false, true));
+    past
+      ..tick()
+      ..tick();
+    draft.exercises.single.sets.removeLast();
+    await db.workoutsDao.savePastWorkout(draft, defaultRestSeconds: 90);
+
+    set = (await stored()).exercises.single.sets.first;
+    expect((set.isAttempt, set.isMissed, set.isCompleted), (true, false, true));
+    final bests = await db.recordsDao.currentBests('bench');
+    expect(bests[PrType.maxWeight], 102.5);
+  });
 
   Future<SavedPastWorkout> save(PastWorkout draft) =>
       db.workoutsDao.savePastWorkout(draft, defaultRestSeconds: 90);

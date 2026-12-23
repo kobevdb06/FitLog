@@ -269,11 +269,11 @@ void main() {
       await logSet(exerciseId: 'ex-bench', on: on, weight: 100, reps: 3);
       final at = on.millisecondsSinceEpoch;
       await db.customStatement(
-        "UPDATE workout_sets SET rpe = 9.5, side = 'left' WHERE id = 'ws-$at'",
+        "UPDATE workout_sets SET rpe = 9.5, side = 'left', is_attempt = 1, "
+        "is_missed = 1, is_completed = 0 WHERE id = 'ws-$at'",
       );
       await db.customStatement(
-        "UPDATE workout_exercises SET notes = 'Schouder trok wat', "
-        "is_pr_attempt = 1, pr_target_weight_kg = 100, pr_result = 'success' "
+        "UPDATE workout_exercises SET notes = 'Schouder trok wat' "
         "WHERE id = 'we-$at'",
       );
 
@@ -282,10 +282,11 @@ void main() {
       final session =
           (decode(lookup)['sessions']! as List).single as Map<String, Object?>;
       expect(session['notes'], 'Schouder trok wat');
-      expect(session['pr_attempt'], {'target_kg': 100, 'result': 'success'});
       final set = (session['sets']! as List).single as Map<String, Object?>;
       expect(set['rpe'], 9.5);
       expect(set['side'], 'left');
+      // Gedaan maar niet gehaald: de coach ziet ze, met die uitkomst.
+      expect(set['pr_attempt'], 'missed');
     });
 
     test('twee keer op één dag zijn twee keer', () async {

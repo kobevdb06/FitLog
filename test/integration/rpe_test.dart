@@ -94,6 +94,8 @@ void main() {
       side: side,
       isCompleted: true,
       isSkipped: false,
+      isAttempt: false,
+      isMissed: false,
     );
 
     test('is not offered before anything has been scored', () {

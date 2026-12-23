@@ -36,7 +36,7 @@ class _Day extends StatelessWidget {
     final colours = theme.colorScheme;
     final open = day.planned.isNotEmpty && !day.trained;
     final text = day.trained
-        ? Colors.white
+        ? colours.onPrimary
         : open || day.isToday
         ? colours.onSurface
         : colours.onSurfaceVariant;
@@ -88,7 +88,7 @@ class _Day extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: day.trained ? AppColors.accentFill : null,
+                  color: day.trained ? colours.primary : null,
                   border: open
                       ? Border.all(color: AppColors.edgeOf(context), width: 1.5)
                       : null,

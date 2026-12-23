@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/calendar.dart';
+import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
@@ -14,8 +15,10 @@ import '../../../core/widgets/colour_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
+import '../../../core/widgets/month_calendar.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/search_field.dart';
+import '../../../core/widgets/settled.dart';
 import '../../../core/widgets/week_navigator.dart';
 import '../../../routing/routes.dart';
 import '../../deload/presentation/deload_widgets.dart';
@@ -36,11 +39,19 @@ class HistoryScreen extends ConsumerStatefulWidget {
   ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
 }
 
+/// The training day of a session begun at [millis]: half past midnight is
+/// still the evening before, as on Start (DECISIONS 368).
+DateTime _dayOf(int millis) =>
+    trainingDay(DateTime.fromMillisecondsSinceEpoch(millis));
+
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   /// How many sessions the list holds now.
   int _shown = kHistoryPage;
 
-  late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  late DateTime _month = () {
+    final today = trainingDay(DateTime.now());
+    return DateTime(today.year, today.month);
+  }();
 
   /// The day the calendar is filtered to, or null for the whole history.
   DateTime? _day;
@@ -80,22 +91,25 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     await context.push(Routes.workoutAdd(routineId: from.routineId));
   }
 
-  bool _isOn(DateTime day, int millis) {
-    final at = DateTime.fromMillisecondsSinceEpoch(millis);
-    return at.year == day.year && at.month == day.month && at.day == day.day;
+  /// Whether a session begun at [millis] belongs to training day [day].
+  bool _isOn(DateTime day, int millis) => _dayOf(millis) == day;
+
+  /// The days trained on, each in the colour of the session, so you can tell
+  /// a leg day from a push day without opening anything. Two sessions in one
+  /// day: the first with a colour wins, rather than one that belongs to
+  /// neither.
+  Map<int, Color?> _trained(List<WorkoutRow> workouts) {
+    final marks = <int, Color?>{};
+    for (final w in workouts) {
+      final day = _dayOf(w.startedAt).day;
+      marks[day] ??= AppColors.routineColor(w.colorIndex);
+    }
+    return marks;
   }
 
   @override
   Widget build(BuildContext context) {
-    // A page at a time, one more to know whether there are older ones; a
-    // day picked in the calendar reads all of it (DECISIONS 286).
-    final history = ref.watch(
-      workoutHistoryProvider(limit: _day == null ? _shown + 1 : null),
-    );
     final pending = ref.watch(pendingWorkoutDeletionsProvider);
-    final monthWorkouts =
-        ref.watch(workoutsInMonthProvider(_month.year, _month.month)).value ??
-        const [];
     final formatters = ref.watch(formattersProvider);
     final query = _searching ? _search.text.trim() : '';
 
@@ -137,7 +151,17 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ],
             ),
       body: query.isEmpty
-          ? _overview(history, pending, monthWorkouts, formatters)
+          ? Settled<({int count, DateTime? day})>(
+              wanted: (count: _shown, day: _day),
+              needs: (ref, asked) => [ref.watch(_history(asked))],
+              builder: (context, ref, asked) => _overview(
+                ref.watch(_history(asked)),
+                pending,
+                formatters,
+                shown: asked.count,
+                day: asked.day,
+              ),
+            )
           : _SearchResults(query: query, formatters: formatters),
     );
 
@@ -151,13 +175,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     );
   }
 
-  /// The calendar with the sessions under it.
+  /// A page at a time, one more to know whether there are older ones; a day
+  /// picked in the calendar reads all of it (DECISIONS 286).
+  WorkoutHistoryProvider _history(({int count, DateTime? day}) asked) =>
+      workoutHistoryProvider(limit: asked.day == null ? asked.count + 1 : null);
+
+  /// The calendar with the sessions under it: [shown] of them, or those of
+  /// [day].
   Widget _overview(
     AsyncValue<List<WorkoutSummary>> history,
     Set<String> pending,
-    List<WorkoutRow> monthWorkouts,
-    Formatters formatters,
-  ) => history.when(
+    Formatters formatters, {
+    required int shown,
+    required DateTime? day,
+  }) => history.when(
     loading: () => const Center(child: CircularProgressIndicator()),
     error: (error, _) => ErrorState(
       error: error,
@@ -165,9 +196,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     ),
     data: (all) {
       // A workout inside its undo window is hidden, not gone.
-      final older = _day == null && all.length > _shown;
+      final older = day == null && all.length > shown;
       final workouts = all
-          .take(_day == null ? _shown : all.length)
+          .take(day == null ? shown : all.length)
           .where((w) => !pending.contains(w.workout.id))
           .toList();
 
@@ -183,8 +214,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         );
       }
 
-      final day = _day;
-
       return ListView(
         // Clear of the system's bar at the bottom: a list given its own
         // padding no longer adds it (DECISIONS 293).
@@ -192,19 +221,33 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           bottom: 32 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          _MonthCalendar(
-            month: _month,
-            workouts: monthWorkouts,
-            selected: _day,
-            onSelect: (day) => setState(
-              () => _day =
-                  _day != null && _isOn(_day!, day.millisecondsSinceEpoch)
-                  ? null
-                  : day,
+          SmoothHeight(
+            child: Settled<DateTime>(
+              wanted: _month,
+              needs: (ref, month) => [
+                ref.watch(workoutsInMonthProvider(month.year, month.month)),
+              ],
+              builder: (context, ref, month) => MonthCalendar(
+                month: month,
+                today: trainingDay(DateTime.now()),
+                marks: _trained(
+                  ref
+                          .watch(
+                            workoutsInMonthProvider(month.year, month.month),
+                          )
+                          .value ??
+                      const [],
+                ),
+                markLabel: 'getraind',
+                selected: _day,
+                onSelect: (day) =>
+                    setState(() => _day = _day == day ? null : day),
+                onPrevious: () =>
+                    _goToMonth(DateTime(_month.year, _month.month - 1)),
+                onNext: () =>
+                    _goToMonth(DateTime(_month.year, _month.month + 1)),
+              ),
             ),
-            onPrevious: () =>
-                _goToMonth(DateTime(_month.year, _month.month - 1)),
-            onNext: () => _goToMonth(DateTime(_month.year, _month.month + 1)),
           ),
           if (day != null)
             ..._group(
@@ -250,9 +293,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   List<(DateTime, List<WorkoutSummary>)> _perWeek(List<WorkoutSummary> all) {
     final weeks = <(DateTime, List<WorkoutSummary>)>[];
     for (final summary in all) {
-      final start = weekStartOf(
-        DateTime.fromMillisecondsSinceEpoch(summary.workout.startedAt),
-      );
+      final start = weekStartOf(_dayOf(summary.workout.startedAt));
       if (weeks.isEmpty || weeks.last.$1 != start) weeks.add((start, []));
       weeks.last.$2.add(summary);
     }
@@ -260,7 +301,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   String _weekName(DateTime start) =>
-      switch (calendarDays(start, weekStartOf(DateTime.now())) ~/ 7) {
+      switch (calendarDays(start, weekStartOf(trainingDay(DateTime.now()))) ~/
+      7) {
         0 => 'Deze week',
         1 => 'Vorige week',
         _ => weekWords(start),
@@ -391,193 +433,6 @@ class _SearchResults extends ConsumerWidget {
   }
 }
 
-class _MonthCalendar extends StatelessWidget {
-  const _MonthCalendar({
-    required this.month,
-    required this.workouts,
-    required this.selected,
-    required this.onSelect,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  final DateTime month;
-  final List<WorkoutRow> workouts;
-
-  /// The day the list below is filtered to, or null for all of it.
-  final DateTime? selected;
-
-  final ValueChanged<DateTime> onSelect;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    // The colour of the session that ran that day, so you can tell a leg day
-    // from a push day without opening anything.
-    final trained = <int>{};
-    final colourByDay = <int, Color>{};
-    for (final w in workouts) {
-      final day = DateTime.fromMillisecondsSinceEpoch(w.startedAt).day;
-      trained.add(day);
-      // Two sessions in one day and different colours: the first one wins,
-      // rather than a colour that belongs to neither.
-      final colour = AppColors.routineColor(w.colorIndex);
-      if (colour != null) colourByDay.putIfAbsent(day, () => colour);
-    }
-
-    final firstWeekday = DateTime(month.year, month.month).weekday;
-    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
-    final today = DateTime.now();
-
-    return Column(
-      children: [
-        PeriodHeader(
-          title: Formatters.monthYear(month),
-          previous: 'Vorige maand',
-          next: 'Volgende maand',
-          onPrevious: onPrevious,
-          onNext: onNext,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  for (var day = 1; day <= 7; day++)
-                    Expanded(
-                      child: Text(
-                        Formatters.weekdayShort(day),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: firstWeekday - 1 + daysInMonth,
-                // Days 48 high: square they were 41 on a narrow phone, under
-                // what a finger needs (DECISIONS 292).
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 7,
-                  mainAxisExtent: 48,
-                ),
-                itemBuilder: (context, index) {
-                  if (index < firstWeekday - 1) return const SizedBox.shrink();
-                  final day = index - firstWeekday + 2;
-                  final done = trained.contains(day);
-                  final isToday =
-                      today.year == month.year &&
-                      today.month == month.month &&
-                      today.day == day;
-                  final isSelected =
-                      selected != null &&
-                      selected!.year == month.year &&
-                      selected!.month == month.month &&
-                      selected!.day == day;
-
-                  // Only a day that has something to show responds. A tap that
-                  // empties the list below is worse than a tap that does
-                  // nothing.
-                  final cell = Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: done
-                              ? AppColors.dayTintOf(
-                                  context,
-                                  colourByDay[day] ?? AppColors.accentFill,
-                                )
-                              : null,
-                          border: isSelected
-                              ? Border.all(
-                                  color: theme.colorScheme.onSurface,
-                                  width: 2,
-                                )
-                              : null,
-                        ),
-                        // As large as it is set, but never wider than its day.
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.xs),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '$day',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: done
-                                    ? theme.colorScheme.onSurface
-                                    : theme.colorScheme.onSurfaceVariant,
-                                fontWeight: done
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (isToday)
-                        Positioned(
-                          bottom: 0,
-                          child: Container(
-                            width: 16,
-                            height: 3,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.onSurface,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-
-                  final said =
-                      '$day ${Formatters.monthYear(month)}'
-                      '${isToday ? ', vandaag' : ''}';
-                  if (!done) {
-                    return Semantics(
-                      label: said,
-                      excludeSemantics: true,
-                      child: cell,
-                    );
-                  }
-                  return Semantics(
-                    label: '$said, getraind',
-                    button: true,
-                    selected: isSelected,
-                    excludeSemantics: true,
-                    onTap: () =>
-                        onSelect(DateTime(month.year, month.month, day)),
-                    child: GestureDetector(
-                      onTap: () =>
-                          onSelect(DateTime(month.year, month.month, day)),
-                      behavior: HitTestBehavior.opaque,
-                      child: cell,
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _WorkoutTile extends ConsumerWidget {
   const _WorkoutTile({
     super.key,
@@ -611,7 +466,7 @@ class _WorkoutTile extends ConsumerWidget {
 
   /// `Vandaag`, `Dinsdag` in the week that runs, `Za 12 dec` before that.
   String _day(DateTime at) {
-    final now = DateTime.now();
+    final now = trainingDay(DateTime.now());
     if (calendarDays(at, now) == 0) return 'Vandaag';
     if (!at.isBefore(weekStartOf(now)) && at.isBefore(now)) {
       return Formatters.capitalised(Formatters.weekday(at));
@@ -653,11 +508,7 @@ class _WorkoutTile extends ConsumerWidget {
                   Text(
                     [
                       for (final part in [
-                        _day(
-                          DateTime.fromMillisecondsSinceEpoch(
-                            workout.startedAt,
-                          ),
-                        ),
+                        _day(_dayOf(workout.startedAt)),
                         Formatters.durationWords(workout.durationSeconds),
                         Formatters.amount(workout.totalSets, 'set', 'sets'),
                       ])

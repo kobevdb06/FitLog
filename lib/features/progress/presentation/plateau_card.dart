@@ -26,7 +26,8 @@ String _weeks(int weeks) => weeks == 1 ? '1 week' : '$weeks weken';
 /// The number a plateau is about, in its own unit.
 String plateauValue(Plateau plateau, double value, Formatters formatters) =>
     switch (plateau.measure) {
-      ProgressMeasure.oneRm => formatters.estimate(value),
+      ProgressMeasure.oneRm ||
+      ProgressMeasure.loadedOneRm => formatters.estimate(value),
       ProgressMeasure.reps => Formatters.amount(
         value.round(),
         'herhaling',
@@ -79,6 +80,9 @@ class PlateauCard extends ConsumerWidget {
     final what = switch (plateau.measure) {
       ProgressMeasure.oneRm =>
         'Je geschatte 1RM kwam in $weeks niet boven $best',
+      ProgressMeasure.loadedOneRm =>
+        'Je geschatte 1RM, met je lichaam erbij, kwam in $weeks niet boven '
+            '$best',
       ProgressMeasure.reps =>
         'Je meeste herhalingen in één set kwamen in $weeks niet boven '
             '${plateau.best.round()}',

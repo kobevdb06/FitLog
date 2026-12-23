@@ -12227,7 +12227,9 @@ class WorkoutExerciseRow extends DataClass
   /// like doing it that way.
   final bool isUnilateral;
 
-  /// Marks this exercise as a one-rep-max attempt with its own warm-up ladder.
+  /// Whether this exercise held an attempt, up to v70. Since then the set says
+  /// so itself ([WorkoutSetsTable.isAttempt]); this and the two columns below
+  /// are no longer read or written, only kept (DECISIONS 365).
   final bool isPrAttempt;
 
   /// The weight the attempt was aiming for.
@@ -12761,6 +12763,36 @@ class $WorkoutSetsTableTable extends WorkoutSetsTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isAttemptMeta = const VerificationMeta(
+    'isAttempt',
+  );
+  @override
+  late final GeneratedColumn<bool> isAttempt = GeneratedColumn<bool>(
+    'is_attempt',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_attempt" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isMissedMeta = const VerificationMeta(
+    'isMissed',
+  );
+  @override
+  late final GeneratedColumn<bool> isMissed = GeneratedColumn<bool>(
+    'is_missed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_missed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12776,6 +12808,8 @@ class $WorkoutSetsTableTable extends WorkoutSetsTable
     isCompleted,
     completedAt,
     isSkipped,
+    isAttempt,
+    isMissed,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -12882,6 +12916,18 @@ class $WorkoutSetsTableTable extends WorkoutSetsTable
         isSkipped.isAcceptableOrUnknown(data['is_skipped']!, _isSkippedMeta),
       );
     }
+    if (data.containsKey('is_attempt')) {
+      context.handle(
+        _isAttemptMeta,
+        isAttempt.isAcceptableOrUnknown(data['is_attempt']!, _isAttemptMeta),
+      );
+    }
+    if (data.containsKey('is_missed')) {
+      context.handle(
+        _isMissedMeta,
+        isMissed.isAcceptableOrUnknown(data['is_missed']!, _isMissedMeta),
+      );
+    }
     return context;
   }
 
@@ -12943,6 +12989,14 @@ class $WorkoutSetsTableTable extends WorkoutSetsTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_skipped'],
       )!,
+      isAttempt: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_attempt'],
+      )!,
+      isMissed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_missed'],
+      )!,
     );
   }
 
@@ -12983,6 +13037,17 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
   /// warm-up you skip is still a warm-up, and folding the two together would
   /// lose the type and renumber everything below it.
   final bool isSkipped;
+
+  /// An attempt at a record: one lift, answered with made or missed instead of
+  /// ticked off (DECISIONS 365).
+  final bool isAttempt;
+
+  /// The attempt was lifted and did not go up.
+  ///
+  /// Never together with [isCompleted]: everything that counts keys on that
+  /// one, and a missed attempt counts for nothing. It is not open either, so
+  /// whoever asks what is left to do has to look here too.
+  final bool isMissed;
   const WorkoutSetRow({
     required this.id,
     required this.workoutExerciseId,
@@ -12997,6 +13062,8 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
     required this.isCompleted,
     this.completedAt,
     required this.isSkipped,
+    required this.isAttempt,
+    required this.isMissed,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -13028,6 +13095,8 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
       map['completed_at'] = Variable<int>(completedAt);
     }
     map['is_skipped'] = Variable<bool>(isSkipped);
+    map['is_attempt'] = Variable<bool>(isAttempt);
+    map['is_missed'] = Variable<bool>(isMissed);
     return map;
   }
 
@@ -13054,6 +13123,8 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
           ? const Value.absent()
           : Value(completedAt),
       isSkipped: Value(isSkipped),
+      isAttempt: Value(isAttempt),
+      isMissed: Value(isMissed),
     );
   }
 
@@ -13076,6 +13147,8 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
       isCompleted: serializer.fromJson<bool>(json['isCompleted']),
       completedAt: serializer.fromJson<int?>(json['completedAt']),
       isSkipped: serializer.fromJson<bool>(json['isSkipped']),
+      isAttempt: serializer.fromJson<bool>(json['isAttempt']),
+      isMissed: serializer.fromJson<bool>(json['isMissed']),
     );
   }
   @override
@@ -13095,6 +13168,8 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
       'isCompleted': serializer.toJson<bool>(isCompleted),
       'completedAt': serializer.toJson<int?>(completedAt),
       'isSkipped': serializer.toJson<bool>(isSkipped),
+      'isAttempt': serializer.toJson<bool>(isAttempt),
+      'isMissed': serializer.toJson<bool>(isMissed),
     };
   }
 
@@ -13112,6 +13187,8 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
     bool? isCompleted,
     Value<int?> completedAt = const Value.absent(),
     bool? isSkipped,
+    bool? isAttempt,
+    bool? isMissed,
   }) => WorkoutSetRow(
     id: id ?? this.id,
     workoutExerciseId: workoutExerciseId ?? this.workoutExerciseId,
@@ -13128,6 +13205,8 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
     isCompleted: isCompleted ?? this.isCompleted,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     isSkipped: isSkipped ?? this.isSkipped,
+    isAttempt: isAttempt ?? this.isAttempt,
+    isMissed: isMissed ?? this.isMissed,
   );
   WorkoutSetRow copyWithCompanion(WorkoutSetsTableCompanion data) {
     return WorkoutSetRow(
@@ -13152,6 +13231,8 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
           ? data.completedAt.value
           : this.completedAt,
       isSkipped: data.isSkipped.present ? data.isSkipped.value : this.isSkipped,
+      isAttempt: data.isAttempt.present ? data.isAttempt.value : this.isAttempt,
+      isMissed: data.isMissed.present ? data.isMissed.value : this.isMissed,
     );
   }
 
@@ -13170,7 +13251,9 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
           ..write('side: $side, ')
           ..write('isCompleted: $isCompleted, ')
           ..write('completedAt: $completedAt, ')
-          ..write('isSkipped: $isSkipped')
+          ..write('isSkipped: $isSkipped, ')
+          ..write('isAttempt: $isAttempt, ')
+          ..write('isMissed: $isMissed')
           ..write(')'))
         .toString();
   }
@@ -13190,6 +13273,8 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
     isCompleted,
     completedAt,
     isSkipped,
+    isAttempt,
+    isMissed,
   );
   @override
   bool operator ==(Object other) =>
@@ -13207,7 +13292,9 @@ class WorkoutSetRow extends DataClass implements Insertable<WorkoutSetRow> {
           other.side == this.side &&
           other.isCompleted == this.isCompleted &&
           other.completedAt == this.completedAt &&
-          other.isSkipped == this.isSkipped);
+          other.isSkipped == this.isSkipped &&
+          other.isAttempt == this.isAttempt &&
+          other.isMissed == this.isMissed);
 }
 
 class WorkoutSetsTableCompanion extends UpdateCompanion<WorkoutSetRow> {
@@ -13224,6 +13311,8 @@ class WorkoutSetsTableCompanion extends UpdateCompanion<WorkoutSetRow> {
   final Value<bool> isCompleted;
   final Value<int?> completedAt;
   final Value<bool> isSkipped;
+  final Value<bool> isAttempt;
+  final Value<bool> isMissed;
   final Value<int> rowid;
   const WorkoutSetsTableCompanion({
     this.id = const Value.absent(),
@@ -13239,6 +13328,8 @@ class WorkoutSetsTableCompanion extends UpdateCompanion<WorkoutSetRow> {
     this.isCompleted = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.isSkipped = const Value.absent(),
+    this.isAttempt = const Value.absent(),
+    this.isMissed = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   WorkoutSetsTableCompanion.insert({
@@ -13255,6 +13346,8 @@ class WorkoutSetsTableCompanion extends UpdateCompanion<WorkoutSetRow> {
     this.isCompleted = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.isSkipped = const Value.absent(),
+    this.isAttempt = const Value.absent(),
+    this.isMissed = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        workoutExerciseId = Value(workoutExerciseId),
@@ -13273,6 +13366,8 @@ class WorkoutSetsTableCompanion extends UpdateCompanion<WorkoutSetRow> {
     Expression<bool>? isCompleted,
     Expression<int>? completedAt,
     Expression<bool>? isSkipped,
+    Expression<bool>? isAttempt,
+    Expression<bool>? isMissed,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -13289,6 +13384,8 @@ class WorkoutSetsTableCompanion extends UpdateCompanion<WorkoutSetRow> {
       if (isCompleted != null) 'is_completed': isCompleted,
       if (completedAt != null) 'completed_at': completedAt,
       if (isSkipped != null) 'is_skipped': isSkipped,
+      if (isAttempt != null) 'is_attempt': isAttempt,
+      if (isMissed != null) 'is_missed': isMissed,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -13307,6 +13404,8 @@ class WorkoutSetsTableCompanion extends UpdateCompanion<WorkoutSetRow> {
     Value<bool>? isCompleted,
     Value<int?>? completedAt,
     Value<bool>? isSkipped,
+    Value<bool>? isAttempt,
+    Value<bool>? isMissed,
     Value<int>? rowid,
   }) {
     return WorkoutSetsTableCompanion(
@@ -13323,6 +13422,8 @@ class WorkoutSetsTableCompanion extends UpdateCompanion<WorkoutSetRow> {
       isCompleted: isCompleted ?? this.isCompleted,
       completedAt: completedAt ?? this.completedAt,
       isSkipped: isSkipped ?? this.isSkipped,
+      isAttempt: isAttempt ?? this.isAttempt,
+      isMissed: isMissed ?? this.isMissed,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -13369,6 +13470,12 @@ class WorkoutSetsTableCompanion extends UpdateCompanion<WorkoutSetRow> {
     if (isSkipped.present) {
       map['is_skipped'] = Variable<bool>(isSkipped.value);
     }
+    if (isAttempt.present) {
+      map['is_attempt'] = Variable<bool>(isAttempt.value);
+    }
+    if (isMissed.present) {
+      map['is_missed'] = Variable<bool>(isMissed.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -13391,6 +13498,8 @@ class WorkoutSetsTableCompanion extends UpdateCompanion<WorkoutSetRow> {
           ..write('isCompleted: $isCompleted, ')
           ..write('completedAt: $completedAt, ')
           ..write('isSkipped: $isSkipped, ')
+          ..write('isAttempt: $isAttempt, ')
+          ..write('isMissed: $isMissed, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -36163,6 +36272,8 @@ typedef $$WorkoutSetsTableTableCreateCompanionBuilder =
       Value<bool> isCompleted,
       Value<int?> completedAt,
       Value<bool> isSkipped,
+      Value<bool> isAttempt,
+      Value<bool> isMissed,
       Value<int> rowid,
     });
 typedef $$WorkoutSetsTableTableUpdateCompanionBuilder =
@@ -36180,6 +36291,8 @@ typedef $$WorkoutSetsTableTableUpdateCompanionBuilder =
       Value<bool> isCompleted,
       Value<int?> completedAt,
       Value<bool> isSkipped,
+      Value<bool> isAttempt,
+      Value<bool> isMissed,
       Value<int> rowid,
     });
 
@@ -36307,6 +36420,16 @@ class $$WorkoutSetsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get isAttempt => $composableBuilder(
+    column: $table.isAttempt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isMissed => $composableBuilder(
+    column: $table.isMissed,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$WorkoutExercisesTableTableFilterComposer get workoutExerciseId {
     final $$WorkoutExercisesTableTableFilterComposer composer =
         $composerBuilder(
@@ -36426,6 +36549,16 @@ class $$WorkoutSetsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isAttempt => $composableBuilder(
+    column: $table.isAttempt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isMissed => $composableBuilder(
+    column: $table.isMissed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$WorkoutExercisesTableTableOrderingComposer get workoutExerciseId {
     final $$WorkoutExercisesTableTableOrderingComposer composer =
         $composerBuilder(
@@ -36501,6 +36634,12 @@ class $$WorkoutSetsTableTableAnnotationComposer
 
   GeneratedColumn<bool> get isSkipped =>
       $composableBuilder(column: $table.isSkipped, builder: (column) => column);
+
+  GeneratedColumn<bool> get isAttempt =>
+      $composableBuilder(column: $table.isAttempt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isMissed =>
+      $composableBuilder(column: $table.isMissed, builder: (column) => column);
 
   $$WorkoutExercisesTableTableAnnotationComposer get workoutExerciseId {
     final $$WorkoutExercisesTableTableAnnotationComposer composer =
@@ -36599,6 +36738,8 @@ class $$WorkoutSetsTableTableTableManager
                 Value<bool> isCompleted = const Value.absent(),
                 Value<int?> completedAt = const Value.absent(),
                 Value<bool> isSkipped = const Value.absent(),
+                Value<bool> isAttempt = const Value.absent(),
+                Value<bool> isMissed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkoutSetsTableCompanion(
                 id: id,
@@ -36614,6 +36755,8 @@ class $$WorkoutSetsTableTableTableManager
                 isCompleted: isCompleted,
                 completedAt: completedAt,
                 isSkipped: isSkipped,
+                isAttempt: isAttempt,
+                isMissed: isMissed,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -36631,6 +36774,8 @@ class $$WorkoutSetsTableTableTableManager
                 Value<bool> isCompleted = const Value.absent(),
                 Value<int?> completedAt = const Value.absent(),
                 Value<bool> isSkipped = const Value.absent(),
+                Value<bool> isAttempt = const Value.absent(),
+                Value<bool> isMissed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkoutSetsTableCompanion.insert(
                 id: id,
@@ -36646,6 +36791,8 @@ class $$WorkoutSetsTableTableTableManager
                 isCompleted: isCompleted,
                 completedAt: completedAt,
                 isSkipped: isSkipped,
+                isAttempt: isAttempt,
+                isMissed: isMissed,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

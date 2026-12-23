@@ -5,7 +5,6 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/pr.dart';
 import '../../../core/calc/progression.dart';
-import '../../../core/calc/set_numbering.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/providers/core_providers.dart';
@@ -69,8 +68,8 @@ String lineUpOf(WorkoutDetail workout) => [
 
 /// The set ids in this workout that produced a personal record.
 @riverpod
-Future<Set<String>> workoutRecordSetIds(Ref ref, String workoutId) =>
-    ref.watch(databaseProvider).recordsDao.recordSetIds(workoutId);
+Stream<Set<String>> workoutRecordSetIds(Ref ref, String workoutId) =>
+    ref.watch(databaseProvider).recordsDao.watchRecordSetIds(workoutId);
 
 /// The records achieved during one workout.
 @riverpod
@@ -192,7 +191,6 @@ class SetCompletionResult {
     required this.records,
     required this.restSeconds,
     required this.exerciseName,
-    this.isPrAttemptSet = false,
   });
 
   final List<PrCandidate> records;
@@ -201,12 +199,15 @@ class SetCompletionResult {
   final int restSeconds;
   final String exerciseName;
 
-  /// True when the set just ticked was the attempt of a PR ladder, so the
-  /// screen knows to ask how it went.
-  final bool isPrAttemptSet;
-
   bool get hasRecord => records.isNotEmpty;
 }
+
+/// What answering an attempt at a record led to.
+typedef AttemptOutcome = ({
+  bool isRecord,
+  int restSeconds,
+  String exerciseName,
+});
 
 /// Every write the active workout screen performs.
 ///
@@ -476,8 +477,8 @@ class WorkoutController {
 
     var filled = 0;
     for (final set in owner.sets) {
-      if (set.isCompleted ||
-          set.isSkipped ||
+      if (set.isSettled ||
+          set.isAttempt ||
           SetType.fromWire(set.setType) == SetType.warmup) {
         continue;
       }
@@ -515,8 +516,10 @@ class WorkoutController {
     }
     if (owner == null) return 0;
 
+    // An attempt at a record is one heavy single: nothing to take over from
+    // it, and nothing to fill in there.
     bool isWorking(WorkoutSetRow s) =>
-        SetType.fromWire(s.setType) != SetType.warmup;
+        !s.isAttempt && SetType.fromWire(s.setType) != SetType.warmup;
 
     final sourceIndex = owner.sets.lastIndexWhere(
       (s) => s.isCompleted && isWorking(s),
@@ -679,6 +682,7 @@ class WorkoutController {
       isCompleted: const Value(true),
       completedAt: Value(now.millisecondsSinceEpoch),
       isSkipped: const Value(false),
+      isMissed: const Value(false),
     );
 
     final setType = SetType.fromWire(row.setType);
@@ -704,8 +708,46 @@ class WorkoutController {
       records: records,
       restSeconds: _restFor(workout, owner, row, setType),
       exerciseName: _nextExerciseName(workout, owner),
-      isPrAttemptSet:
-          owner.workoutExercise.isPrAttempt && setType != SetType.warmup,
+    );
+  }
+
+  /// Says how an attempt at a record went; the records and the totals follow.
+  ///
+  /// The answer can be given again as often as you like: made becomes missed
+  /// and the record goes back to what it was, and the other way round. The
+  /// moment it was lifted stays the one of the first answer.
+  Future<AttemptOutcome?> answerAttempt(
+    String setId,
+    AttemptAnswer answer,
+  ) async {
+    final running = await _db.workoutsDao.getActiveWorkoutRow();
+    if (running == null) return null;
+    final workout = await _db.workoutsDao.getWorkoutDetail(running.id);
+    if (workout == null) return null;
+
+    WorkoutExerciseDetail? owner;
+    WorkoutSetRow? row;
+    for (final exercise in workout.exercises) {
+      for (final s in exercise.sets) {
+        if (s.id == setId) (owner, row) = (exercise, s);
+      }
+    }
+    if (owner == null || row == null || !row.isAttempt) return null;
+
+    await _db.workoutsDao.answerAttempt(
+      setId,
+      answer,
+      at: row.completedAt == null ? DateTime.now() : null,
+    );
+    await _recalculate();
+    await _rebuildRecords([owner.exercise.id]);
+
+    return (
+      isRecord:
+          answer == AttemptAnswer.made &&
+          (await _db.recordsDao.recordSetIds(running.id)).contains(setId),
+      restSeconds: answer == AttemptAnswer.open ? 0 : kAttemptRestSeconds,
+      exerciseName: _nextExerciseName(workout, owner),
     );
   }
 
@@ -722,10 +764,7 @@ class WorkoutController {
     final position = owner.sets.indexWhere((s) => s.id == row.id);
     if (position < 0) return null;
 
-    final labels = labelSetsWithSides([
-      for (final s in owner.sets)
-        (SetType.fromWire(s.setType), SetSide.fromWire(s.side)),
-    ]);
+    final labels = labelsOf(owner.sets);
     final workingIndex = labels[position].workingIndex;
     if (workingIndex == null) return null;
 
@@ -778,6 +817,7 @@ class WorkoutController {
       isCompleted: const Value(false),
       completedAt: const Value(null),
       isSkipped: const Value(true),
+      isMissed: const Value(false),
     );
     await _recalculate();
     // The set may have been completed a moment ago, and a record may have come
@@ -792,6 +832,7 @@ class WorkoutController {
       isCompleted: const Value(false),
       completedAt: const Value(null),
       isSkipped: const Value(false),
+      isMissed: const Value(false),
     );
     await _recalculate();
     // A record may have come from this set, so the records of its exercise
@@ -807,16 +848,13 @@ class WorkoutController {
     WorkoutSetRow row,
     SetType setType,
   ) {
+    if (row.isAttempt) return kAttemptRestSeconds;
     // A PR ladder rests between its warm-ups too, and longer as the bar gets
     // heavier. Recomputing from the reps reproduces exactly what the ladder
     // proposed, without storing a rest per set.
-    if (exercise.workoutExercise.isPrAttempt) {
-      return setType == SetType.warmup
-          ? restForReps(row.reps ?? 1)
-          : kAttemptRestSeconds;
+    if (setType == SetType.warmup) {
+      return exercise.hasAttempt ? restForReps(row.reps ?? 1) : 0;
     }
-
-    if (setType == SetType.warmup) return 0;
 
     final group = exercise.workoutExercise.supersetGroup;
     if (group != null) {
@@ -897,23 +935,32 @@ class WorkoutController {
                 restSeconds: e.workoutExercise.restSeconds,
                 supersetGroup: e.workoutExercise.supersetGroup,
                 notes: e.workoutExercise.notes,
-                sets: e.sets
-                    .where((s) => SetType.fromWire(s.setType) != SetType.warmup)
-                    .map(
-                      (s) => RoutineSetDraft(
-                        setType: SetType.fromWire(s.setType),
-                        targetReps: s.reps,
-                        targetWeightKg: s.weightKg,
-                        targetDurationSeconds: s.durationSeconds,
-                        targetDistanceM: s.distanceM,
-                      ),
-                    )
-                    .toList(),
+                sets: _routineSets(e),
               ),
             )
             .toList(),
       ),
     );
+  }
+
+  /// What a routine keeps of an exercise: not the warm-ups, and not an
+  /// attempt at a record, which is no plan for next week. One where that was
+  /// all there was gets an empty set.
+  static List<RoutineSetDraft> _routineSets(WorkoutExerciseDetail exercise) {
+    final sets = [
+      for (final s in exercise.sets)
+        if (!s.isAttempt && SetType.fromWire(s.setType) != SetType.warmup)
+          RoutineSetDraft(
+            setType: SetType.fromWire(s.setType),
+            targetReps: s.reps,
+            targetWeightKg: s.weightKg,
+            targetDurationSeconds: s.durationSeconds,
+            targetDistanceM: s.distanceM,
+          ),
+    ];
+    return sets.isEmpty && exercise.hasAttempt
+        ? const [RoutineSetDraft()]
+        : sets;
   }
 
   /// A plain-text summary for the system share sheet.
@@ -934,7 +981,9 @@ class WorkoutController {
       buffer.writeln(exercise.exercise.name);
       var index = 1;
       for (final s in exercise.sets.where((s) => s.isCompleted)) {
-        final marker = SetType.fromWire(s.setType).marker ?? '${index++}';
+        final marker = s.isAttempt
+            ? 'PR'
+            : SetType.fromWire(s.setType).marker ?? '${index++}';
         buffer.writeln(
           '  $marker  ${formatters.setSummary(weightKg: s.weightKg, reps: s.reps, durationSeconds: s.durationSeconds, distanceM: s.distanceM, rpe: s.rpe)}',
         );

@@ -247,7 +247,8 @@ class TrendLineChart extends StatelessWidget {
             ),
           ],
         ),
-        duration: AppMotion.of(context, AppMotion.fast),
+        duration: AppMotion.of(context, AppMotion.move),
+        curve: AppMotion.moveCurve,
       ),
     );
   }
@@ -422,7 +423,8 @@ class SimpleBarChart extends StatelessWidget {
               ),
           ],
         ),
-        duration: AppMotion.of(context, AppMotion.fast),
+        duration: AppMotion.of(context, AppMotion.move),
+        curve: AppMotion.moveCurve,
       ),
     );
   }

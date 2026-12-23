@@ -19,6 +19,7 @@ import 'package:drift/drift.dart'
     show BooleanExpressionOperators, Constant, OrderingTerm, QueryRow, Variable;
 
 import '../../../core/calc/deload.dart';
+import '../../../core/calc/muscle_sets.dart';
 import '../../../core/calc/nutrition.dart';
 import '../../../core/calc/recovery.dart';
 import '../../../core/calc/sleep_score.dart';
@@ -250,11 +251,13 @@ class CoachTools {
       'description':
           'De training die nu bezig is, als die er is: naam, hoe lang al, '
           'uit welke routine, en per oefening de sets met hun status - done '
-          '(afgevinkt), skipped (bewust overgeslagen) of open (nog te doen). '
+          '(afgevinkt), skipped (bewust overgeslagen), missed (een '
+          'recordpoging die gedaan is maar niet gehaald) of open (nog te '
+          'doen). Een set met pr_attempt: true is een poging op een record. '
           'Bij een open set staat wat er nu ingevuld is: het doel uit de '
           'routine of wat de gebruiker al intypte, dat is niet te '
           'onderscheiden. Met de notities, de rusttijd, supersets en of een '
-          'oefening per kant of als PR-poging gedaan wordt, en deload: true '
+          'oefening per kant gedaan wordt, en deload: true '
           'in een deloadsessie. Gebruik dit als de gebruiker midden in een '
           'training iets vraagt.',
       'input_schema': {'type': 'object', 'properties': <String, Object?>{}},
@@ -266,8 +269,9 @@ class CoachTools {
           'set per set: gewicht, herhalingen, RPE (1-10, hoe zwaar de set '
           'voelde) als die is ingevuld, en de kant (left/right) als de '
           'oefening per kant gedaan werd. Per keer ook de notitie van de '
-          'gebruiker bij de oefening en of het een PR-poging was, met het '
-          'doel en de uitkomst. Een keer met deload: true was in een deload: '
+          'gebruiker bij de oefening. Een set met pr_attempt was een poging op '
+          'een record: made is gehaald, missed is gedaan maar niet gehaald en '
+          'telt dus nergens als prestatie. Een keer met deload: true was in een deload: '
           'bewust lichter, geen achteruitgang.',
       'input_schema': {
         'type': 'object',
@@ -1644,15 +1648,14 @@ class CoachTools {
               'rest_seconds': item.workoutExercise.restSeconds,
               'superset': ?item.workoutExercise.supersetGroup,
               if (item.workoutExercise.isUnilateral) 'per_side': true,
-              if (item.workoutExercise.isPrAttempt)
-                'pr_attempt': {
-                  'target_kg': item.workoutExercise.prTargetWeightKg,
-                },
               'sets': [
                 for (final set in item.sets)
                   {
                     'type': set.setType,
-                    'status': set.isCompleted
+                    if (set.isAttempt) 'pr_attempt': true,
+                    'status': set.isMissed
+                        ? 'missed'
+                        : set.isCompleted
                         ? 'done'
                         : set.isSkipped
                         ? 'skipped'
@@ -1701,15 +1704,15 @@ class CoachTools {
     final rows = await db
         .customSelect(
           'SELECT w.started_at AS at, we.id AS session, we.notes AS notes, '
-          'we.is_pr_attempt AS pr_attempt, '
-          'we.pr_target_weight_kg AS pr_target, we.pr_result AS pr_result, '
+          'ws.is_attempt AS attempt, ws.is_missed AS missed, '
           'ws.set_type AS type, ws.weight_kg AS weight, ws.reps AS reps, '
           'ws.duration_seconds AS seconds, ws.distance_m AS distance, '
           'ws.rpe AS rpe, ws.side AS side, w.is_deload AS deload '
           'FROM workout_sets ws '
           'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
           'JOIN workouts w ON w.id = we.workout_id '
-          'WHERE we.exercise_id = ? AND ws.is_completed = 1 '
+          'WHERE we.exercise_id = ? '
+          'AND (ws.is_completed = 1 OR ws.is_missed = 1) '
           'AND w.ended_at IS NOT NULL '
           'ORDER BY w.started_at DESC, we.sort_order ASC, ws.sort_order ASC',
           variables: [Variable.withString(match.read<String>('id'))],
@@ -1728,12 +1731,6 @@ class CoachTools {
           'date': _day(row.read<int>('at')),
           if (row.read<bool>('deload')) 'deload': true,
           'notes': ?_text(row.read<String?>('notes')),
-          if (row.read<bool>('pr_attempt'))
-            'pr_attempt': {
-              'target_kg': row.read<double?>('pr_target'),
-              // success, failed or abandoned; null while it runs.
-              'result': row.read<String?>('pr_result'),
-            },
           'sets': <Map<String, Object?>>[],
         },
       );
@@ -1745,6 +1742,8 @@ class CoachTools {
         'meters': row.read<double?>('distance'),
         'rpe': ?row.read<double?>('rpe'),
         'side': ?row.read<String?>('side'),
+        if (row.read<bool>('attempt'))
+          'pr_attempt': row.read<bool>('missed') ? 'missed' : 'made',
       });
     }
 
@@ -1838,7 +1837,10 @@ class CoachTools {
 
     final perWeek = await db
         .customSelect(
-          "SELECT strftime('%Y-%W', w.started_at / 1000, 'unixepoch') AS week, "
+          // By the training day, on your own clock: it was UTC, and a
+          // session before one or two on Monday fell in the week before.
+          "SELECT strftime('%Y-%W', w.started_at / 1000 - "
+          "$kDayStartHour * 3600, 'unixepoch', 'localtime') AS week, "
           'COUNT(DISTINCT w.id) AS sessions, '
           'SUM(w.total_sets) AS sets, SUM(w.total_volume_kg) AS volume, '
           'MAX(w.is_deload) AS deload '
@@ -1851,7 +1853,7 @@ class CoachTools {
 
     final perMuscle = await db
         .customSelect(
-          'SELECT e.primary_muscle AS muscle, COUNT(ws.id) AS sets '
+          'SELECT e.primary_muscle AS muscle, $kMuscleSetsSql AS sets '
           'FROM workout_sets ws '
           'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
           'JOIN workouts w ON w.id = we.workout_id '
@@ -1877,7 +1879,7 @@ class CoachTools {
         ],
         'sets_per_muscle': {
           for (final row in perMuscle)
-            row.read<String>('muscle'): row.read<int>('sets'),
+            row.read<String>('muscle'): row.read<double>('sets').round(),
         },
         'over_weeks': weeks,
       }),

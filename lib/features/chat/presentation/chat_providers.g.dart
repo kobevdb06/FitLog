@@ -1269,7 +1269,7 @@ final class CoachControllerProvider
   }
 }
 
-String _$coachControllerHash() => r'8ddcf2e8f54e5cb5f24d63ae3fb429c143c73ab1';
+String _$coachControllerHash() => r'11fa1c88669f8434e242d611b5289dfb0743e90e';
 
 /// Asking a question, from the first keystroke to the answer on screen.
 

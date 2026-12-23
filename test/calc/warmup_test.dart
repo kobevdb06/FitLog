@@ -39,6 +39,29 @@ void main() {
       }
     });
 
+    test('no weight twice, and none as heavy as the work', () {
+      // 40, 60, 80 and 90% of 30 came out as 20, 20, 25 and 27,5.
+      final sets = calculateWarmupSets(workWeightKg: 30);
+      expect(sets.map((s) => s.weightKg), [20, 25, 27.5]);
+      expect(sets.map((s) => s.reps), [5, 2, 1]);
+      expect(calculateWarmupSets(workWeightKg: 20), isEmpty);
+    });
+
+    test('dumbbells go by their own steps, not by a bar (DECISIONS 368)', () {
+      final sets = calculateWarmupSets(workWeightKg: 14, stepKg: 2);
+      expect(sets.map((s) => s.weightKg), [6, 8, 12]);
+      expect(sets.map((s) => s.reps), [5, 3, 2]);
+    });
+
+    test('a stack counts down from the weight you use', () {
+      final sets = calculateWarmupSets(workWeightKg: 52.5, stepKg: 5);
+      expect(sets.map((s) => s.weightKg), [22.5, 32.5, 42.5, 47.5]);
+    });
+
+    test('too light to build up to: nothing', () {
+      expect(calculateWarmupSets(workWeightKg: 2, stepKg: 2), isEmpty);
+    });
+
     test('returns nothing without a working weight', () {
       expect(calculateWarmupSets(workWeightKg: 0), isEmpty);
       expect(calculateWarmupSets(workWeightKg: -10), isEmpty);

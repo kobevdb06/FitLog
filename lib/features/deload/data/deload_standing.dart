@@ -1,4 +1,5 @@
 import '../../../core/calc/deload.dart';
+import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
 import '../../progress/data/plateau_loader.dart';
 
@@ -18,13 +19,13 @@ Future<int> weeksWithoutBreakIn(
   AppDatabase db, {
   required DateTime now,
 }) async => weeksWithoutBreak(
-  now: now,
-  sessions: await db.workoutsDao.ordinarySessionStarts(),
+  now: trainingDay(now),
+  sessions: (await db.workoutsDao.ordinarySessionStarts()).map(trainingDay),
   deloads: [
     for (final row in await db.deloadDao.all())
       (from: row.from, until: row.until),
   ],
-  deloadSessions: await db.workoutsDao.deloadSessionStarts(),
+  deloadSessions: (await db.workoutsDao.deloadSessionStarts()).map(trainingDay),
 );
 
 /// How many weeks in a row you trained without a break, and which exercises

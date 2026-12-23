@@ -38,12 +38,16 @@ Future<List<ExercisePlateau>> findPlateaus(
     byExercise.putIfAbsent(set.exerciseId, () => []).add(set);
   }
 
+  final weight = await db.recordsDao.weightNearest(
+    now,
+    ownOnly: !healthConnect,
+  );
   final found = <String, Plateau>{};
   for (final entry in byExercise.entries) {
-    final measure = ProgressMeasure.of(entry.value.last.category);
+    final measure = ProgressMeasure.forSets(entry.value);
     if (measure == null) continue;
     final plateau = detectPlateau(
-      progressPoints(entry.value, measure),
+      progressPoints(entry.value, measure, bodyWeightKg: weight?.value),
       measure: measure,
       now: now,
     );
@@ -60,10 +64,6 @@ Future<List<ExercisePlateau>> findPlateaus(
   // The same estimate the Herstel screen makes, kept session by session, so
   // "nog niet hersteld" here means what it meant there at the time.
   final since = now.subtract(kPlateauLookback);
-  final weight = await db.recordsDao.weightNearest(
-    now,
-    ownOnly: !healthConnect,
-  );
   final nights = [
     for (final row in await db.recoveryDao.sleepSince(since))
       if (healthConnect || row.source == null) sleepNightOf(row),
@@ -141,6 +141,7 @@ Map<String, Object?> plateauForCoach(ExercisePlateau item, {DateTime? now}) {
     'muscle': item.exercise.primaryMuscle,
     'measured_in': switch (item.plateau.measure) {
       ProgressMeasure.oneRm => 'estimated_1rm_kg',
+      ProgressMeasure.loadedOneRm => 'estimated_1rm_kg_including_body_weight',
       ProgressMeasure.reps => 'most_reps_in_a_set',
       ProgressMeasure.hold => 'longest_hold_seconds',
     },

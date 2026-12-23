@@ -212,6 +212,8 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
         ),
       ),
       body: exercises.when(
+        // Every letter is another query: the list stays until it answers.
+        skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => ErrorState(
           error: error,

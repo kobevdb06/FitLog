@@ -1,4 +1,3 @@
-import 'package:fitlog/core/calc/plates.dart';
 import 'package:fitlog/features/workout/domain/pr_ramp.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -209,13 +208,6 @@ void main() {
         130,
       );
     });
-
-    test('failure offers a back-off single at 95%', () {
-      // 95% of 120 is 114, which rounds onto the bar.
-      final backoff = backoffAfterFailure(previousBestKg: 120);
-      expect(backoff, closeTo(115, 0.001));
-      expect(calculatePlates(targetKg: backoff).isExact, isTrue);
-    });
   });
 
   group('how big a jump this is', () {
@@ -250,6 +242,28 @@ void main() {
         jumpOverEstimate(targetKg: 104, estimatedOneRmKg: 100),
         lessThan(kBigJumpThreshold),
       );
+    });
+  });
+
+  group('without a bar (DECISIONS 368)', () {
+    test('dumbbells of 14 kg go by their own steps', () {
+      final ramp = buildPrRamp(targetKg: 14, stepKg: 2)!;
+      expect(ramp.warmups.map((s) => s.weightKg), [6, 8, 10, 12]);
+      expect(ramp.achievedTargetKg, 14);
+    });
+
+    test('no weight twice, however many sets were asked for', () {
+      final ramp = buildPrRamp(targetKg: 14, stepKg: 2, warmupSets: 8)!;
+      final weights = [for (final s in ramp.sets) s.weightKg];
+      expect(weights.toSet(), hasLength(weights.length));
+      expect(ramp.sets.last.isAttempt, isTrue);
+    });
+
+    test('a target of one step has nothing to build up from', () {
+      final ramp = buildPrRamp(targetKg: 2, stepKg: 2)!;
+      expect(ramp.warmups, isEmpty);
+      expect(ramp.achievedTargetKg, 2);
+      expect(buildPrRamp(targetKg: 0, stepKg: 2), isNull);
     });
   });
 }

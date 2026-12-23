@@ -46,11 +46,26 @@ void main() {
     expect(ProgressPeriod.year.bucketOf(friday), DateTime(2026, 10));
   });
 
+  test('na middernacht hoort bij de dag ervoor (DECISIONS 368)', () {
+    // Half past midnight on Monday 5 October, and on 1 October.
+    final monday = DateTime(2026, 10, 5, 0, 30);
+    expect(ProgressPeriod.fourWeeks.bucketOf(monday), DateTime(2026, 9, 28));
+    expect(
+      ProgressPeriod.fourWeeks.bucketStarts(monday).last,
+      DateTime(2026, 9, 28),
+    );
+    expect(
+      ProgressPeriod.year.bucketOf(DateTime(2026, 10, 1, 0, 30)),
+      DateTime(2026, 9),
+    );
+    expect(ProgressPeriod.fourWeeks.since(now), DateTime(2026, 9, 14, 4));
+  });
+
   test('weeksUpTo telt het deel van deze week dat voorbij is mee', () {
-    // From Monday 14 September, midnight, to Thursday 8 October, 15:00.
+    // From Monday 14 September, 04:00, to Thursday 8 October, 15:00.
     expect(
       ProgressPeriod.fourWeeks.weeksUpTo(now),
-      closeTo((24 + 15 / 24) / 7, 1e-9),
+      closeTo((24 + 11 / 24) / 7, 1e-9),
     );
   });
 }

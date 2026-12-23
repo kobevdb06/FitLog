@@ -357,7 +357,7 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
 
     // What you skipped is no longer to do.
     final sets = workout.totalSets - workout.skippedSets;
-    final done = workout.completedSets;
+    final done = workout.doneSets;
     final elapsed = DateTime.now()
         .difference(
           DateTime.fromMillisecondsSinceEpoch(workout.workout.startedAt),

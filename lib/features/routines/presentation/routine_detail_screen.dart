@@ -504,7 +504,7 @@ class _Heading extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PageTitle(routine.routine.name, style: theme.textTheme.displaySmall),
+          PageTitle(routine.routine.name),
           const SizedBox(height: AppSpacing.xs),
           Text(
             [

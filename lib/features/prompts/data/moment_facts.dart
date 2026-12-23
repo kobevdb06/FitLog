@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/calc/calendar.dart';
 import '../../../core/calc/milestones.dart';
+import '../../../core/calc/muscle_sets.dart';
 import '../../../core/calc/one_rm.dart';
 import '../../../core/calc/streak.dart';
 import '../../../core/db/dao/recovery_dao.dart';
@@ -338,7 +339,9 @@ Future<LifetimeTotals> lifetimeTotals(AppDatabase db, {String? without}) async {
       .getSingle();
   final dates = [
     for (final row in kept)
-      DateTime.fromMillisecondsSinceEpoch(row.read<int>('started_at')),
+      trainingDay(
+        DateTime.fromMillisecondsSinceEpoch(row.read<int>('started_at')),
+      ),
   ];
   return (
     workouts: kept.length,
@@ -409,7 +412,7 @@ Future<Map<String, Object?>?> _weighing(
   final perWeek = List.filled(12, 0);
   for (final row in sets) {
     final at = DateTime.fromMillisecondsSinceEpoch(row.read<int>('at'));
-    final week = calendarDays(from, at) ~/ 7;
+    final week = calendarDays(from, trainingDay(at)) ~/ 7;
     if (week >= 0 && week < 12) perWeek[week]++;
   }
   return {
@@ -490,25 +493,30 @@ Future<MonthNumbers> monthNumbers(
 }) async {
   int ms(DateTime d) => d.millisecondsSinceEpoch;
   final range = [Variable.withInt(ms(from)), Variable.withInt(ms(to))];
+  // Training by the training day, nights by the calendar (DECISIONS 368).
+  final trained = [
+    Variable.withInt(ms(trainingDayStart(from))),
+    Variable.withInt(ms(trainingDayStart(to))),
+  ];
   final workouts = await db
       .customSelect(
         'SELECT COUNT(*) AS n, COALESCE(SUM(total_volume_kg), 0) AS kg, '
         'COALESCE(SUM(total_sets), 0) AS sets, '
         'COALESCE(SUM(duration_seconds), 0) AS seconds FROM workouts '
         'WHERE ended_at IS NOT NULL AND started_at >= ? AND started_at < ?',
-        variables: range,
+        variables: trained,
       )
       .getSingle();
   final records = await db
       .customSelect(
         'SELECT COUNT(*) AS n FROM personal_records '
         'WHERE achieved_at >= ? AND achieved_at < ?',
-        variables: range,
+        variables: trained,
       )
       .getSingle();
   final muscles = await db
       .customSelect(
-        'SELECT e.primary_muscle AS muscle, COUNT(*) AS n '
+        'SELECT e.primary_muscle AS muscle, $kMuscleSetsSql AS n '
         'FROM workout_sets ws '
         'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
         'JOIN workouts w ON w.id = we.workout_id '
@@ -516,7 +524,7 @@ Future<MonthNumbers> monthNumbers(
         'WHERE w.ended_at IS NOT NULL AND ws.is_completed = 1 '
         'AND ws.set_type != ? AND w.started_at >= ? AND w.started_at < ? '
         'GROUP BY e.primary_muscle ORDER BY n DESC',
-        variables: [Variable.withString(SetType.warmup.wire), ...range],
+        variables: [Variable.withString(SetType.warmup.wire), ...trained],
       )
       .get();
   final weights = [
@@ -545,7 +553,8 @@ Future<MonthNumbers> monthNumbers(
     minutes: workouts.read<int>('seconds') ~/ 60,
     records: records.read<int>('n'),
     muscles: {
-      for (final row in muscles) row.read<String>('muscle'): row.read<int>('n'),
+      for (final row in muscles)
+        row.read<String>('muscle'): row.read<double>('n').round(),
     },
     weightFirst: weights.isEmpty ? null : one(weights.first),
     weightLast: weights.isEmpty ? null : one(weights.last),
@@ -565,8 +574,8 @@ Future<Map<String, Object?>?> _idle(
       )
       .get();
   if (last.isEmpty) return null;
-  final newest = DateTime.fromMillisecondsSinceEpoch(
-    last.first.read<int>('started_at'),
+  DateTime dayOf(QueryRow row) => trainingDay(
+    DateTime.fromMillisecondsSinceEpoch(row.read<int>('started_at')),
   );
   final planned = await db
       .customSelect(
@@ -575,14 +584,12 @@ Future<Map<String, Object?>?> _idle(
       )
       .get();
   return {
-    'days_since': calendarDays(newest, now),
+    'days_since': calendarDays(dayOf(last.first), trainingDay(now)),
     'last_workouts': [
       for (final row in last)
         {
           'name': row.read<String>('name'),
-          'date': MomentSubject.day(
-            DateTime.fromMillisecondsSinceEpoch(row.read<int>('started_at')),
-          ),
+          'date': MomentSubject.day(dayOf(row)),
         },
     ],
     if (planned.isNotEmpty)
@@ -596,9 +603,10 @@ Future<Map<String, Object?>?> _free(
   required bool health,
   required DateTime now,
 }) async {
+  final today = trainingDay(now);
   final facts = await buildWeekFacts(
     db,
-    DateTime(now.year, now.month, now.day - 6),
+    DateTime(today.year, today.month, today.day - 6),
     now: now,
     healthConnect: health,
   );

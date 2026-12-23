@@ -1,4 +1,6 @@
 import 'package:fitlog/app.dart';
+import 'package:fitlog/core/theme/app_theme.dart';
+import 'package:fitlog/core/widgets/rows.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,5 +47,33 @@ void main() {
       await scaleFor(tester, android: 3.0, largeText: true),
       kLargeTextScaleLimit,
     );
+  });
+
+  testWidgets('a title is as large in a bar as on the page (DECISIONS 366)', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 1.3, 1.4, 2.0]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: const Size(360, 780),
+              textScaler: TextScaler.linear(scale),
+            ),
+            child: const Scaffold(
+              appBar: TabHeader(title: 'Trainen'),
+              body: PageTitle('Klaar'),
+            ),
+          ),
+        ),
+      );
+      double size(String text) {
+        final widget = tester.widget<Text>(find.text(text));
+        return widget.textScaler!.scale(widget.style!.fontSize!);
+      }
+
+      expect(size('Klaar'), closeTo(size('Trainen'), 0.01), reason: '$scale');
+    }
   });
 }

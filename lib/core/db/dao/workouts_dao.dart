@@ -5,7 +5,7 @@ import '../../calc/deload.dart';
 import '../../calc/plateau.dart';
 import '../../calc/progression.dart';
 import '../../calc/recovery.dart';
-import '../../calc/set_numbering.dart';
+import '../../calc/schedule.dart';
 import '../../calc/volume.dart';
 import '../database.dart';
 import '../models.dart';
@@ -235,15 +235,24 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
           ),
         );
 
+        // An attempt at a record is not part of doing the session again. With
+        // nothing else to do in it, the exercise gets one ordinary set.
+        final types = [
+          for (final set in from.sets)
+            if (!set.isAttempt) set.setType,
+        ];
+        if (from.hasAttempt && types.every((t) => t == SetType.warmup.wire)) {
+          types.add(SetType.normal.wire);
+        }
         await batch((b) {
-          for (var j = 0; j < from.sets.length; j++) {
+          for (var j = 0; j < types.length; j++) {
             b.insert(
               workoutSetsTable,
               WorkoutSetsTableCompanion.insert(
                 id: _uuid.v4(),
                 workoutExerciseId: weId,
                 sortOrder: j,
-                setType: Value(from.sets[j].setType),
+                setType: Value(types[j]),
               ),
             );
           }
@@ -452,76 +461,192 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
 
   // --- PR attempts ----------------------------------------------------------
 
-  /// Turns a workout exercise into a one-rep-max attempt.
+  /// Puts an attempt at a record in an exercise: the ladder of warm-ups, and
+  /// the attempt after it.
   ///
-  /// The existing sets are replaced by the ladder: every rung is a warm-up
-  /// except the attempt itself, so only the attempt can set a record or count
-  /// towards the volume.
+  /// What you already did stays, in front of the ladder. Only the sets still
+  /// open make way for it (DECISIONS 365).
   Future<void> applyPrRamp({
     required String workoutExerciseId,
-    required double targetKg,
-    required List<({double weightKg, int reps, int restSeconds})> ladder,
+    required List<({double weightKg, int reps})> ladder,
   }) async {
     await transaction(() async {
-      await (delete(
-        workoutSetsTable,
-      )..where((t) => t.workoutExerciseId.equals(workoutExerciseId))).go();
+      await (delete(workoutSetsTable)..where(
+            (t) =>
+                t.workoutExerciseId.equals(workoutExerciseId) &
+                t.isCompleted.equals(false) &
+                t.isSkipped.equals(false) &
+                t.isMissed.equals(false),
+          ))
+          .go();
+      final kept =
+          await (select(workoutSetsTable)
+                ..where((t) => t.workoutExerciseId.equals(workoutExerciseId))
+                ..orderBy([(t) => OrderingTerm.asc(t.sortOrder)]))
+              .get();
 
       await batch((b) {
-        for (var i = 0; i < ladder.length; i++) {
+        for (final (i, set) in kept.indexed) {
+          b.update(
+            workoutSetsTable,
+            WorkoutSetsTableCompanion(sortOrder: Value(i)),
+            where: (t) => t.id.equals(set.id),
+          );
+        }
+        for (final (i, rung) in ladder.indexed) {
           final isAttempt = i == ladder.length - 1;
           b.insert(
             workoutSetsTable,
             WorkoutSetsTableCompanion.insert(
               id: _uuid.v4(),
               workoutExerciseId: workoutExerciseId,
-              sortOrder: i,
+              sortOrder: kept.length + i,
               setType: Value(
                 isAttempt ? SetType.normal.wire : SetType.warmup.wire,
               ),
-              weightKg: Value(ladder[i].weightKg),
-              reps: Value(ladder[i].reps),
+              weightKg: Value(rung.weightKg),
+              reps: Value(rung.reps),
+              isAttempt: Value(isAttempt),
             ),
           );
         }
       });
-
-      await (update(
-        workoutExercisesTable,
-      )..where((t) => t.id.equals(workoutExerciseId))).write(
-        WorkoutExercisesTableCompanion(
-          isPrAttempt: const Value(true),
-          prTargetWeightKg: Value(targetKg),
-          prResult: const Value(null),
-          // The ladder carries its own rests; this is the fallback the
-          // rest bar uses for the attempt.
-          restSeconds: Value(ladder.last.restSeconds),
-        ),
-      );
     });
   }
 
-  /// Records how an attempt ended.
-  Future<void> setPrResult(
-    String workoutExerciseId,
-    PrAttemptResult? result,
-  ) async {
-    await (update(workoutExercisesTable)
-          ..where((t) => t.id.equals(workoutExerciseId)))
-        .write(WorkoutExercisesTableCompanion(prResult: Value(result?.wire)));
-  }
-
-  /// Drops the attempt back to an ordinary exercise, keeping its sets.
-  Future<void> clearPrAttempt(String workoutExerciseId) async {
-    await (update(
-      workoutExercisesTable,
-    )..where((t) => t.id.equals(workoutExerciseId))).write(
-      const WorkoutExercisesTableCompanion(
-        isPrAttempt: Value(false),
-        prTargetWeightKg: Value(null),
-        prResult: Value(null),
-      ),
+  /// One more attempt, after everything already in the exercise.
+  Future<String> addAttempt(
+    String workoutExerciseId, {
+    required double weightKg,
+  }) => transaction(() async {
+    final id = await addSet(workoutExerciseId, weightKg: weightKg, reps: 1);
+    await (update(workoutSetsTable)..where((t) => t.id.equals(id))).write(
+      const WorkoutSetsTableCompanion(isAttempt: Value(true)),
     );
+    return id;
+  });
+
+  /// Makes the attempts still open in an exercise ordinary sets.
+  Future<void> dropOpenAttempts(String workoutExerciseId) =>
+      (update(workoutSetsTable)..where(
+            (t) =>
+                t.workoutExerciseId.equals(workoutExerciseId) &
+                t.isAttempt.equals(true) &
+                t.isCompleted.equals(false) &
+                t.isMissed.equals(false),
+          ))
+          .write(const WorkoutSetsTableCompanion(isAttempt: Value(false)));
+
+  /// Writes how an attempt went, and nothing else: totals and records are the
+  /// caller's.
+  ///
+  /// [at] is when it was lifted, for an answer given on the spot. Left out,
+  /// it is a correction, and the moment stays what it was.
+  Future<void> answerAttempt(
+    String setId,
+    AttemptAnswer answer, {
+    DateTime? at,
+  }) => updateSet(
+    setId,
+    isCompleted: Value(answer == AttemptAnswer.made),
+    isMissed: Value(answer == AttemptAnswer.missed),
+    isSkipped: const Value(false),
+    completedAt: answer == AttemptAnswer.open
+        ? const Value(null)
+        : at == null
+        ? const Value.absent()
+        : Value(at.millisecondsSinceEpoch),
+  );
+
+  /// The heaviest weight that went up for the exercise of [setId], that set
+  /// itself left out: the record an attempt has to beat, or null.
+  Stream<double?> watchBestWithout(String setId) => customSelect(
+    'SELECT MAX(ws.weight_kg) AS best FROM workout_sets ws '
+    'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
+    'WHERE we.exercise_id = (SELECT own.exercise_id FROM workout_exercises own '
+    'JOIN workout_sets s ON s.workout_exercise_id = own.id WHERE s.id = ?) '
+    'AND ws.id != ? AND ws.is_completed = 1 AND ws.set_type != ? '
+    'AND ws.side IS NULL AND ws.weight_kg > 0 AND ws.reps > 0',
+    variables: [
+      Variable.withString(setId),
+      Variable.withString(setId),
+      Variable.withString(SetType.warmup.wire),
+    ],
+    readsFrom: {workoutSetsTable, workoutExercisesTable},
+  ).watchSingle().map((row) => row.readNullable<double>('best'));
+
+  /// Once, from v71: which sets of before were attempts, and which of those
+  /// failed. Returns the exercises whose records have to be worked out again.
+  ///
+  /// The exercise carried both until then. Its singles were its attempts; the
+  /// sets for reps after them were not. What failed is the heaviest single -
+  /// one that ended up ticked off anyway, because that was the only way to
+  /// say you had done it. A single well below the target is the lighter one
+  /// offered after a miss: that one did go up.
+  Future<Set<String>> markOldAttempts() async {
+    final rows = await customSelect(
+      'SELECT ws.id AS id, ws.weight_kg AS kg, we.id AS we_id, '
+      'we.exercise_id AS exercise_id, we.workout_id AS workout_id, '
+      'we.pr_target_weight_kg AS target, we.pr_result AS result '
+      'FROM workout_sets ws '
+      'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
+      "WHERE we.is_pr_attempt = 1 AND ws.set_type != 'warmup' "
+      'AND ws.side IS NULL AND COALESCE(ws.reps, 1) <= 1 '
+      'ORDER BY we.id, ws.sort_order',
+    ).get();
+
+    final singles = <String, List<QueryRow>>{};
+    for (final row in rows) {
+      singles.putIfAbsent(row.read<String>('we_id'), () => []).add(row);
+    }
+
+    final changed = <String>{};
+    for (final sets in singles.values) {
+      var attempts = sets;
+      if (sets.first.readNullable<String>('result') == 'failed') {
+        double kg(QueryRow row) => row.readNullable<double>('kg') ?? 0;
+        var missed = 0;
+        for (var i = 1; i < sets.length; i++) {
+          if (kg(sets[i]) >= kg(sets[missed])) missed = i;
+        }
+        final target = sets.first.readNullable<double>('target') ?? 0;
+        if (kg(sets[missed]) < target * 0.97) {
+          attempts = const [];
+        } else {
+          attempts = sets.sublist(0, missed + 1);
+          await customStatement(
+            'UPDATE workout_sets SET is_missed = 1, is_completed = 0, '
+            'is_skipped = 0 WHERE id = ?',
+            [sets[missed].read<String>('id')],
+          );
+          changed.add(sets[missed].read<String>('exercise_id'));
+          // Its volume and its set go too. In plain SQL, as the step for 65:
+          // a later version may have columns this one does not.
+          await customStatement(
+            'UPDATE workouts SET total_sets = ('
+            'SELECT COUNT(*) FROM workout_sets ws '
+            'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
+            'WHERE we.workout_id = workouts.id AND ws.is_completed = 1 '
+            "AND ws.set_type != 'warmup'), "
+            'total_volume_kg = ('
+            'SELECT COALESCE(SUM(ws.weight_kg * ws.reps), 0) '
+            'FROM workout_sets ws '
+            'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
+            'WHERE we.workout_id = workouts.id AND ws.is_completed = 1 '
+            "AND ws.set_type != 'warmup' AND ws.weight_kg > 0 "
+            'AND ws.reps > 0) WHERE id = ?',
+            [sets[missed].read<String>('workout_id')],
+          );
+        }
+      }
+      for (final set in attempts) {
+        await customStatement(
+          'UPDATE workout_sets SET is_attempt = 1 WHERE id = ?',
+          [set.read<String>('id')],
+        );
+      }
+    }
+    return changed;
   }
 
   /// The heaviest single that has ever been completed for this exercise,
@@ -585,8 +710,9 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     return rows.first.read<double>('volume');
   }
 
-  /// Every completed working set of every finished workout since [since],
-  /// with the exercise and session facts the recovery estimate needs.
+  /// Every completed working set of every finished workout since [since] - and
+  /// every attempt that was missed, which was just as heavy - with the
+  /// exercise and session facts the recovery estimate needs.
   ///
   /// The muscle attribution happens in `core/calc/recovery.dart` rather than
   /// here: secondary muscles are a JSON array in a text column, which SQL
@@ -602,7 +728,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     return customSelect(
       'SELECT w.id AS workout_id, w.started_at AS started_at, '
       'w.perceived_effort AS perceived_effort, '
-      'we.exercise_id AS exercise_id, we.is_pr_attempt AS is_pr_attempt, '
+      'we.exercise_id AS exercise_id, ws.is_attempt AS is_attempt, '
       'e.name AS exercise_name, e.primary_muscle AS primary_muscle, '
       'e.secondary_muscles AS secondary_muscles, e.category AS category, '
       'ws.weight_kg AS weight_kg, ws.reps AS reps, ws.rpe AS rpe, '
@@ -611,7 +737,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
       'JOIN workouts w ON w.id = we.workout_id '
       'JOIN exercises e ON e.id = we.exercise_id '
-      'WHERE ws.is_completed = 1 AND ws.set_type != ? '
+      'WHERE (ws.is_completed = 1 OR ws.is_missed = 1) AND ws.set_type != ? '
       'AND w.ended_at IS NOT NULL AND w.started_at >= ? '
       'ORDER BY w.started_at',
       variables: [
@@ -643,7 +769,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
           ),
           category: ExerciseCategory.fromWire(row.read<String>('category')),
           setType: SetType.fromWire(row.read<String>('set_type')),
-          isPrAttempt: row.read<int>('is_pr_attempt') == 1,
+          isPrAttempt: row.read<bool>('is_attempt'),
           effort: PerceivedEffort.fromWire(
             row.readNullable<String>('perceived_effort'),
           ),
@@ -667,7 +793,8 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     return customSelect(
       'SELECT w.id AS workout_id, w.started_at AS started_at, '
       'w.is_deload AS is_deload, w.is_light AS is_light, '
-      'we.exercise_id AS exercise_id, e.primary_muscle AS primary_muscle, '
+      'we.exercise_id AS exercise_id, e.name AS exercise_name, '
+      'e.primary_muscle AS primary_muscle, '
       'e.category AS category, ws.weight_kg AS weight_kg, ws.reps AS reps, '
       'ws.duration_seconds AS duration_seconds, ws.side AS side '
       'FROM workout_sets ws '
@@ -698,6 +825,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
           startedAt: DateTime.fromMillisecondsSinceEpoch(
             row.read<int>('started_at'),
           ),
+          exerciseName: row.read<String>('exercise_name'),
           exerciseId: row.read<String>('exercise_id'),
           primaryMuscle: row.read<String>('primary_muscle'),
           category: ExerciseCategory.fromWire(row.read<String>('category')),
@@ -844,6 +972,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     Value<bool> isCompleted = const Value.absent(),
     Value<int?> completedAt = const Value.absent(),
     Value<bool> isSkipped = const Value.absent(),
+    Value<bool> isMissed = const Value.absent(),
   }) async {
     await (update(workoutSetsTable)..where((t) => t.id.equals(setId))).write(
       WorkoutSetsTableCompanion(
@@ -856,6 +985,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
         isCompleted: isCompleted,
         completedAt: completedAt,
         isSkipped: isSkipped,
+        isMissed: isMissed,
       ),
     );
   }
@@ -925,6 +1055,10 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
   /// the exercise over therefore changes what the previous column shows, which
   /// is the point - a one-armed 15 kg has nothing to say about a two-handed
   /// 30 kg.
+  ///
+  /// An attempt at a record is not among them, made or missed: one heavy
+  /// single is not what the sets of today go by. A session with nothing but
+  /// an attempt in it is looked past, to the one before.
   Future<List<WorkoutSetRow>> previousSetsFor(
     String exerciseId, {
     String? excludingWorkoutId,
@@ -939,14 +1073,20 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       'AND w.is_deload = 0 '
       'AND (? IS NULL OR w.id != ?) '
       'AND we.is_unilateral = ? '
+      'AND (NOT EXISTS (SELECT 1 FROM workout_sets a '
+      'WHERE a.workout_exercise_id = we.id AND a.is_attempt = 1) '
+      'OR EXISTS (SELECT 1 FROM workout_sets o '
+      'WHERE o.workout_exercise_id = we.id AND o.is_attempt = 0 '
+      'AND o.set_type != ?)) '
       'ORDER BY w.started_at DESC LIMIT 1',
       variables: [
         Variable.withString(exerciseId),
         Variable<String>(excludingWorkoutId),
         Variable<String>(excludingWorkoutId),
         Variable.withInt(side == null ? 0 : 1),
+        Variable.withString(SetType.warmup.wire),
       ],
-      readsFrom: {workoutExercisesTable, workoutsTable},
+      readsFrom: {workoutSetsTable, workoutExercisesTable, workoutsTable},
     ).get();
     if (rows.isEmpty) return const [];
 
@@ -956,6 +1096,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
             (t) =>
                 t.workoutExerciseId.equals(weId) &
                 t.setType.equals(SetType.warmup.wire).not() &
+                t.isAttempt.equals(false) &
                 (side == null ? t.side.isNull() : t.side.equals(side.wire)),
           )
           ..orderBy([(t) => OrderingTerm.asc(t.sortOrder)]))
@@ -1207,10 +1348,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     if (workout == null) return;
 
     for (final exercise in workout.exercises) {
-      final labels = labelSetsWithSides([
-        for (final s in exercise.sets)
-          (SetType.fromWire(s.setType), SetSide.fromWire(s.side)),
-      ]);
+      final labels = labelsOf(exercise.sets);
       final previous = <SetSide?, List<WorkoutSetRow>>{};
       for (final side in {for (final l in labels) l.side}) {
         previous[side] = await previousSetsFor(
@@ -1284,6 +1422,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
           (t) =>
               t.workoutExerciseId.equals(workoutExerciseId) &
               t.isCompleted.equals(false) &
+              t.isMissed.equals(false) &
               t.isSkipped.equals(!skipped),
         ))
         .write(WorkoutSetsTableCompanion(isSkipped: Value(skipped)));
@@ -1308,11 +1447,10 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
               .get();
 
       // A skipped set is settled, the same as a completed one: you already
-      // said what happened to it, so switching sides leaves it alone.
-      final done = existing.where((s) => s.isCompleted || s.isSkipped).toList();
-      final open = existing
-          .where((s) => !s.isCompleted && !s.isSkipped)
-          .toList();
+      // said what happened to it, so switching sides leaves it alone. So is
+      // an attempt at a record, which is always done with both.
+      final done = existing.where((s) => s.isSettled || s.isAttempt).toList();
+      final open = existing.where((s) => !s.isSettled && !s.isAttempt).toList();
 
       // Warm-ups stay one per pair: warming up an arm at a time is still one
       // warm-up.
@@ -1331,6 +1469,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       await (delete(workoutSetsTable)..where(
             (t) =>
                 t.workoutExerciseId.equals(workoutExerciseId) &
+                t.isAttempt.equals(false) &
                 t.isCompleted.equals(false) &
                 t.isSkipped.equals(false),
           ))
@@ -1459,7 +1598,8 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
   /// [discardPending] removes every set that was never checked off; keeping
   /// them stores them as incomplete. A set you deliberately skipped is never
   /// removed either way: throwing it out would erase the very thing it was
-  /// marked for, which is telling you next time that you left it out.
+  /// marked for, which is telling you next time that you left it out. Nor is
+  /// an attempt you missed: that was lifted.
   Future<void> finishWorkout(
     String workoutId, {
     required bool discardPending,
@@ -1476,7 +1616,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       if (discardPending) {
         await customStatement(
           'DELETE FROM workout_sets WHERE is_completed = 0 AND '
-          'is_skipped = 0 AND workout_exercise_id IN '
+          'is_skipped = 0 AND is_missed = 0 AND workout_exercise_id IN '
           '(SELECT id FROM workout_exercises WHERE workout_id = ?)',
           [workoutId],
         );
@@ -1630,9 +1770,12 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       for (final e in draft.exercises)
         (
           exercise: e,
-          // A new session holds only what was done. In one that was there, a
-          // set left open or skipped says something, and stays.
-          sets: draft.isNew ? e.sets.where((s) => s.isDone).toList() : e.sets,
+          // A new session holds only what was done, an attempt you missed
+          // among it. In one that was there, a set left open or skipped says
+          // something, and stays.
+          sets: draft.isNew
+              ? e.sets.where((s) => s.isDone || s.isMissed).toList()
+              : e.sets,
         ),
     ].where((e) => e.sets.isNotEmpty).toList();
     final groups = <int, int>{};
@@ -1701,6 +1844,8 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
               rpe: Value(s.rpe),
               isCompleted: Value(s.isDone),
               isSkipped: Value(s.isSkipped),
+              isAttempt: Value(s.isAttempt),
+              isMissed: Value(s.isMissed),
             ),
           );
         } else {
@@ -1715,8 +1860,11 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
               distanceM: Value(s.distanceM),
               rpe: Value(s.rpe),
               isCompleted: Value(s.isDone),
-              completedAt: s.isDone ? const Value.absent() : const Value(null),
+              completedAt: s.isDone || s.isMissed
+                  ? const Value.absent()
+                  : const Value(null),
               isSkipped: Value(s.isSkipped),
+              isMissed: Value(s.isMissed),
             ),
           );
         }
@@ -2013,8 +2161,10 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     final r = rows.first;
 
     final weekday = await customSelect(
-      // strftime('%w') gives 0 = Sunday .. 6 = Saturday.
-      "SELECT CAST(strftime('%w', started_at / 1000, 'unixepoch', 'localtime') "
+      // strftime('%w') gives 0 = Sunday .. 6 = Saturday. Four hours back: the
+      // training day (kDayStartHour).
+      "SELECT CAST(strftime('%w', started_at / 1000 - $kDayStartHour * 3600, "
+      "'unixepoch', 'localtime') "
       'AS INTEGER) AS wd, COUNT(*) AS n FROM workouts '
       'WHERE ended_at IS NOT NULL GROUP BY wd ORDER BY n DESC LIMIT 1',
       readsFrom: {workoutsTable},
@@ -2117,33 +2267,23 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
-  /// The start timestamps of every finished workout, oldest first. The streak
-  /// calculation works on this list.
-  Future<List<DateTime>> finishedWorkoutDates() async {
-    final rows = await customSelect(
-      'SELECT started_at FROM workouts WHERE ended_at IS NOT NULL '
-      'ORDER BY started_at ASC',
-      readsFrom: {workoutsTable},
-    ).get();
-    return rows
-        .map(
-          (r) => DateTime.fromMillisecondsSinceEpoch(r.read<int>('started_at')),
-        )
-        .toList();
-  }
+  /// The training day of every finished workout, oldest first: at midnight,
+  /// and the day before for a session begun before four in the morning, as
+  /// on Start (DECISIONS 368). The streak works on this list.
+  Future<List<DateTime>> finishedWorkoutDates() => _finishedDaysQuery().get();
 
-  Stream<List<DateTime>> watchFinishedWorkoutDates() {
+  Stream<List<DateTime>> watchFinishedWorkoutDates() =>
+      _finishedDaysQuery().watch();
+
+  Selectable<DateTime> _finishedDaysQuery() {
     return customSelect(
       'SELECT started_at FROM workouts WHERE ended_at IS NOT NULL '
       'ORDER BY started_at ASC',
       readsFrom: {workoutsTable},
-    ).watch().map(
-      (rows) => rows
-          .map(
-            (r) =>
-                DateTime.fromMillisecondsSinceEpoch(r.read<int>('started_at')),
-          )
-          .toList(),
+    ).map(
+      (r) => trainingDay(
+        DateTime.fromMillisecondsSinceEpoch(r.read<int>('started_at')),
+      ),
     );
   }
 }

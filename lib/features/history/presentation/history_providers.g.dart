@@ -300,12 +300,14 @@ final class WorkoutDetailFamily extends $Family
   String toString() => r'workoutDetailProvider';
 }
 
-/// Every finished workout inside one month, for the calendar.
+/// Every finished workout of the training days of one month, for the
+/// calendar.
 
 @ProviderFor(workoutsInMonth)
 final workoutsInMonthProvider = WorkoutsInMonthFamily._();
 
-/// Every finished workout inside one month, for the calendar.
+/// Every finished workout of the training days of one month, for the
+/// calendar.
 
 final class WorkoutsInMonthProvider
     extends
@@ -315,7 +317,8 @@ final class WorkoutsInMonthProvider
           Stream<List<WorkoutRow>>
         >
     with $FutureModifier<List<WorkoutRow>>, $StreamProvider<List<WorkoutRow>> {
-  /// Every finished workout inside one month, for the calendar.
+  /// Every finished workout of the training days of one month, for the
+  /// calendar.
   WorkoutsInMonthProvider._({
     required WorkoutsInMonthFamily super.from,
     required (int, int) super.argument,
@@ -360,9 +363,10 @@ final class WorkoutsInMonthProvider
   }
 }
 
-String _$workoutsInMonthHash() => r'5895a7a4aed6c551cb4461d7c946cc8c2edcb896';
+String _$workoutsInMonthHash() => r'32a54971f038da6199fe10ea95e1d5adba8c0edb';
 
-/// Every finished workout inside one month, for the calendar.
+/// Every finished workout of the training days of one month, for the
+/// calendar.
 
 final class WorkoutsInMonthFamily extends $Family
     with $FunctionalFamilyOverride<Stream<List<WorkoutRow>>, (int, int)> {
@@ -375,7 +379,8 @@ final class WorkoutsInMonthFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Every finished workout inside one month, for the calendar.
+  /// Every finished workout of the training days of one month, for the
+  /// calendar.
 
   WorkoutsInMonthProvider call(int year, int month) =>
       WorkoutsInMonthProvider._(argument: (year, month), from: this);
@@ -384,12 +389,12 @@ final class WorkoutsInMonthFamily extends $Family
   String toString() => r'workoutsInMonthProvider';
 }
 
-/// The dates of every finished workout, used by the streak.
+/// The training day of every finished workout, used by the streak.
 
 @ProviderFor(finishedWorkoutDates)
 final finishedWorkoutDatesProvider = FinishedWorkoutDatesProvider._();
 
-/// The dates of every finished workout, used by the streak.
+/// The training day of every finished workout, used by the streak.
 
 final class FinishedWorkoutDatesProvider
     extends
@@ -399,7 +404,7 @@ final class FinishedWorkoutDatesProvider
           Stream<List<DateTime>>
         >
     with $FutureModifier<List<DateTime>>, $StreamProvider<List<DateTime>> {
-  /// The dates of every finished workout, used by the streak.
+  /// The training day of every finished workout, used by the streak.
   FinishedWorkoutDatesProvider._()
     : super(
         from: null,

@@ -5,10 +5,11 @@ import 'package:fitlog/core/db/enums.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // Thursday 8 October 2026, 15:00. Four weeks back is Monday 14 September;
-  // the stretch as long before that begins on 20 August at 09:00.
+  // Thursday 8 October 2026, 15:00. Four weeks back is Monday 14 September
+  // at 04:00, when that training day begins; the stretch as long before that
+  // begins on 20 August at 17:00.
   final now = DateTime(2026, 10, 8, 15);
-  const weeks = (24 + 15 / 24) / 7;
+  const weeks = (24 + 11 / 24) / 7;
 
   List<ProgressSet> sets(String muscle, DateTime at, int count) => [
     for (var i = 0; i < count; i++)
@@ -64,6 +65,27 @@ void main() {
     expect(laggingBehind(2.7, 4), isTrue);
     expect(laggingBehind(2.9, 4), isFalse);
     expect(laggingBehind(2.7, 3.9), isFalse);
+  });
+
+  test('links en rechts zijn samen één set (DECISIONS 368)', () {
+    final result = muscleSetsPerWeek(
+      [
+        for (final side in ['left', 'right', 'left', 'right', 'left', 'right'])
+          ProgressSet(
+            workoutId: 'w',
+            startedAt: DateTime(2026, 10, 1, 18),
+            exerciseId: 'curl',
+            primaryMuscle: 'biceps',
+            category: ExerciseCategory.dumbbell,
+            weightKg: 12,
+            reps: 10,
+            side: side,
+          ),
+      ],
+      period: ProgressPeriod.fourWeeks,
+      now: now,
+    );
+    expect(result.single.perWeek, closeTo(3 / weeks, 1e-9));
   });
 
   group('rond een deloadweek', () {

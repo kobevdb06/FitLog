@@ -15,6 +15,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/muscle_bars.dart';
 import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settled.dart';
 import '../../../routing/routes.dart';
 import '../../history/presentation/history_providers.dart';
 import '../../photos/presentation/photo_providers.dart';
@@ -47,16 +48,31 @@ class ProgressScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const _PeriodPicker(),
-            _MainLifts(period: period),
-            // What went up, then what did not: only there while something has
-            // stalled.
-            const PlateauSection(),
-            const SizedBox(height: AppSpacing.xl),
-            _Training(period: period),
-            const SizedBox(height: AppSpacing.sm + 2),
-            _MuscleSets(period: period),
-            const _NutritionProgress(),
-            _More(period: period),
+            // The pill goes at once; the page under it changes in one go,
+            // when the numbers of the new period are all there.
+            Settled<ProgressPeriod>(
+              wanted: period,
+              needs: (ref, period) => [
+                ref.watch(mainLiftsProvider(period)),
+                ref.watch(trainingBucketsProvider(period)),
+                ref.watch(muscleSetsProvider(period)),
+              ],
+              builder: (context, _, period) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SmoothHeight(child: _MainLifts(period: period)),
+                  // What went up, then what did not: only there while
+                  // something has stalled.
+                  const PlateauSection(),
+                  const SizedBox(height: AppSpacing.xl),
+                  SmoothHeight(child: _Training(period: period)),
+                  const SizedBox(height: AppSpacing.sm + 2),
+                  SmoothHeight(child: _MuscleSets(period: period)),
+                  const _NutritionProgress(),
+                  _More(period: period),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -103,7 +119,7 @@ class _MainLifts extends ConsumerWidget {
     final theme = Theme.of(context);
     final lifts = ref.watch(mainLiftsProvider(period)).value;
     // Nothing until the first answer, rather than the empty text flashing
-    // by on every change of period.
+    // by.
     if (lifts == null) return const SizedBox.shrink();
 
     if (lifts.isEmpty) {
@@ -141,7 +157,12 @@ class _MainLifts extends ConsumerWidget {
           'Hoofdoefeningen',
           // What the kilos are, once for all of them. Repetitions and a time
           // say what they are by their unit.
-          note: lifts.any((l) => l.trend.measure == ProgressMeasure.oneRm)
+          note:
+              lifts.any(
+                (l) =>
+                    l.trend.measure == ProgressMeasure.oneRm ||
+                    l.trend.measure == ProgressMeasure.loadedOneRm,
+              )
               ? 'geschatte 1RM'
               : null,
           padding: const EdgeInsets.fromLTRB(
@@ -195,6 +216,7 @@ class _LiftRow extends ConsumerWidget {
     final trend = lift.trend;
     final what = switch (trend.measure) {
       ProgressMeasure.oneRm => 'Geschatte 1RM',
+      ProgressMeasure.loadedOneRm => 'Geschatte 1RM met je lichaam',
       ProgressMeasure.reps => 'Meeste herhalingen',
       ProgressMeasure.hold => 'Langste tijd',
     };
@@ -287,7 +309,8 @@ class _LiftRow extends ConsumerWidget {
     ProgressMeasure measure,
     double value,
   ) => switch (measure) {
-    ProgressMeasure.oneRm => formatters.estimateValue(value),
+    ProgressMeasure.oneRm ||
+    ProgressMeasure.loadedOneRm => formatters.estimateValue(value),
     _ => value.round(),
   };
 
@@ -297,7 +320,7 @@ class _LiftRow extends ConsumerWidget {
     ProgressMeasure measure,
     int shown,
   ) => switch (measure) {
-    ProgressMeasure.oneRm =>
+    ProgressMeasure.oneRm || ProgressMeasure.loadedOneRm =>
       '${formatters.count(shown)} ${formatters.weightUnitLabel}',
     ProgressMeasure.reps => '$shown reps',
     ProgressMeasure.hold => Formatters.minutesSeconds(shown),
@@ -571,6 +594,7 @@ class _NutritionProgress extends ConsumerWidget {
                   style: description,
                 ),
                 ...intake.when(
+                  skipLoadingOnReload: true,
                   data: (days) {
                     final labels = [
                       for (final day in days) Formatters.dayMonth(day.date),

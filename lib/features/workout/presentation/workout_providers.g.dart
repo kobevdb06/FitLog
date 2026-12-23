@@ -200,9 +200,9 @@ final class WorkoutRecordSetIdsProvider
         $FunctionalProvider<
           AsyncValue<Set<String>>,
           Set<String>,
-          FutureOr<Set<String>>
+          Stream<Set<String>>
         >
-    with $FutureModifier<Set<String>>, $FutureProvider<Set<String>> {
+    with $FutureModifier<Set<String>>, $StreamProvider<Set<String>> {
   /// The set ids in this workout that produced a personal record.
   WorkoutRecordSetIdsProvider._({
     required WorkoutRecordSetIdsFamily super.from,
@@ -227,12 +227,12 @@ final class WorkoutRecordSetIdsProvider
 
   @$internal
   @override
-  $FutureProviderElement<Set<String>> $createElement(
+  $StreamProviderElement<Set<String>> $createElement(
     $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
+  ) => $StreamProviderElement(pointer);
 
   @override
-  FutureOr<Set<String>> create(Ref ref) {
+  Stream<Set<String>> create(Ref ref) {
     final argument = this.argument as String;
     return workoutRecordSetIds(ref, argument);
   }
@@ -249,12 +249,12 @@ final class WorkoutRecordSetIdsProvider
 }
 
 String _$workoutRecordSetIdsHash() =>
-    r'e17e7f1361ca7c8e46f89dd4e449dac6db1a98b5';
+    r'2fbc5a98ddab70cbef2299f5ecb1a77b3c8b03d2';
 
 /// The set ids in this workout that produced a personal record.
 
 final class WorkoutRecordSetIdsFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<Set<String>>, String> {
+    with $FunctionalFamilyOverride<Stream<Set<String>>, String> {
   WorkoutRecordSetIdsFamily._()
     : super(
         retry: null,

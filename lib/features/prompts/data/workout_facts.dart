@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/db/database.dart';
+import '../../../core/db/models.dart';
 
 /// A finished workout as the coach is given it after the summary opens: set
 /// by set, with what the routine asked and what each exercise was the time
@@ -57,7 +58,9 @@ Future<Map<String, Object?>?> buildWorkoutFacts(
             for (final set in item.sets)
               {
                 'type': set.setType,
-                'status': set.isCompleted
+                'status': set.isMissed
+                    ? 'missed'
+                    : set.isCompleted
                     ? 'done'
                     : set.isSkipped
                     ? 'skipped'
@@ -83,6 +86,12 @@ Map<String, Object?> _numbers(WorkoutSetRow set) => {
   'meters': ?set.distanceM,
   'rpe': ?set.rpe,
   'side': ?set.side,
+  if (set.isAttempt)
+    'pr_attempt': switch (set.attemptAnswer) {
+      AttemptAnswer.made => 'made',
+      AttemptAnswer.missed => 'missed',
+      AttemptAnswer.open => 'open',
+    },
 };
 
 /// What the session's routine asks per exercise: the most repetitions of
@@ -138,7 +147,8 @@ Future<Map<String, Object?>?> lastTimeOf(
   final sets = await db
       .customSelect(
         'SELECT * FROM workout_sets WHERE workout_exercise_id = ? '
-        'AND set_type != ? AND is_completed = 1 ORDER BY sort_order',
+        'AND set_type != ? AND (is_completed = 1 OR is_missed = 1) '
+        'ORDER BY sort_order',
         variables: [
           Variable.withString(found.read<String>('we_id')),
           Variable.withString(SetType.warmup.wire),

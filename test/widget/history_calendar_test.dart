@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/theme/app_colors.dart';
+import 'package:fitlog/core/formatting/formatters.dart';
 import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/features/history/presentation/history_screen.dart';
 import 'package:flutter/material.dart';
@@ -70,7 +71,7 @@ void main() {
     await tester.pumpWidget(
       wrapWithContainer(container, const HistoryScreen(), theme: theme),
     );
-    await tester.pumpAndSettle();
+    await settleAll(tester);
   }
 
   testWidgets('a day you trained reads at 4.5:1 in light mode too '
@@ -114,9 +115,9 @@ void main() {
     // leave it a few pixels below the screen: how far depends on how many
     // weeks this month's calendar has.
     await tester.ensureVisible(more);
-    await tester.pumpAndSettle();
+    await settleAll(tester);
     await tester.tap(more);
-    await tester.pumpAndSettle();
+    await settleAll(tester);
     await tester.scrollUntilVisible(find.text('S0'), 400, scrollable: list);
     expect(find.text('S0'), findsOneWidget);
     expect(find.text('Oudere trainingen tonen'), findsNothing);
@@ -139,7 +140,7 @@ void main() {
     await pump(tester);
 
     await tester.tap(find.byIcon(Icons.more_vert));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
 
     for (final (icon, label) in [
       (Icons.replay, 'Opnieuw doen'),
@@ -157,13 +158,40 @@ void main() {
     }
   });
 
+  testWidgets('half past midnight is still the evening before '
+      '(DECISIONS 368)', (tester) async {
+    await session('Laat', DateTime(now.year, now.month, 13, 0, 30));
+    await pump(tester);
+
+    await tester.tap(find.text('12'));
+    await settleAll(tester);
+    expect(find.text('Laat'), findsOneWidget);
+    expect(find.text('Alles'), findsOneWidget);
+  });
+
+  testWidgets('a swipe goes to another month', (tester) async {
+    await session('Push A', first);
+    await pump(tester);
+
+    final before = Formatters.capitalised(
+      Formatters.monthYear(DateTime(now.year, now.month - 1)),
+    );
+    expect(find.text(before), findsNothing);
+    await tester.drag(find.text('15').first, const Offset(200, 0));
+    await settleAll(tester);
+    expect(find.text(before), findsOneWidget);
+    await tester.drag(find.text('15').first, const Offset(-200, 0));
+    await settleAll(tester);
+    expect(find.text(before), findsNothing);
+  });
+
   testWidgets('tapping a day leaves only that day', (tester) async {
     await session('Push A', first);
     await session('Benen', second);
     await pump(tester);
 
     await tester.tap(find.text('${first.day}'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
 
     expect(find.text('Push A'), findsOneWidget);
     expect(find.text('Benen'), findsNothing);
@@ -176,9 +204,9 @@ void main() {
     await pump(tester);
 
     await tester.tap(find.text('${first.day}'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
     await tester.tap(find.text('${first.day}'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
 
     expect(find.text('Benen'), findsOneWidget);
     expect(find.text('Alles'), findsNothing);
@@ -190,9 +218,9 @@ void main() {
     await pump(tester);
 
     await tester.tap(find.text('${first.day}'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
     await tester.tap(find.text('Alles'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
 
     expect(find.text('Benen'), findsOneWidget);
   });
@@ -204,7 +232,7 @@ void main() {
     await pump(tester);
 
     await tester.tap(find.text('${first.day}'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
 
     expect(find.text('Ochtend'), findsOneWidget);
     expect(find.text('Avond'), findsOneWidget);
@@ -218,7 +246,7 @@ void main() {
     // A day that has nothing on it: tapping it must not empty the list.
     final empty = first.day == 6 ? 7 : 6;
     await tester.tap(find.text('$empty'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
 
     expect(find.text('Alles'), findsNothing);
     expect(find.text('Push A'), findsOneWidget);
@@ -230,9 +258,9 @@ void main() {
     await pump(tester);
 
     await tester.tap(find.text('${first.day}'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
     await tester.tap(find.byIcon(Icons.chevron_left));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
 
     expect(
       find.text('Alles'),

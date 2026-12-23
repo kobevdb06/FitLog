@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'deload.dart';
 import 'plateau.dart';
 import 'progress_period.dart';
+import 'schedule.dart';
 
 /// Below this many sets a week as usual, a muscle is not called lagging.
 const double kLaggingFrom = 4;
@@ -20,6 +21,11 @@ const double kLaggingShare = 0.7;
 /// muscle you trained once a month is not lagging the week you skip it.
 bool laggingBehind(double sets, double usual) =>
     usual >= kLaggingFrom && sets < usual * kLaggingShare;
+
+/// The sets of a muscle in SQL, over `workout_sets ws`: what
+/// [ProgressSet.muscleSets] adds up to.
+const String kMuscleSetsSql =
+    'SUM(CASE WHEN ws.side IS NULL THEN 1.0 ELSE 0.5 END)';
 
 /// One muscle over a period, against the stretch as long right before it.
 class MuscleSets {
@@ -53,7 +59,7 @@ List<MuscleSets> muscleSetsPerWeek(
   required ProgressPeriod period,
   required DateTime now,
 }) {
-  final start = period.start(now);
+  final start = period.since(now);
   final before = start.subtract(now.difference(start));
   final weeks = period.weeksUpTo(now);
   if (weeks <= 0) return const [];
@@ -65,16 +71,16 @@ List<MuscleSets> muscleSetsPerWeek(
   // its own is no rest: it counts (DECISIONS 269).
   final rested = <DateTime>{
     for (final set in sets)
-      if (set.isDeload && !set.isLight) weekOf(set.startedAt),
+      if (set.isDeload && !set.isLight) weekOf(trainingDay(set.startedAt)),
   };
 
-  final during = <String, int>{};
-  final earlier = <String, int>{};
+  final during = <String, double>{};
+  final earlier = <String, double>{};
   for (final set in sets) {
     if (set.startedAt.isAfter(now) || set.startedAt.isBefore(before)) continue;
-    if (rested.contains(weekOf(set.startedAt))) continue;
+    if (rested.contains(weekOf(trainingDay(set.startedAt)))) continue;
     final into = set.startedAt.isBefore(start) ? earlier : during;
-    into[set.primaryMuscle] = (into[set.primaryMuscle] ?? 0) + 1;
+    into[set.primaryMuscle] = (into[set.primaryMuscle] ?? 0) + set.muscleSets;
   }
 
   // Only the part of a rested week inside the stretch comes off: a deload
@@ -82,8 +88,11 @@ List<MuscleSets> muscleSetsPerWeek(
   // the three before were divided by too little (DECISIONS 269).
   double restedWeeks(DateTime from, DateTime until) {
     var minutes = 0;
-    for (final week in rested) {
-      final end = DateTime(week.year, week.month, week.day + 7);
+    for (final monday in rested) {
+      final week = trainingDayStart(monday);
+      final end = trainingDayStart(
+        DateTime(monday.year, monday.month, monday.day + 7),
+      );
       final a = week.isAfter(from) ? week : from;
       final b = end.isBefore(until) ? end : until;
       if (b.isAfter(a)) minutes += b.difference(a).inMinutes;

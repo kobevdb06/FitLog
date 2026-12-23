@@ -63,7 +63,7 @@ final class PrBaselineProvider
   }
 }
 
-String _$prBaselineHash() => r'39214f05a048e97197603323192a5cf37d909882';
+String _$prBaselineHash() => r'f6f888dc45ba31190ec6e8b2dd783b6876f1d273';
 
 final class PrBaselineFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<PrBaseline>, String> {
@@ -81,6 +81,89 @@ final class PrBaselineFamily extends $Family
 
   @override
   String toString() => r'prBaselineProvider';
+}
+
+/// The heaviest weight that went up for the exercise of the attempt [setId],
+/// that attempt itself left out: what it has to beat.
+
+@ProviderFor(attemptRecord)
+final attemptRecordProvider = AttemptRecordFamily._();
+
+/// The heaviest weight that went up for the exercise of the attempt [setId],
+/// that attempt itself left out: what it has to beat.
+
+final class AttemptRecordProvider
+    extends $FunctionalProvider<AsyncValue<double?>, double?, Stream<double?>>
+    with $FutureModifier<double?>, $StreamProvider<double?> {
+  /// The heaviest weight that went up for the exercise of the attempt [setId],
+  /// that attempt itself left out: what it has to beat.
+  AttemptRecordProvider._({
+    required AttemptRecordFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'attemptRecordProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$attemptRecordHash();
+
+  @override
+  String toString() {
+    return r'attemptRecordProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<double?> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<double?> create(Ref ref) {
+    final argument = this.argument as String;
+    return attemptRecord(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is AttemptRecordProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$attemptRecordHash() => r'c2b2b7a9ee5ebdcac25b4fcd981ee606ec1d7a59';
+
+/// The heaviest weight that went up for the exercise of the attempt [setId],
+/// that attempt itself left out: what it has to beat.
+
+final class AttemptRecordFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<double?>, String> {
+  AttemptRecordFamily._()
+    : super(
+        retry: null,
+        name: r'attemptRecordProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The heaviest weight that went up for the exercise of the attempt [setId],
+  /// that attempt itself left out: what it has to beat.
+
+  AttemptRecordProvider call(String setId) =>
+      AttemptRecordProvider._(argument: setId, from: this);
+
+  @override
+  String toString() => r'attemptRecordProvider';
 }
 
 @ProviderFor(prAttemptActions)

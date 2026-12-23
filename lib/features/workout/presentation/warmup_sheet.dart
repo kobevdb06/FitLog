@@ -9,25 +9,31 @@ import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
 
-/// Proposes the four warm-up sets that lead up to a working weight, and can
-/// insert them in front of the exercise.
+/// Proposes the warm-up sets that lead up to a working weight, and can insert
+/// them in front of the exercise.
 class WarmupSheet extends ConsumerStatefulWidget {
-  const WarmupSheet({super.key, required this.workWeightKg});
+  const WarmupSheet({super.key, required this.workWeightKg, this.stepKg});
 
   /// Returns the sets the user accepted, or null when they backed out.
   static Future<List<({double weightKg, int reps})>?> show(
     BuildContext context, {
     required double workWeightKg,
+    double? stepKg,
   }) {
     return showModalBottomSheet<List<({double weightKg, int reps})>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => WarmupSheet(workWeightKg: workWeightKg),
+      builder: (context) =>
+          WarmupSheet(workWeightKg: workWeightKg, stepKg: stepKg),
     );
   }
 
   final double workWeightKg;
+
+  /// How far apart the weights of the exercise are; null for a bar, which
+  /// goes by its plates.
+  final double? stepKg;
 
   @override
   ConsumerState<WarmupSheet> createState() => _WarmupSheetState();
@@ -46,6 +52,7 @@ class _WarmupSheetState extends ConsumerState<WarmupSheet> {
       workWeightKg: _workWeightKg,
       barKg: setup.barKg,
       availablePlatesKg: setup.platesKg,
+      stepKg: widget.stepKg,
     );
 
     return Padding(
@@ -96,7 +103,11 @@ class _WarmupSheetState extends ConsumerState<WarmupSheet> {
           ),
           const SizedBox(height: AppSpacing.lg),
           if (sets.isEmpty)
-            const InfoBanner(message: 'Vul eerst een werkgewicht in.')
+            InfoBanner(
+              message: _workWeightKg <= 0
+                  ? 'Vul eerst een werkgewicht in.'
+                  : 'Dit gewicht is te licht om naar op te bouwen.',
+            )
           else
             for (final set in sets)
               Padding(

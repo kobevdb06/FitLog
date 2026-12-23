@@ -1048,38 +1048,19 @@ void main() {
       expect(find.text('Warming-up berekenen'), findsNothing);
     });
 
-    testWidgets('een PR-poging vraagt eerst, als er al sets afgevinkt zijn', (
-      tester,
-    ) async {
-      // The ladder replaces every set, the ones ticked off too: three sets
-      // of work went from the log without a word (DECISIONS 281).
-      final set = (await db.workoutsDao.getWorkoutDetail(workoutId))!
-          .exercises
-          .single
-          .sets
-          .single;
-      await db.workoutsDao.updateSet(set.id, reps: const Value(8));
-      await (db.update(db.workoutSetsTable)..where((t) => t.id.equals(set.id)))
-          .write(const WorkoutSetsTableCompanion(isCompleted: Value(true)));
+    testWidgets('met een poging erin staat er geen tweede manier om er een te '
+        'maken', (tester) async {
+      await (db.update(db.workoutSetsTable)..where((t) => t.id.equals(setId)))
+          .write(const WorkoutSetsTableCompanion(isAttempt: Value(true)));
       await openMenu(tester);
 
+      expect(find.text('Poging niet gelukt'), findsNothing);
+      expect(find.text('Poging afbreken'), findsNothing);
       await tester.tap(find.text('Meer opties'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Omzetten naar PR-poging'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Afgevinkte sets vervangen?'), findsOneWidget);
-      await tester.tap(find.text('Annuleren'));
-      await tester.pumpAndSettle();
-      expect(
-        (await db.workoutsDao.getWorkoutDetail(workoutId))!
-            .exercises
-            .single
-            .sets
-            .single
-            .isCompleted,
-        isTrue,
-      );
+      expect(find.text('Omzetten naar PR-poging'), findsNothing);
+      expect(find.text('Eén arm per keer'), findsNothing);
+      expect(find.text('Terug naar gewone oefening'), findsOneWidget);
     });
 
     testWidgets('what you need often first, the rest under Meer opties', (
@@ -1122,6 +1103,113 @@ void main() {
       await tester.tap(find.text('Meer opties'));
       await tester.pumpAndSettle();
       expect(find.text('Verwijderen'), findsOneWidget);
+    });
+  });
+
+  group('een poging op een record (DECISIONS 365)', () {
+    /// The set of setUp as an attempt at 102,5 kg, after one warm-up.
+    Future<void> ladder({bool warmedUp = true}) async {
+      final exercise = (await db.workoutsDao.getWorkoutDetail(workoutId))!
+          .exercises
+          .single
+          .workoutExercise;
+      await (db.update(
+        db.workoutSetsTable,
+      )..where((t) => t.id.equals(setId))).write(
+        const WorkoutSetsTableCompanion(
+          isAttempt: Value(true),
+          weightKg: Value(102.5),
+          reps: Value(1),
+        ),
+      );
+      await db.workoutsDao.prependWarmupSets(exercise.id, [
+        (weightKg: 90, reps: 1),
+      ]);
+      if (!warmedUp) return;
+      final warmup = (await db.workoutsDao.getWorkoutDetail(workoutId))!
+          .exercises
+          .single
+          .sets
+          .first;
+      await db.workoutsDao.updateSet(warmup.id, isCompleted: const Value(true));
+    }
+
+    Future<WorkoutSetRow> stored() async =>
+        (await db.workoutsDao.getSet(setId))!;
+
+    testWidgets('eerst zie je waar je naartoe werkt', (tester) async {
+      await ladder(warmedUp: false);
+      await pumpScreen(tester);
+
+      expect(find.text('Je poging, na nog 1 opwarmset'), findsOneWidget);
+      expect(find.text('Gehaald'), findsNothing);
+
+      // Wie de rest van de ladder overslaat, opent ze met een tik.
+      await tester.tap(find.text('Je poging, na nog 1 opwarmset'));
+      await settle(tester);
+      expect(find.text('Gehaald'), findsOneWidget);
+    });
+
+    testWidgets('niet gehaald: bewaard, geen record, en dan kies je', (
+      tester,
+    ) async {
+      await ladder();
+      await pumpScreen(tester);
+      expect(find.textContaining('Opwarmen'), findsOneWidget);
+
+      await tester.tap(find.text('Niet gehaald'));
+      await settle(tester);
+
+      expect((await stored()).isMissed, isTrue);
+      expect((await stored()).isCompleted, isFalse);
+      expect(await db.recordsDao.recordsForExercise('ex-bench'), isEmpty);
+      expect(find.text('Kies zelf het gewicht'), findsOneWidget);
+
+      await tester.tap(find.text('Sets voor reps'));
+      await settle(tester);
+      final sets = (await db.workoutsDao.getWorkoutDetail(workoutId))!
+          .exercises
+          .single
+          .sets;
+      expect(sets, hasLength(3));
+      expect(sets.last.isAttempt, isFalse);
+      expect(find.text('Set toevoegen'), findsOneWidget);
+      expect(find.text('Sets voor reps'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('gehaald is een record, tot je het wijzigt', (tester) async {
+      await ladder();
+      await pumpScreen(tester);
+
+      await tester.tap(find.text('Gehaald'));
+      await settle(tester);
+      expect(find.text('Gehaald, nieuw record'), findsOneWidget);
+      expect(find.textContaining('Voorstel: '), findsOneWidget);
+
+      await tester.tap(find.text('Wijzig'));
+      await settle(tester);
+      expect(find.text('Hoe ging 102,5 kg?'), findsOneWidget);
+      await tester.tap(find.text('Niet gehaald'));
+      await settle(tester);
+
+      expect((await stored()).isMissed, isTrue);
+      expect(await db.recordsDao.recordsForExercise('ex-bench'), isEmpty);
+    });
+
+    testWidgets('past op 360 dp met grote letters', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await ladder();
+      await pumpScreen(tester);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Gehaald'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
     });
   });
 

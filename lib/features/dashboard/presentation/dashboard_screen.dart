@@ -80,12 +80,12 @@ class _Greeting extends StatelessWidget {
         ? 'Goedemiddag'
         : 'Goedenavond';
     final name = this.name?.trim() ?? '';
+    final theme = Theme.of(context);
+    // Quiet: the title of this page is what today is for.
     return Text(
       name.isEmpty ? salutation : '$salutation, $name',
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontSize: 20,
-        fontWeight: FontWeight.w500,
-        letterSpacing: -0.4,
+      style: theme.textTheme.bodyLarge?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
       ),
     );
   }

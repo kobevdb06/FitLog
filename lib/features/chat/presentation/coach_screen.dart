@@ -634,8 +634,25 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
           icon: const Icon(Icons.menu),
           onPressed: () => showCoachDrawer(context, plans: widget.plans),
         ),
-        title: Text(thread?.title ?? 'Coach'),
-        titleTextStyle: Theme.of(context).textTheme.titleMedium,
+        // The name of the page as on the other tabs, and the conversation
+        // you are in under it.
+        toolbarHeight: thread == null ? 64 : 80,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const PageTitle('Coach', maxLines: 1),
+            if (thread != null)
+              Text(
+                thread.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
         titleSpacing: 0,
         actions: [
           if (planId != null)
@@ -995,7 +1012,7 @@ class _OpeningState extends ConsumerState<_Opening> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const PageTitle('Vraag je coach'),
+              PageTitle('Vraag je coach', style: theme.textTheme.headlineSmall),
               const SizedBox(height: AppSpacing.sm),
               // Short, so the questions below are in sight on a small phone.
               Text(
@@ -2298,7 +2315,7 @@ class CoachDisabledScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Coach')),
+      appBar: const TabHeader(title: 'Coach'),
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: EmptyState(

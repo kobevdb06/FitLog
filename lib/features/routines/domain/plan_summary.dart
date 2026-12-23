@@ -53,6 +53,7 @@ String planSummary(List<PlannedSet> sets, Formatters formatters) {
 /// A set by its name, where there is room for more than a letter: `Set 2`,
 /// `Opwarmen`, `Dropset`.
 String setName(SetLabel label) => switch (label.type) {
+  _ when label.isAttempt => 'Poging',
   SetType.normal => 'Set ${label.text}',
   SetType.warmup => 'Opwarmen',
   final type => type.label,

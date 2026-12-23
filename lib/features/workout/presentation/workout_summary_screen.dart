@@ -86,16 +86,17 @@ Map<String, double> muscleIntensity(WorkoutDetail detail) {
   return {for (final e in totals.entries) e.key: e.value / max};
 }
 
-/// Sets done per muscle, the most first: warming up is not training it.
+/// Sets done per muscle, the most first: warming up is not training it, and
+/// left and right are one set for each arm (DECISIONS 368).
 List<MapEntry<String, int>> setsPerMuscle(WorkoutDetail detail) {
-  final sets = <String, int>{};
+  final sets = <String, double>{};
   for (final exercise in detail.exercises) {
     final done = exercise.sets
         .where(
           (s) =>
               s.isCompleted && SetType.fromWire(s.setType).countsTowardsVolume,
         )
-        .length;
+        .fold<double>(0, (sum, s) => sum + (s.side == null ? 1 : 0.5));
     if (done == 0) continue;
     sets.update(
       exercise.exercise.primaryMuscle,
@@ -103,7 +104,10 @@ List<MapEntry<String, int>> setsPerMuscle(WorkoutDetail detail) {
       ifAbsent: () => done,
     );
   }
-  return sets.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+  return [
+    for (final MapEntry(:key, :value) in sets.entries)
+      MapEntry(key, value.round()),
+  ]..sort((a, b) => b.value.compareTo(a.value));
 }
 
 /// What you see the moment a session is over: what it came to, and what is
@@ -221,7 +225,6 @@ class _Summary extends ConsumerWidget {
             stronger > 0
                 ? 'Sterker op ${Formatters.amount(stronger, 'oefening', 'oefeningen')}'
                 : 'Goed gedaan',
-            style: theme.textTheme.displaySmall,
           ),
         ),
         Padding(

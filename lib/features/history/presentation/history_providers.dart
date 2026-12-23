@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/app/app_controller.dart';
+import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/db/past_workout.dart';
@@ -42,15 +43,16 @@ AsyncValue<List<HistoryHit>> historySearch(Ref ref, String query) {
 Stream<WorkoutDetail?> workoutDetail(Ref ref, String workoutId) =>
     ref.watch(databaseProvider).workoutsDao.watchWorkoutDetail(workoutId);
 
-/// Every finished workout inside one month, for the calendar.
+/// Every finished workout of the training days of one month, for the
+/// calendar.
 @riverpod
 Stream<List<WorkoutRow>> workoutsInMonth(Ref ref, int year, int month) {
-  final from = DateTime(year, month);
-  final to = DateTime(year, month + 1);
+  final from = trainingDayStart(DateTime(year, month));
+  final to = trainingDayStart(DateTime(year, month + 1));
   return ref.watch(databaseProvider).workoutsDao.watchWorkoutsBetween(from, to);
 }
 
-/// The dates of every finished workout, used by the streak.
+/// The training day of every finished workout, used by the streak.
 @riverpod
 Stream<List<DateTime>> finishedWorkoutDates(Ref ref) =>
     ref.watch(databaseProvider).workoutsDao.watchFinishedWorkoutDates();
@@ -114,6 +116,18 @@ class HistoryActions {
           ? const Value.absent()
           : Value(isCompleted),
     );
+    await _db.workoutsDao.recalculateTotals(workoutId);
+    await _db.recordsDao.rebuildAllRecords();
+  }
+
+  /// Says afterwards how an attempt at a record went. The moment it was lifted
+  /// stays as it was, and with it the date of a record it makes.
+  Future<void> answerAttempt(
+    String workoutId,
+    String setId,
+    AttemptAnswer answer,
+  ) async {
+    await _db.workoutsDao.answerAttempt(setId, answer);
     await _db.workoutsDao.recalculateTotals(workoutId);
     await _db.recordsDao.rebuildAllRecords();
   }

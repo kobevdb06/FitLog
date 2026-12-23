@@ -58,6 +58,7 @@ class SupplementDetailScreen extends ConsumerWidget {
         ],
       ),
       body: async.when(
+        skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => ErrorState(
           error: error,

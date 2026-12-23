@@ -171,6 +171,13 @@ enum ExerciseMetric {
 
   final String label;
 
+  /// [label] on an exercise of [category]: the maximum of a pull-up has your
+  /// body in it.
+  String labelFor(ExerciseCategory category) =>
+      this == oneRm && category == ExerciseCategory.bodyweight
+      ? 'Geschatte 1RM met je lichaam'
+      : label;
+
   /// The metrics worth offering for [category].
   ///
   /// A plank has no one-rep max and a run has no volume in kilograms; showing
@@ -248,10 +255,14 @@ enum ChartRange {
 }
 
 /// Turns the sessions of one exercise into chart points.
+///
+/// [bodyLoadKg] is what of your body goes up with a bodyweight movement: the
+/// estimated maximum counts it in, as Voortgang does (DECISIONS 368).
 List<ChartPoint> buildExerciseSeries({
   required List<ExerciseSession> sessions,
   required ExerciseMetric metric,
   required ChartRange range,
+  double bodyLoadKg = 0,
   DateTime? now,
 }) {
   final cutoff = range.window == null
@@ -274,7 +285,12 @@ List<ChartPoint> buildExerciseSeries({
     switch (metric) {
       case ExerciseMetric.oneRm:
         for (final s in working) {
-          final estimate = reliableOneRm(weightKg: s.weightKg, reps: s.reps);
+          final estimate = reliableOneRm(
+            weightKg: bodyLoadKg > 0
+                ? (s.weightKg ?? 0) + bodyLoadKg
+                : s.weightKg,
+            reps: s.reps,
+          );
           if (estimate != null && (value == null || estimate > value)) {
             value = estimate;
           }

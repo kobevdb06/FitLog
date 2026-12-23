@@ -15,6 +15,7 @@ class SetLabel {
     required this.type,
     required this.workingIndex,
     this.side,
+    this.isAttempt = false,
   });
 
   /// What the SET column shows: `W`, `D`, `F`, or the working set number.
@@ -22,7 +23,8 @@ class SetLabel {
 
   final SetType type;
 
-  /// Zero-based position among the working sets, or null for a warm-up.
+  /// Zero-based position among the working sets, or null for a warm-up and
+  /// for an attempt at a record.
   ///
   /// This is what the VORIGE column matches on: working set 1 of today lines
   /// up with working set 1 of last time, never with a warm-up. While the
@@ -33,6 +35,10 @@ class SetLabel {
   /// The side this set was done with, or null for both hands at once.
   final SetSide? side;
 
+  /// An attempt at a record. It takes up no number: the sets for reps after
+  /// it start at 1, and line up with those of last time.
+  final bool isAttempt;
+
   bool get isWarmup => type == SetType.warmup;
 
   @override
@@ -41,10 +47,11 @@ class SetLabel {
       other.text == text &&
       other.type == type &&
       other.workingIndex == workingIndex &&
-      other.side == side;
+      other.side == side &&
+      other.isAttempt == isAttempt;
 
   @override
-  int get hashCode => Object.hash(text, type, workingIndex, side);
+  int get hashCode => Object.hash(text, type, workingIndex, side, isAttempt);
 
   @override
   String toString() =>
@@ -63,11 +70,29 @@ List<SetLabel> labelSets(Iterable<SetType> types) =>
 /// Each side gets its own count, so a left set and the right set that follows
 /// it are both number one. That is what makes the previous column line up:
 /// left compares with left.
-List<SetLabel> labelSetsWithSides(Iterable<(SetType, SetSide?)> sets) {
+///
+/// [attempts] are the positions of the attempts at a record among [sets].
+List<SetLabel> labelSetsWithSides(
+  Iterable<(SetType, SetSide?)> sets, {
+  Set<int> attempts = const {},
+}) {
   final labels = <SetLabel>[];
   final working = <SetSide?, int>{};
 
-  for (final (type, side) in sets) {
+  for (final (at, (type, side)) in sets.indexed) {
+    if (attempts.contains(at)) {
+      labels.add(
+        SetLabel(
+          text: 'PR',
+          type: SetType.normal,
+          workingIndex: null,
+          side: side,
+          isAttempt: true,
+        ),
+      );
+      continue;
+    }
+
     if (type == SetType.warmup) {
       labels.add(
         SetLabel(text: 'W', type: type, workingIndex: null, side: side),

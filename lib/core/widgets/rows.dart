@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../formatting/formatters.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 import 'common.dart';
 
@@ -34,14 +35,18 @@ class PageTitle extends StatelessWidget {
 
   final String text;
 
-  /// The large title of a tab when null.
+  /// The title of a page when null: the same size on every page.
   final TextStyle? style;
   final int maxLines;
 
   @override
   Widget build(BuildContext context) {
     final style = this.style ?? Theme.of(context).textTheme.headlineMedium!;
-    final scaler = MediaQuery.textScalerOf(context);
+    // A bar holds its title at 1.34 times. On a page itself it stops there
+    // too, or the same title is larger on one page than on the other.
+    final scaler = this.style == null
+        ? MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.34)
+        : MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         var widest = 0.0;
@@ -64,6 +69,7 @@ class PageTitle extends StatelessWidget {
             text,
             maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
+            textScaler: scaler,
             style: style.copyWith(
               fontSize: style.fontSize! * fits,
               letterSpacing: (style.letterSpacing ?? 0) * fits,
@@ -328,7 +334,10 @@ class RowArrow extends StatelessWidget {
 
 /// A choice out of a few: a track with a pill in it for the one that is
 /// chosen.
-class ChoiceBar<T> extends StatelessWidget {
+///
+/// One pill, that slides to what you choose, by a tap or by dragging it
+/// along the track (DECISIONS 367). Drawn per option it jumped.
+class ChoiceBar<T> extends StatefulWidget {
   const ChoiceBar({
     super.key,
     required this.values,
@@ -352,7 +361,44 @@ class ChoiceBar<T> extends StatelessWidget {
   final bool onCard;
 
   @override
+  State<ChoiceBar<T>> createState() => _ChoiceBarState<T>();
+}
+
+class _ChoiceBarState<T> extends State<ChoiceBar<T>> {
+  /// Where the pill is under your finger, in options from the left; null
+  /// while nothing is dragged.
+  double? _dragged;
+
+  int get _selected => widget.values.indexOf(widget.selected);
+
+  void _start() {
+    if (_selected >= 0) setState(() => _dragged = _selected.toDouble());
+  }
+
+  void _drag(double options) {
+    final from = _dragged;
+    if (from == null) return;
+    setState(
+      () => _dragged = (from + options).clamp(0.0, widget.values.length - 1.0),
+    );
+  }
+
+  /// Let go: the option it is over is the one you chose. Only now, so what
+  /// it changes is not worked out for every option on the way.
+  void _drop() {
+    final at = _dragged;
+    if (at == null) return;
+    setState(() => _dragged = null);
+    final value = widget.values[at.round()];
+    if (value != widget.selected) widget.onChanged?.call(value);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final values = widget.values;
+    final label = widget.label;
+    final icon = widget.icon;
+    final onChanged = widget.onChanged;
     final theme = Theme.of(context);
     final colours = theme.colorScheme;
     final style = theme.textTheme.labelLarge!.copyWith(fontSize: 14);
@@ -360,10 +406,14 @@ class ChoiceBar<T> extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final track = !dark
         ? colours.surfaceContainerHighest
-        : onCard
+        : widget.onCard
         ? theme.scaffoldBackgroundColor
         : colours.surface;
     final pill = dark ? colours.surfaceContainerHighest : colours.surface;
+    final at = _dragged ?? _selected.toDouble();
+    // The word the pill is over, while it is dragged too.
+    final lit = at.round();
+    final moving = AppMotion.of(context, AppMotion.move);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -385,80 +435,116 @@ class ChoiceBar<T> extends StatelessWidget {
         }
         final fits = widest <= room ? 1.0 : max(room / widest * 0.98, 0.4);
 
-        return Material(
-          color: track,
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: Row(
-            children: [
-              for (final value in values)
-                Expanded(
-                  child: Semantics(
-                    inMutuallyExclusiveGroup: true,
-                    selected: value == selected,
-                    button: true,
-                    child: InkWell(
-                      customBorder: const StadiumBorder(),
-                      onTap: onChanged == null || value == selected
-                          ? null
-                          : () => onChanged!(value),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: AppSpacing.minTouch,
+        Widget option(int index, T value) {
+          final colour = index == lit
+              ? colours.onSurface
+              : colours.onSurfaceVariant;
+          return Semantics(
+            inMutuallyExclusiveGroup: true,
+            selected: value == widget.selected,
+            button: true,
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: onChanged == null || value == widget.selected
+                  ? null
+                  : () => onChanged(value),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSpacing.minTouch,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: AppSpacing.xs + AppSpacing.sm + 2,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(icon(value), size: 18, color: colour),
+                        const SizedBox(width: AppSpacing.xs),
+                      ],
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AnimatedDefaultTextStyle(
+                            duration: moving,
+                            curve: AppMotion.moveCurve,
+                            style: style.copyWith(
+                              fontSize: style.fontSize! * fits,
+                              fontWeight: index == lit
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: colour,
+                            ),
+                            child: Text(
+                              label(value),
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                          ),
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        return GestureDetector(
+          // The options say what they are; a scroll in between would only
+          // be in the way of a screen reader.
+          excludeFromSemantics: true,
+          onHorizontalDragStart: onChanged == null ? null : (_) => _start(),
+          onHorizontalDragUpdate: onChanged == null
+              ? null
+              : (details) => _drag(
+                  details.delta.dx / (constraints.maxWidth / values.length),
+                ),
+          onHorizontalDragEnd: onChanged == null ? null : (_) => _drop(),
+          child: Material(
+            color: track,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              children: [
+                if (at >= 0)
+                  Positioned.fill(
+                    child: AnimatedAlign(
+                      // Under a finger it is where the finger is.
+                      duration: _dragged == null ? moving : Duration.zero,
+                      curve: AppMotion.moveCurve,
+                      alignment: Alignment(
+                        values.length < 2
+                            ? 0
+                            : 2 * at / (values.length - 1) - 1,
+                        0,
+                      ),
+                      child: FractionallySizedBox(
+                        widthFactor: 1 / values.length,
+                        heightFactor: 1,
                         child: Padding(
                           padding: const EdgeInsets.all(AppSpacing.xs),
                           child: DecoratedBox(
                             decoration: ShapeDecoration(
-                              color: value == selected ? pill : null,
+                              color: pill,
                               shape: const StadiumBorder(),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: AppSpacing.sm + 2,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  if (icon case final icon?) ...[
-                                    Icon(
-                                      icon(value),
-                                      size: 18,
-                                      color: value == selected
-                                          ? colours.onSurface
-                                          : colours.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(width: AppSpacing.xs),
-                                  ],
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        label(value),
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        style: style.copyWith(
-                                          fontSize: style.fontSize! * fits,
-                                          fontWeight: value == selected
-                                              ? FontWeight.w600
-                                              : FontWeight.w500,
-                                          color: value == selected
-                                              ? colours.onSurface
-                                              : colours.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
+                Row(
+                  children: [
+                    for (final (index, value) in values.indexed)
+                      Expanded(child: option(index, value)),
+                  ],
                 ),
-            ],
+              ],
+            ),
           ),
         );
       },

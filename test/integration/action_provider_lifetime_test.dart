@@ -177,7 +177,6 @@ void main() {
       config: const PrAttemptConfig(
         targetKg: 120,
         warmupSets: 4,
-        extraAttempts: 1,
         barKg: 20,
         platesKg: [25, 20, 15, 10, 5, 2.5, 1.25],
       ),

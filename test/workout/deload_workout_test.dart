@@ -218,6 +218,10 @@ void main() {
   group('sets per spiergroep', () {
     final now = DateTime(2026, 10, 18, 12);
 
+    // Late in the evening: the stretch before the period begins at eight.
+    DateTime evening(int daysAgo) =>
+        DateTime(now.year, now.month, now.day - daysAgo, 22);
+
     ProgressSet set(DateTime at, {bool deload = false, bool light = false}) =>
         ProgressSet(
           workoutId: '$at',
@@ -235,10 +239,7 @@ void main() {
       final sets = [
         for (var w = 1; w <= 8; w++)
           for (var i = 0; i < 10; i++)
-            set(
-              now.subtract(Duration(days: w * 7 - 1)),
-              light: w == 1 && i < 4,
-            ),
+            set(evening(w * 7 - 1), light: w == 1 && i < 4),
       ];
 
       final borst = muscleSetsPerWeek(
@@ -257,17 +258,14 @@ void main() {
       final sets = [
         // The four weeks before: ten sets a week.
         for (var w = 5; w <= 8; w++)
-          for (var i = 0; i < 10; i++)
-            set(now.subtract(Duration(days: w * 7 - 1))),
+          for (var i = 0; i < 10; i++) set(evening(w * 7 - 1)),
         // This period: three ordinary weeks of ten, and a deload week of
         // three. The ordinary ones begin a week back: on the Monday of this
         // week, a session lay in the deload's week, and nothing in that week
         // counts (DECISIONS 269).
         for (var w = 2; w <= 4; w++)
-          for (var i = 0; i < 10; i++)
-            set(now.subtract(Duration(days: w * 7 - 1))),
-        for (var i = 0; i < 3; i++)
-          set(now.subtract(const Duration(days: 2)), deload: true),
+          for (var i = 0; i < 10; i++) set(evening(w * 7 - 1)),
+        for (var i = 0; i < 3; i++) set(evening(2), deload: true),
       ];
 
       final borst = muscleSetsPerWeek(

@@ -26,8 +26,8 @@ abstract final class AppColors {
 
   static const danger = Color(0xFFFF8A8A);
 
-  /// Full blue and full red with white on them, on both themes: a day you
-  /// trained, a button that deletes (DECISIONS 305).
+  /// Full blue and full red with white on them, on both themes: a plate, a
+  /// button that deletes (DECISIONS 305).
   static const accentFill = Color(0xFF2F6BEB);
   static const dangerFill = Color(0xFFD93036);
 

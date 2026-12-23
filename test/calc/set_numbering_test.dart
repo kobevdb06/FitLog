@@ -103,6 +103,21 @@ void main() {
       expect(workingOf([SetType.warmup, SetType.warmup]), [null, null]);
     });
 
+    test('an attempt has no number, and the sets after it start at 1', () {
+      final labels = labelSetsWithSides(
+        [
+          (SetType.warmup, null),
+          (SetType.normal, null),
+          (SetType.normal, null),
+          (SetType.normal, null),
+        ],
+        attempts: {1},
+      );
+      expect(labels.map((l) => l.text), ['W', 'PR', '1', '2']);
+      expect(labels[1].isAttempt, isTrue);
+      expect(labels[1].workingIndex, isNull);
+    });
+
     test('the warm-up flag matches the set type', () {
       final labels = labelSets([SetType.warmup, SetType.normal]);
       expect(labels.first.isWarmup, isTrue);

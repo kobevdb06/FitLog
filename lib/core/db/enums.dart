@@ -313,24 +313,17 @@ enum DistanceUnit {
       values.firstWhere((e) => e.wire == value, orElse: () => DistanceUnit.km);
 }
 
-/// How a one-rep-max attempt ended.
-enum PrAttemptResult {
-  success('success', 'Gelukt'),
-  failed('failed', 'Niet gelukt'),
-  abandoned('abandoned', 'Afgebroken');
+/// How an attempt at a record went.
+enum AttemptAnswer {
+  made('Gehaald'),
+  missed('Niet gehaald'),
 
-  const PrAttemptResult(this.wire, this.label);
+  /// Not lifted yet: back to an open attempt.
+  open('Nog niet gedaan');
 
-  final String wire;
+  const AttemptAnswer(this.label);
+
   final String label;
-
-  static PrAttemptResult? fromWire(String? value) {
-    if (value == null) return null;
-    for (final r in values) {
-      if (r.wire == value) return r;
-    }
-    return null;
-  }
 }
 
 /// How the sessions of a schema are divided over the week.

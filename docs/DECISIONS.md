@@ -6454,6 +6454,8 @@ weg: zijn er al sets afgevinkt, dan vraagt FitLog eerst *Afgevinkte sets
 vervangen?*, met het aantal. Kies je *Toch omzetten*, dan gaat het zoals
 voordien.
 
+*Vervangen door 365: de afgevinkte sets blijven nu staan.*
+
 ## 282. *Vandaag* en *deze week* slaan om 04:00 om
 
 Uit het Fable-rapport: T7.
@@ -8197,3 +8199,117 @@ in elk van die beelden werden alle tabbladen herbouwd.
   kloppen.
 - De telling op de pc miste het thema, omdat ze de pagina's zonder de wortel
   van de app neerzette. Wie dit nog eens meet, begint bij `FitLogApp`.
+
+## 365. De uitkomst van een recordpoging hoort bij de set
+
+Aanleiding: een poging mislukte, werd afgevinkt omdat ze gedaan was, en
+FitLog noteerde een record. *Poging niet gelukt* in het menu veranderde
+alleen het etiket van de oefening. De set voor reps erna moest in de poging.
+
+- **Afvinken bestaat niet meer voor een poging.** Er staan twee knoppen,
+  *Niet gehaald* en *Gehaald*. Het antwoord staat bij de set
+  (`is_attempt`, `is_missed`), niet meer bij de oefening. Zo kan een oefening
+  meer pogingen hebben, elk met een eigen gewicht, naast gewone sets.
+- **Niet gehaald is gedaan, maar telt niet als prestatie**: geen record,
+  volume, geschat maximum of *Vorige*. De rusttijd begint wel, het herstel
+  telt ze als zwaar, en de teller bovenaan telt ze als gedaan. Een training
+  met alleen een gemiste poging wordt bewaard.
+- **Wijzigen kan altijd**, tijdens de training en in de geschiedenis. Records
+  en volume worden dan opnieuw berekend. Het tijdstip van de poging blijft.
+- **Na een poging kies je**: nog een poging of sets voor reps. Na gehaald
+  ligt er een voorstel klaar, na gemist kies je zelf het gewicht. Daarom
+  verdwijnt de instelling *Extra pogingen bij succes*.
+- **Vorige keer kijkt over pogingen heen.** Een sessie met alleen een poging
+  is geen vorige keer om sets naast te leggen. Een routine die je van een
+  training maakt, neemt de poging niet over.
+- **Omzetten houdt wat je afvinkte** (vervangt 281). De ladder komt erachter.
+  Dat kan nu, omdat een gewone set nooit meer als poging telt.
+- **Oude trainingen (schema 71).** In een oefening die een poging was, worden
+  de sets van één herhaling pogingen. Stond ze op niet gelukt, dan wordt de
+  zwaarste daarvan gemist, als ze minstens 97% van het doel was: anders is
+  het de lichtere single die FitLog toen achteraf voorstelde, en die lukte.
+  Waar *gelukt* staat maar het niet zo was, is dat niet te zien. Dat
+  verbeter je in de geschiedenis.
+- De oude kolommen (`is_pr_attempt`, `pr_target_weight_kg`, `pr_result`)
+  blijven staan en worden niet meer gelezen of geschreven.
+
+## 366. Elke paginatitel even groot, en getrainde dagen in het lichte blauw
+
+Aanleiding: op de telefoon had elk tabblad een titel van een andere grootte.
+Op Start was dat 38 met een groet van 20, in Chat 16, op de andere drie 30.
+
+- **Alle grote titels zijn nu 30, zoals *Trainen***: de vijf tabbladen, de
+  naam van een routine en het scherm na een training. Android vergroot een
+  titel in een balk hoogstens 1,34 keer; een titel op de pagina zelf stopt
+  nu op hetzelfde punt.
+- **Op Start is *Klaar voor Push* de titel.** De groet erboven is een rustige
+  regel geworden. Even groot zouden het twee titels zijn, en met grote
+  letters past een groet met een naam niet op één regel.
+- **In Chat staat altijd *Coach***, met de naam van het gesprek er klein
+  onder. *Vraag je coach* in een leeg gesprek is daarom een maat kleiner.
+- **Pagina's met een pijl terug houden hun kleinere titel (22)**, onderling
+  gelijk: naast de knoppen is er geen plaats voor lange namen. Een lopende
+  training houdt om die reden ook haar eigen maat (24).
+- **Een dag waarop je trainde is lichtblauw in de donkere modus**, met een
+  donker cijfer: hetzelfde blauw als de lijn eronder. Het volle blauw van het
+  logo stond daar als enige op de pagina. In de lichte modus is het het
+  gewone accentblauw met een wit cijfer.
+
+## 367. Een keuze schuift, en de pagina eronder flikkert niet
+
+Aanleiding: op Voortgang van *3 maanden* naar *4 weken* sprong de pil, en
+daarna viel de hele pagina even weg.
+
+- **Eén pil die schuift.** Elke optie tekende haar eigen pil, dus er was
+  niets dat kon bewegen. Nu is er één, in alle keuzebalken van de app. Je
+  kan ze ook slepen; pas als je loslaat is er gekozen, zodat niet elke optie
+  onderweg wordt uitgerekend.
+- **De oude inhoud blijft staan tot de nieuwe er is** (`Settled`). Een andere
+  periode is een andere vraag aan de databank, en zolang die liep was er
+  niets om te tonen. De delen van een pagina wisselen nu samen.
+- **Geen overvloeien.** Twee halfdoorzichtige pagina's over elkaar worden
+  halverwege lichter, en dat is ook een flits. Balken en lijnen schuiven naar
+  hun nieuwe waarde, en een blok groeit of krimpt naar zijn nieuwe hoogte.
+- **Overal waar hetzelfde gebeurde**: de weken van slaap, stappen, hartslag,
+  rapporten en het weekoverzicht, het maandoverzicht, de dagen bij Voeding,
+  de kalender en de lijst in Geschiedenis, de filters bij Records en de weken
+  van een schema. Een oefening zoeken toonde bij elke letter een laadcirkel;
+  de lijst blijft nu staan.
+- **De kalender bij Voeding is altijd zes weken hoog**, zodat de pijltjes
+  onder je vinger blijven.
+- Met minder beweging in Android staat alles er meteen.
+
+## 368. Acht verbeteringen: berekeningen die klopten voor een stang, en één kalender
+
+Aanleiding: een nazicht van de hele app op rekenwerk, gebruik en uitzicht.
+
+- **De warming-up rekent alleen bij een stang met schijven.** Dumbbells van
+  14 kg gaven vier sets met 20 kg. Voor alles zonder stang gaat hij nu in
+  jouw eigen stappen omlaag vanaf je werkgewicht: 6, 8 en 12 kg. Hetzelfde
+  gewicht staat er nooit twee keer in, en nooit het werkgewicht zelf. Een
+  PR-poging doet hetzelfde: zonder stang vallen *Stang en schijven* weg op het
+  instelscherm, en het voorstel na een gelukte poging is één eigen stap.
+- **Extra gewicht bij lichaamsgewicht telt.** De hint verhoogt dan het
+  gewicht, zoals bij een stang. Voortgang en *staat stil* rekenen met een
+  geschatte 1RM waar je lichaam in zit, zodra je laatste keer met extra
+  gewicht was. Zonder extra gewicht blijven het herhalingen, en een keer met
+  gewicht is dan geen stap achteruit. Er wordt met je gewicht van nu
+  gerekend voor alle keren: afvallen is geen kracht verliezen. De grafiek van
+  zo'n oefening doet hetzelfde. **Records blijven over het extra gewicht
+  alleen gaan.**
+- **Links en rechts zijn samen één set per spiergroep.** Drie sets per arm
+  telden als zes. Volume en het totaal aantal sets blijven zoals in 49.
+- **Records op *Hoogste waarde* staan per soort**, met een kop. Kilo's,
+  herhalingen, seconden en meters stonden door elkaar.
+- **Een training voor vier uur 's nachts hoort overal bij de dag ervoor**
+  (93, 282): de reeks, de grafieken, de geschiedenis met haar kalender, het
+  week- en maandoverzicht, en wat de coach opzoekt. Slaap, stappen en hartslag
+  volgen de kalender, zoals het horloge, en de weken van een schema ook. Op de
+  pagina van de training zelf staat het echte uur.
+- **Bij Voeding staan pijltjes naast de dag.** Gisteren was drie tikken ver.
+- **Vegen gaat ook tussen weken en maanden**: naar rechts voor de vorige,
+  naar links voor de volgende. De pijltjes blijven. Bij Voeding veeg je niet
+  tussen dagen: daar veeg je een product weg, en dat zou te snel misgaan.
+- **Eén kalender** (`MonthCalendar`) voor Voeding en Geschiedenis. Een dag
+  met iets erop is gevuld, vandaag heeft een streepje. Bij Voeding opent een
+  tik de dag meteen; *Bevestigen* is weg (vervangt dat deel van 328).

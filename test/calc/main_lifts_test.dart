@@ -1,4 +1,5 @@
 import 'package:fitlog/core/calc/main_lifts.dart';
+import 'package:fitlog/core/calc/one_rm.dart';
 import 'package:fitlog/core/calc/plateau.dart';
 import 'package:fitlog/core/db/enums.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,6 +89,53 @@ void main() {
       expect(trends.single.measure, ProgressMeasure.reps);
       expect(trends.single.latest, 9);
     });
+  });
+
+  test('met extra gewicht telt je lichaam mee (DECISIONS 368)', () {
+    final trend = liftTrends([
+      // Without a belt first, then with ten and fifteen kilos on it.
+      session('pullup', 0, reps: 5, category: ExerciseCategory.bodyweight),
+      session(
+        'pullup',
+        1,
+        kg: 10,
+        reps: 5,
+        category: ExerciseCategory.bodyweight,
+      ),
+      session(
+        'pullup',
+        2,
+        kg: 15,
+        reps: 5,
+        category: ExerciseCategory.bodyweight,
+      ),
+    ], bodyWeightKg: 80).single;
+
+    expect(trend.measure, ProgressMeasure.loadedOneRm);
+    expect(
+      [for (final p in trend.points) p.value],
+      [
+        for (final load in [80.0, 90.0, 95.0])
+          closeTo(reliableOneRm(weightKg: load, reps: 5)!, 1e-9),
+      ],
+    );
+  });
+
+  test('na een keer met gewicht weer zonder: geen stap achteruit', () {
+    final trend = liftTrends([
+      session('pullup', 0, reps: 12, category: ExerciseCategory.bodyweight),
+      session(
+        'pullup',
+        1,
+        kg: 20,
+        reps: 5,
+        category: ExerciseCategory.bodyweight,
+      ),
+      session('pullup', 2, reps: 13, category: ExerciseCategory.bodyweight),
+    ]).single;
+
+    expect(trend.measure, ProgressMeasure.reps);
+    expect([for (final p in trend.points) p.value], [12, 13]);
   });
 
   group('hoe ver ze kwam', () {

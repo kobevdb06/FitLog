@@ -10,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/exercise_avatar.dart';
 import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settled.dart';
 import '../../../routing/routes.dart';
 import 'progress_providers.dart';
 
@@ -37,7 +38,6 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final records = ref.watch(allRecordsProvider(type: _type));
     final formatters = ref.watch(formattersProvider);
 
     return Scaffold(
@@ -81,66 +81,98 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           ),
         ),
       ),
-      body: records.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(allRecordsProvider),
-        ),
-        data: (list) {
-          if (list.isEmpty) {
-            return EmptyState(
-              icon: Icons.emoji_events_outlined,
-              title: 'Nog geen records',
-              message:
-                  'Elke afgevinkte set telt mee. Je eerste workout levert '
-                  'meteen records op.',
-              actionLabel: 'Naar routines',
-              onAction: () => context.go(Routes.train),
-            );
-          }
+      body: Settled<PrType?>(
+        wanted: _type,
+        needs: (ref, type) => [ref.watch(allRecordsProvider(type: type))],
+        builder: (context, ref, type) => ref
+            .watch(allRecordsProvider(type: type))
+            .when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => ErrorState(
+                error: error,
+                onRetry: () => ref.invalidate(allRecordsProvider),
+              ),
+              data: (list) {
+                if (list.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.emoji_events_outlined,
+                    title: 'Nog geen records',
+                    message:
+                        'Elke afgevinkte set telt mee. Je eerste workout levert '
+                        'meteen records op.',
+                    actionLabel: 'Naar routines',
+                    onAction: () => context.go(Routes.train),
+                  );
+                }
 
-          final sorted = [...list];
-          switch (_sort) {
-            case _Sort.recent:
-              sorted.sort(
-                (a, b) => b.record.achievedAt.compareTo(a.record.achievedAt),
-              );
-            case _Sort.exercise:
-              sorted.sort(
-                (a, b) => a.exercise.name.toLowerCase().compareTo(
-                  b.exercise.name.toLowerCase(),
-                ),
-              );
-            case _Sort.value:
-              sorted.sort((a, b) => b.record.value.compareTo(a.record.value));
-          }
+                final sorted = [...list];
+                switch (_sort) {
+                  case _Sort.recent:
+                    sorted.sort(
+                      (a, b) =>
+                          b.record.achievedAt.compareTo(a.record.achievedAt),
+                    );
+                  case _Sort.exercise:
+                    sorted.sort(
+                      (a, b) => a.exercise.name.toLowerCase().compareTo(
+                        b.exercise.name.toLowerCase(),
+                      ),
+                    );
+                  case _Sort.value:
+                    // Kind by kind: 5000 metres is not more than 100 kilos
+                    // (DECISIONS 368).
+                    sorted.sort((a, b) {
+                      final kind = a.type.index.compareTo(b.type.index);
+                      return kind != 0
+                          ? kind
+                          : b.record.value.compareTo(a.record.value);
+                    });
+                }
 
-          return ListView.builder(
-            padding: EdgeInsets.only(
-              top: AppSpacing.sm,
-              bottom: AppSpacing.sm + MediaQuery.paddingOf(context).bottom,
+                // With the kinds under each other, each under its name.
+                final rows = <Object>[
+                  for (final (index, record) in sorted.indexed) ...[
+                    if (_sort == _Sort.value &&
+                        type == null &&
+                        (index == 0 || sorted[index - 1].type != record.type))
+                      record.type,
+                    record,
+                  ],
+                ];
+
+                return ListView.builder(
+                  padding: EdgeInsets.only(
+                    top: AppSpacing.sm,
+                    bottom:
+                        AppSpacing.sm + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  itemCount: rows.length,
+                  itemBuilder: (context, index) {
+                    final row = rows[index];
+                    if (row is PrType) return SectionHeader(row.label);
+                    final record = row as RecordWithExercise;
+                    return ListTile(
+                      onTap: () => context.push(
+                        Routes.exerciseDetail(record.exercise.id),
+                      ),
+                      leading: ExerciseAvatar(
+                        exercise: record.exercise,
+                        size: 36,
+                      ),
+                      title: Text(record.exercise.name),
+                      subtitle: Text(
+                        '${record.type.label}, '
+                        '${_day(DateTime.fromMillisecondsSinceEpoch(record.record.achievedAt))}',
+                      ),
+                      trailing: Text(
+                        _value(record, formatters),
+                        style: rowValueStyle(context),
+                      ),
+                    );
+                  },
+                );
+              },
             ),
-            itemCount: sorted.length,
-            itemBuilder: (context, index) {
-              final record = sorted[index];
-              return ListTile(
-                onTap: () =>
-                    context.push(Routes.exerciseDetail(record.exercise.id)),
-                leading: ExerciseAvatar(exercise: record.exercise, size: 36),
-                title: Text(record.exercise.name),
-                subtitle: Text(
-                  '${record.type.label}, '
-                  '${_day(DateTime.fromMillisecondsSinceEpoch(record.record.achievedAt))}',
-                ),
-                trailing: Text(
-                  _value(record, formatters),
-                  style: rowValueStyle(context),
-                ),
-              );
-            },
-          );
-        },
       ),
     );
   }

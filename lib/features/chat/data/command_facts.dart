@@ -2,6 +2,7 @@
 /// geplande moment, as they stand now.
 library;
 
+import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../prompts/data/moment_facts.dart';
@@ -58,9 +59,10 @@ Future<CommandFacts> commandFacts(
         sent: 'je laatste workout (${last.name}, $day)',
       );
     case CoachCommand.week:
+      final today = trainingDay(now);
       final week = await buildWeekFacts(
         db,
-        DateTime(now.year, now.month, now.day - 6),
+        DateTime(today.year, today.month, today.day - 6),
         now: now,
         healthConnect: health,
       );

@@ -22,6 +22,7 @@ import '../../deload/presentation/deload_widgets.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import '../../routines/domain/plan_summary.dart';
 import '../../workout/domain/set_columns.dart';
+import '../../workout/presentation/pr_attempt_card.dart';
 import '../../workout/presentation/workout_providers.dart';
 import 'history_providers.dart';
 import 'history_screen.dart';
@@ -181,6 +182,8 @@ class WorkoutDetailScreen extends ConsumerWidget {
                 child: Text(
                   'Tik op een set om ze te verbeteren, houd vast om ze te '
                   'verwijderen.'
+                  '${workout.exercises.any((e) => e.hasAttempt) ? ' Bij een '
+                            'poging kies je daar gehaald of niet gehaald.' : ''}'
                   '${row.avgHeartRate == null ? '' : ' Je hartslag is gemeten '
                             'door je horloge, via Health Connect.'}',
                   style: muted,
@@ -256,10 +259,7 @@ class _ExerciseBlock extends ConsumerWidget {
     final theme = Theme.of(context);
     final actions = ref.read(historyActionsProvider);
 
-    final labels = labelSetsWithSides([
-      for (final set in detail.sets)
-        (SetType.fromWire(set.setType), SetSide.fromWire(set.side)),
-    ]);
+    final labels = labelsOf(detail.sets);
     final notes = detail.workoutExercise.notes?.trim() ?? '';
 
     return Padding(
@@ -315,7 +315,9 @@ class _ExerciseBlock extends ConsumerWidget {
                 label: labels[i],
                 formatters: formatters,
                 isRecord: recordSetIds.contains(detail.sets[i].id),
-                onEdit: () => _editSet(context, ref, actions, detail, i),
+                onEdit: () => detail.sets[i].isAttempt
+                    ? _editAttempt(context, ref, actions, detail, i)
+                    : _editSet(context, ref, actions, detail, i),
                 onDelete: () async {
                   final ok = await confirm(
                     context,
@@ -336,6 +338,31 @@ class _ExerciseBlock extends ConsumerWidget {
     );
   }
 
+  /// How an attempt went, or what was on the bar.
+  Future<void> _editAttempt(
+    BuildContext context,
+    WidgetRef ref,
+    HistoryActions actions,
+    WorkoutExerciseDetail exercise,
+    int index,
+  ) async {
+    final row = exercise.sets[index];
+    final choice = await askAttempt(context, ref, row, finished: true);
+    if (choice == null) return;
+    if (choice.answer case final answer?) {
+      await actions.answerAttempt(workoutId, row.id, answer);
+    } else if (context.mounted) {
+      await _editSet(
+        context,
+        ref,
+        actions,
+        exercise,
+        index,
+        only: KeypadFieldKind.weight,
+      );
+    }
+  }
+
   /// Correcting a logged set, asking for what the exercise is actually
   /// measured in.
   ///
@@ -348,14 +375,17 @@ class _ExerciseBlock extends ConsumerWidget {
     WidgetRef ref,
     HistoryActions actions,
     WorkoutExerciseDetail exercise,
-    int index,
-  ) async {
+    int index, {
+    KeypadFieldKind? only,
+  }) async {
     final row = exercise.sets[index];
-    final columns = setColumnsFor(
-      exercise.category,
-      exercise.sets.map(setValues),
-      trackRpe: ref.read(settingsProvider).value?.trackRpe ?? false,
-    );
+    final columns = only != null
+        ? [only]
+        : setColumnsFor(
+            exercise.category,
+            exercise.sets.map(setValues),
+            trackRpe: ref.read(settingsProvider).value?.trackRpe ?? false,
+          );
 
     var weightKg = const Value<double?>.absent();
     var reps = const Value<int?>.absent();
@@ -489,26 +519,39 @@ class _EditableSetRow extends StatelessWidget {
                 ExcludeSemantics(
                   child: SizedBox(
                     width: MediaQuery.textScalerOf(context).scale(30),
-                    child: Text(
-                      label.text,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                    ),
+                    child: label.isAttempt
+                        ? Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Icon(
+                              Icons.emoji_events_outlined,
+                              size: 18,
+                              color: muted,
+                            ),
+                          )
+                        : Text(
+                            label.text,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: muted,
+                            ),
+                          ),
                   ),
                 ),
                 Expanded(
                   child: Text(
-                    formatters.setSummary(
-                      weightKg: row.weightKg,
-                      reps: row.reps,
-                      durationSeconds: row.durationSeconds,
-                      distanceM: row.distanceM,
-                      rpe: row.rpe,
-                    ),
+                    label.isAttempt && row.weightKg != null
+                        ? formatters.weight(row.weightKg)
+                        : formatters.setSummary(
+                            weightKg: row.weightKg,
+                            reps: row.reps,
+                            durationSeconds: row.durationSeconds,
+                            distanceM: row.distanceM,
+                            rpe: row.rpe,
+                          ),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w500,
                       color: isRecord
                           ? better
-                          : row.isCompleted
+                          : row.isDone
                           ? null
                           : muted,
                       fontFeatures: const [FontFeature.tabularFigures()],
@@ -520,9 +563,18 @@ class _EditableSetRow extends StatelessWidget {
                     'Record',
                     style: theme.textTheme.bodySmall?.copyWith(color: better),
                   )
+                else if (label.isAttempt && row.isDone)
+                  Text(
+                    row.attemptAnswer.label,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  )
                 else if (!row.isCompleted)
                   Text(
-                    row.isSkipped ? 'Overgeslagen' : 'Niet afgevinkt',
+                    row.isSkipped
+                        ? 'Overgeslagen'
+                        : label.isAttempt
+                        ? 'Niet gedaan'
+                        : 'Niet afgevinkt',
                     style: theme.textTheme.bodySmall?.copyWith(color: muted),
                   ),
               ],

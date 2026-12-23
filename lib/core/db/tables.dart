@@ -943,7 +943,9 @@ class WorkoutExercisesTable extends Table {
   BoolColumn get isUnilateral =>
       boolean().named('is_unilateral').withDefault(const Constant(false))();
 
-  /// Marks this exercise as a one-rep-max attempt with its own warm-up ladder.
+  /// Whether this exercise held an attempt, up to v70. Since then the set says
+  /// so itself ([WorkoutSetsTable.isAttempt]); this and the two columns below
+  /// are no longer read or written, only kept (DECISIONS 365).
   BoolColumn get isPrAttempt =>
       boolean().named('is_pr_attempt').withDefault(const Constant(false))();
 
@@ -1004,6 +1006,19 @@ class WorkoutSetsTable extends Table {
   /// lose the type and renumber everything below it.
   BoolColumn get isSkipped =>
       boolean().named('is_skipped').withDefault(const Constant(false))();
+
+  /// An attempt at a record: one lift, answered with made or missed instead of
+  /// ticked off (DECISIONS 365).
+  BoolColumn get isAttempt =>
+      boolean().named('is_attempt').withDefault(const Constant(false))();
+
+  /// The attempt was lifted and did not go up.
+  ///
+  /// Never together with [isCompleted]: everything that counts keys on that
+  /// one, and a missed attempt counts for nothing. It is not open either, so
+  /// whoever asks what is left to do has to look here too.
+  BoolColumn get isMissed =>
+      boolean().named('is_missed').withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};

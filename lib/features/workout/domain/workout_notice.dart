@@ -225,18 +225,16 @@ NoticeSet? _nextSet(
   bool pounds = false,
 }) {
   for (final exercise in detail.exercises) {
-    final labels = labelSetsWithSides([
-      for (final s in exercise.sets)
-        (SetType.fromWire(s.setType), SetSide.fromWire(s.side)),
-    ]);
+    final labels = labelsOf(exercise.sets);
+    // An attempt is a segment of the bar, though it has no number.
     final working = [
       for (var i = 0; i < exercise.sets.length; i++)
-        if (labels[i].workingIndex != null) i,
+        if (labels[i].workingIndex != null || labels[i].isAttempt) i,
     ];
 
     for (var i = 0; i < exercise.sets.length; i++) {
       final row = exercise.sets[i];
-      if (row.isCompleted || row.isSkipped) continue;
+      if (row.isSettled) continue;
 
       final label = labels[i];
       final side = SetSide.fromWire(row.side);
@@ -253,15 +251,19 @@ NoticeSet? _nextSet(
       WorkoutSetRow? before;
       for (var j = i - 1; j >= 0; j--) {
         final done = exercise.sets[j];
-        if (done.isCompleted && SetSide.fromWire(done.side) == side) {
+        if (done.isCompleted &&
+            !done.isAttempt &&
+            SetSide.fromWire(done.side) == side) {
           before = done;
           break;
         }
       }
       final category = exercise.category;
+      final numbered = sameSide.where((j) => !labels[j].isAttempt).length;
       final named = switch (label.type) {
+        _ when label.isAttempt => 'Poging',
         SetType.warmup => 'Warming-up',
-        _ => 'Set ${label.workingIndex! + 1} van ${sameSide.length}',
+        _ => 'Set ${label.workingIndex! + 1} van $numbered',
       };
 
       return NoticeSet(
@@ -270,13 +272,13 @@ NoticeSet? _nextSet(
         label: side == null ? named : '$named · ${side.label}',
         marks: [
           for (final j in sameSide)
-            exercise.sets[j].isCompleted
+            exercise.sets[j].isDone
                 ? SetMark.done
                 : exercise.sets[j].isSkipped
                 ? SetMark.skipped
                 : SetMark.open,
         ],
-        position: label.workingIndex == null ? null : sameSide.indexOf(i),
+        position: label.isWarmup ? null : sameSide.indexOf(i),
         category: category,
         weightStepKg:
             previous.weightSteps[exercise.exercise.id] ??
@@ -288,9 +290,7 @@ NoticeSet? _nextSet(
             last?.durationSeconds ??
             before?.durationSeconds,
         distanceM: row.distanceM ?? last?.distanceM ?? before?.distanceM,
-        isPrAttempt:
-            exercise.workoutExercise.isPrAttempt &&
-            label.type != SetType.warmup,
+        isPrAttempt: row.isAttempt,
       );
     }
   }
@@ -316,18 +316,23 @@ String _whereYouAre(WorkoutDetail detail) {
   if (detail.exercises.isEmpty) return 'Nog geen oefeningen';
 
   for (final exercise in detail.exercises) {
-    final labels = labelSets(
-      exercise.sets.map((s) => SetType.fromWire(s.setType)),
+    final labels = labelSetsWithSides(
+      [for (final s in exercise.sets) (SetType.fromWire(s.setType), null)],
+      attempts: {
+        for (final (i, s) in exercise.sets.indexed)
+          if (s.isAttempt) i,
+      },
     );
     final workingTotal = labels.where((l) => l.workingIndex != null).length;
 
     for (var i = 0; i < exercise.sets.length; i++) {
       // Done and skipped are both settled: the notification names the first
       // set you still have to do something about.
-      if (exercise.sets[i].isCompleted || exercise.sets[i].isSkipped) continue;
+      if (exercise.sets[i].isSettled) continue;
 
       final label = labels[i];
       final where = switch (label.type) {
+        _ when label.isAttempt => 'poging',
         SetType.warmup => 'warming-up',
         _ => 'set ${label.workingIndex! + 1} van $workingTotal',
       };

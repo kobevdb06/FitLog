@@ -401,21 +401,22 @@ class RecordsDao extends DatabaseAccessor<AppDatabase> with _$RecordsDaoMixin {
   }
 
   /// The ids of sets that produced a record, for the badge on the set row.
-  Future<Set<String>> recordSetIds(String workoutId) async {
-    final rows = await customSelect(
-      'SELECT DISTINCT pr.workout_set_id AS id FROM personal_records pr '
-      'JOIN workout_sets ws ON ws.id = pr.workout_set_id '
-      'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
-      'WHERE we.workout_id = ? AND pr.workout_set_id IS NOT NULL',
-      variables: [Variable.withString(workoutId)],
-      readsFrom: {
-        personalRecordsTable,
-        workoutSetsTable,
-        workoutExercisesTable,
-      },
-    ).get();
-    return rows.map((r) => r.read<String>('id')).toSet();
-  }
+  Future<Set<String>> recordSetIds(String workoutId) =>
+      _recordSetIds(workoutId).get().then((ids) => ids.toSet());
+
+  /// The same as it changes: a record is set, and lost, while the session it
+  /// is in is on screen.
+  Stream<Set<String>> watchRecordSetIds(String workoutId) =>
+      _recordSetIds(workoutId).watch().map((ids) => ids.toSet());
+
+  Selectable<String> _recordSetIds(String workoutId) => customSelect(
+    'SELECT DISTINCT pr.workout_set_id AS id FROM personal_records pr '
+    'JOIN workout_sets ws ON ws.id = pr.workout_set_id '
+    'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
+    'WHERE we.workout_id = ? AND pr.workout_set_id IS NOT NULL',
+    variables: [Variable.withString(workoutId)],
+    readsFrom: {personalRecordsTable, workoutSetsTable, workoutExercisesTable},
+  ).map((r) => r.read<String>('id'));
 
   // --- Body measurements ----------------------------------------------------
 

@@ -56,11 +56,16 @@ class ProgressSet {
     this.side,
     this.isDeload = false,
     this.isLight = false,
+    this.exerciseName = '',
   });
 
   final String workoutId;
   final DateTime startedAt;
   final String exerciseId;
+
+  /// What it is called: how much of the body a bodyweight movement lifts
+  /// goes by it.
+  final String exerciseName;
   final String primaryMuscle;
   final ExerciseCategory category;
   final double? weightKg;
@@ -69,6 +74,12 @@ class ProgressSet {
 
   /// Set while the exercise was done one side at a time.
   final String? side;
+
+  /// What it counts for among the sets of its muscle: left and right are two
+  /// rows, but one set for each arm (DECISIONS 368).
+  double get muscleSets => side == null ? 1 : 0.5;
+
+  bool get _extra => (weightKg ?? 0) > 0;
 
   /// Done in a deload: lighter on purpose. Not progress lost, nor a week
   /// short of sets - progress, plateaus and what is usual look past it.
@@ -83,6 +94,11 @@ class ProgressSet {
 enum ProgressMeasure {
   /// The estimated one-rep max of the best set.
   oneRm,
+
+  /// The same with the body in it, for bodyweight work with extra weight:
+  /// ten kilos on a belt is a tenth more, not ten times nothing
+  /// (DECISIONS 368).
+  loadedOneRm,
 
   /// The most repetitions in one set, for work without a weight.
   reps,
@@ -105,9 +121,36 @@ enum ProgressMeasure {
     ExerciseCategory.assistedBodyweight || ExerciseCategory.cardio => null,
   };
 
-  double? _of(ProgressSet set) => switch (this) {
+  /// The measure for the sets of one exercise: as [of], and with the body
+  /// counted in when the last session had extra weight on it.
+  static ProgressMeasure? forSets(List<ProgressSet> sets) {
+    if (sets.isEmpty) return null;
+    final last = sets.reduce(
+      (a, b) => b.startedAt.isBefore(a.startedAt) ? a : b,
+    );
+    final measure = of(last.category);
+    if (measure != reps) return measure;
+    final loaded = sets.any((s) => s.workoutId == last.workoutId && s._extra);
+    return loaded ? loadedOneRm : reps;
+  }
+
+  double? _of(ProgressSet set, double? bodyWeightKg) => switch (this) {
     oneRm => reliableOneRm(weightKg: set.weightKg, reps: set.reps),
-    reps => set.reps == null || set.reps! <= 0 ? null : set.reps!.toDouble(),
+    loadedOneRm => reliableOneRm(
+      weightKg:
+          (set.weightKg ?? 0) +
+          bodyLoadKg(
+            set.exerciseName,
+            set.primaryMuscle,
+            bodyWeightKg: bodyWeightKg,
+          ),
+      reps: set.reps,
+    ),
+    // Fewer repetitions with weight on are no step back.
+    reps =>
+      set.reps == null || set.reps! <= 0 || set._extra
+          ? null
+          : set.reps!.toDouble(),
     hold =>
       set.durationSeconds == null || set.durationSeconds! <= 0
           ? null
@@ -138,10 +181,14 @@ class ProgressPoint {
 /// from the one-sided ones otherwise. Only sessions done the same way as the
 /// latest are kept: 15 kg in one hand is not a worse day than 30 in two, and
 /// letting both in would read every switch as a plateau or a leap.
+///
+/// [bodyWeightKg] is one weight for all of them, the one of now: a kilo you
+/// gained or lost is not a kilo you lifted.
 List<ProgressPoint> progressPoints(
   Iterable<ProgressSet> sets,
-  ProgressMeasure measure,
-) {
+  ProgressMeasure measure, {
+  double? bodyWeightKg,
+}) {
   final byWorkout = <String, List<ProgressSet>>{};
   for (final set in sets) {
     byWorkout.putIfAbsent(set.workoutId, () => []).add(set);
@@ -156,7 +203,7 @@ List<ProgressPoint> progressPoints(
     final sided = both.isEmpty;
     double? best;
     for (final set in sided ? entry.value : both) {
-      final value = measure._of(set);
+      final value = measure._of(set, bodyWeightKg);
       if (value != null && (best == null || value > best)) best = value;
     }
     if (best == null) continue;
@@ -357,12 +404,12 @@ PlateauContext plateauContext({
       if (s.reps != null && s.reps! > 0) s.reps!,
   ]..sort();
 
-  var muscleSets = 0;
-  var muscleSetsBefore = 0;
+  var muscleSets = 0.0;
+  var muscleSetsBefore = 0.0;
   for (final s in ordinary) {
     if (s.primaryMuscle != primaryMuscle) continue;
-    if (during(s.startedAt)) muscleSets++;
-    if (earlier(s.startedAt)) muscleSetsBefore++;
+    if (during(s.startedAt)) muscleSets += s.muscleSets;
+    if (earlier(s.startedAt)) muscleSetsBefore += s.muscleSets;
   }
 
   Duration? average(bool Function(DateTime) inside) {
@@ -378,7 +425,10 @@ PlateauContext plateauContext({
   return PlateauContext(
     sessions: workouts.length,
     sessionsPerWeek: weeks <= 0 ? 0 : workouts.length / weeks,
-    setsPerSession: workouts.isEmpty ? 0 : mine.length / workouts.length,
+    setsPerSession: workouts.isEmpty
+        ? 0
+        : mine.fold<double>(0, (sum, s) => sum + s.muscleSets) /
+              workouts.length,
     typicalReps: plateau.measure == ProgressMeasure.hold || reps.isEmpty
         ? null
         : reps[reps.length ~/ 2],

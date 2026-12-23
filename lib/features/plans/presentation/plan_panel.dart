@@ -20,6 +20,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/settled.dart';
 import '../../../core/widgets/side_panel.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
@@ -387,82 +388,93 @@ class _WeekTabState extends ConsumerState<_WeekTab> {
 
     final now = DateTime.now();
     final current = plan.weekAt(now);
-    final week = (_week ?? current).clamp(1, count);
     final running = plan.state == PlanStatus.running && !plan.isOverAt(now);
     final sessions = ref.watch(planSessionsProvider(plan.id)).value ?? const [];
-    final done =
-        ref.watch(planWeekStandingProvider(plan.id, week)).value?.done ??
-        const <String>{};
-    final first = planWeekStart(start, week);
-    final last = DateTime(first.year, first.month, first.day + 6);
-    final change = planWeekChange(plan.weekPlan(week));
 
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      children: [
-        Row(
+    return Settled<int>(
+      wanted: (_week ?? current).clamp(1, count),
+      needs: (ref, week) => [
+        ref.watch(planWeekStandingProvider(plan.id, week)),
+      ],
+      builder: (context, ref, week) {
+        final done =
+            ref.watch(planWeekStandingProvider(plan.id, week)).value?.done ??
+            const <String>{};
+        final first = planWeekStart(start, week);
+        final last = DateTime(first.year, first.month, first.day + 6);
+        final change = planWeekChange(plan.weekPlan(week));
+
+        return ListView(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           children: [
-            IconButton(
-              tooltip: 'Vorige week',
-              icon: const Icon(Icons.chevron_left),
-              onPressed: week > 1
-                  ? () => setState(() => _week = week - 1)
-                  : null,
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Vorige week',
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: week > 1
+                      ? () => setState(() => _week = week - 1)
+                      : null,
+                ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        'Week $week van $count',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      Text(
+                        week == current
+                            ? 'Deze week'
+                            : '${Formatters.dayMonth(first)} – '
+                                  '${Formatters.dayMonth(last)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Volgende week',
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: week < count
+                      ? () => setState(() => _week = week + 1)
+                      : null,
+                ),
+              ],
             ),
-            Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    'Week $week van $count',
-                    style: theme.textTheme.titleSmall,
+            if (change != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.xs,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Text(
+                  change,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: plan.weekPlan(week).isDeload
+                        ? AppColors.recordOf(context)
+                        : null,
                   ),
-                  Text(
-                    week == current
-                        ? 'Deze week'
-                        : '${Formatters.dayMonth(first)} – '
-                              '${Formatters.dayMonth(last)}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  ),
-                ],
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Volgende week',
-              icon: const Icon(Icons.chevron_right),
-              onPressed: week < count
-                  ? () => setState(() => _week = week + 1)
-                  : null,
-            ),
-          ],
-        ),
-        if (change != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.xs,
-              AppSpacing.lg,
-              AppSpacing.sm,
-            ),
-            child: Text(
-              change,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: plan.weekPlan(week).isDeload
-                    ? AppColors.recordOf(context)
+            for (final session in sessions)
+              _WeekSession(
+                session: session,
+                done: done.contains(session.id),
+                past: week < current,
+                now: week == current,
+                onStart:
+                    running && week == current && !done.contains(session.id)
+                    ? () => widget.onStart(session.id)
                     : null,
               ),
-            ),
-          ),
-        for (final session in sessions)
-          _WeekSession(
-            session: session,
-            done: done.contains(session.id),
-            past: week < current,
-            now: week == current,
-            onStart: running && week == current && !done.contains(session.id)
-                ? () => widget.onStart(session.id)
-                : null,
-          ),
-      ],
+          ],
+        );
+      },
     );
   }
 }

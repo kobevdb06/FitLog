@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
+import '../../../core/calc/recovery.dart' show bodyLoadKg;
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
@@ -449,9 +450,11 @@ class _HistoryTab extends ConsumerWidget {
                             SizedBox(
                               width: 26,
                               child: Text(
-                                SetType.fromWire(session.sets[i].setType)
-                                        .marker ??
-                                    '${i + 1}',
+                                session.sets[i].isAttempt
+                                    ? 'PR'
+                                    : SetType.fromWire(session.sets[i].setType)
+                                              .marker ??
+                                          '${i + 1}',
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
                                       color: Theme.of(context)
@@ -470,6 +473,21 @@ class _HistoryTab extends ConsumerWidget {
                                 rpe: session.sets[i].rpe,
                               ),
                             ),
+                            if (session.sets[i].isMissed)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  left: AppSpacing.sm,
+                                ),
+                                child: Text(
+                                  AttemptAnswer.missed.label,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -523,10 +541,24 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
     final metrics = ExerciseMetric.forSessions(widget.category, sessions);
     final metric = metrics.contains(_metric) ? _metric : metrics.first;
 
+    final exercise = widget.category == ExerciseCategory.bodyweight
+        ? ref.watch(exerciseByIdProvider(widget.exerciseId)).value
+        : null;
     final points = buildExerciseSeries(
       sessions: sessions,
       metric: metric,
       range: _range,
+      bodyLoadKg: exercise == null
+          ? 0
+          : bodyLoadKg(
+              exercise.name,
+              exercise.primaryMuscle,
+              bodyWeightKg: ref
+                  .watch(bodyWeightSeriesProvider)
+                  .value
+                  ?.lastOrNull
+                  ?.value,
+            ),
     );
     final plateau = ref.watch(exercisePlateauProvider(widget.exerciseId));
 
@@ -567,8 +599,8 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
             child: QuietPicker(
               values: metrics,
               selected: metric,
-              label: (value) => value.label,
-              shown: metric.label,
+              label: (value) => value.labelFor(widget.category),
+              shown: metric.labelFor(widget.category),
               tooltip: 'Kies wat de lijn toont',
               onChanged: (value) => setState(() => _metric = value),
             ),
@@ -652,7 +684,9 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
     Formatters formatters,
   ) {
     final what = metric == ExerciseMetric.oneRm
-        ? 'Zoveel til je naar schatting één keer.'
+        ? widget.category == ExerciseCategory.bodyweight
+              ? 'Zoveel til je naar schatting één keer, je lichaam meegeteld.'
+              : 'Zoveel til je naar schatting één keer.'
         : 'Je laatste keer, ${Formatters.relativeDay(points.last.at).toLowerCase()}.';
     if (points.length < 2) return TextSpan(text: what);
     final since =

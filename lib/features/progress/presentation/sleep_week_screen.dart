@@ -22,6 +22,10 @@ class SleepWeekScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Slaap')),
       body: WeekPager(
         now: now,
+        needs: (ref, start) => [
+          ref.watch(nightsInWeekProvider(start)),
+          ref.watch(vitalsForWeekProvider(start)),
+        ],
         builder: (context, start, end) => _Nights(start: start),
       ),
     );

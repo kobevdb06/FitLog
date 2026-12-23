@@ -12,7 +12,7 @@ meldingen. Nog niet vastgelegd in een versie. Zie *Ronde 6*.
 
 ## Begin hier (nieuwe sessie)
 
-1. Heel dit plan is gebouwd, ook ronde 5 en 6. Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* en
+1. Dit plan is gebouwd tot en met ronde 6. Ronde 7 is gebouwd en getest, maar zit nog niet in een versie: zie onderaan *Ronde 7*. Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* en
    *Ronde 6* staat wat er anders werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 361.
 2. Wil de eigenaar iets veranderen, pas het dan aan in de app en noteer het bij die stap.
 3. Terug naar het uiterlijk van voor de update: commit `082eccb`.
@@ -346,6 +346,62 @@ Anders dan getekend of beschreven (DECISIONS 358 tot 361):
 - Vensters waarin je typt, een code scant of je herstelzin leest, blijven dialoogvensters.
 - Een fout over meer velden samen blijft een melding.
 - Is de uitleg in een venster onderaan lang, dan schuift de tekst en blijven de knoppen in beeld.
+
+## Ronde 7
+
+*(22 december 2026, goedgekeurd, gebouwd, getest op 23 december)* De eigenaar deed een PR-poging en haalde ze niet. Hij vinkte
+de set af, want hij had ze gedaan, en FitLog noteerde een record. *Poging niet gelukt* in het menu haalde dat niet weg. Daarna
+wilde hij nog een set voor reps doen, en die moest in de poging.
+
+De tekeningen staan in `docs/ontwerp/ronde7/` (66 tot 72, donker en licht) en op het canvas, pagina `ronde7`. Opnieuw tekenen:
+`docs/ontwerp/bron/export7.py`.
+
+Wat er nu misgaat:
+
+- Afvinken van de poging betekent altijd *gelukt*, en het record wordt meteen bewaard.
+- *Poging niet gelukt* verandert alleen het etiket van de oefening. De set blijft afgevinkt: ze blijft een record, en telt mee
+  voor het volume en het geschatte maximum.
+- Elke gewone set die je daarna in die oefening afvinkt, telt ook als poging en zet het etiket weer op *gelukt*.
+- Een oefening kan maar één keer in een training, dus een aparte plek voor sets voor reps is er niet.
+- De geschiedenis toont nergens dat iets een poging was of hoe ze afliep.
+
+| Nr | Scherm | Wat verandert |
+|---|---|---|
+| 66 | Opwarmen | Zoals nu, met de poging eronder zodat je ziet waar je naartoe werkt |
+| 67 | De poging | Geen vakje om af te vinken, maar twee knoppen: *Niet gehaald* en *Gehaald*. De opwarmsets klappen dicht |
+| 68 | Niet gehaald | Bewaard als poging. Geen record, geen volume. Eronder: *Nog een poging* of *Sets voor reps* |
+| 69 | Gehaald | Het record, met dezelfde twee keuzes. Het voorstel gaat één schijf per kant hoger |
+| 70 | Sets voor reps | Gewone sets in dezelfde kaart, los van de poging |
+| 71 | Wijzigen | Verkeerd getikt? Gehaald, niet gehaald, of nog niet gedaan. Het record volgt vanzelf |
+| 72 | Geschiedenis | De poging staat er met een beker en haar uitkomst, en is daar ook te verbeteren |
+
+Voor het bouwen:
+
+- Het antwoord hoort bij de set, niet bij de oefening. Zo kan een oefening meer pogingen hebben, elk met een eigen gewicht en
+  uitkomst, naast gewone sets. Daar is een nieuwe databaseversie voor nodig, met een test dat oude trainingen kloppen.
+- Een niet gehaalde poging telt nergens mee als werk dat lukte: geen record, volume, geschat maximum of *Vorige*. De
+  rusttimer start wel, en het herstel telt ze wel als zwaar.
+- Zette de oude app een oefening op *niet gelukt*, dan wordt die set bij het bijwerken ook niet gehaald, en worden de records
+  opnieuw berekend. Staat er al *gelukt* doordat er later een set bij kwam, dan is dat niet te zien; die verbeter je bij 72.
+- *Omzetten naar PR-poging* houdt de sets die je al afvinkte (vervangt DECISIONS 281).
+- Na sets voor reps staat *Nog een poging* in het menu van de oefening. *Poging niet gelukt* en *Poging afbreken* verdwijnen daar.
+- *Extra pogingen bij succes* verdwijnt uit het instelscherm en de instellingen: je kiest het na elke poging.
+- Doe je de poging niet, dan blijft ze gewoon open, zoals elke andere set.
+- De coach krijgt de uitkomst van elke poging te zien.
+
+Stand: de code en de tests zijn geschreven (DECISIONS 365, databaseversie 71). De tests zijn op vraag van de eigenaar **nog
+niet gedraaid**, er is niets op de emulator bekeken en er is geen nieuwe versie gemaakt. Dat komt na zijn volgende aanpassing.
+
+Anders dan getekend:
+
+- 66: een tik op de rij van de poging opent de knoppen al, voor wie de rest van de opwarming overslaat.
+- 71: is een ander gewicht nog altijd je record, dan staat er *Telt mee, je record blijft 105 kg*.
+- 72: het blad heeft daar ook *Gewicht verbeteren*, en *Nog niet gedaan* heet er *Niet gedaan*.
+- De export naar CSV heeft een kolom `poging`.
+
+Daarna: elke grote paginatitel is 30, zoals *Trainen*, en de getrainde dagen op Start zijn lichtblauw
+(DECISIONS 366). De tekeningen van Start en Chat tonen nog de oude maten en kleur. Ook de schuivende keuzebalk zonder
+flikkeren (DECISIONS 367) en de acht verbeteringen van 23 december 2026 (DECISIONS 368) zijn gebouwd en getest.
 
 ## Open punten
 

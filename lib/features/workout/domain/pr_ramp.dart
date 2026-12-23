@@ -49,7 +49,8 @@ class PrRampSet {
   /// True for the single set that is the actual attempt.
   final bool isAttempt;
 
-  /// What to hang on the bar, per side.
+  /// What to hang on the bar, per side. Says nothing in a ladder without a
+  /// bar (see [PrRamp.stepKg]).
   final PlateSolution plates;
 }
 
@@ -60,11 +61,16 @@ class PrRamp {
     required this.barKg,
     required this.platesKg,
     required this.sets,
+    this.stepKg,
   });
 
   final double targetKg;
   final double barKg;
   final List<double> platesKg;
+
+  /// How far apart the weights are where there is no bar to load: dumbbells,
+  /// a stack, a cable. Null on a bar.
+  final double? stepKg;
 
   /// Warm-ups in order, with the attempt last.
   final List<PrRampSet> sets;
@@ -85,14 +91,19 @@ class PrRamp {
 ///
 /// Returns null when the target is not loadable at all - below the empty bar -
 /// rather than handing back a ladder that cannot be performed.
+///
+/// With [stepKg] there is no bar: the attempt is at the target itself and the
+/// warm-ups are whole steps below it, each weight once (DECISIONS 368).
 PrRamp? buildPrRamp({
   required double targetKg,
   int warmupSets = kDefaultPrWarmupSets,
   double barKg = kDefaultBarWeightKg,
   List<double> platesKg = kDefaultPlatesKg,
+  double? stepKg,
 }) {
   if (targetKg <= 0) return null;
-  if (targetKg < barKg) return null;
+  final step = stepKg != null && stepKg > 0 ? stepKg : null;
+  if (step == null && targetKg < barKg) return null;
 
   final count = warmupSets.clamp(kMinPrWarmupSets, kMaxPrWarmupSets);
   final available = platesKg.where((p) => p > 0).toList();
@@ -101,17 +112,17 @@ PrRamp? buildPrRamp({
   final high = count == 2 ? _twoSetHighPercentage : _highestPercentage;
 
   PrRampSet build(double percentage, {required bool isAttempt}) {
-    final weight = isAttempt
-        ? nearestAchievableWeightKg(
-            targetKg: targetKg,
-            barKg: barKg,
-            availablePlatesKg: available,
-          )
-        : nearestAchievableWeightKg(
-            targetKg: targetKg * percentage,
-            barKg: barKg,
-            availablePlatesKg: available,
-          );
+    final double weight;
+    if (step != null) {
+      final below = (targetKg * (1 - percentage) / step).round();
+      weight = isAttempt ? targetKg : targetKg - (below < 1 ? 1 : below) * step;
+    } else {
+      weight = nearestAchievableWeightKg(
+        targetKg: isAttempt ? targetKg : targetKg * percentage,
+        barKg: barKg,
+        availablePlatesKg: available,
+      );
+    }
 
     final reps = isAttempt ? 1 : repsForPercentage(percentage);
 
@@ -137,12 +148,23 @@ PrRamp? buildPrRamp({
       ),
     build(1, isAttempt: true),
   ];
+  if (step != null) {
+    // A light target has fewer weights under it than sets were asked for.
+    var last = 0.0;
+    sets.removeWhere((set) {
+      if (set.isAttempt) return false;
+      if (set.weightKg < last + 1e-6) return true;
+      last = set.weightKg;
+      return false;
+    });
+  }
 
   return PrRamp(
     targetKg: targetKg,
     barKg: barKg,
     platesKg: available,
     sets: sets,
+    stepKg: step,
   );
 }
 
@@ -179,20 +201,6 @@ double nextTargetAfterSuccess({
   final available = platesKg.where((p) => p > 0);
   if (available.isEmpty) return achievedKg;
   return achievedKg + available.reduce(math.min) * 2;
-}
-
-/// The back-off single offered after a failed attempt: 95% of the previous
-/// best, rounded onto the bar.
-double backoffAfterFailure({
-  required double previousBestKg,
-  double barKg = kDefaultBarWeightKg,
-  List<double> platesKg = kDefaultPlatesKg,
-}) {
-  return nearestAchievableWeightKg(
-    targetKg: previousBestKg * 0.95,
-    barKg: barKg,
-    availablePlatesKg: platesKg,
-  );
 }
 
 /// How far the target sits above the current estimate, as a share.

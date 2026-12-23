@@ -63,7 +63,7 @@ class _Title extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: kPageInset),
-    child: PageTitle(text, style: Theme.of(context).textTheme.displaySmall),
+    child: PageTitle(text),
   );
 }
 
@@ -832,11 +832,9 @@ class _Running extends StatelessWidget {
   Widget build(BuildContext context) {
     void open() => context.push(Routes.workout);
     final total = active.totalSets;
-    final settled = active.completedSets + active.skippedSets;
+    final settled = total - active.pendingSets;
     // The exercise you are on: the first with a set still to do.
-    final current = active.exercises.indexWhere(
-      (e) => e.completedSets + e.skippedSets < e.sets.length,
-    );
+    final current = active.exercises.indexWhere((e) => e.openSets > 0);
     final where = (workoutNoticeFor(active)?.body ?? '').replaceAll(
       ' · ',
       ', ',
@@ -898,8 +896,7 @@ class _RunningExercise extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final sets = exercise.sets;
-    final done =
-        sets.isNotEmpty && sets.every((s) => s.isCompleted || s.isSkipped);
+    final done = sets.isNotEmpty && exercise.openSets == 0;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
       child: Padding(
@@ -922,14 +919,14 @@ class _RunningExercise extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.md),
             Semantics(
-              label: '${exercise.completedSets} van ${sets.length} sets gedaan',
+              label: '${exercise.doneSets} van ${sets.length} sets gedaan',
               child: ExcludeSemantics(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     for (final (i, set) in sets.indexed) ...[
                       if (i > 0) const SizedBox(width: 4),
-                      _SetDot(done: set.isCompleted, skipped: set.isSkipped),
+                      _SetDot(done: set.isDone, skipped: set.isSkipped),
                     ],
                   ],
                 ),

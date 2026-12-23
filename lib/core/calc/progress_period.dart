@@ -3,6 +3,7 @@
 /// Pure Dart on purpose: no Flutter import anywhere in `lib/core/calc/`.
 library;
 
+import 'schedule.dart';
 import 'streak.dart';
 
 /// How far back Voortgang looks. Every chart on the tab follows the one
@@ -27,33 +28,41 @@ enum ProgressPeriod {
     year => 12,
   };
 
-  /// The start of every bar, oldest first; the last one holds [now].
+  /// The first day of every bar, oldest first; the last one holds the
+  /// training day of [now].
   ///
   /// Built from calendar dates rather than by subtracting days, so a change
   /// to or from summer time cannot put a bar an hour off midnight.
   List<DateTime> bucketStarts(DateTime now) {
+    final today = trainingDay(now);
     if (byMonth) {
       return [
         for (var i = bucketCount - 1; i >= 0; i--)
-          DateTime(now.year, now.month - i),
+          DateTime(today.year, today.month - i),
       ];
     }
-    final week = startOfWeek(now);
+    final week = startOfWeek(today);
     return [
       for (var i = bucketCount - 1; i >= 0; i--)
         DateTime(week.year, week.month, week.day - 7 * i),
     ];
   }
 
-  /// Where the period begins: the start of its first bar.
+  /// The first day of the period: that of its first bar.
   DateTime start(DateTime now) => bucketStarts(now).first;
 
-  /// The start of the bar [at] falls in.
-  DateTime bucketOf(DateTime at) =>
-      byMonth ? DateTime(at.year, at.month) : startOfWeek(at);
+  /// The moment the period begins, for what happened at a time of day: four
+  /// in the morning of its first day.
+  DateTime since(DateTime now) => trainingDayStart(start(now));
 
-  /// The weeks from [start] to [now], counting the part of this week that
+  /// The first day of the bar a workout begun at [at] belongs to.
+  DateTime bucketOf(DateTime at) {
+    final day = trainingDay(at);
+    return byMonth ? DateTime(day.year, day.month) : startOfWeek(day);
+  }
+
+  /// The weeks from [since] to [now], counting the part of this week that
   /// has gone: what a number per week is divided by.
   double weeksUpTo(DateTime now) =>
-      now.difference(start(now)).inMinutes / Duration.minutesPerDay / 7;
+      now.difference(since(now)).inMinutes / Duration.minutesPerDay / 7;
 }

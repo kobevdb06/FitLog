@@ -185,6 +185,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 37');
     raw.close();
 
@@ -280,6 +282,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 39');
     raw.close();
 
@@ -373,6 +377,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 41');
     raw.close();
 
@@ -463,6 +469,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 46');
     raw.close();
 
@@ -553,6 +561,8 @@ void main() {
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
         ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+        ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+        ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
         ..execute('PRAGMA user_version = 47');
       raw.close();
 
@@ -656,6 +666,8 @@ void main() {
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
         ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+        ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+        ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
         ..execute('PRAGMA user_version = 48');
       raw.close();
 
@@ -757,6 +769,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 49');
     raw.close();
 
@@ -839,6 +853,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 50');
     raw.close();
 
@@ -907,6 +923,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 52');
     raw.close();
 
@@ -978,6 +996,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 54');
     raw.close();
 
@@ -1039,6 +1059,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 55');
     raw.close();
 
@@ -1100,6 +1122,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 56');
     raw.close();
 
@@ -1170,6 +1194,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 57');
     raw.close();
 
@@ -1234,6 +1260,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 58');
     raw.close();
 
@@ -1298,6 +1326,8 @@ void main() {
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
         ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+        ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+        ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
         ..execute('PRAGMA user_version = 59');
       raw.close();
 
@@ -1381,6 +1411,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 60');
     raw.close();
 
@@ -1482,6 +1514,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 61')
       ..close();
 
@@ -1538,6 +1572,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 62')
       ..close();
 
@@ -1626,6 +1662,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 60')
       ..close();
 
@@ -1722,6 +1760,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 53');
     raw.close();
 
@@ -1794,6 +1834,8 @@ void main() {
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
         ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+        ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+        ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
         ..execute('PRAGMA user_version = 51');
       raw.close();
 
@@ -1887,6 +1929,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 43');
     raw.close();
 
@@ -1957,7 +2001,7 @@ void main() {
     await db.close();
 
     final raw = sqlite3.open(file.path);
-    expect(raw.select('PRAGMA user_version').first.values.first, 70);
+    expect(raw.select('PRAGMA user_version').first.values.first, 71);
     raw.close();
   });
 
@@ -2173,7 +2217,7 @@ void main() {
   test('a fresh database is created at the current version', () async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.settingsDao.ensureInitialized();
-    expect(db.schemaVersion, 70);
+    expect(db.schemaVersion, 71);
 
     final keys = await db
         .customSelect('PRAGMA foreign_key_list(personal_records)')
@@ -2230,6 +2274,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 63')
       ..close();
 
@@ -2301,6 +2347,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 64')
       ..close();
 
@@ -2359,6 +2407,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 65')
       ..close();
 
@@ -2408,6 +2458,8 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 66')
       ..close();
 
@@ -2475,6 +2527,8 @@ void main() {
       raw.execute('ALTER TABLE app_settings DROP COLUMN $column');
     }
     raw
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 67')
       ..close();
 
@@ -2548,6 +2602,8 @@ void main() {
       raw.execute('ALTER TABLE app_settings DROP COLUMN $column');
     }
     raw
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
       ..execute('PRAGMA user_version = 68')
       ..close();
 
@@ -2585,6 +2641,8 @@ void main() {
       final raw = sqlite3.open(path);
       dropV70(raw);
       raw
+        ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+        ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
         ..execute('PRAGMA user_version = 69')
         ..close();
 
@@ -2620,6 +2678,116 @@ void main() {
       await db.close();
     },
   );
+
+  test('a database from v70 gets its attempts pointed out, and one marked as '
+      'failed stops being a record (DECISIONS 365)', () async {
+    final path = '${dir.path}/v70.db';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    await fresh.settingsDao.ensureInitialized();
+    await fresh.close();
+    final raw = sqlite3.open(path)
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
+      ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed');
+    for (final id in ['bench', 'squat', 'row']) {
+      raw.execute(
+        'INSERT INTO exercises (id, name, primary_muscle, category, '
+        "created_at) VALUES ('$id', '$id', 'borst', 'barbell', 0)",
+      );
+    }
+    void workout(String id, int at, double volume, int sets) => raw.execute(
+      'INSERT INTO workouts (id, name, started_at, ended_at, '
+      "duration_seconds, total_volume_kg, total_sets) VALUES ('$id', '$id', "
+      '$at, ${at + 3600000}, 3600, $volume, $sets)',
+    );
+    void exercise(String id, String workout, String of, [String? result]) =>
+        raw.execute(
+          'INSERT INTO workout_exercises (id, workout_id, exercise_id, '
+          'sort_order, rest_seconds, is_pr_attempt, pr_target_weight_kg, '
+          "pr_result) VALUES ('$id', '$workout', '$of', 0, 90, "
+          "${result == null ? "0, NULL, NULL" : "1, 102.5, '$result'"})",
+        );
+    void set(
+      String id,
+      String exercise,
+      int order,
+      double kg,
+      int reps, {
+      String type = 'normal',
+    }) => raw.execute(
+      'INSERT INTO workout_sets (id, workout_exercise_id, sort_order, '
+      'set_type, weight_kg, reps, is_completed) VALUES '
+      "('$id', '$exercise', $order, '$type', $kg, $reps, 1)",
+    );
+
+    workout('eerder', 1000000, 100, 1);
+    exercise('we-eerder', 'eerder', 'bench');
+    set('honderd', 'we-eerder', 0, 100, 1);
+
+    // Ticked off because it was done, then marked as failed; and a set for
+    // reps after it, in the only place there was.
+    workout('gemist', 9000000, 742.5, 2);
+    exercise('we-gemist', 'gemist', 'bench', 'failed');
+    set('warm', 'we-gemist', 0, 90, 1, type: 'warmup');
+    set('poging', 'we-gemist', 1, 102.5, 1);
+    set('reps', 'we-gemist', 2, 80, 8);
+
+    workout('gelukt', 9100000, 502.5, 2);
+    exercise('we-gelukt', 'gelukt', 'squat', 'success');
+    set('goed', 'we-gelukt', 0, 102.5, 1);
+    set('goed-reps', 'we-gelukt', 1, 80, 5);
+
+    // The miss itself was never kept: what is left is the lighter single
+    // offered after it, and that one went up.
+    workout('lichter', 9200000, 97.5, 1);
+    exercise('we-lichter', 'lichter', 'row', 'failed');
+    set('single', 'we-lichter', 0, 97.5, 1);
+
+    raw
+      ..execute(
+        'INSERT INTO personal_records (id, exercise_id, record_type, value, '
+        "achieved_at, workout_set_id) VALUES ('pr', 'bench', 'max_weight', "
+        "102.5, 9000000, 'poging')",
+      )
+      ..execute('PRAGMA user_version = 70')
+      ..close();
+
+    final db = AppDatabase(NativeDatabase(File(path)));
+    await db.settingsDao.ensureInitialized();
+    Future<WorkoutSetRow> row(String id) async =>
+        (await db.workoutsDao.getSet(id))!;
+
+    final missed = await row('poging');
+    expect(missed.isAttempt, isTrue);
+    expect(missed.isMissed, isTrue);
+    expect(missed.isCompleted, isFalse);
+    expect((await row('warm')).isAttempt, isFalse);
+    final reps = await row('reps');
+    expect(reps.isAttempt, isFalse);
+    expect(reps.isCompleted, isTrue);
+
+    final after = (await db.workoutsDao.getWorkoutDetail('gemist'))!.workout;
+    expect(after.totalVolumeKg, 640);
+    expect(after.totalSets, 1);
+    final bests = await db.recordsDao.currentBests('bench');
+    expect(bests[PrType.maxWeight], 100, reason: 'the record of before');
+
+    final made = await row('goed');
+    expect(made.isAttempt, isTrue);
+    expect(made.isCompleted, isTrue);
+    expect((await row('goed-reps')).isAttempt, isFalse);
+    expect(
+      (await db.workoutsDao.getWorkoutDetail('gelukt'))!.workout.totalVolumeKg,
+      502.5,
+    );
+
+    final lighter = await row('single');
+    expect(lighter.isCompleted, isTrue);
+    expect(lighter.isMissed, isFalse);
+
+    expect((await row('honderd')).isAttempt, isFalse);
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    await db.close();
+  });
 }
 
 /// What schema 70 added, taken out again.

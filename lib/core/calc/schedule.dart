@@ -18,6 +18,12 @@ DateTime trainingDay(DateTime now) =>
     // after the short Sunday landed on the Saturday (DECISIONS 268).
     DateTime(now.year, now.month, now.day - (now.hour < kDayStartHour ? 1 : 0));
 
+/// The moment training day [day] begins: what a week or a month of training
+/// is read from in the database, so it holds the sessions that belong to it
+/// (DECISIONS 368).
+DateTime trainingDayStart(DateTime day) =>
+    DateTime(day.year, day.month, day.day, kDayStartHour);
+
 /// The weekday the schedule should be read for, 1 (Monday) to 7 (Sunday).
 int trainingWeekday(DateTime now) => trainingDay(now).weekday;
 

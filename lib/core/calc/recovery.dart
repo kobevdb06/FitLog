@@ -665,6 +665,13 @@ double bodyweightShare(String name, String primaryMuscle) {
   return 1.0;
 }
 
+/// How much of you one repetition of a bodyweight movement lifts, in kilos:
+/// the share of [bodyWeightKg] that goes with it, or of an assumed weight
+/// when you never logged one.
+double bodyLoadKg(String name, String primaryMuscle, {double? bodyWeightKg}) =>
+    (bodyWeightKg ?? kAssumedBodyWeightKg) *
+    bodyweightShare(name, primaryMuscle);
+
 /// The load one set puts on the muscles it works.
 ///
 /// Bodyweight movements carry no weight in the log but plainly train the

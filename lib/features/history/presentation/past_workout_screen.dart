@@ -400,10 +400,6 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
   Widget _form(PastWorkout draft) {
     final formatters = ref.watch(formattersProvider);
     final trackRpe = ref.watch(settingsProvider).value?.trackRpe ?? false;
-    final hasOpenSets = draft.exercises
-        .expand((e) => e.sets)
-        .any((s) => !s.isDone && !s.isSkipped);
-
     return ListView(
       controller: _scroll,
       padding: EdgeInsets.fromLTRB(
@@ -473,7 +469,7 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
               onAddSet: () => _change(draft.exercises[i].addSet),
               onRemoveSet: (set) =>
                   _change(() => draft.exercises[i].sets.remove(set)),
-              onTick: (set) => _change(() => set.setDone(!set.isDone)),
+              onTick: (set) => _change(set.tick),
               onEdit: (set, kind) => _editValue(set, kind, formatters),
             ),
           ),
@@ -481,7 +477,7 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
           label: 'Oefening toevoegen',
           onPressed: () => _addExercises(draft),
         ),
-        if (hasOpenSets) ...[
+        if (draft.canTickAll) ...[
           const SizedBox(height: AppSpacing.sm),
           Align(
             alignment: Alignment.centerLeft,
@@ -501,7 +497,7 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
           decoration: const InputDecoration(labelText: 'Notitie'),
           onChanged: (_) => _change(() {}),
         ),
-        if (draft.isNew && hasOpenSets) ...[
+        if (draft.isNew && draft.canTickAll) ...[
           const SizedBox(height: AppSpacing.md),
           Text(
             'Alleen afgevinkte sets worden bewaard.',
@@ -574,9 +570,13 @@ class _ExerciseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final labels = labelSetsWithSides([
-      for (final s in exercise.sets) (s.type, s.side),
-    ]);
+    final labels = labelSetsWithSides(
+      [for (final s in exercise.sets) (s.type, s.side)],
+      attempts: {
+        for (final (i, s) in exercise.sets.indexed)
+          if (s.isAttempt) i,
+      },
+    );
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -670,7 +670,13 @@ class _ExerciseCard extends StatelessWidget {
                 SizedBox(
                   width: AppSpacing.minTouch,
                   child: IconButton(
-                    tooltip: set.isDone
+                    tooltip: set.isAttempt
+                        ? switch (set) {
+                            PastSet(isDone: true) => 'Poging gehaald',
+                            PastSet(isMissed: true) => 'Poging niet gehaald',
+                            _ => 'Poging niet gedaan',
+                          }
+                        : set.isDone
                         ? 'Set voltooid'
                         : set.isSkipped
                         ? 'Set overgeslagen'
@@ -684,7 +690,7 @@ class _ExerciseCard extends StatelessWidget {
                     icon: Icon(
                       set.isDone
                           ? Icons.check_box
-                          : set.isSkipped
+                          : set.isSkipped || set.isMissed
                           ? Icons.disabled_by_default_outlined
                           : Icons.check_box_outline_blank,
                     ),

@@ -250,17 +250,22 @@ void main() {
 
     test('een poging op een record kan alleen in de app', () async {
       final id = await startWith(['ex-squat']);
-      final exercise = (await detail(id)).exercises.single.workoutExercise;
-      await (db.update(
-        db.workoutExercisesTable,
-      )..where((t) => t.id.equals(exercise.id))).write(
-        const WorkoutExercisesTableCompanion(isPrAttempt: Value(true)),
-      );
+      final sets = (await detail(id)).exercises.single.sets;
+      await (db.update(db.workoutSetsTable)
+            ..where((t) => t.id.equals(sets.first.id)))
+          .write(const WorkoutSetsTableCompanion(isAttempt: Value(true)));
 
-      expect(
-        workoutNoticeFor(await detail(id))!.current!.worksOutside,
-        isFalse,
-      );
+      final attempt = workoutNoticeFor(await detail(id))!.current!;
+      expect(attempt.worksOutside, isFalse);
+      expect(attempt.label, 'Poging');
+
+      // Beantwoord, ook met niet gehaald: door naar de sets erna, die bij 1
+      // beginnen en de poging niet meetellen.
+      await controller.answerAttempt(sets.first.id, AttemptAnswer.missed);
+      final next = workoutNoticeFor(await detail(id))!.current!;
+      expect(next.setId, sets[1].id);
+      expect(next.label, 'Set 1 van ${sets.length - 1}');
+      expect(next.worksOutside, isTrue);
     });
 
     test('alles gedaan: geen set meer', () async {

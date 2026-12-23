@@ -191,4 +191,20 @@ void main() {
       expect(learnedWeightStep([20, 22.5, 25]), 2.5);
     });
   });
+
+  test('lichaamsgewicht met extra gewicht: het gewicht gaat omhoog', () {
+    // Three sets of the asked eight with ten kilos: more weight, not nine.
+    ProgressionHint? hint(int reps) => progressionHint(
+      category: ExerciseCategory.bodyweight,
+      last: [for (var i = 0; i < 3; i++) HintSet(weightKg: 10, reps: reps)],
+      targetReps: 8,
+      step: 2.5,
+    );
+
+    expect(hint(8)!.kind, HintKind.heavier);
+    expect(hint(8)!.weightKg, 12.5);
+    expect(hint(8)!.reps, 8);
+    expect(hint(6)!.kind, HintKind.sameWeight);
+    expect(hint(6)!.weightKg, 10);
+  });
 }

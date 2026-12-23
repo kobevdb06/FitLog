@@ -22,6 +22,7 @@ import '../../../core/widgets/add_row.dart';
 import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
+import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/more_menu.dart';
 import '../../../core/widgets/numeric_keypad.dart';
@@ -37,6 +38,7 @@ import 'plate_calculator_sheet.dart';
 import 'pr_attempt_card.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import 'pr_attempt_providers.dart';
+import '../domain/pr_ramp.dart';
 import 'pr_attempt_screen.dart';
 import 'rest_timer_bar.dart';
 import 'warmup_sheet.dart';
@@ -104,8 +106,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   /// correcting the last set, or giving it an RPE, comes after the tick.
   String? _doneId;
 
-  static bool _hasWork(WorkoutExerciseDetail exercise) =>
-      exercise.sets.any((s) => !s.isCompleted && !s.isSkipped);
+  static bool _hasWork(WorkoutExerciseDetail exercise) => exercise.openSets > 0;
 
   /// [id] with the rest of its superset: you go back and forth between those.
   static List<WorkoutExerciseDetail> _together(
@@ -311,7 +312,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       final at = columns.indexOf(target.kind);
       if (at >= 0 && at + 1 < columns.length) {
         final row = _findSet(workout, target.setId);
-        if (row != null) {
+        // An attempt is one lift: its weight is all there is to type.
+        if (row != null && !row.isAttempt) {
           _focus(row, columns[at + 1], formatters);
           return;
         }
@@ -320,7 +322,10 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
 
     final flat = <({WorkoutExerciseDetail owner, WorkoutSetRow set})>[
       for (final exercise in workout.exercises)
-        for (final set in exercise.sets) (owner: exercise, set: set),
+        for (final set in exercise.sets)
+          // Past an attempt you answered: there is nothing to fill in there.
+          if (!set.isAttempt || !set.isSettled || set.id == target.setId)
+            (owner: exercise, set: set),
     ];
     final index = flat.indexWhere((e) => e.set.id == target.setId);
     if (index >= 0 && index + 1 < flat.length) {
@@ -365,12 +370,13 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     final owner = _ownerOf(workout, target.setId);
     if (owner == null) return null;
 
-    final labels = labelSetsWithSides([
-      for (final s in owner.sets)
-        (SetType.fromWire(s.setType), SetSide.fromWire(s.side)),
-    ]);
+    final labels = labelsOf(owner.sets);
     final label = labels[owner.sets.indexWhere((s) => s.id == target.setId)];
-    final set = label.isWarmup ? 'Warming-up' : 'Set ${label.text}';
+    final set = label.isAttempt
+        ? 'Poging'
+        : label.isWarmup
+        ? 'Warming-up'
+        : 'Set ${label.text}';
     return '$set, ${owner.exercise.name}';
   }
 
@@ -458,11 +464,6 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     if (!mounted) return;
     setState(() => _target = null);
 
-    if (result.isPrAttemptSet) {
-      await _closePrAttempt(row, PrAttemptResult.success, settings);
-      return;
-    }
-
     if (result.hasRecord && (settings?.prAlertEnabled ?? true)) {
       final line = await _recordLine(row.id);
       if (!mounted) return;
@@ -496,30 +497,42 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     return null;
   }
 
-  /// Ticking the attempt set means it went up, so that is recorded as a
-  /// success; the card menu is where a miss is reported.
-  Future<void> _closePrAttempt(
+  /// How an attempt went, said on the spot: the same feedback and rest as
+  /// ticking off a set, only without a message - the row itself says it is a
+  /// record.
+  Future<void> _answerAttempt(
     WorkoutSetRow row,
-    PrAttemptResult result,
+    AttemptAnswer answer,
     AppSettingsRow? settings,
   ) async {
-    final workout = await ref.read(activeWorkoutProvider.future);
-    if (workout == null || !mounted) return;
+    setState(() => _target = null);
+    final outcome = await ref
+        .read(workoutControllerProvider)
+        .answerAttempt(row.id, answer);
+    if (outcome == null) return;
 
-    WorkoutExerciseDetail? owner;
-    for (final exercise in workout.exercises) {
-      if (exercise.sets.any((s) => s.id == row.id)) owner = exercise;
-    }
-    if (owner == null) return;
-
-    await showPrOutcomeSheet(
-      context,
-      ref,
-      detail: owner,
-      result: result,
-      achievedKg: row.weightKg ?? owner.workoutExercise.prTargetWeightKg ?? 0,
-      extraAttemptsLeft: settings?.prDefaultExtraAttempts ?? 0,
+    final feedback = _feedback(settings);
+    unawaited(
+      outcome.isRecord ? feedback.personalRecord() : feedback.setCompleted(),
     );
+    if (outcome.restSeconds > 0) {
+      await ref
+          .read(restTimerProvider.notifier)
+          .start(
+            seconds: outcome.restSeconds,
+            exerciseName: outcome.exerciseName,
+            withSound: settings?.restSoundEnabled ?? true,
+          );
+    }
+  }
+
+  /// "Wijzig" beside an answer. No rest and no buzz: the lift was a while ago.
+  Future<void> _changeAttempt(WorkoutSetRow row) async {
+    setState(() => _target = null);
+    final choice = await askAttempt(context, ref, row);
+    final answer = choice?.answer;
+    if (answer == null) return;
+    await ref.read(workoutControllerProvider).answerAttempt(row.id, answer);
   }
 
   // --- Finishing ------------------------------------------------------------
@@ -542,8 +555,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     // Nothing ticked: nothing to keep. The one way out of a session you
     // started by accident, now that throwing one away has no button of its
     // own (DECISIONS 359). An attempt at a record that failed did happen.
-    if (workout.completedSets == 0 &&
-        workout.exercises.every((e) => e.workoutExercise.prResult == null)) {
+    if (workout.doneSets == 0) {
       final stop = await ask<bool>(
         context,
         builder: (context) => AskSheet(
@@ -781,7 +793,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                             startedAt: workout.workout.startedAt,
                             // What you skipped is no longer to do.
                             sets: workout.totalSets - workout.skippedSets,
-                            done: workout.completedSets,
+                            done: workout.doneSets,
                           ),
                         ],
                       ),
@@ -874,6 +886,11 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                             _toggleSet(row, settings);
                           },
                           onReset: (row) => _resetSet(row, settings),
+                          onAnswer: (row, answer) {
+                            starting();
+                            _answerAttempt(row, answer, settings);
+                          },
+                          onChangeAttempt: _changeAttempt,
                         );
                       },
                       footer: Padding(
@@ -981,7 +998,7 @@ ReorderSummary _summaryOf(
 }) {
   final group = exercise.workoutExercise.supersetGroup;
   final sets = exercise.sets.where((s) => !s.isSkipped).toList();
-  final done = sets.where((s) => s.isCompleted).length;
+  final done = sets.where((s) => s.isDone).length;
   final heaviest = [
     for (final s in sets)
       if (SetType.fromWire(s.setType) != SetType.warmup) s.weightKg ?? 0,
@@ -1151,6 +1168,8 @@ class _ExerciseCard extends ConsumerWidget {
     required this.onFocus,
     required this.onToggle,
     required this.onReset,
+    required this.onAnswer,
+    required this.onChangeAttempt,
   });
 
   final WorkoutDetail workout;
@@ -1176,6 +1195,8 @@ class _ExerciseCard extends ConsumerWidget {
   final void Function(WorkoutSetRow, KeypadFieldKind) onFocus;
   final void Function(WorkoutSetRow) onToggle;
   final void Function(WorkoutSetRow) onReset;
+  final void Function(WorkoutSetRow, AttemptAnswer) onAnswer;
+  final void Function(WorkoutSetRow) onChangeAttempt;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1224,16 +1245,67 @@ class _ExerciseCard extends ConsumerWidget {
     // Numbering is derived from the current types and sides, so switching one
     // set to warm-up - or the exercise to one arm at a time - renumbers
     // everything below it on this very build.
-    final labels = labelSetsWithSides([
-      for (final s in detail.sets)
-        (SetType.fromWire(s.setType), SetSide.fromWire(s.side)),
-    ]);
+    final labels = labelsOf(detail.sets);
+
+    Widget setRow(int i, {required bool showPrevious}) => _InView(
+      key: ValueKey(detail.sets[i].id),
+      active: activeTarget?.setId == detail.sets[i].id,
+      child: SetRow(
+        row: detail.sets[i],
+        label: labels[i],
+        previous: _previousFor(previousBySide[labels[i].side], labels[i]),
+        showPrevious: showPrevious,
+        columns: columns,
+        formatters: formatters,
+        isRecord: recordSetIds.contains(detail.sets[i].id),
+        activeKind: activeTarget?.setId == detail.sets[i].id
+            ? activeTarget!.kind
+            : null,
+        onFocus: (kind) => onFocus(detail.sets[i], kind),
+        onToggle: () => onToggle(detail.sets[i]),
+        onReset: () => onReset(detail.sets[i]),
+        onCopyPrevious: _copyPreviousAction(
+          ref,
+          detail.sets[i],
+          _previousFor(previousBySide[labels[i].side], labels[i]),
+          columns,
+        ),
+        onDelete: () => deleteSetWithUndo(context, ref, detail.sets[i].id),
+        onSetType: (type) => ref
+            .read(workoutControllerProvider)
+            .setSetType(detail.sets[i].id, type),
+      ),
+    );
+
+    // The rows from [from] up to [to], under their column names. The ladder
+    // to an attempt has no last time: its weights follow from the target.
+    Widget table(int from, int to, {bool showPrevious = true}) => Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.xs),
+      child: Column(
+        children: [
+          _ColumnHeaders(
+            formatters: formatters,
+            columns: columns,
+            showPrevious: showPrevious,
+          ),
+          for (var i = from; i < to; i++) setRow(i, showPrevious: showPrevious),
+        ],
+      ),
+    );
+
+    final addSet = SizedBox(
+      width: double.infinity,
+      child: TextButton(
+        onPressed: () => ref
+            .read(workoutControllerProvider)
+            .addSet(detail.workoutExercise.id),
+        child: const Text('Set toevoegen'),
+      ),
+    );
 
     final inhoud = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (detail.workoutExercise.isPrAttempt)
-          PrAttemptHeader(detail: detail, formatters: formatters),
         _CardHeader(
           detail: detail,
           handle: handle,
@@ -1256,56 +1328,12 @@ class _ExerciseCard extends ConsumerWidget {
             formatters: formatters,
             onApply: () => _applyHint(context, ref, hint),
           ),
-        Padding(
-          padding: const EdgeInsets.only(right: AppSpacing.xs),
-          child: Column(
-            children: [
-              _ColumnHeaders(formatters: formatters, columns: columns),
-              for (var i = 0; i < detail.sets.length; i++)
-                _InView(
-                  key: ValueKey(detail.sets[i].id),
-                  active: activeTarget?.setId == detail.sets[i].id,
-                  child: SetRow(
-                    row: detail.sets[i],
-                    label: labels[i],
-                    previous: _previousFor(
-                      previousBySide[labels[i].side],
-                      labels[i],
-                    ),
-                    columns: columns,
-                    formatters: formatters,
-                    isRecord: recordSetIds.contains(detail.sets[i].id),
-                    activeKind: activeTarget?.setId == detail.sets[i].id
-                        ? activeTarget!.kind
-                        : null,
-                    onFocus: (kind) => onFocus(detail.sets[i], kind),
-                    onToggle: () => onToggle(detail.sets[i]),
-                    onReset: () => onReset(detail.sets[i]),
-                    onCopyPrevious: _copyPreviousAction(
-                      ref,
-                      detail.sets[i],
-                      _previousFor(previousBySide[labels[i].side], labels[i]),
-                      columns,
-                    ),
-                    onDelete: () =>
-                        deleteSetWithUndo(context, ref, detail.sets[i].id),
-                    onSetType: (type) => ref
-                        .read(workoutControllerProvider)
-                        .setSetType(detail.sets[i].id, type),
-                  ),
-                ),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: () => ref
-                      .read(workoutControllerProvider)
-                      .addSet(detail.workoutExercise.id),
-                  child: const Text('Set toevoegen'),
-                ),
-              ),
-            ],
-          ),
-        ),
+        if (detail.hasAttempt)
+          ..._withAttempt(context, ref, table: table, addSet: addSet)
+        else ...[
+          table(0, detail.sets.length),
+          addSet,
+        ],
       ],
     );
 
@@ -1318,6 +1346,143 @@ class _ExerciseCard extends ConsumerWidget {
       borderColor: groupColor,
       child: inhoud,
     );
+  }
+
+  /// The sets of an exercise with an attempt at a record in it, in the order
+  /// you do them: the warm-ups, the attempt, and what came after.
+  ///
+  /// Warm-ups that are all behind you fold to one row. After an attempt you
+  /// answered comes what can follow it; after ordinary sets, one more of those.
+  List<Widget> _withAttempt(
+    BuildContext context,
+    WidgetRef ref, {
+    required Widget Function(int from, int to, {bool showPrevious}) table,
+    required Widget addSet,
+  }) {
+    final sets = detail.sets;
+    bool isWarmup(WorkoutSetRow s) =>
+        !s.isAttempt && SetType.fromWire(s.setType) == SetType.warmup;
+
+    final parts = <Widget>[];
+    var i = 0;
+    while (i < sets.length) {
+      final row = sets[i];
+      if (row.isAttempt) {
+        parts.add(
+          _SwipeAway(
+            key: ValueKey('attempt-${row.id}'),
+            onDelete: () => deleteSetWithUndo(context, ref, row.id),
+            child: row.isSettled
+                ? AnsweredAttempt(
+                    row: row,
+                    isRecord: recordSetIds.contains(row.id),
+                    formatters: formatters,
+                    onChange: () => onChangeAttempt(row),
+                  )
+                : _InView(
+                    active: activeTarget?.setId == row.id,
+                    child: OpenAttempt(
+                      row: row,
+                      warmupsLeft: sets
+                          .take(i)
+                          .where((s) => isWarmup(s) && !s.isSettled)
+                          .length,
+                      formatters: formatters,
+                      editing: activeTarget?.setId == row.id,
+                      onWeight: () => onFocus(row, KeypadFieldKind.weight),
+                      onAnswer: (answer) => onAnswer(row, answer),
+                    ),
+                  ),
+          ),
+        );
+        i++;
+        continue;
+      }
+
+      final from = i;
+      final warmup = isWarmup(row);
+      while (i < sets.length &&
+          !sets[i].isAttempt &&
+          isWarmup(sets[i]) == warmup) {
+        i++;
+      }
+      final run = sets.sublist(from, i);
+      final rows = table(from, i, showPrevious: !warmup);
+      parts.add(
+        warmup && i < sets.length && run.every((s) => s.isSettled)
+            ? WarmupFold(
+                key: ValueKey('fold-${row.id}'),
+                sets: run,
+                child: rows,
+              )
+            : rows,
+      );
+    }
+
+    final last = sets.last;
+    if (!last.isAttempt) {
+      parts.add(addSet);
+    } else if (last.isSettled) {
+      parts.add(
+        AfterAttempt(
+          proposedKg: _proposedAttempt(ref),
+          formatters: formatters,
+          onAnother: () => _addAttempt(context, ref),
+          onSets: () {
+            onOpen();
+            ref
+                .read(workoutControllerProvider)
+                .addSet(detail.workoutExercise.id);
+          },
+        ),
+      );
+    }
+
+    return [
+      for (final (at, part) in parts.indexed) ...[
+        // The button belongs to the rows above it.
+        if (at > 0 && !identical(part, addSet)) const Divider(height: 1),
+        part,
+      ],
+    ];
+  }
+
+  /// One step above the last attempt that went up, or null when the last one
+  /// did not.
+  double? _proposedAttempt(WidgetRef ref) {
+    final last = detail.sets.lastWhere((s) => s.isAttempt);
+    final kg = last.weightKg;
+    if (!last.isCompleted || kg == null) return null;
+    if (detail.category != ExerciseCategory.barbell) return kg + _weightStep;
+    return nextTargetAfterSuccess(
+      achievedKg: kg,
+      platesKg: ref.read(barbellSetupProvider).platesKg,
+    );
+  }
+
+  /// Another attempt under what is there: at the proposed weight, or at the
+  /// one you type after a miss.
+  Future<void> _addAttempt(BuildContext context, WidgetRef ref) async {
+    var weightKg = _proposedAttempt(ref);
+    if (weightKg == null) {
+      final last = detail.sets.lastWhere((s) => s.isAttempt).weightKg;
+      final typed = await showKeypadSheet(
+        context: context,
+        kind: KeypadFieldKind.weight,
+        initialValue: KeypadValue.fromNumber(
+          last == null ? null : formatters.toDisplayWeight(last),
+        ),
+        unitLabel: formatters.weightUnitLabel,
+        title: 'Gewicht van je poging',
+      );
+      final number = typed?.number;
+      if (number == null || number <= 0) return;
+      weightKg = formatters.fromDisplayWeight(number);
+    }
+    onOpen();
+    await ref
+        .read(prAttemptActionsProvider)
+        .addAttempt(detail.workoutExercise.id, weightKg: weightKg);
   }
 
   /// What tapping the previous column does, or null when there is nothing
@@ -1353,8 +1518,8 @@ class _ExerciseCard extends ConsumerWidget {
   Widget? _deloadLine(Map<SetSide?, List<WorkoutSetRow>?> previousBySide) {
     WorkoutSetRow? open;
     for (final s in detail.sets) {
-      if (!s.isCompleted &&
-          !s.isSkipped &&
+      if (!s.isSettled &&
+          !s.isAttempt &&
           SetType.fromWire(s.setType) != SetType.warmup) {
         open = s;
         break;
@@ -1389,12 +1554,9 @@ class _ExerciseCard extends ConsumerWidget {
   /// own ladder), nothing to go on, or nothing left to fill in.
   ProgressionHint? _hint(Map<SetSide?, List<WorkoutSetRow>?> previousBySide) {
     if (!(settings?.progressionHints ?? true)) return null;
-    if (detail.workoutExercise.isPrAttempt) return null;
+    if (detail.hasAttempt) return null;
     final open = detail.sets.any(
-      (s) =>
-          !s.isCompleted &&
-          !s.isSkipped &&
-          SetType.fromWire(s.setType) != SetType.warmup,
+      (s) => !s.isSettled && SetType.fromWire(s.setType) != SetType.warmup,
     );
     if (!open) return null;
 
@@ -1413,17 +1575,21 @@ class _ExerciseCard extends ConsumerWidget {
               ),
       ],
       targetReps: previous.targetReps[exerciseId],
-      step:
-          previous.weightSteps[exerciseId] ??
-          defaultWeightStep(
-            detail.category,
-            platesKg: settings == null
-                ? const []
-                : decodePlates(settings!.availablePlatesKg),
-            pounds: settings?.unitWeight == WeightUnit.lb.wire,
-          ),
+      step: _weightStep,
     );
   }
+
+  /// How much heavier one step is here: what your history shows, or what is
+  /// usual for this kind of exercise.
+  double get _weightStep =>
+      previous.weightSteps[detail.exercise.id] ??
+      defaultWeightStep(
+        detail.category,
+        platesKg: settings == null
+            ? const []
+            : decodePlates(settings!.availablePlatesKg),
+        pounds: settings?.unitWeight == WeightUnit.lb.wire,
+      );
 
   Future<void> _applyHint(
     BuildContext context,
@@ -1481,7 +1647,7 @@ class _ExerciseCard extends ConsumerWidget {
         }
 
       case 'skip':
-        final open = detail.sets.any((s) => !s.isCompleted && !s.isSkipped);
+        final open = detail.openSets > 0;
         final changed = await controller.setExerciseSkipped(
           detail.workoutExercise.id,
           skipped: open,
@@ -1557,24 +1723,7 @@ class _ExerciseCard extends ConsumerWidget {
         await _toggleSuperset(ref);
 
       case 'pr_start':
-        // The ladder replaces every set of the exercise: ask first when some
-        // are ticked off already. They went without a word (DECISIONS 281).
-        final done = detail.sets.where((s) => s.isCompleted).length;
-        if (done > 0) {
-          if (!context.mounted) return;
-          final replace = await confirm(
-            context,
-            title: 'Afgevinkte sets vervangen?',
-            message:
-                'Je vinkte al $done ${done == 1 ? 'set' : 'sets'} van deze '
-                'oefening af. Een PR-poging vervangt alle sets door de '
-                'opwarmladder, en wat je afvinkte verdwijnt uit deze '
-                'workout.',
-            confirmLabel: 'Toch omzetten',
-            destructive: true,
-          );
-          if (!replace) return;
-        }
+        // What you already did stays, in front of the ladder.
         if (!context.mounted) return;
         await PrAttemptScreen.open(
           context,
@@ -1582,21 +1731,9 @@ class _ExerciseCard extends ConsumerWidget {
           workoutExerciseId: detail.workoutExercise.id,
         );
 
-      case 'pr_failed':
+      case 'pr_again':
         if (!context.mounted) return;
-        await showPrOutcomeSheet(
-          context,
-          ref,
-          detail: detail,
-          result: PrAttemptResult.failed,
-          achievedKg: detail.workoutExercise.prTargetWeightKg ?? 0,
-          extraAttemptsLeft: 0,
-        );
-
-      case 'pr_abandon':
-        await ref
-            .read(prAttemptActionsProvider)
-            .finish(detail.workoutExercise.id, PrAttemptResult.abandoned);
+        await _addAttempt(context, ref);
 
       case 'pr_clear':
         await ref
@@ -1609,7 +1746,13 @@ class _ExerciseCard extends ConsumerWidget {
             .map((s) => s.weightKg ?? 0)
             .fold<double>(0, (a, b) => a > b ? a : b);
         if (!context.mounted) return;
-        final sets = await WarmupSheet.show(context, workWeightKg: working);
+        final sets = await WarmupSheet.show(
+          context,
+          workWeightKg: working,
+          stepKg: detail.category == ExerciseCategory.barbell
+              ? null
+              : _weightStep,
+        );
         if (sets != null && sets.isNotEmpty) {
           await controller.insertWarmupSets(detail.workoutExercise.id, sets);
         }
@@ -1756,23 +1899,17 @@ class _ExerciseMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPrAttempt = detail.workoutExercise.isPrAttempt;
     return MoreMenuButton(
       onSelected: onMenu,
       items: [
-        // During an attempt this is what the menu is opened for.
-        if (isPrAttempt) ...[
+        // Right under an answered attempt the card itself offers it; after
+        // sets for reps this is the way to one more.
+        if (detail.hasAttempt && detail.openAttempt == null && prAttempts)
           menuItem(
-            value: 'pr_failed',
-            icon: Icons.close,
-            label: 'Poging niet gelukt',
+            value: 'pr_again',
+            icon: Icons.emoji_events_outlined,
+            label: 'Nog een poging',
           ),
-          menuItem(
-            value: 'pr_abandon',
-            icon: Icons.stop_circle_outlined,
-            label: 'Poging afbreken',
-          ),
-        ],
         menuItem(
           value: 'replace',
           icon: Icons.swap_horiz,
@@ -1791,7 +1928,7 @@ class _ExerciseMenu extends StatelessWidget {
         menuItem(
           value: 'skip',
           icon: Icons.skip_next_outlined,
-          label: detail.sets.any((s) => !s.isCompleted && !s.isSkipped)
+          label: detail.openSets > 0
               ? 'Oefening overslaan'
               : 'Oefening toch doen',
         ),
@@ -1815,20 +1952,22 @@ class _ExerciseMenu extends StatelessWidget {
               ? 'Superset maken'
               : 'Superset opheffen',
         ),
-        menuItem(
-          value: 'unilateral',
-          icon: Icons.back_hand_outlined,
-          label: detail.workoutExercise.isUnilateral
-              ? 'Terug naar twee handen'
-              : 'Eén arm per keer',
-        ),
-        if (isPrAttempt)
+        // A record is lifted with both hands.
+        if (!detail.hasAttempt)
+          menuItem(
+            value: 'unilateral',
+            icon: Icons.back_hand_outlined,
+            label: detail.workoutExercise.isUnilateral
+                ? 'Terug naar twee handen'
+                : 'Eén arm per keer',
+          ),
+        if (detail.openAttempt != null)
           menuItem(
             value: 'pr_clear',
             icon: Icons.undo,
             label: 'Terug naar gewone oefening',
           )
-        else if (prAttempts)
+        else if (!detail.hasAttempt && prAttempts)
           menuItem(
             value: 'pr_start',
             icon: Icons.emoji_events_outlined,
@@ -2102,10 +2241,17 @@ class _HintLine extends StatelessWidget {
 }
 
 class _ColumnHeaders extends StatelessWidget {
-  const _ColumnHeaders({required this.formatters, required this.columns});
+  const _ColumnHeaders({
+    required this.formatters,
+    required this.columns,
+    required this.showPrevious,
+  });
 
   final Formatters formatters;
   final List<KeypadFieldKind> columns;
+
+  /// Without it the column keeps its room, so the numbers stay in line.
+  final bool showPrevious;
 
   @override
   Widget build(BuildContext context) {
@@ -2124,7 +2270,7 @@ class _ColumnHeaders extends StatelessWidget {
           Expanded(
             flex: previousFlex(columns),
             child: ColumnLabel(
-              'Vorige',
+              showPrevious ? 'Vorige' : '',
               style: style,
               alignment: AlignmentDirectional.centerStart,
             ),
@@ -2217,6 +2363,31 @@ class _InViewState extends State<_InView> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Swiping a set away, with the red ground that says so.
+class _SwipeAway extends StatelessWidget {
+  const _SwipeAway({super.key, required this.onDelete, required this.child});
+
+  final VoidCallback onDelete;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Dismissible(
+    key: key!,
+    direction: DismissDirection.endToStart,
+    background: Container(
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.only(right: AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.20),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      ),
+      child: Icon(Icons.delete_outline, color: AppColors.dangerOf(context)),
+    ),
+    onDismissed: (_) => onDelete(),
+    child: child,
+  );
+}
+
 /// One row of the set table. Exported so the widget test can drive it.
 class SetRow extends StatelessWidget {
   const SetRow({
@@ -2234,11 +2405,15 @@ class SetRow extends StatelessWidget {
     required this.onCopyPrevious,
     required this.onDelete,
     required this.onSetType,
+    this.showPrevious = true,
   });
 
   final WorkoutSetRow row;
   final SetLabel label;
   final WorkoutSetRow? previous;
+
+  /// Whether the column with last time says anything, a dash included.
+  final bool showPrevious;
 
   /// The value columns this exercise shows, in order.
   final List<KeypadFieldKind> columns;
@@ -2273,19 +2448,9 @@ class SetRow extends StatelessWidget {
     final theme = Theme.of(context);
     final setType = SetType.fromWire(row.setType);
 
-    return Dismissible(
+    return _SwipeAway(
       key: ValueKey('dismiss-${row.id}'),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: AppColors.danger.withValues(alpha: 0.20),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-        ),
-        child: Icon(Icons.delete_outline, color: AppColors.dangerOf(context)),
-      ),
-      onDismissed: (_) => onDelete(),
+      onDelete: onDelete,
       // No colour behind a finished row: its tick says it, and its numbers
       // lose the field around them. What is left to do stands out.
       child: Row(
@@ -2339,7 +2504,7 @@ class SetRow extends StatelessWidget {
             // type it over by hand. No button styling: it has to stay
             // readable at a glance, which is what it is mostly for.
             child: InkWell(
-              onTap: onCopyPrevious,
+              onTap: showPrevious ? onCopyPrevious : null,
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
               child: SizedBox(
                 height: AppSpacing.minTouch,
@@ -2349,7 +2514,7 @@ class SetRow extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    _previousText(previous, formatters),
+                    showPrevious ? _previousText(previous, formatters) : '',
                     maxLines: 1,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,

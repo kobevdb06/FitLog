@@ -69,7 +69,9 @@ class LiftTrend {
 /// [ProgressMeasure.of]): assisted work and cardio are left out, as they are
 /// for stalling. Between two done as often, the one done last goes first; the
 /// id breaks what is left, so the order does not shuffle between rebuilds.
-List<LiftTrend> liftTrends(Iterable<ProgressSet> sets) {
+///
+/// [bodyWeightKg] is what you weigh, for bodyweight work with extra weight.
+List<LiftTrend> liftTrends(Iterable<ProgressSet> sets, {double? bodyWeightKg}) {
   final byExercise = <String, List<ProgressSet>>{};
   for (final set in sets) {
     byExercise.putIfAbsent(set.exerciseId, () => []).add(set);
@@ -77,9 +79,9 @@ List<LiftTrend> liftTrends(Iterable<ProgressSet> sets) {
 
   final trends = <LiftTrend>[];
   for (final MapEntry(key: id, value: mine) in byExercise.entries) {
-    final measure = ProgressMeasure.of(mine.last.category);
+    final measure = ProgressMeasure.forSets(mine);
     if (measure == null) continue;
-    final points = progressPoints(mine, measure);
+    final points = progressPoints(mine, measure, bodyWeightKg: bodyWeightKg);
     if (points.length < kMainLiftSessions) continue;
     trends.add(LiftTrend(exerciseId: id, measure: measure, points: points));
   }

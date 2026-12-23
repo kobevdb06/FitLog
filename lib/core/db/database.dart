@@ -107,7 +107,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 70;
+  static const int currentSchemaVersion = 71;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -740,6 +740,15 @@ class AppDatabase extends _$AppDatabase {
       ]) {
         await m.addColumn(appSettingsTable, column);
       }
+    }
+
+    if (from < 71) {
+      // An attempt is a set of its own, with its own outcome. The ones from
+      // before are pointed out, and one you had marked as failed stops being
+      // a record (DECISIONS 365).
+      await m.addColumn(workoutSetsTable, workoutSetsTable.isAttempt);
+      await m.addColumn(workoutSetsTable, workoutSetsTable.isMissed);
+      await recordsDao.rebuildRecordsFor(await workoutsDao.markOldAttempts());
     }
 
     final added = addedBrokenReferences(

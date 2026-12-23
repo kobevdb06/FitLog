@@ -110,11 +110,11 @@ void main() {
         child: MaterialApp.router(routerConfig: router),
       ),
     );
-    await tester.pumpAndSettle();
+    await settleAll(tester);
     // Pushed on top of something, the way it is in the app: leaving it has to
     // have somewhere to go back to.
     router.push('/workout');
-    await tester.pumpAndSettle();
+    await settleAll(tester);
   }
 
   testWidgets('throwing one away does not flash the empty state first', (
@@ -124,7 +124,7 @@ void main() {
     expect(find.text('Bankdrukken'), findsOneWidget);
 
     await tester.tap(find.text('Afronden'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
     await tester.tap(find.text('Stoppen zonder bewaren'));
 
     // Frame by frame through the delete and the start of the exit: the
@@ -138,7 +138,7 @@ void main() {
       );
     }
 
-    await tester.pumpAndSettle();
+    await settleAll(tester);
     expect(await db.workoutsDao.getActiveWorkoutRow(), isNull);
   });
 
@@ -148,9 +148,9 @@ void main() {
     await pumpScreen(tester);
 
     await tester.tap(find.text('Afronden'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
     await tester.tap(find.text('Stoppen zonder bewaren'));
-    await tester.pumpAndSettle();
+    await settleAll(tester);
 
     expect(
       await db.workoutsDao.getWorkoutDetail(workoutId),
@@ -172,7 +172,7 @@ void main() {
       await db.workoutsDao.addSet(exercise.workoutExercise.id);
       await pumpScreen(tester);
       await tester.tap(find.text('Afronden'));
-      await tester.pumpAndSettle();
+      await settleAll(tester);
     }
 
     Future<List<WorkoutSetRow>> sets() async => [
@@ -196,7 +196,7 @@ void main() {
     testWidgets('leaving it out removes it', (tester) async {
       await openFinish(tester);
       await tester.tap(find.text('Afronden zonder die set'));
-      await tester.pumpAndSettle();
+      await settleAll(tester);
 
       expect((await sets()).single.isCompleted, isTrue);
       expect(find.text('Samenvatting'), findsOneWidget);
@@ -205,7 +205,7 @@ void main() {
     testWidgets('keeping it stores it as not done', (tester) async {
       await openFinish(tester);
       await tester.tap(find.text('Bewaren als niet gedaan'));
-      await tester.pumpAndSettle();
+      await settleAll(tester);
 
       final kept = await sets();
       expect([for (final set in kept) set.isCompleted], [true, false]);
@@ -215,7 +215,7 @@ void main() {
     testWidgets('going back finishes nothing', (tester) async {
       await openFinish(tester);
       await tester.tap(find.text('Verder trainen'));
-      await tester.pumpAndSettle();
+      await settleAll(tester);
 
       expect(await db.workoutsDao.getActiveWorkoutRow(), isNotNull);
       expect(find.text('Bankdrukken'), findsOneWidget);

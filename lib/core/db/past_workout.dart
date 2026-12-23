@@ -27,6 +27,8 @@ class PastSet {
     this.rpe,
     this.isDone = false,
     this.isSkipped = false,
+    this.isAttempt = false,
+    this.isMissed = false,
   }) : _stoodDone = id != null && isDone;
 
   /// The row it came from, or null for a set that is new.
@@ -40,6 +42,10 @@ class PastSet {
   double? rpe;
   bool isDone;
   bool isSkipped;
+
+  /// An attempt at a record, and whether it was lifted without going up.
+  final bool isAttempt;
+  bool isMissed;
 
   /// Ticked off before, whatever was in it: a session from before is not
   /// refused for a set nobody touched.
@@ -56,7 +62,20 @@ class PastSet {
   void setDone(bool done) {
     isDone = done;
     if (done) isSkipped = false;
+    isMissed = false;
     markChanged();
+  }
+
+  /// A tap on its box: done or not. An attempt has a third answer in between,
+  /// lifted but missed.
+  void tick() {
+    if (isAttempt && isDone) {
+      isDone = false;
+      isMissed = true;
+      markChanged();
+    } else {
+      setDone(!isDone && !isMissed);
+    }
   }
 
   /// The next set starts from this one, not ticked off yet.
@@ -93,13 +112,15 @@ class PastExercise {
   /// One set more, with the values of the last one - or one for each side
   /// when it is done one side at a time.
   void addSet() {
+    // Not from an attempt at a record: what comes after it is for reps.
+    final ordinary = sets.where((s) => !s.isAttempt);
     if (!isUnilateral) {
-      sets.add(sets.isEmpty ? PastSet() : sets.last.next());
+      sets.add(ordinary.lastOrNull?.next() ?? PastSet());
       return;
     }
     final added = [
       for (final side in SetSide.values)
-        sets.where((s) => s.side == side).lastOrNull?.next() ??
+        ordinary.where((s) => s.side == side).lastOrNull?.next() ??
             PastSet(side: side),
     ];
     sets.addAll(added);
@@ -153,6 +174,8 @@ class PastWorkout {
                 rpe: s.rpe,
                 isDone: s.isCompleted,
                 isSkipped: s.isSkipped,
+                isAttempt: s.isAttempt,
+                isMissed: s.isMissed,
               ),
           ],
         ),
@@ -217,10 +240,17 @@ class PastWorkout {
     if (left.length == 1) left.single.supersetGroup = null;
   }
 
-  /// Ticks off every set that is not done and was not skipped.
+  /// The sets [tickAll] ticks off: not done, and not skipped. An attempt at a
+  /// record is not among them; only you know how that went.
+  Iterable<PastSet> get _tickable => exercises
+      .expand((e) => e.sets)
+      .where((s) => !s.isDone && !s.isSkipped && !s.isAttempt);
+
+  bool get canTickAll => _tickable.isNotEmpty;
+
   void tickAll() {
-    for (final set in exercises.expand((e) => e.sets)) {
-      if (!set.isDone && !set.isSkipped) set.setDone(true);
+    for (final set in _tickable.toList()) {
+      set.setDone(true);
     }
   }
 
@@ -242,7 +272,10 @@ class PastWorkout {
         for (final s in e.sets)
           if (s.isDone) (e, s),
     ];
-    if (done.isEmpty) return 'Vink minstens één set af.';
+    if (done.isEmpty &&
+        !exercises.expand((e) => e.sets).any((s) => s.isMissed)) {
+      return 'Vink minstens één set af.';
+    }
     for (final (exercise, set) in done) {
       if (set._lacksResult) {
         return '${exercise.exercise.name}: vul reps, een tijd of een afstand '

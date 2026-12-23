@@ -1,9 +1,9 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/one_rm.dart';
 import '../../../core/calc/plates.dart';
+import '../../../core/calc/progression.dart';
 import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../domain/pr_ramp.dart';
@@ -19,6 +19,7 @@ class PrBaseline {
     required this.sourceReps,
     required this.sourceDate,
     required this.recentVolumeKg,
+    this.learnedStepKg,
   });
 
   const PrBaseline.unknown()
@@ -26,6 +27,7 @@ class PrBaseline {
       sourceWeightKg = null,
       sourceReps = null,
       sourceDate = null,
+      learnedStepKg = null,
       recentVolumeKg = 0;
 
   /// Epley estimate from the best working set on record.
@@ -37,6 +39,9 @@ class PrBaseline {
 
   /// Working volume for this exercise in the last 48 hours.
   final double recentVolumeKg;
+
+  /// The step between the weights you have used, where they show one.
+  final double? learnedStepKg;
 
   bool get hasEstimate => estimatedOneRmKg != null;
 
@@ -56,6 +61,8 @@ Future<PrBaseline> prBaseline(Ref ref, String exerciseId) async {
     excludingWorkoutId: active?.id,
   );
 
+  final step = await dao.learnedStepFor(exerciseId);
+
   if (best == null) {
     return PrBaseline(
       estimatedOneRmKg: null,
@@ -63,6 +70,7 @@ Future<PrBaseline> prBaseline(Ref ref, String exerciseId) async {
       sourceReps: null,
       sourceDate: null,
       recentVolumeKg: recent,
+      learnedStepKg: step,
     );
   }
 
@@ -72,38 +80,46 @@ Future<PrBaseline> prBaseline(Ref ref, String exerciseId) async {
     sourceReps: best.reps,
     sourceDate: best.at,
     recentVolumeKg: recent,
+    learnedStepKg: step,
   );
 }
+
+/// The heaviest weight that went up for the exercise of the attempt [setId],
+/// that attempt itself left out: what it has to beat.
+@riverpod
+Stream<double?> attemptRecord(Ref ref, String setId) =>
+    ref.watch(databaseProvider).workoutsDao.watchBestWithout(setId);
 
 /// Everything the configuration screen holds while the user tweaks it.
 class PrAttemptConfig {
   const PrAttemptConfig({
     required this.targetKg,
     required this.warmupSets,
-    required this.extraAttempts,
     required this.barKg,
     required this.platesKg,
+    this.stepKg,
   });
 
   final double targetKg;
   final int warmupSets;
-  final int extraAttempts;
   final double barKg;
   final List<double> platesKg;
+
+  /// The step between weights where there is no bar; null on a bar.
+  final double? stepKg;
 
   PrAttemptConfig copyWith({
     double? targetKg,
     int? warmupSets,
-    int? extraAttempts,
     double? barKg,
     List<double>? platesKg,
   }) {
     return PrAttemptConfig(
       targetKg: targetKg ?? this.targetKg,
       warmupSets: warmupSets ?? this.warmupSets,
-      extraAttempts: extraAttempts ?? this.extraAttempts,
       barKg: barKg ?? this.barKg,
       platesKg: platesKg ?? this.platesKg,
+      stepKg: stepKg,
     );
   }
 
@@ -113,6 +129,7 @@ class PrAttemptConfig {
     warmupSets: warmupSets,
     barKg: barKg,
     platesKg: platesKg,
+    stepKg: stepKg,
   );
 }
 
@@ -120,12 +137,39 @@ class PrAttemptConfig {
 ///
 /// The target is prefilled with the current estimate plus the smallest step
 /// the available plates can make, so the default is a real, loadable attempt.
+/// Anything but a barbell goes by the steps of its own weights, counted from
+/// the one the estimate came from.
 PrAttemptConfig initialPrConfig({
   required PrBaseline baseline,
   required AppSettingsRow settings,
   required BarbellSetup setup,
+  ExerciseCategory category = ExerciseCategory.barbell,
 }) {
   final estimate = baseline.estimatedOneRmKg;
+  final warmupSets = settings.prDefaultWarmupSets.clamp(
+    kMinPrWarmupSets,
+    kMaxPrWarmupSets,
+  );
+
+  if (category != ExerciseCategory.barbell) {
+    final step =
+        baseline.learnedStepKg ??
+        defaultWeightStep(
+          category,
+          pounds: settings.unitWeight == WeightUnit.lb.wire,
+        );
+    final used = baseline.sourceWeightKg ?? 0;
+    return PrAttemptConfig(
+      targetKg: estimate == null
+          ? step * 4
+          : used + ((estimate + step - used) / step).round() * step,
+      warmupSets: warmupSets,
+      barKg: setup.barKg,
+      platesKg: setup.platesKg,
+      stepKg: step,
+    );
+  }
+
   final smallestStep = setup.platesKg.isEmpty
       ? 2.5
       : setup.platesKg.reduce((a, b) => a < b ? a : b) * 2;
@@ -140,11 +184,7 @@ PrAttemptConfig initialPrConfig({
       barKg: setup.barKg,
       availablePlatesKg: setup.platesKg,
     ),
-    warmupSets: settings.prDefaultWarmupSets.clamp(
-      kMinPrWarmupSets,
-      kMaxPrWarmupSets,
-    ),
-    extraAttempts: settings.prDefaultExtraAttempts.clamp(0, 3),
+    warmupSets: warmupSets,
     barKg: setup.barKg,
     platesKg: setup.platesKg,
   );
@@ -157,7 +197,9 @@ PrAttemptConfig initialPrConfig({
 @Riverpod(keepAlive: true)
 PrAttemptActions prAttemptActions(Ref ref) => PrAttemptActions(ref);
 
-/// Starting, finishing and undoing a PR attempt.
+/// Starting an attempt, adding another, and undoing one.
+///
+/// How it went is the workout controller's (`answerAttempt`).
 class PrAttemptActions {
   const PrAttemptActions(this.ref);
 
@@ -200,72 +242,21 @@ class PrAttemptActions {
 
     await _db.workoutsDao.applyPrRamp(
       workoutExerciseId: workoutExerciseId,
-      targetKg: ramp.achievedTargetKg,
       ladder: [
-        for (final set in ramp.sets)
-          (
-            weightKg: set.weightKg,
-            reps: set.reps,
-            restSeconds: set.restSeconds,
-          ),
+        for (final set in ramp.sets) (weightKg: set.weightKg, reps: set.reps),
       ],
     );
 
     return workoutExerciseId;
   }
 
-  Future<void> finish(String workoutExerciseId, PrAttemptResult result) =>
-      _db.workoutsDao.setPrResult(workoutExerciseId, result);
+  /// Another attempt, after what is already there.
+  Future<String> addAttempt(
+    String workoutExerciseId, {
+    required double weightKg,
+  }) => _db.workoutsDao.addAttempt(workoutExerciseId, weightKg: weightKg);
 
+  /// The attempt still open becomes an ordinary set, warm-ups and all.
   Future<void> revertToNormalExercise(String workoutExerciseId) =>
-      _db.workoutsDao.clearPrAttempt(workoutExerciseId);
-
-  /// Adds one more attempt on top of a successful one.
-  Future<void> addFollowUpAttempt({
-    required String workoutExerciseId,
-    required double achievedKg,
-    required List<double> platesKg,
-    required double barKg,
-  }) async {
-    final next = nextTargetAfterSuccess(
-      achievedKg: achievedKg,
-      platesKg: platesKg,
-    );
-    final weight = nearestAchievableWeightKg(
-      targetKg: next,
-      barKg: barKg,
-      availablePlatesKg: platesKg,
-    );
-
-    final setId = await _db.workoutsDao.addSet(workoutExerciseId);
-    await _db.workoutsDao.updateSet(
-      setId,
-      weightKg: Value(weight),
-      reps: const Value(1),
-    );
-    await _db.workoutsDao.setPrResult(workoutExerciseId, null);
-    await (_db.update(_db.workoutExercisesTable)
-          ..where((t) => t.id.equals(workoutExerciseId)))
-        .write(WorkoutExercisesTableCompanion(prTargetWeightKg: Value(weight)));
-  }
-
-  /// Adds the back-off single after a failed attempt.
-  Future<void> addBackoffSingle({
-    required String workoutExerciseId,
-    required double previousBestKg,
-    required List<double> platesKg,
-    required double barKg,
-  }) async {
-    final weight = backoffAfterFailure(
-      previousBestKg: previousBestKg,
-      barKg: barKg,
-      platesKg: platesKg,
-    );
-    final setId = await _db.workoutsDao.addSet(workoutExerciseId);
-    await _db.workoutsDao.updateSet(
-      setId,
-      weightKg: Value(weight),
-      reps: const Value(1),
-    );
-  }
+      _db.workoutsDao.dropOpenAttempts(workoutExerciseId);
 }

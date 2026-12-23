@@ -548,7 +548,8 @@ class BackupService {
           'ws.sort_order AS set_index, ws.set_type AS set_type, '
           'ws.weight_kg AS weight_kg, ws.reps AS reps, '
           'ws.duration_seconds AS set_duration, ws.distance_m AS distance_m, '
-          'ws.rpe AS rpe, ws.is_completed AS is_completed, ws.is_skipped AS is_skipped '
+          'ws.rpe AS rpe, ws.is_completed AS is_completed, ws.is_skipped AS is_skipped, '
+          'ws.is_attempt AS is_attempt, ws.is_missed AS is_missed '
           'FROM workout_sets ws '
           'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
           'JOIN workouts w ON w.id = we.workout_id '
@@ -561,7 +562,7 @@ class BackupService {
     final buffer = StringBuffer()
       ..writeln(
         'datum,workout,duur_seconden,oefening,set,type,gewicht_kg,reps,'
-        'duur_seconden_set,afstand_m,rpe,afgevinkt,geskipt',
+        'duur_seconden_set,afstand_m,rpe,afgevinkt,geskipt,poging',
       );
 
     for (final row in rows) {
@@ -583,6 +584,14 @@ class BackupService {
           row.read<double?>('rpe') ?? '',
           row.read<bool>('is_completed') ? 'ja' : 'nee',
           row.read<bool>('is_skipped') ? 'ja' : 'nee',
+          // Empty for an ordinary set, and for an attempt not lifted.
+          if (row.read<bool>('is_missed'))
+            'niet gehaald'
+          else if (row.read<bool>('is_attempt') &&
+              row.read<bool>('is_completed'))
+            'gehaald'
+          else
+            '',
         ].join(','),
       );
     }

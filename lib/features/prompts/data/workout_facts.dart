@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
+import '../../chat/domain/coach_prompt.dart' show pulleyFact;
 
 /// A finished workout as the coach is given it after the summary opens: set
 /// by set, with what the routine asked and what each exercise was the time
@@ -53,6 +54,7 @@ Future<Map<String, Object?>?> buildWorkoutFacts(
           'notes': ?_text(item.workoutExercise.notes),
           'superset': ?item.workoutExercise.supersetGroup,
           if (item.workoutExercise.isUnilateral) 'per_side': true,
+          if (item.pulley != 1) 'pulley': pulleyFact(item.pulley),
           'target_reps': ?targets[item.exercise.id],
           'sets': [
             for (final set in item.sets)

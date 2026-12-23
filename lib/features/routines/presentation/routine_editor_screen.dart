@@ -187,7 +187,9 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
     );
     if (picked == null || picked.isEmpty) return;
 
-    final rows = await ref.read(databaseProvider).exercisesDao.getByIds(picked);
+    final dao = ref.read(databaseProvider).exercisesDao;
+    await dao.settlePulleys(picked);
+    final rows = await dao.getByIds(picked);
     final byId = {for (final r in rows) r.id: r};
     setState(() {
       for (final id in picked) {
@@ -212,7 +214,9 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
       excludeIds: _exercises.map((e) => e.exercise.id).toSet(),
     );
     if (picked == null || picked.isEmpty) return;
-    final rows = await ref.read(databaseProvider).exercisesDao.getByIds(picked);
+    final dao = ref.read(databaseProvider).exercisesDao;
+    await dao.settlePulleys(picked);
+    final rows = await dao.getByIds(picked);
     if (rows.isEmpty) return;
     setState(() {
       final old = _exercises[index];
@@ -381,7 +385,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
       title: draft.exercise.name,
       subtitle: setsAndWeight([
         for (final set in draft.sets) set.planned,
-      ], formatters),
+      ], formatters.onPulley(draft.exercise.usualPulley)),
       accent: group == null
           ? null
           : AppColors.supersets[group % AppColors.supersets.length],
@@ -544,7 +548,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
             menu: menu,
             onFold: () => setState(() => _open = null),
             draft: draft,
-            formatters: formatters,
+            formatters: formatters.onPulley(draft.exercise.usualPulley),
             onAddSet: () => setState(() {
               final last = draft.sets.isEmpty ? null : draft.sets.last;
               draft.sets.add(
@@ -560,7 +564,11 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
               draft.sets.removeAt(setIndex);
               if (draft.sets.isEmpty) draft.sets.add(_DraftSet());
             }),
-            onEditValue: (set, kind) => _editSetValue(set, kind, formatters),
+            onEditValue: (set, kind) => _editSetValue(
+              set,
+              kind,
+              formatters.onPulley(draft.exercise.usualPulley),
+            ),
             onSetType: (set, type) => setState(() => set.setType = type),
             onRest: () => _editRest(draft),
           );

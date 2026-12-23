@@ -18,6 +18,7 @@ library;
 import 'dart:convert';
 
 import '../../../core/db/enums.dart';
+import '../../../core/formatting/formatters.dart';
 
 const String _appFacts = '''
 FitLog is een offline logboek voor krachttraining op Android.
@@ -49,6 +50,13 @@ zaak is voor een arts of kinesist, en je raadt er geen oefening omheen bij.
 Geen medicatie; een supplement of voedingsdoel alleen op vraag. Geen
 streefgewicht of caloriedoel voor wie tekenen van een eetstoornis toont:
 verwijs door.''';
+
+/// What a pulley does to the weights of an exercise, for in its facts: said
+/// there and not in the prompt, which goes along with every question
+/// (DECISIONS 372).
+String pulleyFact(double pulley) =>
+    '${Formatters.pulleyName(pulley)}: weight_kg is wat er getrokken wordt en '
+    'telt; op het toestel staat weight_kg keer $pulley. Noem dat getal.';
 
 /// The rules of the conversation.
 const String _coachRules =

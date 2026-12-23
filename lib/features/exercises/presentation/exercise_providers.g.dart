@@ -816,3 +816,50 @@ final class ExerciseEditorProvider
 }
 
 String _$exerciseEditorHash() => r'0f53a7fb229a54aaabf2fcf75e9a4855e7da5a6d';
+
+/// The exercises the page about pulleys lists.
+
+@ProviderFor(exercisesWithPulley)
+final exercisesWithPulleyProvider = ExercisesWithPulleyProvider._();
+
+/// The exercises the page about pulleys lists.
+
+final class ExercisesWithPulleyProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<ExerciseRow>>,
+          List<ExerciseRow>,
+          Stream<List<ExerciseRow>>
+        >
+    with
+        $FutureModifier<List<ExerciseRow>>,
+        $StreamProvider<List<ExerciseRow>> {
+  /// The exercises the page about pulleys lists.
+  ExercisesWithPulleyProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'exercisesWithPulleyProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$exercisesWithPulleyHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<ExerciseRow>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<ExerciseRow>> create(Ref ref) {
+    return exercisesWithPulley(ref);
+  }
+}
+
+String _$exercisesWithPulleyHash() =>
+    r'244e508b16e437068a279813b3f4afd1f2ba515d';

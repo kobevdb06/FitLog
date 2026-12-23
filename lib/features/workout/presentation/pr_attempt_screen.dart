@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calc/plates.dart';
 import '../../../core/db/database.dart';
+import '../../../core/db/models.dart' show ExercisePulley;
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
@@ -26,6 +27,7 @@ class PrAttemptScreen extends ConsumerStatefulWidget {
     super.key,
     required this.exercise,
     this.workoutExerciseId,
+    this.pulley,
   });
 
   /// Opens the configuration and returns true when an attempt was started.
@@ -33,12 +35,14 @@ class PrAttemptScreen extends ConsumerStatefulWidget {
     BuildContext context, {
     required ExerciseRow exercise,
     String? workoutExerciseId,
+    double? pulley,
   }) async {
     final started = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (context) => PrAttemptScreen(
           exercise: exercise,
           workoutExerciseId: workoutExerciseId,
+          pulley: pulley,
         ),
       ),
     );
@@ -50,6 +54,9 @@ class PrAttemptScreen extends ConsumerStatefulWidget {
   /// Set when converting an exercise that is already in the session.
   final String? workoutExerciseId;
 
+  /// The pulley of the machine it is on now; null for the usual one.
+  final double? pulley;
+
   @override
   ConsumerState<PrAttemptScreen> createState() => _PrAttemptScreenState();
 }
@@ -58,12 +65,16 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
   PrAttemptConfig? _config;
   bool _busy = false;
 
+  double get _pulley => widget.pulley ?? widget.exercise.usualPulley;
+
   @override
   Widget build(BuildContext context) {
-    final formatters = ref.watch(formattersProvider);
+    final formatters = ref.watch(formattersProvider).onPulley(_pulley);
     final settings = ref.watch(settingsProvider).value;
     final setup = ref.watch(barbellSetupProvider);
-    final baseline = ref.watch(prBaselineProvider(widget.exercise.id)).value;
+    final baseline = ref
+        .watch(prBaselineProvider(widget.exercise.id, pulley: _pulley))
+        .value;
 
     if (settings == null || baseline == null) {
       return Scaffold(
@@ -76,6 +87,7 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
       baseline: baseline,
       settings: settings,
       setup: setup,
+      pulley: _pulley,
       category: ExerciseCategory.fromWire(widget.exercise.category),
     );
     final ramp = config.ramp;

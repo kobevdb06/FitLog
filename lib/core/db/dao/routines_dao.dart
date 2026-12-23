@@ -164,6 +164,31 @@ class RoutinesDao extends DatabaseAccessor<AppDatabase>
     with _$RoutinesDaoMixin {
   RoutinesDao(super.db);
 
+  /// The weights of [exerciseId] in every kept version times [factor]: when
+  /// its pulley is corrected, going back to a version must not bring the
+  /// uncorrected weights along (DECISIONS 372).
+  Future<void> scaleKeptWeights(String exerciseId, double factor) async {
+    for (final row in await select(routineVersionsTable).get()) {
+      final json = jsonDecode(row.content) as Map<String, Object?>;
+      var changed = false;
+      for (final e in (json['exercises'] as List? ?? const []).cast<Map>()) {
+        if (e['exercise_id'] != exerciseId) continue;
+        for (final s in (e['sets'] as List? ?? const []).cast<Map>()) {
+          if (s['weight_kg'] case final num kg) {
+            s['weight_kg'] = kg * factor;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) continue;
+      await (update(
+        routineVersionsTable,
+      )..where((t) => t.id.equals(row.id))).write(
+        RoutineVersionsTableCompanion(content: Value(jsonEncode(json))),
+      );
+    }
+  }
+
   // --- Folders --------------------------------------------------------------
 
   Stream<List<RoutineFolderRow>> watchFolders() => (select(

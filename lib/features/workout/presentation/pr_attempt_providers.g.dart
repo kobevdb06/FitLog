@@ -22,7 +22,7 @@ final class PrBaselineProvider
     with $FutureModifier<PrBaseline>, $FutureProvider<PrBaseline> {
   PrBaselineProvider._({
     required PrBaselineFamily super.from,
-    required String super.argument,
+    required (String, {double pulley}) super.argument,
   }) : super(
          retry: null,
          name: r'prBaselineProvider',
@@ -38,7 +38,7 @@ final class PrBaselineProvider
   String toString() {
     return r'prBaselineProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -48,8 +48,8 @@ final class PrBaselineProvider
 
   @override
   FutureOr<PrBaseline> create(Ref ref) {
-    final argument = this.argument as String;
-    return prBaseline(ref, argument);
+    final argument = this.argument as (String, {double pulley});
+    return prBaseline(ref, argument.$1, pulley: argument.pulley);
   }
 
   @override
@@ -63,10 +63,14 @@ final class PrBaselineProvider
   }
 }
 
-String _$prBaselineHash() => r'f6f888dc45ba31190ec6e8b2dd783b6876f1d273';
+String _$prBaselineHash() => r'dcd8112f0d2efc4283400ad16383c64b42434a32';
 
 final class PrBaselineFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<PrBaseline>, String> {
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<PrBaseline>,
+          (String, {double pulley})
+        > {
   PrBaselineFamily._()
     : super(
         retry: null,
@@ -76,8 +80,8 @@ final class PrBaselineFamily extends $Family
         isAutoDispose: true,
       );
 
-  PrBaselineProvider call(String exerciseId) =>
-      PrBaselineProvider._(argument: exerciseId, from: this);
+  PrBaselineProvider call(String exerciseId, {double pulley = 1.0}) =>
+      PrBaselineProvider._(argument: (exerciseId, pulley: pulley), from: this);
 
   @override
   String toString() => r'prBaselineProvider';

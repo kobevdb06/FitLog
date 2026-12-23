@@ -97,6 +97,7 @@ een standaard die zegt wat er al waar was voor ze bestond - meestal "uit" of
 | 67 | `supplements`, `supplement_moments`, `supplement_intakes`, en `app_settings.supplement_reminders` (standaard aan) (DECISIONS 314, 315). |
 | 68 | `foods` en `food_entries` met `idx_food_entries_day`; in `app_settings` `track_nutrition`, `nutrition_online`, `nutrition_photo_ok`, `nutrition_home_offered` (alle standaard uit) en de doelen `target_kcal`, `target_protein`, `target_carbs`, `target_fat` (leeg) (DECISIONS 320, 321). |
 | 72 | `exercises.goal_kg`: het gewicht waar je op die oefening naartoe werkt (DECISIONS 370). |
+| 73 | Katrollen (DECISIONS 372): `exercises.pulley`, `workout_exercises.pulley` en `app_settings.default_pulley`, `pulley_on_cables`, `pulley_on_machines`. |
 
 **De valkuil bij een nieuwe kolom in een jongere tabel.** Een tabel die een
 migratiestap aanmaakt (`m.createTable`), krijgt de definitie van vandaag, met
@@ -157,6 +158,8 @@ Geboortedatum, geslacht en lengte gaan alleen naar de coach met
 | `set_check_sound_enabled` | BOOL | true |
 | `pr_alert_enabled` | BOOL | true |
 | `default_warmup_sets` | INT | 0 (0-5, warming-ups bovenaan een nieuw toegevoegde oefening) |
+| `default_pulley` | REAL | 1 (0,25-10, de katrol van een oefening die je nooit deed) |
+| `pulley_on_cables`, `pulley_on_machines` | BOOL | aan, uit (toont de katrol onder de naam) |
 | `pr_default_warmup_sets` | INT | 4 (2-8, lengte van de PR-ladder) |
 | `pr_default_extra_attempts` | INT | 1 (0-3, aanbod na een geslaagde poging) |
 | `track_rpe` | BOOL | false |
@@ -227,6 +230,7 @@ gebruiker niet opnieuw te zoeken.
 | `is_archived` | BOOL | verborgen, maar blijft bestaan voor de geschiedenis |
 | `is_favourite` | BOOL | met een ster; de catalogus schrijft dit nooit opnieuw |
 | `goal_kg` | REAL? | het gewicht waar je naartoe werkt; de catalogus schrijft dit nooit |
+| `pulley` | REAL? | de katrol waarop je ze gewoonlijk doet; leeg = nooit gekozen, telt als 1; de catalogus schrijft dit nooit |
 | `created_at` | INT | |
 
 De twee beeldkolommen bewaren alleen de **bestandsnaam**, om dezelfde reden
@@ -375,6 +379,7 @@ verdwijnt.
 | `superset_group` | INT? | |
 | `notes` | TEXT? | |
 | `is_unilateral` | BOOL | één kant per keer; hoort bij de sessie, niet bij de routine |
+| `pulley` | REAL | de katrol van het toestel die dag, standaard 1; `weight_kg` maal dit is wat er op het toestel stond |
 | `is_pr_attempt` | BOOL | een één-rep-max-poging met een eigen opwarmladder |
 | `pr_target_weight_kg` | REAL? | het doelgewicht van die poging |
 | `pr_result` | TEXT? | `success` \| `failed` \| `abandoned`, of leeg zolang ze loopt |

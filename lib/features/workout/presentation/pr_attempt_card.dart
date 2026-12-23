@@ -486,8 +486,9 @@ Future<AttemptChoice?> askAttempt(
   WidgetRef ref,
   WorkoutSetRow row, {
   bool finished = false,
+  double pulley = 1,
 }) async {
-  final formatters = ref.read(formattersProvider);
+  final formatters = ref.read(formattersProvider).onPulley(pulley);
   final record = await ref
       .read(databaseProvider)
       .workoutsDao

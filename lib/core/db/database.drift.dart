@@ -1079,6 +1079,48 @@ class $AppSettingsTableTable extends AppSettingsTable
     requiredDuringInsert: false,
     defaultValue: const Constant(4),
   );
+  static const VerificationMeta _defaultPulleyMeta = const VerificationMeta(
+    'defaultPulley',
+  );
+  @override
+  late final GeneratedColumn<double> defaultPulley = GeneratedColumn<double>(
+    'default_pulley',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _pulleyOnCablesMeta = const VerificationMeta(
+    'pulleyOnCables',
+  );
+  @override
+  late final GeneratedColumn<bool> pulleyOnCables = GeneratedColumn<bool>(
+    'pulley_on_cables',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pulley_on_cables" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _pulleyOnMachinesMeta = const VerificationMeta(
+    'pulleyOnMachines',
+  );
+  @override
+  late final GeneratedColumn<bool> pulleyOnMachines = GeneratedColumn<bool>(
+    'pulley_on_machines',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pulley_on_machines" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _prDefaultExtraAttemptsMeta =
       const VerificationMeta('prDefaultExtraAttempts');
   @override
@@ -1546,6 +1588,9 @@ class $AppSettingsTableTable extends AppSettingsTable
     morningReportMinutes,
     defaultWarmupSets,
     prDefaultWarmupSets,
+    defaultPulley,
+    pulleyOnCables,
+    pulleyOnMachines,
     prDefaultExtraAttempts,
     homeLayout,
     anthropicApiKey,
@@ -1988,6 +2033,33 @@ class $AppSettingsTableTable extends AppSettingsTable
         prDefaultWarmupSets.isAcceptableOrUnknown(
           data['pr_default_warmup_sets']!,
           _prDefaultWarmupSetsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('default_pulley')) {
+      context.handle(
+        _defaultPulleyMeta,
+        defaultPulley.isAcceptableOrUnknown(
+          data['default_pulley']!,
+          _defaultPulleyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pulley_on_cables')) {
+      context.handle(
+        _pulleyOnCablesMeta,
+        pulleyOnCables.isAcceptableOrUnknown(
+          data['pulley_on_cables']!,
+          _pulleyOnCablesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pulley_on_machines')) {
+      context.handle(
+        _pulleyOnMachinesMeta,
+        pulleyOnMachines.isAcceptableOrUnknown(
+          data['pulley_on_machines']!,
+          _pulleyOnMachinesMeta,
         ),
       );
     }
@@ -2478,6 +2550,18 @@ class $AppSettingsTableTable extends AppSettingsTable
         DriftSqlType.int,
         data['${effectivePrefix}pr_default_warmup_sets'],
       )!,
+      defaultPulley: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}default_pulley'],
+      )!,
+      pulleyOnCables: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pulley_on_cables'],
+      )!,
+      pulleyOnMachines: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pulley_on_machines'],
+      )!,
       prDefaultExtraAttempts: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}pr_default_extra_attempts'],
@@ -2789,6 +2873,15 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   /// How many warm-up rungs a PR attempt is pre-filled with, 2 to 8.
   final int prDefaultWarmupSets;
 
+  /// The pulley a cable or machine exercise starts with when you have never
+  /// done it before (DECISIONS 372).
+  final double defaultPulley;
+
+  /// Whether the pulley stands under the name of a cable exercise, and of one
+  /// on a machine.
+  final bool pulleyOnCables;
+  final bool pulleyOnMachines;
+
   /// How many further attempts to offer after a successful one, 0 to 3.
   final int prDefaultExtraAttempts;
 
@@ -2978,6 +3071,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.morningReportMinutes,
     required this.defaultWarmupSets,
     required this.prDefaultWarmupSets,
+    required this.defaultPulley,
+    required this.pulleyOnCables,
+    required this.pulleyOnMachines,
     required this.prDefaultExtraAttempts,
     this.homeLayout,
     this.anthropicApiKey,
@@ -3079,6 +3175,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     map['morning_report_minutes'] = Variable<int>(morningReportMinutes);
     map['default_warmup_sets'] = Variable<int>(defaultWarmupSets);
     map['pr_default_warmup_sets'] = Variable<int>(prDefaultWarmupSets);
+    map['default_pulley'] = Variable<double>(defaultPulley);
+    map['pulley_on_cables'] = Variable<bool>(pulleyOnCables);
+    map['pulley_on_machines'] = Variable<bool>(pulleyOnMachines);
     map['pr_default_extra_attempts'] = Variable<int>(prDefaultExtraAttempts);
     if (!nullToAbsent || homeLayout != null) {
       map['home_layout'] = Variable<String>(homeLayout);
@@ -3217,6 +3316,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       morningReportMinutes: Value(morningReportMinutes),
       defaultWarmupSets: Value(defaultWarmupSets),
       prDefaultWarmupSets: Value(prDefaultWarmupSets),
+      defaultPulley: Value(defaultPulley),
+      pulleyOnCables: Value(pulleyOnCables),
+      pulleyOnMachines: Value(pulleyOnMachines),
       prDefaultExtraAttempts: Value(prDefaultExtraAttempts),
       homeLayout: homeLayout == null && nullToAbsent
           ? const Value.absent()
@@ -3361,6 +3463,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       prDefaultWarmupSets: serializer.fromJson<int>(
         json['prDefaultWarmupSets'],
       ),
+      defaultPulley: serializer.fromJson<double>(json['defaultPulley']),
+      pulleyOnCables: serializer.fromJson<bool>(json['pulleyOnCables']),
+      pulleyOnMachines: serializer.fromJson<bool>(json['pulleyOnMachines']),
       prDefaultExtraAttempts: serializer.fromJson<int>(
         json['prDefaultExtraAttempts'],
       ),
@@ -3470,6 +3575,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'morningReportMinutes': serializer.toJson<int>(morningReportMinutes),
       'defaultWarmupSets': serializer.toJson<int>(defaultWarmupSets),
       'prDefaultWarmupSets': serializer.toJson<int>(prDefaultWarmupSets),
+      'defaultPulley': serializer.toJson<double>(defaultPulley),
+      'pulleyOnCables': serializer.toJson<bool>(pulleyOnCables),
+      'pulleyOnMachines': serializer.toJson<bool>(pulleyOnMachines),
       'prDefaultExtraAttempts': serializer.toJson<int>(prDefaultExtraAttempts),
       'homeLayout': serializer.toJson<String?>(homeLayout),
       'anthropicApiKey': serializer.toJson<String?>(anthropicApiKey),
@@ -3559,6 +3667,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     int? morningReportMinutes,
     int? defaultWarmupSets,
     int? prDefaultWarmupSets,
+    double? defaultPulley,
+    bool? pulleyOnCables,
+    bool? pulleyOnMachines,
     int? prDefaultExtraAttempts,
     Value<String?> homeLayout = const Value.absent(),
     Value<String?> anthropicApiKey = const Value.absent(),
@@ -3652,6 +3763,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     morningReportMinutes: morningReportMinutes ?? this.morningReportMinutes,
     defaultWarmupSets: defaultWarmupSets ?? this.defaultWarmupSets,
     prDefaultWarmupSets: prDefaultWarmupSets ?? this.prDefaultWarmupSets,
+    defaultPulley: defaultPulley ?? this.defaultPulley,
+    pulleyOnCables: pulleyOnCables ?? this.pulleyOnCables,
+    pulleyOnMachines: pulleyOnMachines ?? this.pulleyOnMachines,
     prDefaultExtraAttempts:
         prDefaultExtraAttempts ?? this.prDefaultExtraAttempts,
     homeLayout: homeLayout.present ? homeLayout.value : this.homeLayout,
@@ -3844,6 +3958,15 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       prDefaultWarmupSets: data.prDefaultWarmupSets.present
           ? data.prDefaultWarmupSets.value
           : this.prDefaultWarmupSets,
+      defaultPulley: data.defaultPulley.present
+          ? data.defaultPulley.value
+          : this.defaultPulley,
+      pulleyOnCables: data.pulleyOnCables.present
+          ? data.pulleyOnCables.value
+          : this.pulleyOnCables,
+      pulleyOnMachines: data.pulleyOnMachines.present
+          ? data.pulleyOnMachines.value
+          : this.pulleyOnMachines,
       prDefaultExtraAttempts: data.prDefaultExtraAttempts.present
           ? data.prDefaultExtraAttempts.value
           : this.prDefaultExtraAttempts,
@@ -3991,6 +4114,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('morningReportMinutes: $morningReportMinutes, ')
           ..write('defaultWarmupSets: $defaultWarmupSets, ')
           ..write('prDefaultWarmupSets: $prDefaultWarmupSets, ')
+          ..write('defaultPulley: $defaultPulley, ')
+          ..write('pulleyOnCables: $pulleyOnCables, ')
+          ..write('pulleyOnMachines: $pulleyOnMachines, ')
           ..write('prDefaultExtraAttempts: $prDefaultExtraAttempts, ')
           ..write('homeLayout: $homeLayout, ')
           ..write('anthropicApiKey: $anthropicApiKey, ')
@@ -4078,6 +4204,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     morningReportMinutes,
     defaultWarmupSets,
     prDefaultWarmupSets,
+    defaultPulley,
+    pulleyOnCables,
+    pulleyOnMachines,
     prDefaultExtraAttempts,
     homeLayout,
     anthropicApiKey,
@@ -4164,6 +4293,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.morningReportMinutes == this.morningReportMinutes &&
           other.defaultWarmupSets == this.defaultWarmupSets &&
           other.prDefaultWarmupSets == this.prDefaultWarmupSets &&
+          other.defaultPulley == this.defaultPulley &&
+          other.pulleyOnCables == this.pulleyOnCables &&
+          other.pulleyOnMachines == this.pulleyOnMachines &&
           other.prDefaultExtraAttempts == this.prDefaultExtraAttempts &&
           other.homeLayout == this.homeLayout &&
           other.anthropicApiKey == this.anthropicApiKey &&
@@ -4248,6 +4380,9 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<int> morningReportMinutes;
   final Value<int> defaultWarmupSets;
   final Value<int> prDefaultWarmupSets;
+  final Value<double> defaultPulley;
+  final Value<bool> pulleyOnCables;
+  final Value<bool> pulleyOnMachines;
   final Value<int> prDefaultExtraAttempts;
   final Value<String?> homeLayout;
   final Value<String?> anthropicApiKey;
@@ -4331,6 +4466,9 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.morningReportMinutes = const Value.absent(),
     this.defaultWarmupSets = const Value.absent(),
     this.prDefaultWarmupSets = const Value.absent(),
+    this.defaultPulley = const Value.absent(),
+    this.pulleyOnCables = const Value.absent(),
+    this.pulleyOnMachines = const Value.absent(),
     this.prDefaultExtraAttempts = const Value.absent(),
     this.homeLayout = const Value.absent(),
     this.anthropicApiKey = const Value.absent(),
@@ -4415,6 +4553,9 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.morningReportMinutes = const Value.absent(),
     this.defaultWarmupSets = const Value.absent(),
     this.prDefaultWarmupSets = const Value.absent(),
+    this.defaultPulley = const Value.absent(),
+    this.pulleyOnCables = const Value.absent(),
+    this.pulleyOnMachines = const Value.absent(),
     this.prDefaultExtraAttempts = const Value.absent(),
     this.homeLayout = const Value.absent(),
     this.anthropicApiKey = const Value.absent(),
@@ -4500,6 +4641,9 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<int>? morningReportMinutes,
     Expression<int>? defaultWarmupSets,
     Expression<int>? prDefaultWarmupSets,
+    Expression<double>? defaultPulley,
+    Expression<bool>? pulleyOnCables,
+    Expression<bool>? pulleyOnMachines,
     Expression<int>? prDefaultExtraAttempts,
     Expression<String>? homeLayout,
     Expression<String>? anthropicApiKey,
@@ -4597,6 +4741,9 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       if (defaultWarmupSets != null) 'default_warmup_sets': defaultWarmupSets,
       if (prDefaultWarmupSets != null)
         'pr_default_warmup_sets': prDefaultWarmupSets,
+      if (defaultPulley != null) 'default_pulley': defaultPulley,
+      if (pulleyOnCables != null) 'pulley_on_cables': pulleyOnCables,
+      if (pulleyOnMachines != null) 'pulley_on_machines': pulleyOnMachines,
       if (prDefaultExtraAttempts != null)
         'pr_default_extra_attempts': prDefaultExtraAttempts,
       if (homeLayout != null) 'home_layout': homeLayout,
@@ -4693,6 +4840,9 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<int>? morningReportMinutes,
     Value<int>? defaultWarmupSets,
     Value<int>? prDefaultWarmupSets,
+    Value<double>? defaultPulley,
+    Value<bool>? pulleyOnCables,
+    Value<bool>? pulleyOnMachines,
     Value<int>? prDefaultExtraAttempts,
     Value<String?>? homeLayout,
     Value<String?>? anthropicApiKey,
@@ -4779,6 +4929,9 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       morningReportMinutes: morningReportMinutes ?? this.morningReportMinutes,
       defaultWarmupSets: defaultWarmupSets ?? this.defaultWarmupSets,
       prDefaultWarmupSets: prDefaultWarmupSets ?? this.prDefaultWarmupSets,
+      defaultPulley: defaultPulley ?? this.defaultPulley,
+      pulleyOnCables: pulleyOnCables ?? this.pulleyOnCables,
+      pulleyOnMachines: pulleyOnMachines ?? this.pulleyOnMachines,
       prDefaultExtraAttempts:
           prDefaultExtraAttempts ?? this.prDefaultExtraAttempts,
       homeLayout: homeLayout ?? this.homeLayout,
@@ -4974,6 +5127,15 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     if (prDefaultWarmupSets.present) {
       map['pr_default_warmup_sets'] = Variable<int>(prDefaultWarmupSets.value);
     }
+    if (defaultPulley.present) {
+      map['default_pulley'] = Variable<double>(defaultPulley.value);
+    }
+    if (pulleyOnCables.present) {
+      map['pulley_on_cables'] = Variable<bool>(pulleyOnCables.value);
+    }
+    if (pulleyOnMachines.present) {
+      map['pulley_on_machines'] = Variable<bool>(pulleyOnMachines.value);
+    }
     if (prDefaultExtraAttempts.present) {
       map['pr_default_extra_attempts'] = Variable<int>(
         prDefaultExtraAttempts.value,
@@ -5142,6 +5304,9 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('morningReportMinutes: $morningReportMinutes, ')
           ..write('defaultWarmupSets: $defaultWarmupSets, ')
           ..write('prDefaultWarmupSets: $prDefaultWarmupSets, ')
+          ..write('defaultPulley: $defaultPulley, ')
+          ..write('pulleyOnCables: $pulleyOnCables, ')
+          ..write('pulleyOnMachines: $pulleyOnMachines, ')
           ..write('prDefaultExtraAttempts: $prDefaultExtraAttempts, ')
           ..write('homeLayout: $homeLayout, ')
           ..write('anthropicApiKey: $anthropicApiKey, ')
@@ -5389,6 +5554,15 @@ class $ExercisesTableTable extends ExercisesTable
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pulleyMeta = const VerificationMeta('pulley');
+  @override
+  late final GeneratedColumn<double> pulley = GeneratedColumn<double>(
+    'pulley',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -5419,6 +5593,7 @@ class $ExercisesTableTable extends ExercisesTable
     isArchived,
     isFavourite,
     goalKg,
+    pulley,
     createdAt,
   ];
   @override
@@ -5567,6 +5742,12 @@ class $ExercisesTableTable extends ExercisesTable
         goalKg.isAcceptableOrUnknown(data['goal_kg']!, _goalKgMeta),
       );
     }
+    if (data.containsKey('pulley')) {
+      context.handle(
+        _pulleyMeta,
+        pulley.isAcceptableOrUnknown(data['pulley']!, _pulleyMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5652,6 +5833,10 @@ class $ExercisesTableTable extends ExercisesTable
         DriftSqlType.double,
         data['${effectivePrefix}goal_kg'],
       ),
+      pulley: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}pulley'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -5722,6 +5907,11 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
   /// The weight the user works towards on this exercise, or null. Like the
   /// star, the seeder never writes it (DECISIONS 370).
   final double? goalKg;
+
+  /// The pulley this exercise is usually done on: 2 means 90 on the stack
+  /// pulls as 45. Null until one was chosen, which counts as 1. Like the
+  /// star, the seeder never writes it (DECISIONS 372).
+  final double? pulley;
   final int createdAt;
   const ExerciseRow({
     required this.id,
@@ -5741,6 +5931,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     required this.isArchived,
     required this.isFavourite,
     this.goalKg,
+    this.pulley,
     required this.createdAt,
   });
   @override
@@ -5776,6 +5967,9 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     map['is_favourite'] = Variable<bool>(isFavourite);
     if (!nullToAbsent || goalKg != null) {
       map['goal_kg'] = Variable<double>(goalKg);
+    }
+    if (!nullToAbsent || pulley != null) {
+      map['pulley'] = Variable<double>(pulley);
     }
     map['created_at'] = Variable<int>(createdAt);
     return map;
@@ -5814,6 +6008,9 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       goalKg: goalKg == null && nullToAbsent
           ? const Value.absent()
           : Value(goalKg),
+      pulley: pulley == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pulley),
       createdAt: Value(createdAt),
     );
   }
@@ -5841,6 +6038,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       isArchived: serializer.fromJson<bool>(json['isArchived']),
       isFavourite: serializer.fromJson<bool>(json['isFavourite']),
       goalKg: serializer.fromJson<double?>(json['goalKg']),
+      pulley: serializer.fromJson<double?>(json['pulley']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
@@ -5865,6 +6063,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
       'isArchived': serializer.toJson<bool>(isArchived),
       'isFavourite': serializer.toJson<bool>(isFavourite),
       'goalKg': serializer.toJson<double?>(goalKg),
+      'pulley': serializer.toJson<double?>(pulley),
       'createdAt': serializer.toJson<int>(createdAt),
     };
   }
@@ -5887,6 +6086,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     bool? isArchived,
     bool? isFavourite,
     Value<double?> goalKg = const Value.absent(),
+    Value<double?> pulley = const Value.absent(),
     int? createdAt,
   }) => ExerciseRow(
     id: id ?? this.id,
@@ -5910,6 +6110,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     isArchived: isArchived ?? this.isArchived,
     isFavourite: isFavourite ?? this.isFavourite,
     goalKg: goalKg.present ? goalKg.value : this.goalKg,
+    pulley: pulley.present ? pulley.value : this.pulley,
     createdAt: createdAt ?? this.createdAt,
   );
   ExerciseRow copyWithCompanion(ExercisesTableCompanion data) {
@@ -5953,6 +6154,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
           ? data.isFavourite.value
           : this.isFavourite,
       goalKg: data.goalKg.present ? data.goalKg.value : this.goalKg,
+      pulley: data.pulley.present ? data.pulley.value : this.pulley,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -5977,6 +6179,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
           ..write('isArchived: $isArchived, ')
           ..write('isFavourite: $isFavourite, ')
           ..write('goalKg: $goalKg, ')
+          ..write('pulley: $pulley, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -6001,6 +6204,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
     isArchived,
     isFavourite,
     goalKg,
+    pulley,
     createdAt,
   );
   @override
@@ -6024,6 +6228,7 @@ class ExerciseRow extends DataClass implements Insertable<ExerciseRow> {
           other.isArchived == this.isArchived &&
           other.isFavourite == this.isFavourite &&
           other.goalKg == this.goalKg &&
+          other.pulley == this.pulley &&
           other.createdAt == this.createdAt);
 }
 
@@ -6045,6 +6250,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
   final Value<bool> isArchived;
   final Value<bool> isFavourite;
   final Value<double?> goalKg;
+  final Value<double?> pulley;
   final Value<int> createdAt;
   final Value<int> rowid;
   const ExercisesTableCompanion({
@@ -6065,6 +6271,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     this.isArchived = const Value.absent(),
     this.isFavourite = const Value.absent(),
     this.goalKg = const Value.absent(),
+    this.pulley = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6086,6 +6293,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     this.isArchived = const Value.absent(),
     this.isFavourite = const Value.absent(),
     this.goalKg = const Value.absent(),
+    this.pulley = const Value.absent(),
     required int createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -6111,6 +6319,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     Expression<bool>? isArchived,
     Expression<bool>? isFavourite,
     Expression<double>? goalKg,
+    Expression<double>? pulley,
     Expression<int>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -6132,6 +6341,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
       if (isArchived != null) 'is_archived': isArchived,
       if (isFavourite != null) 'is_favourite': isFavourite,
       if (goalKg != null) 'goal_kg': goalKg,
+      if (pulley != null) 'pulley': pulley,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6155,6 +6365,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     Value<bool>? isArchived,
     Value<bool>? isFavourite,
     Value<double?>? goalKg,
+    Value<double?>? pulley,
     Value<int>? createdAt,
     Value<int>? rowid,
   }) {
@@ -6176,6 +6387,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
       isArchived: isArchived ?? this.isArchived,
       isFavourite: isFavourite ?? this.isFavourite,
       goalKg: goalKg ?? this.goalKg,
+      pulley: pulley ?? this.pulley,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -6235,6 +6447,9 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
     if (goalKg.present) {
       map['goal_kg'] = Variable<double>(goalKg.value);
     }
+    if (pulley.present) {
+      map['pulley'] = Variable<double>(pulley.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -6264,6 +6479,7 @@ class ExercisesTableCompanion extends UpdateCompanion<ExerciseRow> {
           ..write('isArchived: $isArchived, ')
           ..write('isFavourite: $isFavourite, ')
           ..write('goalKg: $goalKg, ')
+          ..write('pulley: $pulley, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -12049,6 +12265,16 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _pulleyMeta = const VerificationMeta('pulley');
+  @override
+  late final GeneratedColumn<double> pulley = GeneratedColumn<double>(
+    'pulley',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
   static const VerificationMeta _isPrAttemptMeta = const VerificationMeta(
     'isPrAttempt',
   );
@@ -12096,6 +12322,7 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
     supersetGroup,
     notes,
     isUnilateral,
+    pulley,
     isPrAttempt,
     prTargetWeightKg,
     prResult,
@@ -12174,6 +12401,12 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
         ),
       );
     }
+    if (data.containsKey('pulley')) {
+      context.handle(
+        _pulleyMeta,
+        pulley.isAcceptableOrUnknown(data['pulley']!, _pulleyMeta),
+      );
+    }
     if (data.containsKey('is_pr_attempt')) {
       context.handle(
         _isPrAttemptMeta,
@@ -12239,6 +12472,10 @@ class $WorkoutExercisesTableTable extends WorkoutExercisesTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_unilateral'],
       )!,
+      pulley: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}pulley'],
+      )!,
       isPrAttempt: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_pr_attempt'],
@@ -12277,6 +12514,11 @@ class WorkoutExerciseRow extends DataClass
   /// like doing it that way.
   final bool isUnilateral;
 
+  /// The pulley of the machine it was done on that day. The weights of the
+  /// sets are what was really pulled; times this they are what the stack said
+  /// (DECISIONS 372).
+  final double pulley;
+
   /// Whether this exercise held an attempt, up to v70. Since then the set says
   /// so itself ([WorkoutSetsTable.isAttempt]); this and the two columns below
   /// are no longer read or written, only kept (DECISIONS 365).
@@ -12296,6 +12538,7 @@ class WorkoutExerciseRow extends DataClass
     this.supersetGroup,
     this.notes,
     required this.isUnilateral,
+    required this.pulley,
     required this.isPrAttempt,
     this.prTargetWeightKg,
     this.prResult,
@@ -12315,6 +12558,7 @@ class WorkoutExerciseRow extends DataClass
       map['notes'] = Variable<String>(notes);
     }
     map['is_unilateral'] = Variable<bool>(isUnilateral);
+    map['pulley'] = Variable<double>(pulley);
     map['is_pr_attempt'] = Variable<bool>(isPrAttempt);
     if (!nullToAbsent || prTargetWeightKg != null) {
       map['pr_target_weight_kg'] = Variable<double>(prTargetWeightKg);
@@ -12339,6 +12583,7 @@ class WorkoutExerciseRow extends DataClass
           ? const Value.absent()
           : Value(notes),
       isUnilateral: Value(isUnilateral),
+      pulley: Value(pulley),
       isPrAttempt: Value(isPrAttempt),
       prTargetWeightKg: prTargetWeightKg == null && nullToAbsent
           ? const Value.absent()
@@ -12363,6 +12608,7 @@ class WorkoutExerciseRow extends DataClass
       supersetGroup: serializer.fromJson<int?>(json['supersetGroup']),
       notes: serializer.fromJson<String?>(json['notes']),
       isUnilateral: serializer.fromJson<bool>(json['isUnilateral']),
+      pulley: serializer.fromJson<double>(json['pulley']),
       isPrAttempt: serializer.fromJson<bool>(json['isPrAttempt']),
       prTargetWeightKg: serializer.fromJson<double?>(json['prTargetWeightKg']),
       prResult: serializer.fromJson<String?>(json['prResult']),
@@ -12380,6 +12626,7 @@ class WorkoutExerciseRow extends DataClass
       'supersetGroup': serializer.toJson<int?>(supersetGroup),
       'notes': serializer.toJson<String?>(notes),
       'isUnilateral': serializer.toJson<bool>(isUnilateral),
+      'pulley': serializer.toJson<double>(pulley),
       'isPrAttempt': serializer.toJson<bool>(isPrAttempt),
       'prTargetWeightKg': serializer.toJson<double?>(prTargetWeightKg),
       'prResult': serializer.toJson<String?>(prResult),
@@ -12395,6 +12642,7 @@ class WorkoutExerciseRow extends DataClass
     Value<int?> supersetGroup = const Value.absent(),
     Value<String?> notes = const Value.absent(),
     bool? isUnilateral,
+    double? pulley,
     bool? isPrAttempt,
     Value<double?> prTargetWeightKg = const Value.absent(),
     Value<String?> prResult = const Value.absent(),
@@ -12409,6 +12657,7 @@ class WorkoutExerciseRow extends DataClass
         : this.supersetGroup,
     notes: notes.present ? notes.value : this.notes,
     isUnilateral: isUnilateral ?? this.isUnilateral,
+    pulley: pulley ?? this.pulley,
     isPrAttempt: isPrAttempt ?? this.isPrAttempt,
     prTargetWeightKg: prTargetWeightKg.present
         ? prTargetWeightKg.value
@@ -12433,6 +12682,7 @@ class WorkoutExerciseRow extends DataClass
       isUnilateral: data.isUnilateral.present
           ? data.isUnilateral.value
           : this.isUnilateral,
+      pulley: data.pulley.present ? data.pulley.value : this.pulley,
       isPrAttempt: data.isPrAttempt.present
           ? data.isPrAttempt.value
           : this.isPrAttempt,
@@ -12454,6 +12704,7 @@ class WorkoutExerciseRow extends DataClass
           ..write('supersetGroup: $supersetGroup, ')
           ..write('notes: $notes, ')
           ..write('isUnilateral: $isUnilateral, ')
+          ..write('pulley: $pulley, ')
           ..write('isPrAttempt: $isPrAttempt, ')
           ..write('prTargetWeightKg: $prTargetWeightKg, ')
           ..write('prResult: $prResult')
@@ -12471,6 +12722,7 @@ class WorkoutExerciseRow extends DataClass
     supersetGroup,
     notes,
     isUnilateral,
+    pulley,
     isPrAttempt,
     prTargetWeightKg,
     prResult,
@@ -12487,6 +12739,7 @@ class WorkoutExerciseRow extends DataClass
           other.supersetGroup == this.supersetGroup &&
           other.notes == this.notes &&
           other.isUnilateral == this.isUnilateral &&
+          other.pulley == this.pulley &&
           other.isPrAttempt == this.isPrAttempt &&
           other.prTargetWeightKg == this.prTargetWeightKg &&
           other.prResult == this.prResult);
@@ -12502,6 +12755,7 @@ class WorkoutExercisesTableCompanion
   final Value<int?> supersetGroup;
   final Value<String?> notes;
   final Value<bool> isUnilateral;
+  final Value<double> pulley;
   final Value<bool> isPrAttempt;
   final Value<double?> prTargetWeightKg;
   final Value<String?> prResult;
@@ -12515,6 +12769,7 @@ class WorkoutExercisesTableCompanion
     this.supersetGroup = const Value.absent(),
     this.notes = const Value.absent(),
     this.isUnilateral = const Value.absent(),
+    this.pulley = const Value.absent(),
     this.isPrAttempt = const Value.absent(),
     this.prTargetWeightKg = const Value.absent(),
     this.prResult = const Value.absent(),
@@ -12529,6 +12784,7 @@ class WorkoutExercisesTableCompanion
     this.supersetGroup = const Value.absent(),
     this.notes = const Value.absent(),
     this.isUnilateral = const Value.absent(),
+    this.pulley = const Value.absent(),
     this.isPrAttempt = const Value.absent(),
     this.prTargetWeightKg = const Value.absent(),
     this.prResult = const Value.absent(),
@@ -12546,6 +12802,7 @@ class WorkoutExercisesTableCompanion
     Expression<int>? supersetGroup,
     Expression<String>? notes,
     Expression<bool>? isUnilateral,
+    Expression<double>? pulley,
     Expression<bool>? isPrAttempt,
     Expression<double>? prTargetWeightKg,
     Expression<String>? prResult,
@@ -12560,6 +12817,7 @@ class WorkoutExercisesTableCompanion
       if (supersetGroup != null) 'superset_group': supersetGroup,
       if (notes != null) 'notes': notes,
       if (isUnilateral != null) 'is_unilateral': isUnilateral,
+      if (pulley != null) 'pulley': pulley,
       if (isPrAttempt != null) 'is_pr_attempt': isPrAttempt,
       if (prTargetWeightKg != null) 'pr_target_weight_kg': prTargetWeightKg,
       if (prResult != null) 'pr_result': prResult,
@@ -12576,6 +12834,7 @@ class WorkoutExercisesTableCompanion
     Value<int?>? supersetGroup,
     Value<String?>? notes,
     Value<bool>? isUnilateral,
+    Value<double>? pulley,
     Value<bool>? isPrAttempt,
     Value<double?>? prTargetWeightKg,
     Value<String?>? prResult,
@@ -12590,6 +12849,7 @@ class WorkoutExercisesTableCompanion
       supersetGroup: supersetGroup ?? this.supersetGroup,
       notes: notes ?? this.notes,
       isUnilateral: isUnilateral ?? this.isUnilateral,
+      pulley: pulley ?? this.pulley,
       isPrAttempt: isPrAttempt ?? this.isPrAttempt,
       prTargetWeightKg: prTargetWeightKg ?? this.prTargetWeightKg,
       prResult: prResult ?? this.prResult,
@@ -12624,6 +12884,9 @@ class WorkoutExercisesTableCompanion
     if (isUnilateral.present) {
       map['is_unilateral'] = Variable<bool>(isUnilateral.value);
     }
+    if (pulley.present) {
+      map['pulley'] = Variable<double>(pulley.value);
+    }
     if (isPrAttempt.present) {
       map['is_pr_attempt'] = Variable<bool>(isPrAttempt.value);
     }
@@ -12650,6 +12913,7 @@ class WorkoutExercisesTableCompanion
           ..write('supersetGroup: $supersetGroup, ')
           ..write('notes: $notes, ')
           ..write('isUnilateral: $isUnilateral, ')
+          ..write('pulley: $pulley, ')
           ..write('isPrAttempt: $isPrAttempt, ')
           ..write('prTargetWeightKg: $prTargetWeightKg, ')
           ..write('prResult: $prResult, ')
@@ -28475,6 +28739,9 @@ typedef $$AppSettingsTableTableCreateCompanionBuilder =
       Value<int> morningReportMinutes,
       Value<int> defaultWarmupSets,
       Value<int> prDefaultWarmupSets,
+      Value<double> defaultPulley,
+      Value<bool> pulleyOnCables,
+      Value<bool> pulleyOnMachines,
       Value<int> prDefaultExtraAttempts,
       Value<String?> homeLayout,
       Value<String?> anthropicApiKey,
@@ -28560,6 +28827,9 @@ typedef $$AppSettingsTableTableUpdateCompanionBuilder =
       Value<int> morningReportMinutes,
       Value<int> defaultWarmupSets,
       Value<int> prDefaultWarmupSets,
+      Value<double> defaultPulley,
+      Value<bool> pulleyOnCables,
+      Value<bool> pulleyOnMachines,
       Value<int> prDefaultExtraAttempts,
       Value<String?> homeLayout,
       Value<String?> anthropicApiKey,
@@ -28838,6 +29108,21 @@ class $$AppSettingsTableTableFilterComposer
 
   ColumnFilters<int> get prDefaultWarmupSets => $composableBuilder(
     column: $table.prDefaultWarmupSets,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get defaultPulley => $composableBuilder(
+    column: $table.defaultPulley,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pulleyOnCables => $composableBuilder(
+    column: $table.pulleyOnCables,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pulleyOnMachines => $composableBuilder(
+    column: $table.pulleyOnMachines,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -29256,6 +29541,21 @@ class $$AppSettingsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get defaultPulley => $composableBuilder(
+    column: $table.defaultPulley,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pulleyOnCables => $composableBuilder(
+    column: $table.pulleyOnCables,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pulleyOnMachines => $composableBuilder(
+    column: $table.pulleyOnMachines,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get prDefaultExtraAttempts => $composableBuilder(
     column: $table.prDefaultExtraAttempts,
     builder: (column) => ColumnOrderings(column),
@@ -29661,6 +29961,21 @@ class $$AppSettingsTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<double> get defaultPulley => $composableBuilder(
+    column: $table.defaultPulley,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pulleyOnCables => $composableBuilder(
+    column: $table.pulleyOnCables,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pulleyOnMachines => $composableBuilder(
+    column: $table.pulleyOnMachines,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get prDefaultExtraAttempts => $composableBuilder(
     column: $table.prDefaultExtraAttempts,
     builder: (column) => column,
@@ -29908,6 +30223,9 @@ class $$AppSettingsTableTableTableManager
                 Value<int> morningReportMinutes = const Value.absent(),
                 Value<int> defaultWarmupSets = const Value.absent(),
                 Value<int> prDefaultWarmupSets = const Value.absent(),
+                Value<double> defaultPulley = const Value.absent(),
+                Value<bool> pulleyOnCables = const Value.absent(),
+                Value<bool> pulleyOnMachines = const Value.absent(),
                 Value<int> prDefaultExtraAttempts = const Value.absent(),
                 Value<String?> homeLayout = const Value.absent(),
                 Value<String?> anthropicApiKey = const Value.absent(),
@@ -29991,6 +30309,9 @@ class $$AppSettingsTableTableTableManager
                 morningReportMinutes: morningReportMinutes,
                 defaultWarmupSets: defaultWarmupSets,
                 prDefaultWarmupSets: prDefaultWarmupSets,
+                defaultPulley: defaultPulley,
+                pulleyOnCables: pulleyOnCables,
+                pulleyOnMachines: pulleyOnMachines,
                 prDefaultExtraAttempts: prDefaultExtraAttempts,
                 homeLayout: homeLayout,
                 anthropicApiKey: anthropicApiKey,
@@ -30076,6 +30397,9 @@ class $$AppSettingsTableTableTableManager
                 Value<int> morningReportMinutes = const Value.absent(),
                 Value<int> defaultWarmupSets = const Value.absent(),
                 Value<int> prDefaultWarmupSets = const Value.absent(),
+                Value<double> defaultPulley = const Value.absent(),
+                Value<bool> pulleyOnCables = const Value.absent(),
+                Value<bool> pulleyOnMachines = const Value.absent(),
                 Value<int> prDefaultExtraAttempts = const Value.absent(),
                 Value<String?> homeLayout = const Value.absent(),
                 Value<String?> anthropicApiKey = const Value.absent(),
@@ -30159,6 +30483,9 @@ class $$AppSettingsTableTableTableManager
                 morningReportMinutes: morningReportMinutes,
                 defaultWarmupSets: defaultWarmupSets,
                 prDefaultWarmupSets: prDefaultWarmupSets,
+                defaultPulley: defaultPulley,
+                pulleyOnCables: pulleyOnCables,
+                pulleyOnMachines: pulleyOnMachines,
                 prDefaultExtraAttempts: prDefaultExtraAttempts,
                 homeLayout: homeLayout,
                 anthropicApiKey: anthropicApiKey,
@@ -30239,6 +30566,7 @@ typedef $$ExercisesTableTableCreateCompanionBuilder =
       Value<bool> isArchived,
       Value<bool> isFavourite,
       Value<double?> goalKg,
+      Value<double?> pulley,
       required int createdAt,
       Value<int> rowid,
     });
@@ -30261,6 +30589,7 @@ typedef $$ExercisesTableTableUpdateCompanionBuilder =
       Value<bool> isArchived,
       Value<bool> isFavourite,
       Value<double?> goalKg,
+      Value<double?> pulley,
       Value<int> createdAt,
       Value<int> rowid,
     });
@@ -30443,6 +30772,11 @@ class $$ExercisesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<double> get pulley => $composableBuilder(
+    column: $table.pulley,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -30620,6 +30954,11 @@ class $$ExercisesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get pulley => $composableBuilder(
+    column: $table.pulley,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -30707,6 +31046,9 @@ class $$ExercisesTableTableAnnotationComposer
 
   GeneratedColumn<double> get goalKg =>
       $composableBuilder(column: $table.goalKg, builder: (column) => column);
+
+  GeneratedColumn<double> get pulley =>
+      $composableBuilder(column: $table.pulley, builder: (column) => column);
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -30841,6 +31183,7 @@ class $$ExercisesTableTableTableManager
                 Value<bool> isArchived = const Value.absent(),
                 Value<bool> isFavourite = const Value.absent(),
                 Value<double?> goalKg = const Value.absent(),
+                Value<double?> pulley = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesTableCompanion(
@@ -30861,6 +31204,7 @@ class $$ExercisesTableTableTableManager
                 isArchived: isArchived,
                 isFavourite: isFavourite,
                 goalKg: goalKg,
+                pulley: pulley,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -30883,6 +31227,7 @@ class $$ExercisesTableTableTableManager
                 Value<bool> isArchived = const Value.absent(),
                 Value<bool> isFavourite = const Value.absent(),
                 Value<double?> goalKg = const Value.absent(),
+                Value<double?> pulley = const Value.absent(),
                 required int createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesTableCompanion.insert(
@@ -30903,6 +31248,7 @@ class $$ExercisesTableTableTableManager
                 isArchived: isArchived,
                 isFavourite: isFavourite,
                 goalKg: goalKg,
+                pulley: pulley,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -35679,6 +36025,7 @@ typedef $$WorkoutExercisesTableTableCreateCompanionBuilder =
       Value<int?> supersetGroup,
       Value<String?> notes,
       Value<bool> isUnilateral,
+      Value<double> pulley,
       Value<bool> isPrAttempt,
       Value<double?> prTargetWeightKg,
       Value<String?> prResult,
@@ -35694,6 +36041,7 @@ typedef $$WorkoutExercisesTableTableUpdateCompanionBuilder =
       Value<int?> supersetGroup,
       Value<String?> notes,
       Value<bool> isUnilateral,
+      Value<double> pulley,
       Value<bool> isPrAttempt,
       Value<double?> prTargetWeightKg,
       Value<String?> prResult,
@@ -35806,6 +36154,11 @@ class $$WorkoutExercisesTableTableFilterComposer
 
   ColumnFilters<bool> get isUnilateral => $composableBuilder(
     column: $table.isUnilateral,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get pulley => $composableBuilder(
+    column: $table.pulley,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -35935,6 +36288,11 @@ class $$WorkoutExercisesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get pulley => $composableBuilder(
+    column: $table.pulley,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isPrAttempt => $composableBuilder(
     column: $table.isPrAttempt,
     builder: (column) => ColumnOrderings(column),
@@ -36029,6 +36387,9 @@ class $$WorkoutExercisesTableTableAnnotationComposer
     column: $table.isUnilateral,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get pulley =>
+      $composableBuilder(column: $table.pulley, builder: (column) => column);
 
   GeneratedColumn<bool> get isPrAttempt => $composableBuilder(
     column: $table.isPrAttempt,
@@ -36166,6 +36527,7 @@ class $$WorkoutExercisesTableTableTableManager
                 Value<int?> supersetGroup = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<bool> isUnilateral = const Value.absent(),
+                Value<double> pulley = const Value.absent(),
                 Value<bool> isPrAttempt = const Value.absent(),
                 Value<double?> prTargetWeightKg = const Value.absent(),
                 Value<String?> prResult = const Value.absent(),
@@ -36179,6 +36541,7 @@ class $$WorkoutExercisesTableTableTableManager
                 supersetGroup: supersetGroup,
                 notes: notes,
                 isUnilateral: isUnilateral,
+                pulley: pulley,
                 isPrAttempt: isPrAttempt,
                 prTargetWeightKg: prTargetWeightKg,
                 prResult: prResult,
@@ -36194,6 +36557,7 @@ class $$WorkoutExercisesTableTableTableManager
                 Value<int?> supersetGroup = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<bool> isUnilateral = const Value.absent(),
+                Value<double> pulley = const Value.absent(),
                 Value<bool> isPrAttempt = const Value.absent(),
                 Value<double?> prTargetWeightKg = const Value.absent(),
                 Value<String?> prResult = const Value.absent(),
@@ -36207,6 +36571,7 @@ class $$WorkoutExercisesTableTableTableManager
                 supersetGroup: supersetGroup,
                 notes: notes,
                 isUnilateral: isUnilateral,
+                pulley: pulley,
                 isPrAttempt: isPrAttempt,
                 prTargetWeightKg: prTargetWeightKg,
                 prResult: prResult,

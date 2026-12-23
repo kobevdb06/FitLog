@@ -34,6 +34,7 @@ class NoticeSet {
     this.reps,
     this.durationSeconds,
     this.distanceM,
+    this.pulley = 1,
     this.isPrAttempt = false,
   });
 
@@ -60,6 +61,9 @@ class NoticeSet {
   final int? durationSeconds;
   final double? distanceM;
 
+  /// The pulley of the machine: the weight is shown as its stack says it.
+  final double pulley;
+
   /// A PR attempt asks how it went once it is over, and only the app can.
   final bool isPrAttempt;
 
@@ -85,6 +89,7 @@ class NoticeSet {
       other.reps == reps &&
       other.durationSeconds == durationSeconds &&
       other.distanceM == distanceM &&
+      other.pulley == pulley &&
       other.isPrAttempt == isPrAttempt;
 
   @override
@@ -100,6 +105,7 @@ class NoticeSet {
     reps,
     durationSeconds,
     distanceM,
+    pulley,
     isPrAttempt,
   );
 
@@ -122,7 +128,7 @@ String noticeChip(NoticeSet set, Formatters format) {
   final reps = set.reps;
   final weight = set.weightKg;
   if (set.hasWeight && weight != null) {
-    final value = format.weightValue(weight);
+    final value = format.onPulley(set.pulley).weightValue(weight);
     return reps == null ? value : '$value×$reps';
   }
   if (reps != null) return '×$reps';
@@ -130,12 +136,14 @@ String noticeChip(NoticeSet set, Formatters format) {
 }
 
 /// The same, written out: `80 kg × 8`.
-String noticeValues(NoticeSet set, Formatters format) => format.setSummary(
-  weightKg: set.hasWeight ? set.weightKg : null,
-  reps: set.hasReps ? set.reps : null,
-  durationSeconds: set.hasDuration ? set.durationSeconds : null,
-  distanceM: set.distanceM,
-);
+String noticeValues(NoticeSet set, Formatters format) => format
+    .onPulley(set.pulley)
+    .setSummary(
+      weightKg: set.hasWeight ? set.weightKg : null,
+      reps: set.hasReps ? set.reps : null,
+      durationSeconds: set.hasDuration ? set.durationSeconds : null,
+      distanceM: set.distanceM,
+    );
 
 class WorkoutNotice {
   const WorkoutNotice({
@@ -282,7 +290,12 @@ NoticeSet? _nextSet(
         category: category,
         weightStepKg:
             previous.weightSteps[exercise.exercise.id] ??
-            defaultWeightStep(category, platesKg: platesKg, pounds: pounds),
+            defaultWeightStep(
+              category,
+              platesKg: platesKg,
+              pounds: pounds,
+              pulley: exercise.pulley,
+            ),
         weightKg: row.weightKg ?? last?.weightKg ?? before?.weightKg,
         reps: row.reps ?? last?.reps ?? before?.reps,
         durationSeconds:
@@ -290,6 +303,7 @@ NoticeSet? _nextSet(
             last?.durationSeconds ??
             before?.durationSeconds,
         distanceM: row.distanceM ?? last?.distanceM ?? before?.distanceM,
+        pulley: exercise.pulley,
         isPrAttempt: row.isAttempt,
       );
     }

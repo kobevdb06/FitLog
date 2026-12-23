@@ -12,20 +12,29 @@ import '../../../core/widgets/numeric_keypad.dart';
 /// Proposes the warm-up sets that lead up to a working weight, and can insert
 /// them in front of the exercise.
 class WarmupSheet extends ConsumerStatefulWidget {
-  const WarmupSheet({super.key, required this.workWeightKg, this.stepKg});
+  const WarmupSheet({
+    super.key,
+    required this.workWeightKg,
+    this.stepKg,
+    this.pulley = 1,
+  });
 
   /// Returns the sets the user accepted, or null when they backed out.
   static Future<List<({double weightKg, int reps})>?> show(
     BuildContext context, {
     required double workWeightKg,
     double? stepKg,
+    double pulley = 1,
   }) {
     return showModalBottomSheet<List<({double weightKg, int reps})>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) =>
-          WarmupSheet(workWeightKg: workWeightKg, stepKg: stepKg),
+      builder: (context) => WarmupSheet(
+        workWeightKg: workWeightKg,
+        stepKg: stepKg,
+        pulley: pulley,
+      ),
     );
   }
 
@@ -34,6 +43,9 @@ class WarmupSheet extends ConsumerStatefulWidget {
   /// How far apart the weights of the exercise are; null for a bar, which
   /// goes by its plates.
   final double? stepKg;
+
+  /// The pulley of the machine: the weights are what its stack says.
+  final double pulley;
 
   @override
   ConsumerState<WarmupSheet> createState() => _WarmupSheetState();
@@ -45,7 +57,7 @@ class _WarmupSheetState extends ConsumerState<WarmupSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final formatters = ref.watch(formattersProvider);
+    final formatters = ref.watch(formattersProvider).onPulley(widget.pulley);
     final setup = ref.watch(barbellSetupProvider);
 
     final sets = calculateWarmupSets(

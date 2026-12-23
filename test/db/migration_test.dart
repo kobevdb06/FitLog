@@ -185,6 +185,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -283,6 +284,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -379,6 +381,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -472,6 +475,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -565,6 +569,7 @@ void main() {
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
         ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+        ..dropPulleys()
         ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
         ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
         ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -671,6 +676,7 @@ void main() {
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
         ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+        ..dropPulleys()
         ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
         ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
         ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -775,6 +781,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -860,6 +867,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -931,6 +939,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1005,6 +1014,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1069,6 +1079,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1133,6 +1144,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1206,6 +1218,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1273,6 +1286,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1340,6 +1354,7 @@ void main() {
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
         ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+        ..dropPulleys()
         ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
         ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
         ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1426,6 +1441,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1530,6 +1546,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1589,6 +1606,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1680,6 +1698,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1779,6 +1798,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1854,6 +1874,7 @@ void main() {
         ..execute('DROP TABLE supplement_moments')
         ..execute('DROP TABLE supplements')
         ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+        ..dropPulleys()
         ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
         ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
         ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -1950,6 +1971,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -2023,7 +2045,7 @@ void main() {
     await db.close();
 
     final raw = sqlite3.open(file.path);
-    expect(raw.select('PRAGMA user_version').first.values.first, 72);
+    expect(raw.select('PRAGMA user_version').first.values.first, 73);
     raw.close();
   });
 
@@ -2239,7 +2261,7 @@ void main() {
   test('a fresh database is created at the current version', () async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.settingsDao.ensureInitialized();
-    expect(db.schemaVersion, 72);
+    expect(db.schemaVersion, 73);
 
     final keys = await db
         .customSelect('PRAGMA foreign_key_list(personal_records)')
@@ -2296,6 +2318,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -2370,6 +2393,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -2431,6 +2455,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -2483,6 +2508,7 @@ void main() {
       ..execute('DROP TABLE supplement_moments')
       ..execute('DROP TABLE supplements')
       ..execute('ALTER TABLE app_settings DROP COLUMN supplement_reminders')
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -2553,6 +2579,7 @@ void main() {
       raw.execute('ALTER TABLE app_settings DROP COLUMN $column');
     }
     raw
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -2629,6 +2656,7 @@ void main() {
       raw.execute('ALTER TABLE app_settings DROP COLUMN $column');
     }
     raw
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -2669,6 +2697,7 @@ void main() {
       final raw = sqlite3.open(path);
       dropV70(raw);
       raw
+        ..dropPulleys()
         ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
         ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
         ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed')
@@ -2715,6 +2744,7 @@ void main() {
     await fresh.settingsDao.ensureInitialized();
     await fresh.close();
     final raw = sqlite3.open(path)
+      ..dropPulleys()
       ..execute('ALTER TABLE exercises DROP COLUMN goal_kg')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_attempt')
       ..execute('ALTER TABLE workout_sets DROP COLUMN is_missed');
@@ -2815,9 +2845,39 @@ void main() {
     expect(lighter.isMissed, isFalse);
 
     expect((await row('honderd')).isAttempt, isFalse);
+
+    // v73: no pulley anywhere, and every weight as it was (DECISIONS 372).
+    final before = await db.workoutsDao.getWorkoutDetail('eerder');
+    expect(before!.exercises.single.workoutExercise.pulley, 1);
+    expect(before.exercises.single.exercise.pulley, isNull);
+    expect((await row('honderd')).weightKg, 100);
+    final settings = await db.settingsDao.getSettings();
+    expect(
+      (
+        settings.defaultPulley,
+        settings.pulleyOnCables,
+        settings.pulleyOnMachines,
+      ),
+      (1, true, false),
+    );
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
     await db.close();
   });
+}
+
+/// What schema 73 added, taken out again.
+extension on Database {
+  void dropPulleys() {
+    for (final (table, column) in const [
+      ('exercises', 'pulley'),
+      ('workout_exercises', 'pulley'),
+      ('app_settings', 'default_pulley'),
+      ('app_settings', 'pulley_on_cables'),
+      ('app_settings', 'pulley_on_machines'),
+    ]) {
+      execute('ALTER TABLE $table DROP COLUMN $column');
+    }
+  }
 }
 
 /// What schema 70 added, taken out again.

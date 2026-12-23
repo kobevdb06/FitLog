@@ -28,7 +28,13 @@ double defaultWeightStep(
   ExerciseCategory category, {
   List<double> platesKg = const [],
   bool pounds = false,
+  double pulley = 1,
 }) {
+  // One step on the stack is less than that in the hand.
+  if (pulley != 1) {
+    return defaultWeightStep(category, platesKg: platesKg, pounds: pounds) /
+        pulley;
+  }
   if (category == ExerciseCategory.barbell) {
     final plates = platesKg.where((p) => p > 0).toList()..sort();
     if (plates.isNotEmpty) return plates.first * 2;

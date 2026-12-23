@@ -37,6 +37,7 @@ import '../../supplements/data/supplement_reminders.dart'
     show assembleSupplements;
 import '../../supplements/domain/supplement.dart';
 import '../domain/coach_proposal.dart';
+import '../domain/coach_prompt.dart' show pulleyFact;
 
 part 'coach_nutrition_tools.dart';
 part 'coach_plan_tools.dart';
@@ -1648,6 +1649,7 @@ class CoachTools {
               'rest_seconds': item.workoutExercise.restSeconds,
               'superset': ?item.workoutExercise.supersetGroup,
               if (item.workoutExercise.isUnilateral) 'per_side': true,
+              if (item.pulley != 1) 'pulley': pulleyFact(item.pulley),
               'sets': [
                 for (final set in item.sets)
                   {
@@ -1707,7 +1709,8 @@ class CoachTools {
           'ws.is_attempt AS attempt, ws.is_missed AS missed, '
           'ws.set_type AS type, ws.weight_kg AS weight, ws.reps AS reps, '
           'ws.duration_seconds AS seconds, ws.distance_m AS distance, '
-          'ws.rpe AS rpe, ws.side AS side, w.is_deload AS deload '
+          'ws.rpe AS rpe, ws.side AS side, w.is_deload AS deload, '
+          'we.pulley AS pulley '
           'FROM workout_sets ws '
           'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
           'JOIN workouts w ON w.id = we.workout_id '
@@ -1730,6 +1733,8 @@ class CoachTools {
         () => {
           'date': _day(row.read<int>('at')),
           if (row.read<bool>('deload')) 'deload': true,
+          if (row.read<double>('pulley') != 1)
+            'pulley': pulleyFact(row.read<double>('pulley')),
           'notes': ?_text(row.read<String?>('notes')),
           'sets': <Map<String, Object?>>[],
         },
@@ -2481,6 +2486,8 @@ Future<List<Map<String, Object?>>> routineForCoach(
     for (final item in detail.exercises)
       {
         'exercise': item.exercise.name,
+        if (item.exercise.usualPulley != 1)
+          'pulley': pulleyFact(item.exercise.usualPulley),
         'rest_seconds': ?item.routineExercise.restSeconds,
         'superset': ?item.routineExercise.supersetGroup,
         'notes': ?text(item.routineExercise.notes),

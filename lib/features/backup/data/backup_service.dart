@@ -549,7 +549,8 @@ class BackupService {
           'ws.weight_kg AS weight_kg, ws.reps AS reps, '
           'ws.duration_seconds AS set_duration, ws.distance_m AS distance_m, '
           'ws.rpe AS rpe, ws.is_completed AS is_completed, ws.is_skipped AS is_skipped, '
-          'ws.is_attempt AS is_attempt, ws.is_missed AS is_missed '
+          'ws.is_attempt AS is_attempt, ws.is_missed AS is_missed, '
+          'we.pulley AS pulley '
           'FROM workout_sets ws '
           'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
           'JOIN workouts w ON w.id = we.workout_id '
@@ -562,7 +563,7 @@ class BackupService {
     final buffer = StringBuffer()
       ..writeln(
         'datum,workout,duur_seconden,oefening,set,type,gewicht_kg,reps,'
-        'duur_seconden_set,afstand_m,rpe,afgevinkt,geskipt,poging',
+        'duur_seconden_set,afstand_m,rpe,afgevinkt,geskipt,poging,katrol',
       );
 
     for (final row in rows) {
@@ -592,6 +593,8 @@ class BackupService {
             'gehaald'
           else
             '',
+          // The weight is what counts; times this it is what the stack says.
+          row.read<double>('pulley'),
         ].join(','),
       );
     }

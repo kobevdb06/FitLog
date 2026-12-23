@@ -466,6 +466,54 @@ class ExercisesDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Gives those of [ids] that are new to you the pulley the settings say:
+  /// a cable or machine exercise you never did, that is in no routine yet and
+  /// has no pulley of its own. For anything else its weights already mean
+  /// something (DECISIONS 372).
+  Future<void> settlePulleys(Iterable<String> ids) async {
+    final settings = await db.settingsDao.getSettings();
+    if (settings.defaultPulley == 1) return;
+    final fresh = [
+      for (final row in await getByIds(ids))
+        if (row.pulley == null && row.showsPulley(settings)) row.id,
+    ];
+    for (final id in fresh) {
+      await customUpdate(
+        'UPDATE exercises SET pulley = ? WHERE id = ? '
+        'AND NOT EXISTS (SELECT 1 FROM workout_exercises WHERE exercise_id = ?) '
+        'AND NOT EXISTS (SELECT 1 FROM routine_exercises WHERE exercise_id = ?)',
+        variables: [
+          Variable.withReal(settings.defaultPulley),
+          Variable.withString(id),
+          Variable.withString(id),
+          Variable.withString(id),
+        ],
+        updates: {exercisesTable},
+      );
+    }
+  }
+
+  /// The exercises whose pulley the settings list: those with one of their
+  /// own, and those you did on a stack the settings show it for.
+  Stream<List<ExerciseRow>> watchWithPulley() => customSelect(
+    'SELECT e.* FROM exercises e '
+    'WHERE e.is_archived = 0 AND (e.pulley IS NOT NULL OR ('
+    "((e.category = 'cable' AND COALESCE(e.equipment, '') != 'weerstandsbanden'"
+    ' AND (SELECT pulley_on_cables FROM app_settings LIMIT 1) = 1) '
+    "OR (e.category = 'machine' "
+    'AND (SELECT pulley_on_machines FROM app_settings LIMIT 1) = 1)) '
+    'AND EXISTS (SELECT 1 FROM workout_exercises we '
+    'JOIN workouts w ON w.id = we.workout_id '
+    'WHERE we.exercise_id = e.id AND w.ended_at IS NOT NULL))) '
+    'ORDER BY e.name COLLATE NOCASE',
+    readsFrom: {
+      exercisesTable,
+      db.appSettingsTable,
+      db.workoutExercisesTable,
+      db.workoutsTable,
+    },
+  ).watch().map((rows) => [for (final r in rows) exercisesTable.map(r.data)]);
+
   /// The goals there are, by exercise.
   Stream<Map<String, double>> watchGoals() =>
       (select(exercisesTable)..where((t) => t.goalKg.isNotNull())).watch().map(

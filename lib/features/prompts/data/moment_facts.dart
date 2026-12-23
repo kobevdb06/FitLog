@@ -7,6 +7,7 @@ import '../../../core/calc/one_rm.dart';
 import '../../../core/calc/streak.dart';
 import '../../../core/db/dao/recovery_dao.dart';
 import '../../../core/db/database.dart';
+import '../../chat/domain/coach_prompt.dart' show pulleyFact;
 import '../../dashboard/data/today_loader.dart';
 import '../../morning/data/morning_reporter.dart' show loadMorningFacts;
 import '../../progress/data/plateau_loader.dart';
@@ -132,6 +133,7 @@ Future<Map<String, Object?>?> _before(
           'name': item.exercise.name,
           'muscle': item.exercise.primaryMuscle,
           if (item.workoutExercise.isUnilateral) 'per_side': true,
+          if (item.pulley != 1) 'pulley': pulleyFact(item.pulley),
           'superset': ?item.workoutExercise.supersetGroup,
           'sets': [
             for (final set in item.sets)

@@ -72,6 +72,7 @@ void main() {
         sortOrder: 0,
         restSeconds: 90,
         isUnilateral: false,
+        pulley: 1,
         isPrAttempt: false,
       ),
       sets: sets,

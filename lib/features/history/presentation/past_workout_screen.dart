@@ -5,6 +5,7 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/calc/set_numbering.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/past_workout.dart';
+import '../../../core/db/models.dart' show ExercisePulley;
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
@@ -21,6 +22,7 @@ import '../../../core/widgets/numeric_keypad.dart';
 import '../../exercises/presentation/exercise_library_screen.dart';
 import '../../workout/domain/set_columns.dart';
 import 'history_providers.dart';
+import '../../exercises/presentation/pulley.dart';
 
 /// Which routine a session added afterwards starts from: `(routineId: null)`
 /// for none, null when the sheet was closed.
@@ -213,7 +215,9 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
       title: 'Oefeningen',
     );
     if (picked == null || picked.isEmpty || !mounted) return;
-    final rows = await ref.read(databaseProvider).exercisesDao.getByIds(picked);
+    final dao = ref.read(databaseProvider).exercisesDao;
+    await dao.settlePulleys(picked);
+    final rows = await dao.getByIds(picked);
     if (!mounted) return;
     final byId = {for (final row in rows) row.id: row};
     _change(() {
@@ -229,6 +233,14 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
     final exercise = draft.exercises.removeAt(index);
     draft.exercises.insert(index + by, exercise);
   });
+
+  /// Another machine that day. Only of this session: which one you usually
+  /// use is chosen while training, or in the settings.
+  Future<void> _pickPulley(PastExercise exercise) async {
+    final pulley = await pickPulley(context, current: exercise.pulley);
+    if (pulley == null || pulley == exercise.pulley || !mounted) return;
+    _change(() => exercise.changePulley(pulley));
+  }
 
   Future<void> _editValue(
     PastSet set,
@@ -460,7 +472,9 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
                 draft.exercises[i].sets.map(_valuesOf),
                 trackRpe: trackRpe,
               ),
-              formatters: formatters,
+              formatters: formatters.onPulley(draft.exercises[i].pulley),
+              settings: ref.watch(settingsProvider).value,
+              onPulley: () => _pickPulley(draft.exercises[i]),
               onUp: i == 0 ? null : () => _move(draft, i, -1),
               onDown: i == draft.exercises.length - 1
                   ? null
@@ -471,7 +485,11 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
               onRemoveSet: (set) =>
                   _change(() => draft.exercises[i].sets.remove(set)),
               onTick: (set) => _change(set.tick),
-              onEdit: (set, kind) => _editValue(set, kind, formatters),
+              onEdit: (set, kind) => _editValue(
+                set,
+                kind,
+                formatters.onPulley(draft.exercises[i].pulley),
+              ),
             ),
           ),
         AddRow(
@@ -548,6 +566,8 @@ class _ExerciseCard extends StatelessWidget {
     required this.exercise,
     required this.columns,
     required this.formatters,
+    required this.settings,
+    required this.onPulley,
     required this.onUp,
     required this.onDown,
     required this.onRemove,
@@ -560,6 +580,8 @@ class _ExerciseCard extends StatelessWidget {
   final PastExercise exercise;
   final List<KeypadFieldKind> columns;
   final Formatters formatters;
+  final AppSettingsRow? settings;
+  final VoidCallback onPulley;
   final VoidCallback? onUp;
   final VoidCallback? onDown;
   final VoidCallback onRemove;
@@ -619,6 +641,14 @@ class _ExerciseCard extends StatelessWidget {
               ),
             ],
           ),
+          if (exercise.pulley != 1 || exercise.exercise.showsPulley(settings))
+            PulleyLine(
+              formatters: formatters,
+              exampleKg: [for (final s in exercise.sets) s.weightKg ?? 0.0]
+                  .fold<double>(0, (a, b) => a > b ? a : b),
+              onTap: onPulley,
+              inset: 0,
+            ),
           Row(
             children: [
               SizedBox(

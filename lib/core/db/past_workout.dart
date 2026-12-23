@@ -97,8 +97,9 @@ class PastExercise {
     this.supersetGroup,
     this.notes,
     this.isUnilateral = false,
+    double? pulley,
     required this.sets,
-  });
+  }) : pulley = pulley ?? exercise.usualPulley;
 
   /// The row it came from, or null for an exercise that is new.
   final String? id;
@@ -107,7 +108,19 @@ class PastExercise {
   int? supersetGroup;
   final String? notes;
   final bool isUnilateral;
+
+  /// The pulley of the machine it was done on.
+  double pulley;
   final List<PastSet> sets;
+
+  /// Another machine than it said: the numbers stay what the stack read, and
+  /// count for something else.
+  void changePulley(double to) {
+    for (final set in sets) {
+      if (set.weightKg case final kg?) set.weightKg = kg * pulley / to;
+    }
+    pulley = to;
+  }
 
   /// One set more, with the values of the last one - or one for each side
   /// when it is done one side at a time.
@@ -159,6 +172,7 @@ class PastWorkout {
           supersetGroup: e.workoutExercise.supersetGroup,
           notes: e.workoutExercise.notes,
           isUnilateral: e.workoutExercise.isUnilateral,
+          pulley: e.workoutExercise.pulley,
           sets: [
             for (final s in e.sets)
               PastSet(

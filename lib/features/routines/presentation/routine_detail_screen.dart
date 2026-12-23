@@ -584,6 +584,9 @@ class _ExerciseRowState extends State<_ExerciseRow> {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final detail = widget.detail;
+    // The weights as the stack of its machine says them.
+    final pulley = detail.exercise.usualPulley;
+    final formatters = widget.formatters.onPulley(pulley);
     final group = detail.routineExercise.supersetGroup;
     final rest = detail.routineExercise.restSeconds;
     final note = detail.routineExercise.notes?.trim() ?? '';
@@ -627,7 +630,9 @@ class _ExerciseRowState extends State<_ExerciseRow> {
                                   durationSeconds: set.targetDurationSeconds,
                                   distanceM: set.targetDistanceM,
                                 ),
-                            ], widget.formatters),
+                            ], formatters),
+                            if (pulley != 1)
+                              Formatters.pulleyName(pulley).toLowerCase(),
                             if (group != null)
                               'superset ${String.fromCharCode(65 + group)}',
                           ].join(', '),
@@ -683,7 +688,7 @@ class _ExerciseRowState extends State<_ExerciseRow> {
                             _line(
                               context,
                               setName(labels[i]),
-                              widget.formatters.setSummary(
+                              formatters.setSummary(
                                 weightKg: set.targetWeightKg,
                                 reps: set.targetReps,
                                 durationSeconds: set.targetDurationSeconds,

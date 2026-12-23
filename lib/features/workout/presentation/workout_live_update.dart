@@ -153,6 +153,16 @@ class WorkoutLiveUpdate extends _$WorkoutLiveUpdate {
       await sync();
       return {'ok': false, ...panelState()};
     }
+    // The panel shows what the stack says.
+    final pulley = state!.current!.pulley;
+    values = (
+      weightKg: switch (values.weightKg) {
+        final kg? => kg / pulley,
+        null => null,
+      },
+      reps: values.reps,
+      durationSeconds: values.durationSeconds,
+    );
     if (complete) {
       final ok = await tick(setId, values: values);
       return {'ok': ok, ...panelState()};

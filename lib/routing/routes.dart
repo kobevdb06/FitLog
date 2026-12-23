@@ -172,6 +172,7 @@ abstract final class Routes {
   static const chat = '/chat';
   static const settingsTraining = '/profiel/instellingen/training';
   static const settingsDeload = '/profiel/instellingen/training/deload';
+  static const settingsPulleys = '/profiel/instellingen/training/katrollen';
   static const settingsNotifications = '/profiel/instellingen/meldingen';
   static const settingsRecovery = '/profiel/instellingen/herstel';
   static const settingsNutrition = '/profiel/instellingen/voeding';

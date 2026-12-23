@@ -63,7 +63,8 @@ Future<PreviousSession> previousSession(
 /// the session before it looked like.
 String lineUpOf(WorkoutDetail workout) => [
   for (final e in workout.exercises)
-    '${e.exercise.id}:${e.workoutExercise.isUnilateral}',
+    '${e.exercise.id}:${e.workoutExercise.isUnilateral}:'
+        '${e.pulley}:${e.exercise.pulley}',
 ].join(',');
 
 /// The set ids in this workout that produced a personal record.
@@ -1012,14 +1013,20 @@ class WorkoutController {
       ..writeln();
 
     for (final exercise in detail.exercises) {
-      buffer.writeln(exercise.exercise.name);
+      final stack = formatters.onPulley(exercise.pulley);
+      buffer.writeln(
+        exercise.pulley == 1
+            ? exercise.exercise.name
+            : '${exercise.exercise.name} '
+                  '(${Formatters.pulleyName(exercise.pulley).toLowerCase()})',
+      );
       var index = 1;
       for (final s in exercise.sets.where((s) => s.isCompleted)) {
         final marker = s.isAttempt
             ? 'PR'
             : SetType.fromWire(s.setType).marker ?? '${index++}';
         buffer.writeln(
-          '  $marker  ${formatters.setSummary(weightKg: s.weightKg, reps: s.reps, durationSeconds: s.durationSeconds, distanceM: s.distanceM, rpe: s.rpe)}',
+          '  $marker  ${stack.setSummary(weightKg: s.weightKg, reps: s.reps, durationSeconds: s.durationSeconds, distanceM: s.distanceM, rpe: s.rpe)}',
         );
       }
       buffer.writeln();

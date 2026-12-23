@@ -289,11 +289,12 @@ String deloadExampleText(
   DeloadPlan plan,
   Formatters format,
 ) {
+  final stack = format.onPulley(example.pulley);
   final weight = plan.weight(example.weightKg, example.stepKg)!;
   final reps = plan.reps(example.reps)!;
   return '${example.name}: ${example.sets} × '
-      '${format.weight(example.weightKg)} × ${example.reps} → '
-      '${plan.keptSets(example.sets)} × ${format.weight(weight)} × $reps';
+      '${stack.weight(example.weightKg)} × ${example.reps} → '
+      '${plan.keptSets(example.sets)} × ${stack.weight(weight)} × $reps';
 }
 
 /// A number with a minus and a plus, for days and weeks.

@@ -135,6 +135,25 @@ List<SetLabel> labelsOf(List<WorkoutSetRow> sets) => labelSetsWithSides(
   },
 );
 
+/// Which exercises have a stack with a pulley between it and your hand.
+extension ExercisePulley on ExerciseRow {
+  ExerciseCategory get _kind => ExerciseCategory.fromWire(category);
+
+  /// A band has no stack, though the catalogue files it under cables.
+  bool get isOnCable =>
+      _kind == ExerciseCategory.cable && equipment != 'weerstandsbanden';
+
+  bool get isOnMachine => _kind == ExerciseCategory.machine;
+
+  /// The one it is usually done on.
+  double get usualPulley => pulley ?? 1;
+
+  /// Whether the user wants to see and choose the pulley here.
+  bool showsPulley(AppSettingsRow? settings) =>
+      (isOnCable && (settings?.pulleyOnCables ?? true)) ||
+      (isOnMachine && (settings?.pulleyOnMachines ?? false));
+}
+
 class WorkoutExerciseDetail {
   const WorkoutExerciseDetail({
     required this.workoutExercise,
@@ -147,6 +166,8 @@ class WorkoutExerciseDetail {
   final List<WorkoutSetRow> sets;
 
   ExerciseCategory get category => ExerciseCategory.fromWire(exercise.category);
+
+  double get pulley => workoutExercise.pulley;
 
   int get completedSets => sets.where((s) => s.isCompleted).length;
 

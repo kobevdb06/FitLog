@@ -14,11 +14,27 @@ class Formatters {
     this.weightUnit = WeightUnit.kg,
     this.lengthUnit = LengthUnit.cm,
     this.distanceUnit = DistanceUnit.km,
+    this.pulley = 1,
   });
 
   final WeightUnit weightUnit;
   final LengthUnit lengthUnit;
   final DistanceUnit distanceUnit;
+
+  /// The pulley of the machine these weights are read from: 2 shows 45 kg as
+  /// the 90 on its stack, and reads a typed 90 back as 45 (DECISIONS 372).
+  /// Totals and estimates do not go by it.
+  final double pulley;
+
+  /// The same formatters for a machine with this [pulley].
+  Formatters onPulley(double pulley) => pulley == this.pulley
+      ? this
+      : Formatters(
+          weightUnit: weightUnit,
+          lengthUnit: lengthUnit,
+          distanceUnit: distanceUnit,
+          pulley: pulley,
+        );
 
   static const _locale = 'nl';
 
@@ -35,12 +51,13 @@ class Formatters {
 
   /// Kilograms converted into the display unit and rounded to what the app
   /// shows: 0.25 kg or 0.5 lb.
-  double toDisplayWeight(double kg) =>
-      weightUnit == WeightUnit.kg ? displayKg(kg) : displayLb(kg);
+  double toDisplayWeight(double kg) => weightUnit == WeightUnit.kg
+      ? displayKg(kg * pulley)
+      : displayLb(kg * pulley);
 
   /// The inverse of [toDisplayWeight], for reading input back.
   double fromDisplayWeight(double value) =>
-      weightUnit == WeightUnit.kg ? value : lbToKg(value);
+      (weightUnit == WeightUnit.kg ? value : lbToKg(value)) / pulley;
 
   /// `100` or `82,5`, without a unit.
   String weightValue(double? kg) {
@@ -53,6 +70,14 @@ class Formatters {
     if (kg == null) return '-';
     return '${weightValue(kg)} $weightUnitLabel';
   }
+
+  /// `Gewoon 1:1`, `Katrol 2:1`.
+  static String pulleyName(double pulley) =>
+      '${pulley == 1 ? 'Gewoon' : 'Katrol'} ${_decimal.format(pulley)}:1';
+
+  /// `90 kg telt als 45 kg`: what the stack says, and what [kg] it pulls.
+  String pulleyCounts(double kg) =>
+      '${weight(kg)} telt als ${onPulley(1).weight(kg)}';
 
   /// An estimate in the display unit, to the whole kilo or pound: a quarter
   /// of a kilo on a number that is itself a guess claims more than it knows.

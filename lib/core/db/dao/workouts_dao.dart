@@ -146,6 +146,9 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
                 ..where((t) => t.routineId.equals(routine!.id))
                 ..orderBy([(t) => OrderingTerm.asc(t.sortOrder)]))
               .get();
+      final pulleys = await _usualPulleys(
+        routineExercises.map((e) => e.exerciseId),
+      );
 
       for (var i = 0; i < routineExercises.length; i++) {
         final re = routineExercises[i];
@@ -159,6 +162,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
             restSeconds: Value(re.restSeconds ?? defaultRestSeconds),
             supersetGroup: Value(re.supersetGroup),
             notes: Value(re.notes),
+            pulley: Value(pulleys[re.exerciseId] ?? 1),
           ),
         );
 
@@ -233,6 +237,8 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
             supersetGroup: Value(from.workoutExercise.supersetGroup),
             notes: Value(from.workoutExercise.notes),
             isUnilateral: Value(from.workoutExercise.isUnilateral),
+            // The machine you last chose, which need not be that day's.
+            pulley: Value(from.exercise.usualPulley),
           ),
         );
 
@@ -360,6 +366,8 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
   }) async {
     final created = <String>[];
     await transaction(() async {
+      await db.exercisesDao.settlePulleys(exerciseIds);
+      final pulleys = await _usualPulleys(exerciseIds);
       final max = workoutExercisesTable.sortOrder.max();
       final row =
           await (selectOnly(workoutExercisesTable)
@@ -378,6 +386,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
             exerciseId: exerciseId,
             sortOrder: next++,
             restSeconds: Value(defaultRestSeconds),
+            pulley: Value(pulleys[exerciseId] ?? 1),
           ),
         );
         // A new exercise always ends up with at least one working set so
@@ -434,10 +443,15 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     String workoutExerciseId,
     String newExerciseId,
   ) async {
+    await db.exercisesDao.settlePulleys([newExerciseId]);
+    final pulleys = await _usualPulleys([newExerciseId]);
     await (update(
       workoutExercisesTable,
     )..where((t) => t.id.equals(workoutExerciseId))).write(
-      WorkoutExercisesTableCompanion(exerciseId: Value(newExerciseId)),
+      WorkoutExercisesTableCompanion(
+        exerciseId: Value(newExerciseId),
+        pulley: Value(pulleys[newExerciseId] ?? 1),
+      ),
     );
   }
 
@@ -1173,8 +1187,8 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
 
     // The weights used on each exercise over the last year, for the step.
     final steps = <String, double>{
-      for (final exerciseId in {for (final e in exercises) e.exerciseId})
-        exerciseId: ?await learnedStepFor(exerciseId),
+      for (final e in exercises)
+        e.exerciseId: ?await learnedStepFor(e.exerciseId, pulley: e.pulley),
     };
 
     return PreviousSession(
@@ -1187,8 +1201,10 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
 
   /// The step you take on [exerciseId], read off the weights of the last year
   /// (see `learnedWeightStep`), or null where the history shows none. A
-  /// deload's lighter weights are not a step you took.
-  Future<double?> learnedStepFor(String exerciseId) async {
+  /// deload's lighter weights are not a step you took. With a [pulley], off
+  /// the times you did it on one like that: 5 on that stack is another step
+  /// in the hand than 5 on the next.
+  Future<double?> learnedStepFor(String exerciseId, {double? pulley}) async {
     final since = DateTime.now()
         .subtract(const Duration(days: 365))
         .millisecondsSinceEpoch;
@@ -1199,16 +1215,22 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       'WHERE we.exercise_id = ? AND ws.is_completed = 1 '
       'AND ws.set_type != ? AND ws.weight_kg > 0 '
       'AND w.ended_at IS NOT NULL AND w.started_at >= ? AND w.is_deload = 0 '
+      'AND (? IS NULL OR we.pulley = ?) '
       'ORDER BY ws.weight_kg LIMIT 60',
       variables: [
         Variable.withString(exerciseId),
         Variable.withString(SetType.warmup.wire),
         Variable.withInt(since),
+        Variable<double>(pulley),
+        Variable<double>(pulley),
       ],
     ).get();
-    return learnedWeightStep([
-      for (final row in weights) row.read<double>('kg'),
+    // Learned from the numbers on the stack: those are what is round.
+    final on = pulley ?? 1;
+    final step = learnedWeightStep([
+      for (final row in weights) row.read<double>('kg') * on,
     ]);
+    return step == null ? null : step / on;
   }
 
   /// Makes [workoutId] a session of a week of a schema: [sets] working sets
@@ -1262,11 +1284,15 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
           ],
           targetReps: working.first.reps,
           step:
-              await learnedStepFor(exercise.exercise.id) ??
+              await learnedStepFor(
+                exercise.exercise.id,
+                pulley: exercise.pulley,
+              ) ??
               defaultWeightStep(
                 exercise.category,
                 platesKg: platesKg,
                 pounds: pounds,
+                pulley: exercise.pulley,
               ),
         );
       }
@@ -1369,11 +1395,12 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
         );
       }
       final step =
-          await learnedStepFor(exercise.exercise.id) ??
+          await learnedStepFor(exercise.exercise.id, pulley: exercise.pulley) ??
           defaultWeightStep(
             exercise.category,
             platesKg: platesKg,
             pounds: pounds,
+            pulley: exercise.pulley,
           );
 
       final inputs = <DeloadInput>[];
@@ -1532,6 +1559,139 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       );
     });
   }
+
+  // --- Pulleys --------------------------------------------------------------
+
+  /// The pulley each of [exerciseIds] is usually done on.
+  Future<Map<String, double>> _usualPulleys(
+    Iterable<String> exerciseIds,
+  ) async => {
+    for (final row in await db.exercisesDao.getByIds(exerciseIds.toSet()))
+      row.id: row.usualPulley,
+  };
+
+  /// How many finished sessions have a weight for [exerciseId] on another
+  /// pulley than [notOn]: what there is to ask about when that is chosen.
+  Future<int> sessionsWithWeight(
+    String exerciseId, {
+    required double notOn,
+  }) async {
+    final row = await customSelect(
+      'SELECT COUNT(DISTINCT w.id) AS n FROM workouts w '
+      'JOIN workout_exercises we ON we.workout_id = w.id '
+      'JOIN workout_sets ws ON ws.workout_exercise_id = we.id '
+      'WHERE we.exercise_id = ? AND w.ended_at IS NOT NULL '
+      'AND we.pulley != ? '
+      'AND ws.weight_kg > 0 AND (ws.is_completed = 1 OR ws.is_missed = 1)',
+      variables: [Variable.withString(exerciseId), Variable.withReal(notOn)],
+    ).getSingle();
+    return row.read<int>('n');
+  }
+
+  /// The machine this exercise is done on today, remembered for next time.
+  ///
+  /// The number on a set you did is what you read off the stack, so it stays
+  /// and counts for something else now. A set still open keeps its weight, so
+  /// it is as heavy as before on this machine too - unless [numbersStand]:
+  /// then nothing was chosen before, and every number so far, in the sessions
+  /// and routines before this one as well, is what a stack said
+  /// (DECISIONS 372).
+  Future<void> setPulley(
+    String workoutExerciseId,
+    double pulley, {
+    required bool numbersStand,
+  }) => transaction(() async {
+    final row = await (select(
+      workoutExercisesTable,
+    )..where((t) => t.id.equals(workoutExerciseId))).getSingleOrNull();
+    if (row == null) return;
+
+    await customUpdate(
+      'UPDATE workout_sets SET weight_kg = weight_kg * ? / ? '
+      'WHERE workout_exercise_id = ? AND weight_kg IS NOT NULL'
+      '${numbersStand ? '' : ' AND (is_completed = 1 OR is_missed = 1)'}',
+      variables: [
+        Variable.withReal(row.pulley),
+        Variable.withReal(pulley),
+        Variable.withString(workoutExerciseId),
+      ],
+      updates: {workoutSetsTable},
+    );
+    await (update(workoutExercisesTable)
+          ..where((t) => t.id.equals(workoutExerciseId)))
+        .write(WorkoutExercisesTableCompanion(pulley: Value(pulley)));
+    await setUsualPulley(row.exerciseId, pulley, numbersStand: numbersStand);
+    await recalculateTotals(row.workoutId);
+  });
+
+  /// The pulley [exerciseId] is usually done on. With [numbersStand] the
+  /// finished sessions, the routines and the goal keep the numbers they show,
+  /// read as those of a stack with this pulley; without it they keep what they
+  /// weigh.
+  Future<void> setUsualPulley(
+    String exerciseId,
+    double pulley, {
+    required bool numbersStand,
+  }) => transaction(() async {
+    final exercise = await db.exercisesDao.getById(exerciseId);
+    if (exercise == null) return;
+
+    if (numbersStand) {
+      final other = await customSelect(
+        'SELECT we.id AS id, we.workout_id AS workout_id '
+        'FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id '
+        'WHERE we.exercise_id = ? AND w.ended_at IS NOT NULL '
+        'AND we.pulley != ?',
+        variables: [Variable.withString(exerciseId), Variable.withReal(pulley)],
+      ).get();
+      for (final row in other) {
+        final id = row.read<String>('id');
+        await customUpdate(
+          'UPDATE workout_sets SET weight_kg = weight_kg * '
+          '(SELECT pulley FROM workout_exercises WHERE id = ?) / ? '
+          'WHERE workout_exercise_id = ? AND weight_kg IS NOT NULL',
+          variables: [
+            Variable.withString(id),
+            Variable.withReal(pulley),
+            Variable.withString(id),
+          ],
+          updates: {workoutSetsTable},
+        );
+        await (update(workoutExercisesTable)..where((t) => t.id.equals(id)))
+            .write(WorkoutExercisesTableCompanion(pulley: Value(pulley)));
+      }
+      for (final id in {for (final r in other) r.read<String>('workout_id')}) {
+        await recalculateTotals(id);
+      }
+      await customUpdate(
+        'UPDATE routine_sets SET target_weight_kg = target_weight_kg * ? / ? '
+        'WHERE target_weight_kg IS NOT NULL AND routine_exercise_id IN '
+        '(SELECT id FROM routine_exercises WHERE exercise_id = ?)',
+        variables: [
+          Variable.withReal(exercise.usualPulley),
+          Variable.withReal(pulley),
+          Variable.withString(exerciseId),
+        ],
+        updates: {routineSetsTable},
+      );
+      await db.routinesDao.scaleKeptWeights(
+        exerciseId,
+        exercise.usualPulley / pulley,
+      );
+    }
+    final goal = exercise.goalKg;
+    await (update(
+      db.exercisesTable,
+    )..where((t) => t.id.equals(exerciseId))).write(
+      ExercisesTableCompanion(
+        pulley: Value(pulley),
+        goalKg: goal == null || !numbersStand
+            ? const Value.absent()
+            : Value(goal * exercise.usualPulley / pulley),
+      ),
+    );
+    await db.recordsDao.rebuildRecordsFor([exerciseId]);
+  });
 
   /// The note the user wrote the last time they did this exercise.
   Future<String?> previousNoteFor(
@@ -1820,6 +1980,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
             supersetGroup: Value(group),
             notes: Value(exercise.notes),
             isUnilateral: Value(exercise.isUnilateral),
+            pulley: Value(exercise.pulley),
           ),
         );
       } else {
@@ -1829,6 +1990,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
           WorkoutExercisesTableCompanion(
             sortOrder: Value(i),
             supersetGroup: Value(group),
+            pulley: Value(exercise.pulley),
           ),
         );
       }
@@ -2238,12 +2400,13 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       int sets,
       double weightKg,
       int reps,
+      double pulley,
     })?
   >
   lastOrdinaryExample() async {
     final found = await customSelect(
       'SELECT e.id AS id, e.name AS name, e.category AS category, '
-      'we.id AS we_id FROM workouts w '
+      'we.id AS we_id, we.pulley AS pulley FROM workouts w '
       'JOIN workout_exercises we ON we.workout_id = w.id '
       'JOIN exercises e ON e.id = we.exercise_id '
       'WHERE w.ended_at IS NOT NULL AND w.is_deload = 0 AND EXISTS ('
@@ -2275,6 +2438,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       sets: sets.length,
       weightKg: first.read<double>('weight_kg'),
       reps: first.read<int>('reps'),
+      pulley: found.read<double>('pulley'),
     );
   }
 

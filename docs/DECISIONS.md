@@ -8359,3 +8359,37 @@ Aanleiding: een nazicht van de hele app op fouten.
   langste.
 - **Een waarde in een rij breekt niet meer midden in een woord**, en op
   Profiel heet de rij *Records*, zoals het scherm erachter.
+
+## 372. Katrollen: wat op het toestel staat, en wat je trekt (schema 73)
+
+Op de ene kabel staat 90 kg en op de andere 45 kg terwijl het even zwaar
+trekt. Bij een katrol van 2:1 voel je de helft van wat er op het toestel staat.
+
+- **`weight_kg` blijft het gewicht dat je echt trekt.** De verhouding staat
+  bij de oefening in die training (`workout_exercises.pulley`) en dient alleen
+  om te tonen en te typen: `Formatters.onPulley`. Records, volume, 1RM,
+  grafieken en het doel hoefden dus niets te leren, en tonen wat telt. Waar je
+  bij het toestel staat (training, melding, routine, geschiedenis) lees je het
+  getal van het toestel.
+- **De oefening onthoudt je laatste keuze** (`exercises.pulley`). Een routine
+  toont haar gewichten voor dat toestel.
+- **De eerste keer vraagt FitLog of het ook voor vroeger geldt.** Bij *Ja*
+  houden alle vorige trainingen, routines, bewaarde versies en het doel hun
+  getal en telt dat anders mee. Bij *Nee*, of als je de vraag wegveegt,
+  verandert er van vroeger niets. Kies je daarna een ander toestel, dan is dat
+  een ander toestel en geen verbetering: dan komt de vraag niet meer. In de
+  instellingen komt ze wel, want daar verbeter je.
+- **Wisselen tijdens een training**: een afgevinkte set houdt het getal dat je
+  typte, een open set blijft even zwaar.
+- **Eén oude training verbeteren** kan via *Training bewerken*, met dezelfde
+  regel. Dat verandert je gewone keuze niet.
+- **De standaard geldt alleen voor een oefening die helemaal nieuw is**: nooit
+  gedaan en in geen enkele routine. Anders zou een gewicht dat er al staat
+  ineens iets anders betekenen.
+- **Een elastiek hoort niet bij de kabels**, ook al zet de catalogus het daar.
+  Machines staan uit: daar is een katrol zeldzamer en meestal niet te zien.
+- **De stap is die van het toestel**: geleerd uit trainingen met dezelfde
+  verhouding, en gedeeld door de katrol.
+- De verhouding ligt tussen 0,25 en 10. Wrijving telt niet mee.
+- De coach krijgt het gewicht dat telt, met bij die oefening de uitleg dat het
+  toestel iets anders zegt. Niet in de vaste tekst: die gaat met elke vraag mee. De CSV heeft een kolom `katrol`.

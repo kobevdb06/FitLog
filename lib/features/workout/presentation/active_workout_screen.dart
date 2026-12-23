@@ -43,6 +43,7 @@ import 'pr_attempt_screen.dart';
 import 'rest_timer_bar.dart';
 import 'warmup_sheet.dart';
 import 'workout_providers.dart';
+import '../../exercises/presentation/pulley.dart';
 
 /// Which cell the keypad is editing.
 class _KeypadTarget {
@@ -210,6 +211,15 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
 
   // --- Keypad ---------------------------------------------------------------
 
+  /// The formatters for the machine of the set the pad is on: what you type
+  /// is what its stack says.
+  Formatters _ofTarget(WorkoutDetail? workout, Formatters formatters) {
+    final target = _target;
+    if (target == null || workout == null) return formatters;
+    final owner = _ownerOf(workout, target.setId);
+    return owner == null ? formatters : formatters.onPulley(owner.pulley);
+  }
+
   void _focus(WorkoutSetRow row, KeypadFieldKind kind, Formatters formatters) {
     // The RPE is chosen, not typed. A bare pad asks for a number on a scale
     // nobody has been shown; the sheet asks how many reps were left, which is
@@ -222,6 +232,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     // The next key can lead into an exercise that is still folded.
     final workout = _lastSeen;
     final owner = workout == null ? null : _ownerOf(workout, row.id);
+    final stack = formatters.onPulley(owner?.pulley ?? 1);
 
     setState(() {
       if (owner != null && !_isOpen(workout!, owner.workoutExercise.id)) {
@@ -232,9 +243,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       _target = _KeypadTarget(row.id, kind);
       _keypadValue = switch (kind) {
         KeypadFieldKind.weight => KeypadValue.fromNumber(
-          row.weightKg == null
-              ? null
-              : formatters.toDisplayWeight(row.weightKg!),
+          row.weightKg == null ? null : stack.toDisplayWeight(row.weightKg!),
         ),
         KeypadFieldKind.reps => KeypadValue.fromNumber(row.reps, decimals: 0),
         KeypadFieldKind.duration => KeypadValue.fromNumber(
@@ -258,6 +267,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     final target = _target;
     if (target == null) return;
     final controller = ref.read(workoutControllerProvider);
+    final stack = _ofTarget(_lastSeen, formatters);
 
     switch (target.kind) {
       case KeypadFieldKind.weight:
@@ -265,7 +275,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
         await controller.updateSetValues(
           target.setId,
           weightKg: Value(
-            number == null ? null : formatters.fromDisplayWeight(number),
+            number == null ? null : stack.fromDisplayWeight(number),
           ),
         );
       case KeypadFieldKind.reps:
@@ -485,12 +495,14 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
         in workout?.exercises ?? const <WorkoutExerciseDetail>[]) {
       for (final set in exercise.sets) {
         if (set.id != setId) continue;
-        final what = formatters.setSummary(
-          weightKg: set.weightKg,
-          reps: set.reps,
-          durationSeconds: set.durationSeconds,
-          distanceM: set.distanceM,
-        );
+        final what = formatters
+            .onPulley(exercise.pulley)
+            .setSummary(
+              weightKg: set.weightKg,
+              reps: set.reps,
+              durationSeconds: set.durationSeconds,
+              distanceM: set.distanceM,
+            );
         return '${exercise.exercise.name}, $what';
       }
     }
@@ -527,9 +539,9 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   }
 
   /// "Wijzig" beside an answer. No rest and no buzz: the lift was a while ago.
-  Future<void> _changeAttempt(WorkoutSetRow row) async {
+  Future<void> _changeAttempt(WorkoutSetRow row, double pulley) async {
     setState(() => _target = null);
-    final choice = await askAttempt(context, ref, row);
+    final choice = await askAttempt(context, ref, row, pulley: pulley);
     final answer = choice?.answer;
     if (answer == null) return;
     await ref.read(workoutControllerProvider).answerAttempt(row.id, answer);
@@ -862,7 +874,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                       summaryOf: (index) => _summaryOf(
                         context,
                         workout.exercises[index],
-                        formatters,
+                        formatters.onPulley(workout.exercises[index].pulley),
                       ),
                       cardBuilder: (context, index, handle) {
                         final exercise = workout.exercises[index];
@@ -873,7 +885,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                           handle: handle,
                           open: _isOpen(workout, exercise.workoutExercise.id),
                           onOpen: () => _openCard(context, exercise),
-                          formatters: formatters,
+                          formatters: formatters.onPulley(exercise.pulley),
                           settings: settings,
                           previous: previous,
                           trackRpe: trackRpe,
@@ -892,7 +904,13 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                             starting();
                             _answerAttempt(row, answer, settings);
                           },
-                          onChangeAttempt: _changeAttempt,
+                          onChangeAttempt: (row) =>
+                              _changeAttempt(row, exercise.pulley),
+                          onPulley: () {
+                            // The pad holds the number of the old machine.
+                            setState(() => _target = null);
+                            changePulley(context, ref, exercise);
+                          },
                         );
                       },
                       footer: Padding(
@@ -1172,6 +1190,7 @@ class _ExerciseCard extends ConsumerWidget {
     required this.onReset,
     required this.onAnswer,
     required this.onChangeAttempt,
+    required this.onPulley,
   });
 
   final WorkoutDetail workout;
@@ -1183,6 +1202,8 @@ class _ExerciseCard extends ConsumerWidget {
   /// Its sets in sight, or folded to a row that [onOpen] opens.
   final bool open;
   final VoidCallback onOpen;
+
+  /// Those of the machine it is on today.
   final Formatters formatters;
   final AppSettingsRow? settings;
 
@@ -1199,6 +1220,7 @@ class _ExerciseCard extends ConsumerWidget {
   final void Function(WorkoutSetRow) onReset;
   final void Function(WorkoutSetRow, AttemptAnswer) onAnswer;
   final void Function(WorkoutSetRow) onChangeAttempt;
+  final VoidCallback onPulley;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1315,6 +1337,14 @@ class _ExerciseCard extends ConsumerWidget {
           group: group,
           menu: menu,
         ),
+        // A stack with a pulley hides in its number, so it stands there even
+        // where you did not ask for the line.
+        if (detail.pulley != 1 || detail.exercise.showsPulley(settings))
+          PulleyLine(
+            formatters: formatters,
+            exampleKg: _exampleKg,
+            onTap: onPulley,
+          ),
         _NoteField(
           detail: detail,
           previousNote: previousNote,
@@ -1581,6 +1611,13 @@ class _ExerciseCard extends ConsumerWidget {
     );
   }
 
+  /// The heaviest weight on the card, to explain the pulley with.
+  double? get _exampleKg {
+    final heaviest = [for (final s in detail.sets) s.weightKg ?? 0]
+        .fold<double>(0, (a, b) => a > b ? a : b);
+    return heaviest > 0 ? heaviest : null;
+  }
+
   /// How much heavier one step is here: what your history shows, or what is
   /// usual for this kind of exercise.
   double get _weightStep =>
@@ -1591,6 +1628,7 @@ class _ExerciseCard extends ConsumerWidget {
             ? const []
             : decodePlates(settings!.availablePlatesKg),
         pounds: settings?.unitWeight == WeightUnit.lb.wire,
+        pulley: detail.pulley,
       );
 
   Future<void> _applyHint(
@@ -1731,6 +1769,7 @@ class _ExerciseCard extends ConsumerWidget {
           context,
           exercise: detail.exercise,
           workoutExerciseId: detail.workoutExercise.id,
+          pulley: detail.pulley,
         );
 
       case 'pr_again':
@@ -1754,6 +1793,7 @@ class _ExerciseCard extends ConsumerWidget {
           stepKg: detail.category == ExerciseCategory.barbell
               ? null
               : _weightStep,
+          pulley: detail.pulley,
         );
         if (sets != null && sets.isNotEmpty) {
           await controller.insertWarmupSets(detail.workoutExercise.id, sets);

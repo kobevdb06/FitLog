@@ -422,3 +422,35 @@ bouwen een nieuw punt bij, zet het dan hier met een voorstel en vraag het aan de
 - Na elke stap: `flutter analyze` en alle tests, en in donker en licht op de emulator kijken.
 - Committen, pushen, een nieuwe versie of installeren op de telefoon alleen als de eigenaar
   erom vraagt.
+
+## Ronde 8
+
+*(23 december 2026, goedgekeurd en gebouwd; DECISIONS 372)* Bij kabels en machines staat op het ene toestel 90 kg en op
+het andere 45 kg, terwijl het even zwaar trekt. Dat komt door de katrol: bij 2:1 voel je de helft van wat er op het toestel staat.
+Nu ziet FitLog dat als een ander gewicht, dus kloppen *Vorige*, records en volume niet als je van toestel wisselt.
+
+De tekeningen staan in `docs/ontwerp/ronde8/` (73 tot 78, donker en licht) en op het canvas, pagina `ronde8`. Opnieuw tekenen:
+`docs/ontwerp/bron/export8.py`.
+
+| Nr | Scherm | Wat verandert |
+|---|---|---|
+| 73 | Een toestel met katrol | Je typt wat op het toestel staat. Een regel onder de naam zegt hoeveel dat telt |
+| 74 | Kiezen | Een tik op die regel: gewoon 1:1, katrol 2:1 of een andere verhouding, met uitleg hoe je het ziet |
+| 75 | Een ander toestel | Dezelfde oefening op 1:1: *Vorige* en het gewicht rekenen mee om |
+| 76 | Eerdere trainingen | Eén keer per oefening: ook de vorige trainingen omrekenen, of pas vanaf vandaag |
+| 77 | Instellingen, Training, Katrollen | De keuze voor een nieuwe oefening, waar de regel verschijnt, en je keuze per oefening |
+| 78 | Geschiedenis | Wat op het toestel stond, met ernaast hoeveel het telt |
+
+Zo is het gebouwd:
+
+- De app blijft in `weight_kg` het gewicht bewaren dat je echt trekt. De verhouding komt bij de oefening in die training, en dient
+  om te tonen en om in te typen. Zo hoeven records, volume, 1RM en grafieken niets nieuws te leren.
+- De app onthoudt per oefening de laatste keuze en gebruikt die de volgende keer.
+- Wissel je tijdens een training, dan blijft het getal van een afgevinkte set staan zoals je het typte en telt het anders mee.
+  Open sets rekenen om, zodat ze even zwaar blijven.
+- De stappen van plus en min, de opwarmsets en de deload gaan uit van wat op het toestel staat.
+- Records en het doel per oefening tonen het gewicht dat telt.
+- Wrijving in een kabel telt niet mee; 2:1 is dus een goede benadering, geen meting.
+- Er kwam bij: de regel staat ook in *Training bewerken*, zodat je één oude training kan verbeteren. De vraag van 76 komt ook als je
+  de katrol in de instellingen wijzigt.
+- In de geschiedenis staat bij een record *Record* in plaats van hoeveel het telt: twee dingen naast elkaar passen niet op een smal scherm.

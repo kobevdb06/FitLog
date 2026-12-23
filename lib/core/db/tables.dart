@@ -252,6 +252,19 @@ class AppSettingsTable extends Table {
       .named('pr_default_warmup_sets')
       .withDefault(const Constant(4))();
 
+  /// The pulley a cable or machine exercise starts with when you have never
+  /// done it before (DECISIONS 372).
+  RealColumn get defaultPulley =>
+      real().named('default_pulley').withDefault(const Constant(1))();
+
+  /// Whether the pulley stands under the name of a cable exercise, and of one
+  /// on a machine.
+  BoolColumn get pulleyOnCables =>
+      boolean().named('pulley_on_cables').withDefault(const Constant(true))();
+  BoolColumn get pulleyOnMachines => boolean()
+      .named('pulley_on_machines')
+      .withDefault(const Constant(false))();
+
   /// How many further attempts to offer after a successful one, 0 to 3.
   IntColumn get prDefaultExtraAttempts => integer()
       .named('pr_default_extra_attempts')
@@ -679,6 +692,11 @@ class ExercisesTable extends Table {
   /// The weight the user works towards on this exercise, or null. Like the
   /// star, the seeder never writes it (DECISIONS 370).
   RealColumn get goalKg => real().named('goal_kg').nullable()();
+
+  /// The pulley this exercise is usually done on: 2 means 90 on the stack
+  /// pulls as 45. Null until one was chosen, which counts as 1. Like the
+  /// star, the seeder never writes it (DECISIONS 372).
+  RealColumn get pulley => real().nullable()();
   IntColumn get createdAt => integer().named('created_at')();
 
   @override
@@ -946,6 +964,11 @@ class WorkoutExercisesTable extends Table {
   /// like doing it that way.
   BoolColumn get isUnilateral =>
       boolean().named('is_unilateral').withDefault(const Constant(false))();
+
+  /// The pulley of the machine it was done on that day. The weights of the
+  /// sets are what was really pulled; times this they are what the stack said
+  /// (DECISIONS 372).
+  RealColumn get pulley => real().withDefault(const Constant(1))();
 
   /// Whether this exercise held an attempt, up to v70. Since then the set says
   /// so itself ([WorkoutSetsTable.isAttempt]); this and the two columns below

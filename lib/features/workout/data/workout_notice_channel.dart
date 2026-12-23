@@ -36,20 +36,24 @@ Map<String, Object?> workoutNoticePayload(
 }
 
 /// The set as the panel over another app shows it: everything it needs to
-/// draw the steppers, in kilograms - it converts to the unit it shows.
+/// draw the steppers, in kilograms - it converts to the unit it shows. The
+/// kilograms of the stack: the panel knows nothing of pulleys.
 Map<String, Object?> panelSetPayload(NoticeSet set) => {
   'id': set.setId,
   'exercise': set.exerciseName,
   'label': set.label,
   'marks': [for (final mark in set.marks) mark.name],
   'position': set.position,
-  'weightKg': set.weightKg,
+  'weightKg': switch (set.weightKg) {
+    final kg? => kg * set.pulley,
+    null => null,
+  },
   'reps': set.reps,
   'durationSeconds': set.durationSeconds,
   'hasWeight': set.hasWeight,
   'hasReps': set.hasReps,
   'hasDuration': set.hasDuration,
-  'stepKg': set.weightStepKg,
+  'stepKg': set.weightStepKg * set.pulley,
   'outside': set.worksOutside,
 };
 

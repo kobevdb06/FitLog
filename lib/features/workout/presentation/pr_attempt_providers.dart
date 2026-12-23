@@ -50,7 +50,11 @@ class PrBaseline {
 }
 
 @riverpod
-Future<PrBaseline> prBaseline(Ref ref, String exerciseId) async {
+Future<PrBaseline> prBaseline(
+  Ref ref,
+  String exerciseId, {
+  double pulley = 1,
+}) async {
   final dao = ref.watch(databaseProvider).workoutsDao;
   final active = await dao.getActiveWorkoutRow();
 
@@ -61,7 +65,7 @@ Future<PrBaseline> prBaseline(Ref ref, String exerciseId) async {
     excludingWorkoutId: active?.id,
   );
 
-  final step = await dao.learnedStepFor(exerciseId);
+  final step = await dao.learnedStepFor(exerciseId, pulley: pulley);
 
   if (best == null) {
     return PrBaseline(
@@ -144,6 +148,7 @@ PrAttemptConfig initialPrConfig({
   required AppSettingsRow settings,
   required BarbellSetup setup,
   ExerciseCategory category = ExerciseCategory.barbell,
+  double pulley = 1,
 }) {
   final estimate = baseline.estimatedOneRmKg;
   final warmupSets = settings.prDefaultWarmupSets.clamp(
@@ -157,6 +162,7 @@ PrAttemptConfig initialPrConfig({
         defaultWeightStep(
           category,
           pounds: settings.unitWeight == WeightUnit.lb.wire,
+          pulley: pulley,
         );
     final used = baseline.sourceWeightKg ?? 0;
     return PrAttemptConfig(

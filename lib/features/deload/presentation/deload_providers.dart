@@ -55,6 +55,7 @@ class DeloadExample {
     required this.weightKg,
     required this.reps,
     required this.stepKg,
+    this.pulley = 1,
   });
 
   final String name;
@@ -62,6 +63,9 @@ class DeloadExample {
   final double weightKg;
   final int reps;
   final double stepKg;
+
+  /// The pulley it was done on: the weights are shown as its stack says them.
+  final double pulley;
 }
 
 @riverpod
@@ -75,12 +79,17 @@ Future<DeloadExample?> deloadExample(Ref ref) async {
     sets: found.sets,
     weightKg: found.weightKg,
     reps: found.reps,
+    pulley: found.pulley,
     stepKg:
-        await db.workoutsDao.learnedStepFor(found.exerciseId) ??
+        await db.workoutsDao.learnedStepFor(
+          found.exerciseId,
+          pulley: found.pulley,
+        ) ??
         defaultWeightStep(
           found.category,
           platesKg: decodePlates(settings.availablePlatesKg),
           pounds: settings.unitWeight == WeightUnit.lb.wire,
+          pulley: found.pulley,
         ),
   );
 }

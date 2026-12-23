@@ -600,3 +600,8 @@ List<String> decodeSecondaryMuscles(String raw) {
     return const [];
   }
 }
+
+/// The exercises the page about pulleys lists.
+@riverpod
+Stream<List<ExerciseRow>> exercisesWithPulley(Ref ref) =>
+    ref.watch(databaseProvider).exercisesDao.watchWithPulley();

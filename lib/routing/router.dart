@@ -45,6 +45,7 @@ import '../features/progress/presentation/records_screen.dart';
 import '../features/routines/presentation/routine_detail_screen.dart';
 import '../features/routines/presentation/routine_editor_screen.dart';
 import '../features/routines/presentation/routines_screen.dart';
+import '../features/settings/presentation/pulley_settings_screen.dart';
 import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/backup_screen.dart';
 import '../features/settings/presentation/catalogue_settings_screen.dart';
@@ -649,6 +650,11 @@ GoRouter router(Ref ref) {
                             path: 'deload',
                             pageBuilder: (context, state) =>
                                 appPage(state, const DeloadSettingsScreen()),
+                          ),
+                          GoRoute(
+                            path: 'katrollen',
+                            pageBuilder: (context, state) =>
+                                appPage(state, const PulleySettingsScreen()),
                           ),
                         ],
                       ),

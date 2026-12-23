@@ -413,6 +413,7 @@ class _HistoryTab extends ConsumerWidget {
           itemCount: list.length,
           itemBuilder: (context, index) {
             final session = list[index];
+            final stack = formatters.onPulley(session.workoutExercise.pulley);
             return Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
@@ -428,6 +429,13 @@ class _HistoryTab extends ConsumerWidget {
                       Formatters.date(session.date),
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
+                    if (session.workoutExercise.pulley != 1)
+                      Text(
+                        Formatters.pulleyName(session.workoutExercise.pulley),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     if (session.workoutExercise.notes != null)
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -464,7 +472,7 @@ class _HistoryTab extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              formatters.setSummary(
+                              stack.setSummary(
                                 weightKg: session.sets[i].weightKg,
                                 reps: session.sets[i].reps,
                                 durationSeconds:

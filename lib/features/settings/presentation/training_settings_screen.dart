@@ -109,6 +109,14 @@ class TrainingSettingsScreen extends ConsumerWidget {
             trailing: const RowArrow(),
             onTap: () => context.push(Routes.settingsDeload),
           ),
+          ListTile(
+            title: const Text('Katrollen'),
+            subtitle: const Text(
+              'Voor kabels en machines waar 90 kg als 45 kg voelt',
+            ),
+            trailing: const RowArrow(),
+            onTap: () => context.push(Routes.settingsPulleys),
+          ),
           const SectionHeader('PR-pogingen'),
           PickRow<int>(
             title: 'Opwarmsets in de ladder',

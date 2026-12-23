@@ -168,7 +168,7 @@ class WorkoutDetailScreen extends ConsumerWidget {
                 _ExerciseBlock(
                   workoutId: workoutId,
                   detail: exercise,
-                  formatters: formatters,
+                  formatters: formatters.onPulley(exercise.pulley),
                   recordSetIds: recordSetIds,
                 ),
               // Said once, instead of a pencil on every line.
@@ -287,9 +287,21 @@ class _ExerciseBlock extends ConsumerWidget {
                     ExerciseAvatar(exercise: detail.exercise, size: 40),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
-                      child: Text(
-                        detail.exercise.name,
-                        style: theme.textTheme.titleMedium,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            detail.exercise.name,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          if (detail.pulley != 1)
+                            Text(
+                              Formatters.pulleyName(detail.pulley),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ],
@@ -347,7 +359,13 @@ class _ExerciseBlock extends ConsumerWidget {
     int index,
   ) async {
     final row = exercise.sets[index];
-    final choice = await askAttempt(context, ref, row, finished: true);
+    final choice = await askAttempt(
+      context,
+      ref,
+      row,
+      finished: true,
+      pulley: exercise.pulley,
+    );
     if (choice == null) return;
     if (choice.answer case final answer?) {
       await actions.answerAttempt(workoutId, row.id, answer);
@@ -575,6 +593,11 @@ class _EditableSetRow extends StatelessWidget {
                         : label.isAttempt
                         ? 'Niet gedaan'
                         : 'Niet afgevinkt',
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  )
+                else if (formatters.pulley != 1 && row.weightKg != null)
+                  Text(
+                    'telt als ${formatters.onPulley(1).weight(row.weightKg)}',
                     style: theme.textTheme.bodySmall?.copyWith(color: muted),
                   ),
               ],

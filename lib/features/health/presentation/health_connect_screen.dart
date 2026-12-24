@@ -95,52 +95,62 @@ class HealthConnectScreen extends ConsumerWidget {
               },
             ),
           ),
-          Reveal(
-            child: enabled && availability.value == HealthAvailability.available
-                ? const OnPage(child: _MissingAccess())
-                : null,
+          OnPage(
+            child: Reveal(
+              child:
+                  enabled && availability.value == HealthAvailability.available
+                  ? const _MissingAccess()
+                  : null,
+            ),
           ),
-          Reveal(
-            child: enabled && availability.value == HealthAvailability.available
-                ? const OnPage(child: _WriteSwitch())
-                : null,
+          OnPage(
+            child: Reveal(
+              child:
+                  enabled && availability.value == HealthAvailability.available
+                  ? const _WriteSwitch()
+                  : null,
+            ),
           ),
-          Reveal(
-            child: switch (sync.summary) {
-              final summary? => Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  0,
-                ),
-                child: Text(
-                  importSummaryText(summary),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+          OnPage(
+            child: Reveal(
+              child: switch (sync.summary) {
+                final summary? => Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    0,
+                  ),
+                  child: Text(
+                    importSummaryText(summary),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
-              _ => null,
-            },
+                _ => null,
+              },
+            ),
           ),
-          Reveal(
-            child: switch (sync.error) {
-              final error? => Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  0,
+          OnPage(
+            child: Reveal(
+              child: switch (sync.error) {
+                final error? => Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    0,
+                  ),
+                  child: InfoBanner(
+                    message: error,
+                    icon: Icons.error_outline,
+                    color: theme.colorScheme.error,
+                  ),
                 ),
-                child: InfoBanner(
-                  message: error,
-                  icon: Icons.error_outline,
-                  color: theme.colorScheme.error,
-                ),
-              ),
-              _ => null,
-            },
+                _ => null,
+              },
+            ),
           ),
           const SectionHeader('Ochtendrapport'),
           // Set with the other notifications; it does not need Health

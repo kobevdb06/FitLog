@@ -4,6 +4,7 @@ import '../theme/app_spacing.dart';
 import 'common.dart';
 import 'rows.dart';
 import '../theme/app_motion.dart';
+import 'appear.dart';
 
 /// A page of settings: headings on the page, and under each a card with its
 /// rows.
@@ -37,6 +38,26 @@ class OnPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => child;
+}
+
+/// A stretch of a [SettingsList] that is not always there: its headings and
+/// cards grow open together, and close again.
+///
+/// Flat like the list itself, with cards of its own. Rows that belong to the
+/// card above it go in a [Reveal] with a [SettingsRows] instead.
+class SettingsPart extends OnPage {
+  SettingsPart({super.key, required List<Widget>? children})
+    : super(
+        child: Reveal(
+          child: children == null
+              ? null
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: settingsGroups(children),
+                ),
+        ),
+      );
 }
 
 /// Quiet words on the page of a [SettingsList]: what a group is about.
@@ -104,22 +125,41 @@ class SettingsCard extends StatelessWidget {
     ),
     child: AppCard(
       padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, child) in children.indexed)
-            if (i == 0)
-              child
-            else
-              CustomPaint(
-                foregroundPainter: _LineAbove(
-                  Theme.of(context).colorScheme.outlineVariant,
-                ),
-                child: child,
-              ),
-        ],
-      ),
+      child: SettingsRows(children: children),
     ),
+  );
+}
+
+/// Rows under each other with a thin line between them, for in a card.
+class SettingsRows extends StatelessWidget {
+  const SettingsRows({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, child) in children.indexed)
+        LinedRow(index: i, child: child),
+    ],
+  );
+}
+
+/// The row at [index] of a card: a line above it, but for the first.
+class LinedRow extends StatelessWidget {
+  const LinedRow({super.key, required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: index == 0
+        ? null
+        : _LineAbove(Theme.of(context).colorScheme.outlineVariant),
+    child: child,
   );
 }
 

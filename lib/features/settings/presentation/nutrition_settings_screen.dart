@@ -87,9 +87,7 @@ class NutritionSettingsScreen extends ConsumerWidget {
           ),
           Reveal(
             child: settings.trackNutrition
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                ? SettingsRows(
                     children: [
                       SwitchListTile(
                         title: const Text('Producten online opzoeken'),
@@ -131,73 +129,76 @@ class NutritionSettingsScreen extends ConsumerWidget {
                         connected: settings.healthConnectEnabled,
                         enabled: settings.nutritionHealthWrite,
                       ),
-                      const SectionHeader('Doelen per dag'),
-                      ListTile(
-                        title: const Text('Doelen berekenen'),
-                        subtitle: const Text(
-                          'Uit je gegevens en je training. Je doelen blijven tot je '
-                          'Overnemen tikt.',
-                        ),
-                        trailing: const RowArrow(),
-                        onTap: () => context.push(Routes.nutritionIntake),
-                      ),
-                      ValueRow(
-                        title: 'Energie',
-                        value: shown(settings.targetKcal, 'kcal'),
-                        onTap: () => target(
-                          'Energie per dag (kcal)',
-                          'kcal',
-                          settings.targetKcal,
-                          (v) =>
-                              AppSettingsTableCompanion(targetKcal: Value(v)),
-                        ),
-                      ),
-                      ValueRow(
-                        title: 'Eiwit',
-                        value: shown(settings.targetProtein, 'g'),
-                        onTap: () => target(
-                          'Eiwit per dag (g)',
-                          'g',
-                          settings.targetProtein,
-                          (v) => AppSettingsTableCompanion(
-                            targetProtein: Value(v),
-                          ),
-                        ),
-                      ),
-                      ValueRow(
-                        title: 'Koolhydraten',
-                        value: shown(settings.targetCarbs, 'g'),
-                        onTap: () => target(
-                          'Koolhydraten per dag (g)',
-                          'g',
-                          settings.targetCarbs,
-                          (v) =>
-                              AppSettingsTableCompanion(targetCarbs: Value(v)),
-                        ),
-                      ),
-                      ValueRow(
-                        title: 'Vet',
-                        value: shown(settings.targetFat, 'g'),
-                        onTap: () => target(
-                          'Vet per dag (g)',
-                          'g',
-                          settings.targetFat,
-                          (v) => AppSettingsTableCompanion(targetFat: Value(v)),
-                        ),
-                      ),
-                      SettingsNote(
-                        'Je kan elk doel ook zelf invullen; leeg is geen doel. Met '
-                        'Doelen berekenen rekent FitLog ze uit je gegevens.',
-                      ),
-                      // Training days, water and the reminder (DECISIONS 331-333).
-                      OnPage(
-                        child: _DayPlanSettings(
-                          settings: settings,
-                          update: update,
-                        ),
-                      ),
                     ],
                   )
+                : null,
+          ),
+          SettingsPart(
+            children: settings.trackNutrition
+                ? [
+                    const SectionHeader('Doelen per dag'),
+                    ListTile(
+                      title: const Text('Doelen berekenen'),
+                      subtitle: const Text(
+                        'Uit je gegevens en je training. Je doelen blijven tot je '
+                        'Overnemen tikt.',
+                      ),
+                      trailing: const RowArrow(),
+                      onTap: () => context.push(Routes.nutritionIntake),
+                    ),
+                    ValueRow(
+                      title: 'Energie',
+                      value: shown(settings.targetKcal, 'kcal'),
+                      onTap: () => target(
+                        'Energie per dag (kcal)',
+                        'kcal',
+                        settings.targetKcal,
+                        (v) => AppSettingsTableCompanion(targetKcal: Value(v)),
+                      ),
+                    ),
+                    ValueRow(
+                      title: 'Eiwit',
+                      value: shown(settings.targetProtein, 'g'),
+                      onTap: () => target(
+                        'Eiwit per dag (g)',
+                        'g',
+                        settings.targetProtein,
+                        (v) =>
+                            AppSettingsTableCompanion(targetProtein: Value(v)),
+                      ),
+                    ),
+                    ValueRow(
+                      title: 'Koolhydraten',
+                      value: shown(settings.targetCarbs, 'g'),
+                      onTap: () => target(
+                        'Koolhydraten per dag (g)',
+                        'g',
+                        settings.targetCarbs,
+                        (v) => AppSettingsTableCompanion(targetCarbs: Value(v)),
+                      ),
+                    ),
+                    ValueRow(
+                      title: 'Vet',
+                      value: shown(settings.targetFat, 'g'),
+                      onTap: () => target(
+                        'Vet per dag (g)',
+                        'g',
+                        settings.targetFat,
+                        (v) => AppSettingsTableCompanion(targetFat: Value(v)),
+                      ),
+                    ),
+                    SettingsNote(
+                      'Je kan elk doel ook zelf invullen; leeg is geen doel. Met '
+                      'Doelen berekenen rekent FitLog ze uit je gegevens.',
+                    ),
+                    // Training days, water and the reminder (DECISIONS 331-333).
+                    OnPage(
+                      child: _DayPlanSettings(
+                        settings: settings,
+                        update: update,
+                      ),
+                    ),
+                  ]
                 : null,
           ),
         ],
@@ -312,36 +313,34 @@ class _DayPlanSettings extends ConsumerWidget {
         ),
         Reveal(
           child: settings.nutritionReminder
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ValueRow(
-                      title: 'Uur',
-                      value: time,
-                      onTap: () async {
-                        final picked = await showDayTimePicker(
-                          context: context,
-                          initialTime: TimeOfDay(
-                            hour: minute ~/ 60,
-                            minute: minute % 60,
-                          ),
-                          helpText: 'Herinnering om te loggen',
-                        );
-                        if (picked == null) return;
-                        await update(
-                          AppSettingsTableCompanion(
-                            nutritionReminderMinute: Value(
-                              picked.hour * 60 + picked.minute,
-                            ),
-                          ),
-                        );
-                        await replan();
-                      },
-                    ),
-                    OnPage(child: _ReminderNote(style: muted)),
-                  ],
+              ? ValueRow(
+                  title: 'Uur',
+                  value: time,
+                  onTap: () async {
+                    final picked = await showDayTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay(
+                        hour: minute ~/ 60,
+                        minute: minute % 60,
+                      ),
+                      helpText: 'Herinnering om te loggen',
+                    );
+                    if (picked == null) return;
+                    await update(
+                      AppSettingsTableCompanion(
+                        nutritionReminderMinute: Value(
+                          picked.hour * 60 + picked.minute,
+                        ),
+                      ),
+                    );
+                    await replan();
+                  },
                 )
+              : null,
+        ),
+        SettingsPart(
+          children: settings.nutritionReminder
+              ? [OnPage(child: _ReminderNote(style: muted))]
               : null,
         ),
       ]),

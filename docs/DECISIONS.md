@@ -8576,6 +8576,11 @@ komen, 0,2 om te gaan.
 - Menu's en vragen kregen overal dezelfde tijd. De kiezers van Android voor datum
   en uur hebben daar geen instelling voor en bleven zoals ze waren.
 - Staat *Animaties verwijderen* aan in Android, dan staat alles er meteen.
+- **In een lijst met instellingen** heet zo'n deel `SettingsPart`. `SettingsList`
+  maakt kaarten door per kind te kijken of het een titel of een rij is; een
+  `Reveal` rond een heel stuk telde als één rij, en dan stonden de titels in één
+  grote kaart. Rijen die bij de kaart erboven horen, gaan in een `Reveal` met
+  `SettingsRows`. `test/widget/settings_part_test.dart` bewaakt dit.
 
 ## 379. Eén tik leest het logboek één keer
 

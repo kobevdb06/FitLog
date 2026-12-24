@@ -104,33 +104,52 @@ class CoachMemoryScreen extends ConsumerWidget {
                 ? 'Nog geen notities'
                 : '${notes.length} van $kCoachNoteMax notities',
           ),
-          if (notes.isEmpty)
-            SettingsNote(
-              'Vertel de coach iets wat blijft gelden, zoals "onthoud dat '
-              'mijn knie gevoelig is", en het komt hier.',
-            ),
-          MovingRows(
-            items: notes,
-            idOf: (note) => note.id,
-            builder: (context, _, note) => ListTile(
-              leading: Icon(coachNoteIcon(note.kind)),
-              title: Text(note.note),
-              subtitle: Text(
-                Formatters.relativeDay(
-                  DateTime.fromMillisecondsSinceEpoch(note.updatedAt),
-                ),
-              ),
-              onTap: () async {
-                final text = await askForNote(context, note: note.note);
-                if (text == null || text.trim().isEmpty) return;
-                await dao.change(note.id, text);
-              },
-              trailing: IconButton(
-                tooltip: 'Vergeten',
-                icon: const Icon(Icons.close),
-                onPressed: () => dao.forget(note.id),
-              ),
-            ),
+          SettingsPart(
+            children: notes.isEmpty
+                ? [
+                    SettingsNote(
+                      'Vertel de coach iets wat blijft gelden, zoals "onthoud '
+                      'dat mijn knie gevoelig is", en het komt hier.',
+                    ),
+                  ]
+                : null,
+          ),
+          SettingsPart(
+            children: notes.isEmpty
+                ? null
+                : [
+                    MovingRows(
+                      items: notes,
+                      idOf: (note) => note.id,
+                      builder: (context, index, note) => LinedRow(
+                        index: index,
+                        child: ListTile(
+                          leading: Icon(coachNoteIcon(note.kind)),
+                          title: Text(note.note),
+                          subtitle: Text(
+                            Formatters.relativeDay(
+                              DateTime.fromMillisecondsSinceEpoch(
+                                note.updatedAt,
+                              ),
+                            ),
+                          ),
+                          onTap: () async {
+                            final text = await askForNote(
+                              context,
+                              note: note.note,
+                            );
+                            if (text == null || text.trim().isEmpty) return;
+                            await dao.change(note.id, text);
+                          },
+                          trailing: IconButton(
+                            tooltip: 'Vergeten',
+                            icon: const Icon(Icons.close),
+                            onPressed: () => dao.forget(note.id),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(

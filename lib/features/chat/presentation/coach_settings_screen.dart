@@ -639,162 +639,155 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
             ),
             child: _status(context, apiKey),
           ),
-          Reveal(
-            child: apiKey != null
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SectionHeader('Verbruik vandaag'),
-                      const _DailyBar(),
-                      PickRow<int>(
-                        title: 'Daglimiet',
-                        subtitle: 'Je eigen plafond',
-                        values: {
-                          ...const [100, 250, 500, 1000],
-                          limit,
-                        }.toList()..sort(),
-                        label: (v) => '$v',
-                        selected: limit,
-                        onChanged: _setLimit,
-                        other: 'Ander aantal',
-                        onOther: _pickLimit,
-                      ),
-                      const SectionHeader('Wat de coach over je weet'),
-                      const _MemoryTile(),
-                      const _ProfileSwitch(),
-                      const _HealthSwitch(),
-                      const SectionHeader('Werking'),
-                      const _PromptsTile(),
-                      ListTile(
-                        title: const Text('Model'),
-                        subtitle: Text(ref.watch(coachModelLabelProvider)),
-                        trailing: const RowArrow(),
-                        onTap: _pickModel,
-                      ),
-                      // Drawing is switched off for the app, and then none of this is
-                      // shown - not even to someone who still has a token stored.
-                      Reveal(
-                        child: ref.watch(imageGenerationProvider)
-                            ? Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const SectionHeader('Afbeeldingen'),
-                                  const Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      AppSpacing.lg,
-                                      0,
-                                      AppSpacing.lg,
-                                      AppSpacing.sm,
+          SettingsPart(
+            children: apiKey != null
+                ? [
+                    const SectionHeader('Verbruik vandaag'),
+                    const _DailyBar(),
+                    PickRow<int>(
+                      title: 'Daglimiet',
+                      subtitle: 'Je eigen plafond',
+                      values: {
+                        ...const [100, 250, 500, 1000],
+                        limit,
+                      }.toList()..sort(),
+                      label: (v) => '$v',
+                      selected: limit,
+                      onChanged: _setLimit,
+                      other: 'Ander aantal',
+                      onOther: _pickLimit,
+                    ),
+                    const SectionHeader('Wat de coach over je weet'),
+                    const _MemoryTile(),
+                    const _ProfileSwitch(),
+                    const _HealthSwitch(),
+                    const SectionHeader('Werking'),
+                    const _PromptsTile(),
+                    ListTile(
+                      title: const Text('Model'),
+                      subtitle: Text(ref.watch(coachModelLabelProvider)),
+                      trailing: const RowArrow(),
+                      onTap: _pickModel,
+                    ),
+                    // Drawing is switched off for the app, and then none of this is
+                    // shown - not even to someone who still has a token stored.
+                    SettingsPart(
+                      children: ref.watch(imageGenerationProvider)
+                          ? [
+                              const SectionHeader('Afbeeldingen'),
+                              const Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  AppSpacing.lg,
+                                  0,
+                                  AppSpacing.lg,
+                                  AppSpacing.sm,
+                                ),
+                                child: InfoBanner(
+                                  icon: Icons.auto_awesome,
+                                  message:
+                                      'Met een eigen token kan je bij een oefening een '
+                                      'illustratie laten tekenen. Alleen daar, en nergens '
+                                      'anders: elke tekening kost tegoed. Kies eerst wie er '
+                                      'tekent; zonder token wordt er nooit iets getekend.',
+                                ),
+                              ),
+                              // First who draws, then what they need from you. The two services
+                              // ask for different things, so asking before the choice is made is
+                              // asking for the wrong thing.
+                              ListTile(
+                                leading: const Icon(Icons.palette_outlined),
+                                title: Text(drawnBy.label),
+                                subtitle: Text(drawnBy.blurb),
+                                trailing: const RowArrow(),
+                                onTap: _pickDrawingService,
+                              ),
+                              Reveal(
+                                child: drawnBy.needsAccount
+                                    ? ListTile(
+                                        leading: const Icon(
+                                          Icons.badge_outlined,
+                                        ),
+                                        title: Text(
+                                          imageAccount ?? 'Nog geen account-ID',
+                                        ),
+                                        subtitle: const Text(
+                                          'Staat in de URL van je Cloudflare-dashboard.',
+                                        ),
+                                        trailing: const RowArrow(),
+                                        onTap: _enterImageAccount,
+                                      )
+                                    : null,
+                              ),
+                              ListTile(
+                                leading: const Icon(Icons.brush_outlined),
+                                title: Text(
+                                  imageKey == null
+                                      ? 'Nog geen token'
+                                      : _masked(imageKey),
+                                ),
+                                subtitle: Text(
+                                  imageKey == null
+                                      ? switch (drawnBy) {
+                                          DrawingService.huggingFace =>
+                                            'Maak er een in je Hugging Face-account, bij Access '
+                                                'Tokens',
+                                          DrawingService.cloudflare =>
+                                            'Maak er een bij Cloudflare, met de rechten Workers '
+                                                'AI Read en Edit',
+                                        }
+                                      : 'Bewaard naast je andere sleutel, achter je pincode.',
+                                ),
+                                trailing: const RowArrow(),
+                                onTap: _enterImageKey,
+                              ),
+                              // What a drawing may attempt, which is a matter of taste as much
+                              // as of accuracy: kit that is drawn wrong is worse than kit that
+                              // is left out, but an exercise without its bar can read as a
+                              // different exercise. So it is yours to set, not ours to decide.
+                              SwitchListTile(
+                                secondary: const Icon(Icons.fitness_center),
+                                title: const Text('Materiaal mee tekenen'),
+                                subtitle: Text(
+                                  withEquipment
+                                      ? 'De tekening probeert de stang, kabel of machine erbij '
+                                            'te zetten. Die klopt niet altijd.'
+                                      : 'Alleen de houding, met lege handen. Wat er niet in '
+                                            'staat, kan ook niet fout staan.',
+                                ),
+                                value: withEquipment,
+                                onChanged: (value) => ref
+                                    .read(databaseProvider)
+                                    .settingsDao
+                                    .updateSettings(
+                                      AppSettingsTableCompanion(
+                                        imageEquipment: Value(value),
+                                      ),
                                     ),
-                                    child: InfoBanner(
-                                      icon: Icons.auto_awesome,
-                                      message:
-                                          'Met een eigen token kan je bij een oefening een '
-                                          'illustratie laten tekenen. Alleen daar, en nergens '
-                                          'anders: elke tekening kost tegoed. Kies eerst wie er '
-                                          'tekent; zonder token wordt er nooit iets getekend.',
-                                    ),
-                                  ),
-                                  // First who draws, then what they need from you. The two services
-                                  // ask for different things, so asking before the choice is made is
-                                  // asking for the wrong thing.
-                                  ListTile(
-                                    leading: const Icon(Icons.palette_outlined),
-                                    title: Text(drawnBy.label),
-                                    subtitle: Text(drawnBy.blurb),
-                                    trailing: const RowArrow(),
-                                    onTap: _pickDrawingService,
-                                  ),
-                                  Reveal(
-                                    child: drawnBy.needsAccount
-                                        ? ListTile(
-                                            leading: const Icon(
-                                              Icons.badge_outlined,
+                              ),
+                              SettingsPart(
+                                children: imageKey != null
+                                    ? [
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.lg,
+                                          ),
+                                          child: TextButton.icon(
+                                            onPressed: _removeImageKey,
+                                            icon: const Icon(
+                                              Icons.delete_outline,
                                             ),
-                                            title: Text(
-                                              imageAccount ??
-                                                  'Nog geen account-ID',
+                                            label: const Text(
+                                              'Token verwijderen',
                                             ),
-                                            subtitle: const Text(
-                                              'Staat in de URL van je Cloudflare-dashboard.',
-                                            ),
-                                            trailing: const RowArrow(),
-                                            onTap: _enterImageAccount,
-                                          )
-                                        : null,
-                                  ),
-                                  ListTile(
-                                    leading: const Icon(Icons.brush_outlined),
-                                    title: Text(
-                                      imageKey == null
-                                          ? 'Nog geen token'
-                                          : _masked(imageKey),
-                                    ),
-                                    subtitle: Text(
-                                      imageKey == null
-                                          ? switch (drawnBy) {
-                                              DrawingService.huggingFace =>
-                                                'Maak er een in je Hugging Face-account, bij Access '
-                                                    'Tokens',
-                                              DrawingService.cloudflare =>
-                                                'Maak er een bij Cloudflare, met de rechten Workers '
-                                                    'AI Read en Edit',
-                                            }
-                                          : 'Bewaard naast je andere sleutel, achter je pincode.',
-                                    ),
-                                    trailing: const RowArrow(),
-                                    onTap: _enterImageKey,
-                                  ),
-                                  // What a drawing may attempt, which is a matter of taste as much
-                                  // as of accuracy: kit that is drawn wrong is worse than kit that
-                                  // is left out, but an exercise without its bar can read as a
-                                  // different exercise. So it is yours to set, not ours to decide.
-                                  SwitchListTile(
-                                    secondary: const Icon(Icons.fitness_center),
-                                    title: const Text('Materiaal mee tekenen'),
-                                    subtitle: Text(
-                                      withEquipment
-                                          ? 'De tekening probeert de stang, kabel of machine erbij '
-                                                'te zetten. Die klopt niet altijd.'
-                                          : 'Alleen de houding, met lege handen. Wat er niet in '
-                                                'staat, kan ook niet fout staan.',
-                                    ),
-                                    value: withEquipment,
-                                    onChanged: (value) => ref
-                                        .read(databaseProvider)
-                                        .settingsDao
-                                        .updateSettings(
-                                          AppSettingsTableCompanion(
-                                            imageEquipment: Value(value),
                                           ),
                                         ),
-                                  ),
-                                  Reveal(
-                                    child: imageKey != null
-                                        ? Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: AppSpacing.lg,
-                                            ),
-                                            child: TextButton.icon(
-                                              onPressed: _removeImageKey,
-                                              icon: const Icon(
-                                                Icons.delete_outline,
-                                              ),
-                                              label: const Text(
-                                                'Token verwijderen',
-                                              ),
-                                            ),
-                                          )
-                                        : null,
-                                  ),
-                                ],
-                              )
-                            : null,
-                      ),
-                    ],
-                  )
+                                      ]
+                                    : null,
+                              ),
+                            ]
+                          : null,
+                    ),
+                  ]
                 : null,
           ),
           const SectionHeader('Privacy'),
@@ -806,50 +799,48 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
           ),
           Reveal(
             child: apiKey != null
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ListTile(
-                        title: const Text('Gesprekken'),
-                        subtitle: Text(
-                          threads.isEmpty
-                              ? 'Nog geen, ze blijven op dit toestel'
-                              : '${threads.length}, bewaard op dit toestel',
-                        ),
-                        trailing: const RowArrow(),
-                        onTap: () => context.go(Routes.chat),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.md,
-                          AppSpacing.lg,
-                          AppSpacing.md,
-                          0,
-                        ),
-                        child: Column(
-                          children: [
-                            Reveal(
-                              child: threads.isNotEmpty
-                                  ? TextButton(
-                                      style: _danger(context),
-                                      onPressed: _clearThreads,
-                                      child: const Text(
-                                        'Alle gesprekken wissen',
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                            TextButton(
-                              style: _danger(context),
-                              onPressed: _removeKey,
-                              child: const Text('Sleutel verwijderen'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                ? ListTile(
+                    title: const Text('Gesprekken'),
+                    subtitle: Text(
+                      threads.isEmpty
+                          ? 'Nog geen, ze blijven op dit toestel'
+                          : '${threads.length}, bewaard op dit toestel',
+                    ),
+                    trailing: const RowArrow(),
+                    onTap: () => context.go(Routes.chat),
                   )
+                : null,
+          ),
+          SettingsPart(
+            children: apiKey != null
+                ? [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        AppSpacing.lg,
+                        AppSpacing.md,
+                        0,
+                      ),
+                      child: Column(
+                        children: [
+                          Reveal(
+                            child: threads.isNotEmpty
+                                ? TextButton(
+                                    style: _danger(context),
+                                    onPressed: _clearThreads,
+                                    child: const Text('Alle gesprekken wissen'),
+                                  )
+                                : null,
+                          ),
+                          TextButton(
+                            style: _danger(context),
+                            onPressed: _removeKey,
+                            child: const Text('Sleutel verwijderen'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ]
                 : null,
           ),
         ],

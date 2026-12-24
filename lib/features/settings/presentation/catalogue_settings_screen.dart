@@ -49,23 +49,33 @@ class CatalogueSettingsScreen extends ConsumerWidget {
             ),
           ),
           const SectionHeader('Spiergroepen'),
-          Reveal(
-            child: muscles.isEmpty
-                ? _Leeg('Nog geen eigen spiergroepen.')
+          SettingsPart(
+            children: muscles.isEmpty
+                ? [_Leeg('Nog geen eigen spiergroepen.')]
                 : null,
           ),
-          MovingRows(
-            items: muscles,
-            idOf: (muscle) => muscle.name,
-            builder: (context, _, muscle) => ListTile(
-              leading: MuscleAvatar(muscle: muscle.name, size: 32),
-              title: Text(muscle.name),
-              trailing: IconButton(
-                tooltip: 'Verwijderen',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => _removeMuscle(context, ref, muscle.name),
-              ),
-            ),
+          SettingsPart(
+            children: muscles.isEmpty
+                ? null
+                : [
+                    MovingRows(
+                      items: muscles,
+                      idOf: (muscle) => muscle.name,
+                      builder: (context, index, muscle) => LinedRow(
+                        index: index,
+                        child: ListTile(
+                          leading: MuscleAvatar(muscle: muscle.name, size: 32),
+                          title: Text(muscle.name),
+                          trailing: IconButton(
+                            tooltip: 'Verwijderen',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () =>
+                                _removeMuscle(context, ref, muscle.name),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -76,23 +86,33 @@ class CatalogueSettingsScreen extends ConsumerWidget {
             ),
           ),
           const SectionHeader('Materiaal'),
-          Reveal(
-            child: equipment.isEmpty
-                ? _Leeg('Nog geen eigen materiaal.')
+          SettingsPart(
+            children: equipment.isEmpty
+                ? [_Leeg('Nog geen eigen materiaal.')]
                 : null,
           ),
-          MovingRows(
-            items: equipment,
-            idOf: (kit) => kit.name,
-            builder: (context, _, kit) => ListTile(
-              leading: const Icon(Icons.fitness_center_outlined),
-              title: Text(kit.name),
-              trailing: IconButton(
-                tooltip: 'Verwijderen',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => _removeEquipment(context, ref, kit.name),
-              ),
-            ),
+          SettingsPart(
+            children: equipment.isEmpty
+                ? null
+                : [
+                    MovingRows(
+                      items: equipment,
+                      idOf: (kit) => kit.name,
+                      builder: (context, index, kit) => LinedRow(
+                        index: index,
+                        child: ListTile(
+                          leading: const Icon(Icons.fitness_center_outlined),
+                          title: Text(kit.name),
+                          trailing: IconButton(
+                            tooltip: 'Verwijderen',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () =>
+                                _removeEquipment(context, ref, kit.name),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -118,29 +138,41 @@ class CatalogueSettingsScreen extends ConsumerWidget {
                   'daarvoor een van de acht ingebouwde, en krijgt jouw naam.',
             ),
           ),
-          Reveal(
-            child: categories.isEmpty
-                ? _Leeg('Nog geen eigen categorieën.')
+          SettingsPart(
+            children: categories.isEmpty
+                ? [_Leeg('Nog geen eigen categorieën.')]
                 : null,
           ),
-          MovingRows(
-            items: categories,
-            idOf: (category) => category.name,
-            builder: (context, _, category) => ListTile(
-              leading: Icon(
-                exerciseCategoryIcon(ExerciseCategory.fromWire(category.base)),
-              ),
-              title: Text(category.name),
-              subtitle: Text(
-                'Rekent als '
-                '${ExerciseCategory.fromWire(category.base).label.toLowerCase()}',
-              ),
-              trailing: IconButton(
-                tooltip: 'Verwijderen',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => _removeCategory(context, ref, category.name),
-              ),
-            ),
+          SettingsPart(
+            children: categories.isEmpty
+                ? null
+                : [
+                    MovingRows(
+                      items: categories,
+                      idOf: (category) => category.name,
+                      builder: (context, index, category) => LinedRow(
+                        index: index,
+                        child: ListTile(
+                          leading: Icon(
+                            exerciseCategoryIcon(
+                              ExerciseCategory.fromWire(category.base),
+                            ),
+                          ),
+                          title: Text(category.name),
+                          subtitle: Text(
+                            'Rekent als '
+                            '${ExerciseCategory.fromWire(category.base).label.toLowerCase()}',
+                          ),
+                          trailing: IconButton(
+                            tooltip: 'Verwijderen',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () =>
+                                _removeCategory(context, ref, category.name),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),

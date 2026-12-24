@@ -209,68 +209,84 @@ class _QuickQuestionsEditor extends ConsumerWidget {
             ),
           ),
         ),
-        MovingRows(
-          items: own,
-          idOf: (question) => question.id,
-          builder: (context, _, question) => ListTile(
-            leading: const Icon(Icons.bolt_outlined),
-            title: Text(question.question),
-            subtitle: switch (question.command) {
-              final name? => Text(
-                '/$name',
-                style: TextStyle(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              null => null,
-            },
-            onTap: () async {
-              final changed = await _ask(context, question: question.question);
-              final words = changed?.trim();
-              if (words != null && words.isNotEmpty) {
-                await dao.changeQuickQuestion(question.id, words);
-              }
-            },
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Commando',
-                  icon: Text(
-                    '/',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+        SettingsPart(
+          children: own.isEmpty
+              ? null
+              : [
+                  MovingRows(
+                    items: own,
+                    idOf: (question) => question.id,
+                    builder: (context, index, question) => LinedRow(
+                      index: index,
+                      child: ListTile(
+                        leading: const Icon(Icons.bolt_outlined),
+                        title: Text(question.question),
+                        subtitle: switch (question.command) {
+                          final name? => Text(
+                            '/$name',
+                            style: TextStyle(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          null => null,
+                        },
+                        onTap: () async {
+                          final changed = await _ask(
+                            context,
+                            question: question.question,
+                          );
+                          final words = changed?.trim();
+                          if (words != null && words.isNotEmpty) {
+                            await dao.changeQuickQuestion(question.id, words);
+                          }
+                        },
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Commando',
+                              icon: Text(
+                                '/',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              onPressed: () =>
+                                  _name(context, ref, question, own),
+                            ),
+                            IconButton(
+                              tooltip: 'Verwijderen',
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () =>
+                                  dao.deleteQuickQuestion(question.id),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  onPressed: () => _name(context, ref, question, own),
-                ),
-                IconButton(
-                  tooltip: 'Verwijderen',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => dao.deleteQuickQuestion(question.id),
-                ),
-              ],
-            ),
-          ),
+                ],
         ),
-        Reveal(
-          child: own.length < kQuickQuestionMax
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
+        SettingsPart(
+          children: own.length < kQuickQuestionMax
+              ? [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final words = (await _ask(context))?.trim();
+                        if (words != null && words.isNotEmpty) {
+                          await dao.addQuickQuestion(words);
+                        }
+                      },
+                      icon: const Icon(Icons.add),
+                      label: const Text('Vraag toevoegen'),
+                    ),
                   ),
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final words = (await _ask(context))?.trim();
-                      if (words != null && words.isNotEmpty) {
-                        await dao.addQuickQuestion(words);
-                      }
-                    },
-                    icon: const Icon(Icons.add),
-                    label: const Text('Vraag toevoegen'),
-                  ),
-                )
+                ]
               : null,
         ),
       ]),
@@ -401,87 +417,79 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
             value: prompt.enabled,
             onChanged: (on) => switchMoment(ref, prompt, on),
           ),
-          Reveal(
-            child: moment == CoachMoment.idle
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SectionHeader('Wanneer'),
-                      ListTile(
-                        title: Text(
-                          'Na ${prompt.idleDays} dagen zonder training',
-                        ),
-                        subtitle: const Text(
-                          'Om 18:00, één keer per keer dat je stilvalt.',
-                        ),
+          SettingsPart(
+            children: moment == CoachMoment.idle
+                ? [
+                    const SectionHeader('Wanneer'),
+                    ListTile(
+                      title: Text(
+                        'Na ${prompt.idleDays} dagen zonder training',
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                        ),
-                        child: Slider(
-                          value: prompt.idleDays.toDouble(),
-                          min: kIdleDaysMin.toDouble(),
-                          max: kIdleDaysMax.toDouble(),
-                          divisions: kIdleDaysMax - kIdleDaysMin,
-                          label: '${prompt.idleDays} dagen',
-                          onChanged: (days) =>
-                              _setOption(prompt, '${days.round()}'),
-                        ),
+                      subtitle: const Text(
+                        'Om 18:00, één keer per keer dat je stilvalt.',
                       ),
-                    ],
-                  )
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                      ),
+                      child: Slider(
+                        value: prompt.idleDays.toDouble(),
+                        min: kIdleDaysMin.toDouble(),
+                        max: kIdleDaysMax.toDouble(),
+                        divisions: kIdleDaysMax - kIdleDaysMin,
+                        label: '${prompt.idleDays} dagen',
+                        onChanged: (days) =>
+                            _setOption(prompt, '${days.round()}'),
+                      ),
+                    ),
+                  ]
                 : null,
           ),
-          Reveal(
-            child: moment == CoachMoment.free
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SectionHeader('Wanneer'),
-                      PickRow<int>(
-                        title: 'Dag',
-                        values: const [1, 2, 3, 4, 5, 6, 7],
-                        label: Formatters.weekdayName,
-                        selected: prompt.freeTime.weekday,
-                        onChanged: (day) => _setOption(
+          SettingsPart(
+            children: moment == CoachMoment.free
+                ? [
+                    const SectionHeader('Wanneer'),
+                    PickRow<int>(
+                      title: 'Dag',
+                      values: const [1, 2, 3, 4, 5, 6, 7],
+                      label: Formatters.weekdayName,
+                      selected: prompt.freeTime.weekday,
+                      onChanged: (day) => _setOption(
+                        prompt,
+                        freeTimeOption((
+                          weekday: day,
+                          hour: prompt.freeTime.hour,
+                        )),
+                      ),
+                    ),
+                    ValueRow(
+                      title: 'Uur',
+                      value: '${prompt.freeTime.hour}:00',
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: TimeOfDay(
+                            hour: prompt.freeTime.hour,
+                            minute: 0,
+                          ),
+                          builder: (context, child) => MediaQuery(
+                            data: MediaQuery.of(context)
+                                .copyWith(alwaysUse24HourFormat: true),
+                            child: child!,
+                          ),
+                        );
+                        if (picked == null) return;
+                        await _setOption(
                           prompt,
                           freeTimeOption((
-                            weekday: day,
-                            hour: prompt.freeTime.hour,
+                            weekday: prompt.freeTime.weekday,
+                            hour: picked.hour,
                           )),
-                        ),
-                      ),
-                      ValueRow(
-                        title: 'Uur',
-                        value: '${prompt.freeTime.hour}:00',
-                        onTap: () async {
-                          final picked = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay(
-                              hour: prompt.freeTime.hour,
-                              minute: 0,
-                            ),
-                            builder: (context, child) => MediaQuery(
-                              data: MediaQuery.of(context)
-                                  .copyWith(alwaysUse24HourFormat: true),
-                              child: child!,
-                            ),
-                          );
-                          if (picked == null) return;
-                          await _setOption(
-                            prompt,
-                            freeTimeOption((
-                              weekday: prompt.freeTime.weekday,
-                              hour: picked.hour,
-                            )),
-                          );
-                        },
-                      ),
-                    ],
-                  )
+                        );
+                      },
+                    ),
+                  ]
                 : null,
           ),
           const SectionHeader('Je prompt'),

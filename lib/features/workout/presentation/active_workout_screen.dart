@@ -45,6 +45,7 @@ import 'warmup_sheet.dart';
 import 'workout_providers.dart';
 import '../../exercises/presentation/machines.dart';
 import '../../exercises/presentation/pulley.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Which cell the keypad is editing.
 class _KeypadTarget {
@@ -703,299 +704,304 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     final settings = ref.watch(settingsProvider).value;
     final trackRpe = settings?.trackRpe ?? false;
 
-    return workoutAsync.when(
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (error, _) => Scaffold(
-        body: ErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(activeWorkoutProvider),
+    return Arriving(
+      child: workoutAsync.when(
+        loading: () => const Scaffold(body: PageLoading()),
+        error: (error, _) => Scaffold(
+          body: ErrorState(
+            error: error,
+            onRetry: () => ref.invalidate(activeWorkoutProvider),
+          ),
         ),
-      ),
-      data: (live) {
-        if (live != null) _lastSeen = live;
-        // On the way out, keep showing what was there until the page is gone.
-        final workout = live ?? (_leaving ? _lastSeen : null);
-        if (workout != null) _followSession(workout);
+        data: (live) {
+          if (live != null) _lastSeen = live;
+          // On the way out, keep showing what was there until the page is gone.
+          final workout = live ?? (_leaving ? _lastSeen : null);
+          if (workout != null) _followSession(workout);
 
-        if (workout == null) {
-          return Scaffold(
-            appBar: AppBar(title: const Text('Workout')),
-            body: EmptyState(
-              icon: Icons.fitness_center,
-              title: 'Geen lopende workout',
-              message: 'Start een routine of een lege workout om te loggen.',
-              actionLabel: 'Naar routines',
-              onAction: () => context.go(Routes.train),
-            ),
-          );
-        }
-
-        // Which sets in this session earned a record. One answer for the whole
-        // screen; every card used to ask for the same one separately.
-        final recordSetIds =
-            ref.watch(workoutRecordSetIdsProvider(workout.workout.id)).value ??
-            const <String>{};
-
-        // Asked for once, here, instead of twice per exercise per side down in
-        // the cards. Seven answers arriving at seven moments meant seven
-        // rebuilds of everything, right while the page was still sliding in.
-        final previous =
-            ref
-                .watch(
-                  previousSessionProvider(
-                    workout.workout.id,
-                    lineUpOf(workout),
-                  ),
-                )
-                .value ??
-            PreviousSession.empty;
-
-        return PopScope(
-          // With the keypad up, going back means "put that away" - it is the
-          // thing in front of you. Without this the gesture walked straight
-          // out of the running session, which is a long way from what was
-          // asked for and easy to do by accident while logging.
-          canPop: _target == null,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            setState(() => _target = null);
-          },
-          child: Scaffold(
-            appBar: AppBar(
-              toolbarHeight: 72,
-              titleSpacing: 0,
-              leading: IconButton(
-                icon: const Icon(Icons.keyboard_arrow_down),
-                tooltip: 'Verbergen',
-                onPressed: _leave,
+          if (workout == null) {
+            return Scaffold(
+              appBar: AppBar(title: const Text('Workout')),
+              body: EmptyState(
+                icon: Icons.fitness_center,
+                title: 'Geen lopende workout',
+                message: 'Start een routine of een lege workout om te loggen.',
+                actionLabel: 'Naar routines',
+                onAction: () => context.go(Routes.train),
               ),
-              title: InkWell(
-                onTap: () async {
-                  final name = await promptForText(
-                    context,
-                    title: 'Naam van de workout',
-                    initialValue: workout.workout.name,
-                  );
-                  if (name == null || name.trim().isEmpty) return;
-                  await ref
-                      .read(workoutControllerProvider)
-                      .rename(workout.workout.id, name.trim());
-                },
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      workout.workout.name,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(height: 1.2),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+            );
+          }
+
+          // Which sets in this session earned a record. One answer for the whole
+          // screen; every card used to ask for the same one separately.
+          final recordSetIds =
+              ref
+                  .watch(workoutRecordSetIdsProvider(workout.workout.id))
+                  .value ??
+              const <String>{};
+
+          // Asked for once, here, instead of twice per exercise per side down in
+          // the cards. Seven answers arriving at seven moments meant seven
+          // rebuilds of everything, right while the page was still sliding in.
+          final previous =
+              ref
+                  .watch(
+                    previousSessionProvider(
+                      workout.workout.id,
+                      lineUpOf(workout),
                     ),
-                    // Smaller when the buttons beside it leave too little
-                    // room: at text 2.0 that was 68 dp (DECISIONS 307).
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (workout.workout.isDeload) ...[
-                            DeloadTag(light: workout.workout.isLight),
-                            const SizedBox(width: AppSpacing.xs),
-                          ],
-                          _ElapsedLabel(
-                            startedAt: workout.workout.startedAt,
-                            // What you skipped is no longer to do.
-                            sets: workout.totalSets - workout.skippedSets,
-                            done: workout.doneSets,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  )
+                  .value ??
+              PreviousSession.empty;
+
+          return PopScope(
+            // With the keypad up, going back means "put that away" - it is the
+            // thing in front of you. Without this the gesture walked straight
+            // out of the running session, which is a long way from what was
+            // asked for and easy to do by accident while logging.
+            canPop: _target == null,
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop) return;
+              setState(() => _target = null);
+            },
+            child: Scaffold(
+              appBar: AppBar(
+                toolbarHeight: 72,
+                titleSpacing: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  tooltip: 'Verbergen',
+                  onPressed: _leave,
                 ),
-              ),
-              actions: [
-                // Room before it: the count of the sets stood against it.
-                const SizedBox(width: AppSpacing.sm),
-                OutlinedButton(
-                  onPressed: () => _finish(workout),
-                  child: const Text('Afronden'),
-                ),
-                const SizedBox(width: AppSpacing.lg),
-              ],
-            ),
-            body: workout.exercises.isEmpty
-                ? Column(
+                title: InkWell(
+                  onTap: () async {
+                    final name = await promptForText(
+                      context,
+                      title: 'Naam van de workout',
+                      initialValue: workout.workout.name,
+                    );
+                    if (name == null || name.trim().isEmpty) return;
+                    await ref
+                        .read(workoutControllerProvider)
+                        .rename(workout.workout.id, name.trim());
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Expanded(
-                        child: EmptyState(
-                          icon: Icons.add_circle_outline,
-                          title: 'Nog geen oefeningen',
-                          message:
-                              'Voeg de eerste oefening toe en begin te loggen.',
-                          actionLabel: 'Oefening toevoegen',
-                          onAction: () => _addExercises(workout),
+                      Text(
+                        workout.workout.name,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(height: 1.2),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      // Smaller when the buttons beside it leave too little
+                      // room: at text 2.0 that was 68 dp (DECISIONS 307).
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (workout.workout.isDeload) ...[
+                              DeloadTag(light: workout.workout.isLight),
+                              const SizedBox(width: AppSpacing.xs),
+                            ],
+                            _ElapsedLabel(
+                              startedAt: workout.workout.startedAt,
+                              // What you skipped is no longer to do.
+                              sets: workout.totalSets - workout.skippedSets,
+                              done: workout.doneSets,
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  )
-                // The same cards as the routine editor's, put in order the
-                // same way; the "add exercise" button sits under them
-                // without becoming one of them.
-                : _AfterTheSlide(
-                    child: ReorderableCards(
-                      itemCount: workout.exercises.length,
-                      keyOf: (index) =>
-                          ValueKey(workout.exercises[index].workoutExercise.id),
-                      itemPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.xs,
-                      ),
-                      onOrder: (keys) => _reorder(workout, [
-                        for (final key in keys) (key as ValueKey<String>).value,
-                      ]),
-                      // Three lines until tapped open: the sets are what
-                      // this screen is for.
-                      header: MomentAnswerCard(
-                        moment: CoachMoment.before,
-                        subject: workout.workout.id,
-                        askNow: true,
-                        compact: true,
-                        title: 'Voor je workout',
-                        about: 'mijn workout "${workout.workout.name}"',
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.md,
-                          AppSpacing.sm,
-                          AppSpacing.md,
-                          AppSpacing.xs,
+                  ),
+                ),
+                actions: [
+                  // Room before it: the count of the sets stood against it.
+                  const SizedBox(width: AppSpacing.sm),
+                  OutlinedButton(
+                    onPressed: () => _finish(workout),
+                    child: const Text('Afronden'),
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
+                ],
+              ),
+              body: workout.exercises.isEmpty
+                  ? Column(
+                      children: [
+                        Expanded(
+                          child: EmptyState(
+                            icon: Icons.add_circle_outline,
+                            title: 'Nog geen oefeningen',
+                            message: 'Voeg de eerste oefening toe en begin te loggen.',
+                            actionLabel: 'Oefening toevoegen',
+                            onAction: () => _addExercises(workout),
+                          ),
                         ),
-                      ),
-                      summaryOf: (index) => _summaryOf(
-                        context,
-                        workout.exercises[index],
-                        formatters.onPulley(workout.exercises[index].pulley),
-                      ),
-                      cardBuilder: (context, index, handle) {
-                        final exercise = workout.exercises[index];
-                        void starting() => _startOn(workout, exercise);
-                        return _ExerciseCard(
-                          workout: workout,
-                          detail: exercise,
-                          handle: handle,
-                          open: _isOpen(workout, exercise.workoutExercise.id),
-                          aboveStill: workout.exercises
-                              .skip(index + 1)
-                              .any((e) => e.workoutExercise.id == _stillId),
-                          onOpen: () => _openCard(exercise),
-                          formatters: formatters.onPulley(exercise.pulley),
-                          settings: settings,
-                          previous: previous,
-                          trackRpe: trackRpe,
-                          recordSetIds: recordSetIds,
-                          activeTarget: _target,
-                          onFocus: (row, kind) {
-                            starting();
-                            _focus(row, kind, formatters);
-                          },
-                          onToggle: (row) {
-                            starting();
-                            _toggleSet(row, settings);
-                          },
-                          onReset: (row) => _resetSet(row, settings),
-                          onAnswer: (row, answer) {
-                            starting();
-                            _answerAttempt(row, answer, settings);
-                          },
-                          onChangeAttempt: (row) =>
-                              _changeAttempt(row, exercise.pulley),
-                          onPulley: () {
-                            // The pad holds the number of the old machine.
-                            setState(() => _target = null);
-                            changeMachine(context, ref, exercise);
-                          },
-                        );
-                      },
-                      footer: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.md,
-                          AppSpacing.xs,
-                          AppSpacing.md,
-                          AppSpacing.xl,
+                      ],
+                    )
+                  // The same cards as the routine editor's, put in order the
+                  // same way; the "add exercise" button sits under them
+                  // without becoming one of them.
+                  : AfterTheSlide(
+                      child: ReorderableCards(
+                        itemCount: workout.exercises.length,
+                        keyOf: (index) => ValueKey(
+                          workout.exercises[index].workoutExercise.id,
                         ),
-                        child: AddRow(
-                          label: 'Oefening toevoegen',
-                          onPressed: () => _addExercises(workout),
+                        itemPadding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.xs,
+                        ),
+                        onOrder: (keys) => _reorder(workout, [
+                          for (final key in keys)
+                            (key as ValueKey<String>).value,
+                        ]),
+                        // Three lines until tapped open: the sets are what
+                        // this screen is for.
+                        header: MomentAnswerCard(
+                          moment: CoachMoment.before,
+                          subject: workout.workout.id,
+                          askNow: true,
+                          compact: true,
+                          title: 'Voor je workout',
+                          about: 'mijn workout "${workout.workout.name}"',
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            AppSpacing.sm,
+                            AppSpacing.md,
+                            AppSpacing.xs,
+                          ),
+                        ),
+                        summaryOf: (index) => _summaryOf(
+                          context,
+                          workout.exercises[index],
+                          formatters.onPulley(workout.exercises[index].pulley),
+                        ),
+                        cardBuilder: (context, index, handle) {
+                          final exercise = workout.exercises[index];
+                          void starting() => _startOn(workout, exercise);
+                          return _ExerciseCard(
+                            workout: workout,
+                            detail: exercise,
+                            handle: handle,
+                            open: _isOpen(workout, exercise.workoutExercise.id),
+                            aboveStill: workout.exercises
+                                .skip(index + 1)
+                                .any((e) => e.workoutExercise.id == _stillId),
+                            onOpen: () => _openCard(exercise),
+                            formatters: formatters.onPulley(exercise.pulley),
+                            settings: settings,
+                            previous: previous,
+                            trackRpe: trackRpe,
+                            recordSetIds: recordSetIds,
+                            activeTarget: _target,
+                            onFocus: (row, kind) {
+                              starting();
+                              _focus(row, kind, formatters);
+                            },
+                            onToggle: (row) {
+                              starting();
+                              _toggleSet(row, settings);
+                            },
+                            onReset: (row) => _resetSet(row, settings),
+                            onAnswer: (row, answer) {
+                              starting();
+                              _answerAttempt(row, answer, settings);
+                            },
+                            onChangeAttempt: (row) =>
+                                _changeAttempt(row, exercise.pulley),
+                            onPulley: () {
+                              // The pad holds the number of the old machine.
+                              setState(() => _target = null);
+                              changeMachine(context, ref, exercise);
+                            },
+                          );
+                        },
+                        footer: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            AppSpacing.xs,
+                            AppSpacing.md,
+                            AppSpacing.xl,
+                          ),
+                          child: AddRow(
+                            label: 'Oefening toevoegen',
+                            onPressed: () => _addExercises(workout),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-            // The pad rises and sinks instead of appearing and vanishing.
-            // Its height is animated as well as its position: the bar it
-            // replaces is much shorter, and without that the body would jump
-            // by three hundred pixels the moment the slide starts.
-            bottomNavigationBar: AnimatedSize(
-              duration: AppMotion.of(context, kKeypadSlide),
-              reverseDuration: AppMotion.of(context, AppMotion.exit),
-              curve: AppMotion.enterCurve,
-              alignment: Alignment.topCenter,
-              child: AnimatedSwitcher(
+              // The pad rises and sinks instead of appearing and vanishing.
+              // Its height is animated as well as its position: the bar it
+              // replaces is much shorter, and without that the body would jump
+              // by three hundred pixels the moment the slide starts.
+              bottomNavigationBar: AnimatedSize(
                 duration: AppMotion.of(context, kKeypadSlide),
                 reverseDuration: AppMotion.of(context, AppMotion.exit),
-                switchInCurve: AppMotion.enterCurve,
-                switchOutCurve: AppMotion.exitCurve,
-                // Only ever the one that is arriving: the two panels are
-                // different heights, and letting them overlap makes the box
-                // jump to whichever is taller for the length of the animation.
-                layoutBuilder: (current, previous) =>
-                    current ?? const SizedBox.shrink(),
-                transitionBuilder: (child, animation) => SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 1),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
+                curve: AppMotion.enterCurve,
+                alignment: Alignment.topCenter,
+                child: AnimatedSwitcher(
+                  duration: AppMotion.of(context, kKeypadSlide),
+                  reverseDuration: AppMotion.of(context, AppMotion.exit),
+                  switchInCurve: AppMotion.enterCurve,
+                  switchOutCurve: AppMotion.exitCurve,
+                  // Only ever the one that is arriving: the two panels are
+                  // different heights, and letting them overlap makes the box
+                  // jump to whichever is taller for the length of the animation.
+                  layoutBuilder: (current, previous) =>
+                      current ?? const SizedBox.shrink(),
+                  transitionBuilder: (child, animation) => SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 1),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                  child: _target != null
+                      ? NumericKeypad(
+                          key: const ValueKey('keypad'),
+                          value: _keypadValue,
+                          kind: _target!.kind,
+                          subtitle: _targetName(workout),
+                          unitLabel: switch (_target!.kind) {
+                            KeypadFieldKind.weight =>
+                              formatters.weightUnitLabel,
+                            KeypadFieldKind.distance =>
+                              formatters.distanceUnitLabel,
+                            KeypadFieldKind.duration => 'sec',
+                            _ => null,
+                          },
+                          steps:
+                              _target!.kind == KeypadFieldKind.weight &&
+                                  formatters.weightUnit == WeightUnit.lb
+                              ? const [2.5, 5, 10]
+                              : null,
+                          // Only where there is a bar to load, and with the
+                          // number you are typing rather than a guess from the
+                          // heaviest set of the exercise: standing on the weight
+                          // field is the moment the app knows exactly which
+                          // weight you mean.
+                          onPlates: _platesAction(workout, formatters),
+                          feedback: _feedback(settings),
+                          onChanged: (value) {
+                            setState(() => _keypadValue = value);
+                            _writeKeypadValue(value, formatters);
+                          },
+                          onNext: () => _moveToNextField(workout, formatters),
+                          onDone: () => setState(() => _target = null),
+                        )
+                      : const RestTimerBar(key: ValueKey('rest')),
                 ),
-                child: _target != null
-                    ? NumericKeypad(
-                        key: const ValueKey('keypad'),
-                        value: _keypadValue,
-                        kind: _target!.kind,
-                        subtitle: _targetName(workout),
-                        unitLabel: switch (_target!.kind) {
-                          KeypadFieldKind.weight => formatters.weightUnitLabel,
-                          KeypadFieldKind.distance =>
-                            formatters.distanceUnitLabel,
-                          KeypadFieldKind.duration => 'sec',
-                          _ => null,
-                        },
-                        steps:
-                            _target!.kind == KeypadFieldKind.weight &&
-                                formatters.weightUnit == WeightUnit.lb
-                            ? const [2.5, 5, 10]
-                            : null,
-                        // Only where there is a bar to load, and with the
-                        // number you are typing rather than a guess from the
-                        // heaviest set of the exercise: standing on the weight
-                        // field is the moment the app knows exactly which
-                        // weight you mean.
-                        onPlates: _platesAction(workout, formatters),
-                        feedback: _feedback(settings),
-                        onChanged: (value) {
-                          setState(() => _keypadValue = value);
-                          _writeKeypadValue(value, formatters);
-                        },
-                        onNext: () => _moveToNextField(workout, formatters),
-                        onDone: () => setState(() => _target = null),
-                      )
-                    : const RestTimerBar(key: ValueKey('rest')),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -1051,73 +1057,6 @@ ReorderSummary _summaryOf(
 }
 
 // --- Exercise card ----------------------------------------------------------
-
-/// Holds a heavy subtree back until the page has finished sliding in.
-///
-/// The list of exercises costs 40 to 55 ms to build on a phone, and a frame is
-/// 16,7 ms. Built while the page is still moving, that is three or four frames
-/// of the transition gone - which is exactly what the stutter is. Nothing here
-/// makes it cheaper; it just stops happening while something is animating.
-///
-/// Outside a route - a widget test, or a screen embedded somewhere - there is
-/// no animation to wait for and the child is built straight away.
-class _AfterTheSlide extends StatefulWidget {
-  const _AfterTheSlide({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_AfterTheSlide> createState() => _AfterTheSlideState();
-}
-
-class _AfterTheSlideState extends State<_AfterTheSlide> {
-  bool _settled = false;
-  Animation<double>? _watching;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_settled) return;
-
-    final route = ModalRoute.of(context);
-    final animation = route?.animation;
-    // Flutter lays a new page out for one frame without showing it, to find
-    // where heroes land, and says meanwhile that the page has arrived. Taken
-    // at its word, the list was built in the first frame after all, and again
-    // when its history came in (DECISIONS 363).
-    final measuring = route?.offstage ?? false;
-    if (animation == null || (animation.isCompleted && !measuring)) {
-      _settled = true;
-      return;
-    }
-    if (measuring) {
-      // Shown without a movement, no status will follow.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (animation.isCompleted) _onStatus(animation.status);
-      });
-    }
-    if (identical(animation, _watching)) return;
-    _watching?.removeStatusListener(_onStatus);
-    _watching = animation..addStatusListener(_onStatus);
-  }
-
-  void _onStatus(AnimationStatus status) {
-    // Only ever forwards. Leaving the page runs the same animation backwards,
-    // and blanking the list on the way out would be a flash of nothing.
-    if (status != AnimationStatus.completed || _settled || !mounted) return;
-    setState(() => _settled = true);
-  }
-
-  @override
-  void dispose() {
-    _watching?.removeStatusListener(_onStatus);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      _settled ? widget.child : const SizedBox.shrink();
-}
 
 /// How long you have been at it, ticking once a second.
 ///
@@ -1333,7 +1272,12 @@ class _ExerciseCard extends ConsumerWidget {
             columns: columns,
             showPrevious: showPrevious,
           ),
-          for (var i = from; i < to; i++) setRow(i, showPrevious: showPrevious),
+          MovingRows(
+            items: detail.sets.sublist(from, to),
+            idOf: (set) => set.id,
+            builder: (context, i, _) =>
+                setRow(from + i, showPrevious: showPrevious),
+          ),
         ],
       ),
     );
@@ -1361,18 +1305,24 @@ class _ExerciseCard extends ConsumerWidget {
         // A stack with a pulley hides in its number, so it stands there even
         // where you did not ask for the line.
         // One of your own machines says it with its name (DECISIONS 373).
-        if (detail.machine case final machine?)
-          MachineLine(
-            machine: machine,
-            exercise: detail.exercise,
-            onTap: onPulley,
-          )
-        else if (detail.pulley != 1 || detail.exercise.showsPulley(settings))
-          PulleyLine(
-            formatters: formatters,
-            exampleKg: _exampleKg,
-            onTap: onPulley,
-          ),
+        Reveal(
+          child: switch (detail.machine) {
+            final machine? => MachineLine(
+              machine: machine,
+              exercise: detail.exercise,
+              onTap: onPulley,
+            ),
+            null
+                when detail.pulley != 1 ||
+                    detail.exercise.showsPulley(settings) =>
+              PulleyLine(
+                formatters: formatters,
+                exampleKg: _exampleKg,
+                onTap: onPulley,
+              ),
+            null => null,
+          },
+        ),
         _NoteField(
           detail: detail,
           previousNote: previousNote,
@@ -1380,32 +1330,37 @@ class _ExerciseCard extends ConsumerWidget {
               .read(workoutControllerProvider)
               .setExerciseNote(detail.workoutExercise.id, note),
         ),
-        if (workout.workout.isDeload)
-          ?_deloadLine(previousBySide)
-        else if (_step case final step? when _hasOpen)
-          _HintLine(
-            title: _stepTitle(step),
-            basis: _basisOf(_lastSets(previousBySide), formatters),
-            forward: true,
-            action: 'Niet vandaag',
-            quiet: true,
-            onAction: () => ref
-                .read(workoutControllerProvider)
-                .skipStallStep(detail.workoutExercise.id),
-          )
-        else if (_hint(previousBySide) case final hint?)
-          _HintLine(
-            title: _hintTitle(hint, formatters),
-            basis: _basisOf(
-              hint.last,
-              formatters,
-              atKg: hint.lastWeightKg,
-              rpe: hint.lastRpe,
-            ),
-            forward: _isForward(hint.kind),
-            action: 'Invullen',
-            onAction: () => _applyHint(context, ref, hint),
-          ),
+        Reveal(
+          child: workout.workout.isDeload
+              ? _deloadLine(previousBySide)
+              : switch (_step) {
+                  final step? when _hasOpen => _HintLine(
+                    title: _stepTitle(step),
+                    basis: _basisOf(_lastSets(previousBySide), formatters),
+                    forward: true,
+                    action: 'Niet vandaag',
+                    quiet: true,
+                    onAction: () => ref
+                        .read(workoutControllerProvider)
+                        .skipStallStep(detail.workoutExercise.id),
+                  ),
+                  _ => switch (_hint(previousBySide)) {
+                    final hint? => _HintLine(
+                      title: _hintTitle(hint, formatters),
+                      basis: _basisOf(
+                        hint.last,
+                        formatters,
+                        atKg: hint.lastWeightKg,
+                        rpe: hint.lastRpe,
+                      ),
+                      forward: _isForward(hint.kind),
+                      action: 'Invullen',
+                      onAction: () => _applyHint(context, ref, hint),
+                    ),
+                    null => null,
+                  },
+                },
+        ),
         if (detail.hasAttempt)
           ..._withAttempt(context, ref, table: table, addSet: addSet)
         else ...[
@@ -1450,27 +1405,30 @@ class _ExerciseCard extends ConsumerWidget {
           _SwipeAway(
             key: ValueKey('attempt-${row.id}'),
             onDelete: () => deleteSetWithUndo(context, ref, row.id),
-            child: row.isSettled
-                ? AnsweredAttempt(
-                    row: row,
-                    isRecord: recordSetIds.contains(row.id),
-                    formatters: formatters,
-                    onChange: () => onChangeAttempt(row),
-                  )
-                : _InView(
-                    active: activeTarget?.setId == row.id,
-                    child: OpenAttempt(
+            child: Swap(
+              shown: row.isSettled,
+              child: row.isSettled
+                  ? AnsweredAttempt(
                       row: row,
-                      warmupsLeft: sets
-                          .take(i)
-                          .where((s) => isWarmup(s) && !s.isSettled)
-                          .length,
+                      isRecord: recordSetIds.contains(row.id),
                       formatters: formatters,
-                      editing: activeTarget?.setId == row.id,
-                      onWeight: () => onFocus(row, KeypadFieldKind.weight),
-                      onAnswer: (answer) => onAnswer(row, answer),
+                      onChange: () => onChangeAttempt(row),
+                    )
+                  : _InView(
+                      active: activeTarget?.setId == row.id,
+                      child: OpenAttempt(
+                        row: row,
+                        warmupsLeft: sets
+                            .take(i)
+                            .where((s) => isWarmup(s) && !s.isSettled)
+                            .length,
+                        formatters: formatters,
+                        editing: activeTarget?.setId == row.id,
+                        onWeight: () => onFocus(row, KeypadFieldKind.weight),
+                        onAnswer: (answer) => onAnswer(row, answer),
+                      ),
                     ),
-                  ),
+            ),
           ),
         );
         i++;
@@ -2160,37 +2118,39 @@ class _NoteFieldState extends State<_NoteField> {
         _controller.text.isNotEmpty ||
         widget.previousNote != null ||
         _focus.hasFocus;
-    if (!shown) return const SizedBox.shrink();
+    if (!shown) return const Reveal(child: null);
 
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        _kTextLeft,
-        0,
-        AppSpacing.lg,
-        AppSpacing.sm,
-      ),
-      child: TextField(
-        controller: _controller,
-        focusNode: _focus,
-        maxLines: 2,
-        minLines: 1,
-        style: theme.textTheme.bodySmall,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(
-          isDense: true,
-          filled: false,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          contentPadding: EdgeInsets.zero,
-          // Last time's note is offered as a hint, not as a value.
-          hintText: widget.previousNote ?? 'Notitie toevoegen',
-          hintStyle: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+    return Reveal(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          _kTextLeft,
+          0,
+          AppSpacing.lg,
+          AppSpacing.sm,
         ),
-        onChanged: widget.onChanged,
+        child: TextField(
+          controller: _controller,
+          focusNode: _focus,
+          maxLines: 2,
+          minLines: 1,
+          style: theme.textTheme.bodySmall,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            isDense: true,
+            filled: false,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            contentPadding: EdgeInsets.zero,
+            // Last time's note is offered as a hint, not as a value.
+            hintText: widget.previousNote ?? 'Notitie toevoegen',
+            hintStyle: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          onChanged: widget.onChanged,
+        ),
       ),
     );
   }
@@ -2751,13 +2711,13 @@ class _Cell extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
-      child: Material(
+      child: _FadingField(
         color: active
             ? theme.colorScheme.primaryContainer
-            : settled
-            ? Colors.transparent
-            : theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(_radius),
+            : theme.colorScheme.surfaceContainerHighest.withValues(
+                alpha: settled ? 0 : 1,
+              ),
+        radius: _radius,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(_radius),
@@ -2790,6 +2750,32 @@ class _Cell extends StatelessWidget {
   }
 
   static const double _radius = 10;
+}
+
+/// The ground of a cell: it fades along when the set is ticked off.
+class _FadingField extends StatelessWidget {
+  const _FadingField({
+    required this.color,
+    required this.radius,
+    required this.child,
+  });
+
+  final Color color;
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<Color?>(
+    tween: ColorTween(end: color),
+    duration: AppMotion.of(context, AppMotion.fast),
+    curve: AppMotion.enterCurve,
+    child: child,
+    builder: (context, color, child) => Material(
+      color: color,
+      borderRadius: BorderRadius.circular(radius),
+      child: child,
+    ),
+  );
 }
 
 /// The set button, which cycles through the three states it can show.

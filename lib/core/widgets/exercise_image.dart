@@ -9,6 +9,7 @@ import '../db/database.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 import '../util/paths.dart';
+import 'appear.dart';
 import 'common.dart';
 import 'photo_image.dart';
 
@@ -168,6 +169,7 @@ class ExerciseThumb extends StatelessWidget {
         // Decoding at display size instead of full asset size.
         cacheWidth: (size * devicePixelRatio).round(),
         gaplessPlayback: true,
+        frameBuilder: pictureIn,
         errorBuilder: (context, error, stack) => fallback,
       ),
     );
@@ -334,6 +336,7 @@ class _ExerciseAnimationState extends State<ExerciseAnimation> {
           fit: BoxFit.contain,
           cacheWidth: (360 * devicePixelRatio).round(),
           gaplessPlayback: true,
+          frameBuilder: pictureIn,
           errorBuilder: (context, error, stack) =>
               _Fallback(exercise: widget.exercise, height: widget.height),
         ),

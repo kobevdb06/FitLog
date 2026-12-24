@@ -19,6 +19,7 @@ import '../../nutrition/domain/nutrition_format.dart';
 import '../../nutrition/presentation/day_plan_providers.dart';
 import '../../nutrition/presentation/photo_estimate_screen.dart'
     show confirmPhoto;
+import '../../../core/widgets/appear.dart';
 
 /// Whether FitLog keeps track of what you eat, and your daily targets
 /// (DECISIONS 320).
@@ -29,7 +30,7 @@ class NutritionSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider).value;
     if (settings == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: PageLoading());
     }
 
     Future<void> update(AppSettingsTableCompanion changes) =>
@@ -84,100 +85,121 @@ class NutritionSettingsScreen extends ConsumerWidget {
                   )
                 : ref.read(nutritionHealthSyncProvider).turnNutritionOff(),
           ),
-          if (settings.trackNutrition) ...[
-            SwitchListTile(
-              title: const Text('Producten online opzoeken'),
-              subtitle: const Text(
-                'Een barcode die niet bij je producten staat, en Zoek '
-                'online, bij Open Food Facts. Uit gaat er niets naartoe.',
-              ),
-              value: settings.nutritionOnline,
-              onChanged: (value) async {
-                // Off asks nothing; on says first what goes where.
-                if (value && !await confirmOnline(context)) return;
-                await update(
-                  AppSettingsTableCompanion(nutritionOnline: Value(value)),
-                );
-              },
-            ),
-            SwitchListTile(
-              title: const Text("Foto's laten schatten"),
-              subtitle: const Text(
-                'Een foto van je bord gaat naar Google Gemini voor een '
-                'schatting, met de sleutel van de coach. Alleen als je daar '
-                'zelf op tikt.',
-              ),
-              value: settings.nutritionPhotoOk,
-              onChanged: (value) async {
-                if (value && !await confirmPhoto(context, ref)) return;
-                await update(
-                  AppSettingsTableCompanion(nutritionPhotoOk: Value(value)),
-                );
-              },
-            ),
-            _NutritionHealthSwitch(
-              connected: settings.healthConnectEnabled,
-              enabled: settings.nutritionHealthWrite,
-            ),
-            const SectionHeader('Doelen per dag'),
-            ListTile(
-              title: const Text('Doelen berekenen'),
-              subtitle: const Text(
-                'Uit je gegevens en je training. Je doelen blijven tot je '
-                'Overnemen tikt.',
-              ),
-              trailing: const RowArrow(),
-              onTap: () => context.push(Routes.nutritionIntake),
-            ),
-            ValueRow(
-              title: 'Energie',
-              value: shown(settings.targetKcal, 'kcal'),
-              onTap: () => target(
-                'Energie per dag (kcal)',
-                'kcal',
-                settings.targetKcal,
-                (v) => AppSettingsTableCompanion(targetKcal: Value(v)),
-              ),
-            ),
-            ValueRow(
-              title: 'Eiwit',
-              value: shown(settings.targetProtein, 'g'),
-              onTap: () => target(
-                'Eiwit per dag (g)',
-                'g',
-                settings.targetProtein,
-                (v) => AppSettingsTableCompanion(targetProtein: Value(v)),
-              ),
-            ),
-            ValueRow(
-              title: 'Koolhydraten',
-              value: shown(settings.targetCarbs, 'g'),
-              onTap: () => target(
-                'Koolhydraten per dag (g)',
-                'g',
-                settings.targetCarbs,
-                (v) => AppSettingsTableCompanion(targetCarbs: Value(v)),
-              ),
-            ),
-            ValueRow(
-              title: 'Vet',
-              value: shown(settings.targetFat, 'g'),
-              onTap: () => target(
-                'Vet per dag (g)',
-                'g',
-                settings.targetFat,
-                (v) => AppSettingsTableCompanion(targetFat: Value(v)),
-              ),
-            ),
-            SettingsNote(
-              'Je kan elk doel ook zelf invullen; leeg is geen doel. Met '
-              'Doelen berekenen rekent FitLog ze uit je gegevens.',
-            ),
-            // Training days, water and the reminder (DECISIONS 331-333).
-            OnPage(
-              child: _DayPlanSettings(settings: settings, update: update),
-            ),
-          ],
+          Reveal(
+            child: settings.trackNutrition
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SwitchListTile(
+                        title: const Text('Producten online opzoeken'),
+                        subtitle: const Text(
+                          'Een barcode die niet bij je producten staat, en Zoek '
+                          'online, bij Open Food Facts. Uit gaat er niets naartoe.',
+                        ),
+                        value: settings.nutritionOnline,
+                        onChanged: (value) async {
+                          // Off asks nothing; on says first what goes where.
+                          if (value && !await confirmOnline(context)) return;
+                          await update(
+                            AppSettingsTableCompanion(
+                              nutritionOnline: Value(value),
+                            ),
+                          );
+                        },
+                      ),
+                      SwitchListTile(
+                        title: const Text("Foto's laten schatten"),
+                        subtitle: const Text(
+                          'Een foto van je bord gaat naar Google Gemini voor een '
+                          'schatting, met de sleutel van de coach. Alleen als je daar '
+                          'zelf op tikt.',
+                        ),
+                        value: settings.nutritionPhotoOk,
+                        onChanged: (value) async {
+                          if (value && !await confirmPhoto(context, ref)) {
+                            return;
+                          }
+                          await update(
+                            AppSettingsTableCompanion(
+                              nutritionPhotoOk: Value(value),
+                            ),
+                          );
+                        },
+                      ),
+                      _NutritionHealthSwitch(
+                        connected: settings.healthConnectEnabled,
+                        enabled: settings.nutritionHealthWrite,
+                      ),
+                      const SectionHeader('Doelen per dag'),
+                      ListTile(
+                        title: const Text('Doelen berekenen'),
+                        subtitle: const Text(
+                          'Uit je gegevens en je training. Je doelen blijven tot je '
+                          'Overnemen tikt.',
+                        ),
+                        trailing: const RowArrow(),
+                        onTap: () => context.push(Routes.nutritionIntake),
+                      ),
+                      ValueRow(
+                        title: 'Energie',
+                        value: shown(settings.targetKcal, 'kcal'),
+                        onTap: () => target(
+                          'Energie per dag (kcal)',
+                          'kcal',
+                          settings.targetKcal,
+                          (v) =>
+                              AppSettingsTableCompanion(targetKcal: Value(v)),
+                        ),
+                      ),
+                      ValueRow(
+                        title: 'Eiwit',
+                        value: shown(settings.targetProtein, 'g'),
+                        onTap: () => target(
+                          'Eiwit per dag (g)',
+                          'g',
+                          settings.targetProtein,
+                          (v) => AppSettingsTableCompanion(
+                            targetProtein: Value(v),
+                          ),
+                        ),
+                      ),
+                      ValueRow(
+                        title: 'Koolhydraten',
+                        value: shown(settings.targetCarbs, 'g'),
+                        onTap: () => target(
+                          'Koolhydraten per dag (g)',
+                          'g',
+                          settings.targetCarbs,
+                          (v) =>
+                              AppSettingsTableCompanion(targetCarbs: Value(v)),
+                        ),
+                      ),
+                      ValueRow(
+                        title: 'Vet',
+                        value: shown(settings.targetFat, 'g'),
+                        onTap: () => target(
+                          'Vet per dag (g)',
+                          'g',
+                          settings.targetFat,
+                          (v) => AppSettingsTableCompanion(targetFat: Value(v)),
+                        ),
+                      ),
+                      SettingsNote(
+                        'Je kan elk doel ook zelf invullen; leeg is geen doel. Met '
+                        'Doelen berekenen rekent FitLog ze uit je gegevens.',
+                      ),
+                      // Training days, water and the reminder (DECISIONS 331-333).
+                      OnPage(
+                        child: _DayPlanSettings(
+                          settings: settings,
+                          update: update,
+                        ),
+                      ),
+                    ],
+                  )
+                : null,
+          ),
         ],
       ),
     );
@@ -288,29 +310,40 @@ class _DayPlanSettings extends ConsumerWidget {
             await replan();
           },
         ),
-        if (settings.nutritionReminder) ...[
-          ValueRow(
-            title: 'Uur',
-            value: time,
-            onTap: () async {
-              final picked = await showDayTimePicker(
-                context: context,
-                initialTime: TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
-                helpText: 'Herinnering om te loggen',
-              );
-              if (picked == null) return;
-              await update(
-                AppSettingsTableCompanion(
-                  nutritionReminderMinute: Value(
-                    picked.hour * 60 + picked.minute,
-                  ),
-                ),
-              );
-              await replan();
-            },
-          ),
-          OnPage(child: _ReminderNote(style: muted)),
-        ],
+        Reveal(
+          child: settings.nutritionReminder
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ValueRow(
+                      title: 'Uur',
+                      value: time,
+                      onTap: () async {
+                        final picked = await showDayTimePicker(
+                          context: context,
+                          initialTime: TimeOfDay(
+                            hour: minute ~/ 60,
+                            minute: minute % 60,
+                          ),
+                          helpText: 'Herinnering om te loggen',
+                        );
+                        if (picked == null) return;
+                        await update(
+                          AppSettingsTableCompanion(
+                            nutritionReminderMinute: Value(
+                              picked.hour * 60 + picked.minute,
+                            ),
+                          ),
+                        );
+                        await replan();
+                      },
+                    ),
+                    OnPage(child: _ReminderNote(style: muted)),
+                  ],
+                )
+              : null,
+        ),
       ]),
     );
   }

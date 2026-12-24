@@ -16,6 +16,7 @@ import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/step_page.dart';
 import '../../lock/presentation/pin_pad.dart';
+import '../../../core/widgets/appear.dart';
 
 enum _Step {
   welcome,
@@ -668,12 +669,15 @@ class _RecoveryVerifyStep extends StatelessWidget {
               decoration: InputDecoration(labelText: 'Woord ${index + 1}'),
             ),
           ),
-        if (errorText != null)
-          InfoBanner(
-            message: errorText!,
-            icon: Icons.error_outline,
-            color: theme.colorScheme.error,
-          ),
+        Reveal(
+          child: errorText != null
+              ? InfoBanner(
+                  message: errorText!,
+                  icon: Icons.error_outline,
+                  color: theme.colorScheme.error,
+                )
+              : null,
+        ),
       ],
     );
   }
@@ -859,14 +863,22 @@ class _ProfileStep extends StatelessWidget {
             ),
           ],
         ),
-        if (errorText != null) ...[
-          const SizedBox(height: AppSpacing.lg),
-          InfoBanner(
-            message: errorText!,
-            icon: Icons.error_outline,
-            color: theme.colorScheme.error,
-          ),
-        ],
+        Reveal(
+          child: errorText != null
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: AppSpacing.lg),
+                    InfoBanner(
+                      message: errorText!,
+                      icon: Icons.error_outline,
+                      color: theme.colorScheme.error,
+                    ),
+                  ],
+                )
+              : null,
+        ),
       ],
     );
   }

@@ -24,6 +24,7 @@ import 'photo_providers.dart';
 import 'photo_viewer_screen.dart';
 import 'photo_wipe.dart';
 import '../../../core/widgets/photo_image.dart';
+import '../../../core/widgets/appear.dart';
 
 /// How a pair is laid out. Three or more are always a row.
 enum _Layout {
@@ -62,7 +63,7 @@ class _PhotoCompareScreenState extends ConsumerState<PhotoCompareScreen> {
     if (paths == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Vergelijken')),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const PageLoading(),
       );
     }
 
@@ -86,21 +87,24 @@ class _PhotoCompareScreenState extends ConsumerState<PhotoCompareScreen> {
       body: Column(
         children: [
           // Only for a pair: a seam between three pictures is not a thing.
-          if (pair)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                kPageInset,
-                AppSpacing.xs,
-                kPageInset,
-                AppSpacing.md,
-              ),
-              child: ChoiceBar<_Layout>(
-                values: _Layout.values,
-                selected: _layout,
-                label: (layout) => layout.label,
-                onChanged: (layout) => setState(() => _layout = layout),
-              ),
-            ),
+          Reveal(
+            child: pair
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      kPageInset,
+                      AppSpacing.xs,
+                      kPageInset,
+                      AppSpacing.md,
+                    ),
+                    child: ChoiceBar<_Layout>(
+                      values: _Layout.values,
+                      selected: _layout,
+                      label: (layout) => layout.label,
+                      onChanged: (layout) => setState(() => _layout = layout),
+                    ),
+                  )
+                : null,
+          ),
           if (mixedPoses(chosen)) _MixedPoseNote(photos: chosen),
           Expanded(
             child: pair && _layout == _Layout.wipe

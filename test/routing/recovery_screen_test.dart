@@ -319,6 +319,8 @@ void main() {
             )
             .first,
       );
+      // The row reads its week once it is on the screen.
+      await tester.pumpAndSettle();
       expect(find.text('8.432'), findsOneWidget);
 
       await tester.tap(block);

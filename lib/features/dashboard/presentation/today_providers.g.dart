@@ -359,29 +359,77 @@ final class PlanTodayProvider
 
 String _$planTodayHash() => r'a6be085570b5cd5689b2fc51eb0540d890968baa';
 
+/// Whether everything the top of Start is drawn from has answered once. Until
+/// then the page stays empty: an app that just opened said for a moment that
+/// you have no routines (DECISIONS 378).
+
+@ProviderFor(startReady)
+final startReadyProvider = StartReadyProvider._();
+
+/// Whether everything the top of Start is drawn from has answered once. Until
+/// then the page stays empty: an app that just opened said for a moment that
+/// you have no routines (DECISIONS 378).
+
+final class StartReadyProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether everything the top of Start is drawn from has answered once. Until
+  /// then the page stays empty: an app that just opened said for a moment that
+  /// you have no routines (DECISIONS 378).
+  StartReadyProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'startReadyProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$startReadyHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return startReady(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$startReadyHash() => r'dd88cecd5a8b6eebac876301a65b79a2742da0db';
+
 /// The three of them read as one answer.
 ///
-/// Each part arrives on its own and the card should not blink through three
-/// states while they do, so a part that is still loading counts as empty and
-/// the ladder simply falls through to the rung below until it lands.
+/// A part that is still loading counts as empty, so the ladder falls through
+/// to the rung below; the page waits for [startReady] before it shows any.
 
 @ProviderFor(todayPlan)
 final todayPlanProvider = TodayPlanProvider._();
 
 /// The three of them read as one answer.
 ///
-/// Each part arrives on its own and the card should not blink through three
-/// states while they do, so a part that is still loading counts as empty and
-/// the ladder simply falls through to the rung below until it lands.
+/// A part that is still loading counts as empty, so the ladder falls through
+/// to the rung below; the page waits for [startReady] before it shows any.
 
 final class TodayPlanProvider
     extends $FunctionalProvider<TodayPlan, TodayPlan, TodayPlan>
     with $Provider<TodayPlan> {
   /// The three of them read as one answer.
   ///
-  /// Each part arrives on its own and the card should not blink through three
-  /// states while they do, so a part that is still loading counts as empty and
-  /// the ladder simply falls through to the rung below until it lands.
+  /// A part that is still loading counts as empty, so the ladder falls through
+  /// to the rung below; the page waits for [startReady] before it shows any.
   TodayPlanProvider._()
     : super(
         from: null,

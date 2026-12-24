@@ -10,6 +10,7 @@ import '../../../core/widgets/rows.dart';
 import '../data/routine_import.dart';
 import '../domain/exercise_matcher.dart';
 import '../domain/routine_code.dart';
+import '../../../core/widgets/appear.dart';
 
 /// What the scanned routine will do to your catalogue, before it does it.
 ///
@@ -84,47 +85,49 @@ class _ImportRoutineScreenState extends ConsumerState<ImportRoutineScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Routine toevoegen')),
-      body: plan == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
+      body: Arriving(
+        child: plan == null
+            ? const PageLoading()
+            : ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                children: [
+                  Loose(child: PageTitle(plan.routine.name)),
+                  Loose(
+                    child: Text(
+                      '${Formatters.amount(plan.exercises.length, 'oefening', 'oefeningen')}, '
+                      '${plan.newExerciseCount} nieuw voor jou',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  for (final planned in plan.exercises)
+                    _PlannedTile(
+                      planned: planned,
+                      onChanged: (link) => setState(() => planned.link = link),
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Loose(
+                    child: Text(
+                      'Zijn streefgewichten komen niet mee. De VORIGE-kolom vult '
+                      'zich vanzelf zodra je de oefening een keer gedaan hebt.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  FilledButton(
+                    onPressed: _saving ? null : _add,
+                    child: const Text('Toevoegen'),
+                  ),
+                ],
               ),
-              children: [
-                Loose(child: PageTitle(plan.routine.name)),
-                Loose(
-                  child: Text(
-                    '${Formatters.amount(plan.exercises.length, 'oefening', 'oefeningen')}, '
-                    '${plan.newExerciseCount} nieuw voor jou',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                for (final planned in plan.exercises)
-                  _PlannedTile(
-                    planned: planned,
-                    onChanged: (link) => setState(() => planned.link = link),
-                  ),
-                const SizedBox(height: AppSpacing.lg),
-                Loose(
-                  child: Text(
-                    'Zijn streefgewichten komen niet mee. De VORIGE-kolom vult '
-                    'zich vanzelf zodra je de oefening een keer gedaan hebt.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                FilledButton(
-                  onPressed: _saving ? null : _add,
-                  child: const Text('Toevoegen'),
-                ),
-              ],
-            ),
+      ),
     );
   }
 }

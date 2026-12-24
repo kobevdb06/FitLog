@@ -18,6 +18,7 @@ import '../../chat/presentation/coach_session.dart';
 import '../data/intake.dart';
 import '../domain/nutrition_format.dart';
 import 'entry_sheet.dart' show NumberField;
+import '../../../core/widgets/appear.dart';
 
 /// The intake of Voeding: what FitLog knows of you, filled in and yours to
 /// correct, and then your daily targets, worked out - or why not
@@ -204,53 +205,55 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
           ),
         ],
       ),
-      body: a == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    kPageInset,
-                    AppSpacing.sm,
-                    kPageInset,
-                    0,
+      body: Arriving(
+        child: a == null
+            ? const PageLoading()
+            : Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      kPageInset,
+                      AppSpacing.sm,
+                      kPageInset,
+                      0,
+                    ),
+                    child: StepBars(step: _page + 1, of: _count),
                   ),
-                  child: StepBars(step: _page + 1, of: _count),
-                ),
-                Expanded(
-                  child: PageView(
-                    controller: _pages,
-                    physics: const NeverScrollableScrollPhysics(),
-                    onPageChanged: (p) => setState(() => _page = p),
-                    children: [
-                      _welcome(context),
-                      _aboutYou(context, a),
-                      _health(context, a),
-                      _training(context, a),
-                      _goal(context, a),
-                      _result(context, a),
-                    ],
+                  Expanded(
+                    child: PageView(
+                      controller: _pages,
+                      physics: const NeverScrollableScrollPhysics(),
+                      onPageChanged: (p) => setState(() => _page = p),
+                      children: [
+                        _welcome(context),
+                        _aboutYou(context, a),
+                        _health(context, a),
+                        _training(context, a),
+                        _goal(context, a),
+                        _result(context, a),
+                      ],
+                    ),
                   ),
-                ),
-                if (_page < _count - 1)
-                  BottomButtons(
-                    children: [
-                      FilledButton(
-                        onPressed: _pageValid ? _next : null,
-                        child: Text(_page == 0 ? 'Beginnen' : 'Volgende'),
-                      ),
-                      if (_page > 0)
-                        TextButton(
-                          onPressed: () => _pages.previousPage(
-                            duration: AppMotion.of(context, AppMotion.move),
-                            curve: AppMotion.moveCurve,
-                          ),
-                          child: const Text('Terug'),
+                  if (_page < _count - 1)
+                    BottomButtons(
+                      children: [
+                        FilledButton(
+                          onPressed: _pageValid ? _next : null,
+                          child: Text(_page == 0 ? 'Beginnen' : 'Volgende'),
                         ),
-                    ],
-                  ),
-              ],
-            ),
+                        if (_page > 0)
+                          TextButton(
+                            onPressed: () => _pages.previousPage(
+                              duration: AppMotion.of(context, AppMotion.move),
+                              curve: AppMotion.moveCurve,
+                            ),
+                            child: const Text('Terug'),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+      ),
     );
   }
 
@@ -620,14 +623,22 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
           onPressed: _saving ? null : () => _finish(withTargets: true),
           child: const Text('Overnemen'),
         ),
-        if (coach) ...[
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
-            onPressed: _saving ? null : _askCoach,
-            icon: const Icon(Icons.chat_bubble_outline),
-            label: const Text('Vraag de coach'),
-          ),
-        ],
+        Reveal(
+          child: coach
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: AppSpacing.sm),
+                    OutlinedButton.icon(
+                      onPressed: _saving ? null : _askCoach,
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      label: const Text('Vraag de coach'),
+                    ),
+                  ],
+                )
+              : null,
+        ),
         TextButton(
           onPressed: _saving ? null : () => _finish(withTargets: false),
           child: const Text('Zelf invullen'),

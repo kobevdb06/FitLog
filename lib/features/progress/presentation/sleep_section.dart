@@ -14,6 +14,7 @@ import '../../../routing/routes.dart';
 import '../../health/presentation/health_providers.dart';
 import 'recovery_providers.dart';
 import 'sleep_stages_bar.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Shortest and longest night the app believes. Outside this, a time was
 /// almost certainly picked on the wrong side of midnight.
@@ -483,53 +484,70 @@ class _SleepSheetState extends State<_SleepSheet> {
                   ),
                 ),
               ),
-          if (widget.stages) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Slaapfasen, als je ze weet',
-              style: theme.textTheme.labelLarge,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Van je horloge of je app, als 1:20 of als 80. Leeg laten mag. '
-              'Ze worden bewaard en getoond; de schatting kijkt alleen naar '
-              'hoe lang je sliep.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                for (final (label, controller) in [
-                  ('Licht', _light),
-                  ('REM', _rem),
-                  ('Diep', _deep),
-                ]) ...[
-                  Expanded(
-                    child: TextField(
-                      controller: controller,
-                      keyboardType: TextInputType.datetime,
-                      decoration: InputDecoration(
-                        labelText: label,
-                        hintText: 'u:mm',
+          Reveal(
+            child: widget.stages
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'Slaapfasen, als je ze weet',
+                        style: theme.textTheme.labelLarge,
                       ),
-                    ),
-                  ),
-                  if (label != 'Diep') const SizedBox(width: AppSpacing.sm),
-                ],
-              ],
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              _error!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
-              ),
-            ),
-          ],
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Van je horloge of je app, als 1:20 of als 80. Leeg laten mag. '
+                        'Ze worden bewaard en getoond; de schatting kijkt alleen naar '
+                        'hoe lang je sliep.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        children: [
+                          for (final (label, controller) in [
+                            ('Licht', _light),
+                            ('REM', _rem),
+                            ('Diep', _deep),
+                          ]) ...[
+                            Expanded(
+                              child: TextField(
+                                controller: controller,
+                                keyboardType: TextInputType.datetime,
+                                decoration: InputDecoration(
+                                  labelText: label,
+                                  hintText: 'u:mm',
+                                ),
+                              ),
+                            ),
+                            if (label != 'Diep')
+                              const SizedBox(width: AppSpacing.sm),
+                          ],
+                        ],
+                      ),
+                    ],
+                  )
+                : null,
+          ),
+          Reveal(
+            child: _error != null
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        _error!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ],
+                  )
+                : null,
+          ),
           const SizedBox(height: AppSpacing.lg),
           FilledButton(onPressed: _save, child: const Text('Opslaan')),
           if (widget.existing != null)

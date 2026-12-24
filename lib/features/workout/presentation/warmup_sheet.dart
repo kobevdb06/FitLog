@@ -8,6 +8,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Proposes the warm-up sets that lead up to a working weight, and can insert
 /// them in front of the exercise.
@@ -114,36 +115,45 @@ class _WarmupSheetState extends ConsumerState<WarmupSheet> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          if (sets.isEmpty)
-            InfoBanner(
-              message: _workWeightKg <= 0
-                  ? 'Vul eerst een werkgewicht in.'
-                  : 'Dit gewicht is te licht om naar op te bouwen.',
-            )
-          else
-            for (final set in sets)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 48,
-                      child: Text(
-                        '${(set.percentage * 100).round()}%',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+          Swap(
+            shown: sets.isEmpty,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (sets.isEmpty)
+                  InfoBanner(
+                    message: _workWeightKg <= 0
+                        ? 'Vul eerst een werkgewicht in.'
+                        : 'Dit gewicht is te licht om naar op te bouwen.',
+                  )
+                else
+                  for (final set in sets)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 48,
+                            child: Text(
+                              '${(set.percentage * 100).round()}%',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              '${formatters.weight(set.weightKg)} × ${set.reps}',
+                              style: theme.textTheme.bodyLarge,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Expanded(
-                      child: Text(
-                        '${formatters.weight(set.weightKg)} × ${set.reps}',
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ],
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
           FilledButton.icon(
             onPressed: sets.isEmpty

@@ -15,6 +15,7 @@ import '../domain/coach_moments.dart';
 import 'moment_answer_card.dart';
 import 'prompt_providers.dart';
 import 'review_parts.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The numbers of the month from [start], next to the month before.
 final monthNumbersProvider = FutureProvider.autoDispose
@@ -150,7 +151,7 @@ class _MonthReviewState extends ConsumerState<MonthReviewPage> {
       if (numbers == null)
         const Padding(
           padding: EdgeInsets.all(AppSpacing.xl),
-          child: Center(child: CircularProgressIndicator()),
+          child: PageLoading(),
         )
       else ...[
         OpeningSentence(

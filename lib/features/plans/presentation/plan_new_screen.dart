@@ -16,6 +16,7 @@ import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../chat/presentation/coach_session.dart';
+import '../../../core/widgets/appear.dart';
 
 const _uuid = Uuid();
 
@@ -235,23 +236,33 @@ class _PlanNewScreenState extends ConsumerState<PlanNewScreen> {
               ),
             ),
           ),
-          if (_split == PlanSplit.custom) ...[
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: _custom,
-              maxLines: 3,
-              minLines: 1,
-              maxLength: 300,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: 'Borst en rug, schouders en armen, benen',
-                errorText: _customError,
-              ),
-              onChanged: (_) {
-                if (_customError != null) setState(() => _customError = null);
-              },
-            ),
-          ],
+          Reveal(
+            child: _split == PlanSplit.custom
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.md),
+                      TextField(
+                        controller: _custom,
+                        maxLines: 3,
+                        minLines: 1,
+                        maxLength: 300,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          hintText: 'Borst en rug, schouders en armen, benen',
+                          errorText: _customError,
+                        ),
+                        onChanged: (_) {
+                          if (_customError != null) {
+                            setState(() => _customError = null);
+                          }
+                        },
+                      ),
+                    ],
+                  )
+                : null,
+          ),
           heading('Trainingsdagen'),
           WeekdayChips(
             isOn: _days.has,

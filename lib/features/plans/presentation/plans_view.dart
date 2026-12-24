@@ -27,6 +27,8 @@ import 'plan_panel.dart';
 import 'plan_start_sheet.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import 'plan_providers.dart';
+import '../../../core/widgets/appear.dart';
+import '../../../core/theme/app_motion.dart';
 
 /// Opens the conversation of [planId] in the Chat tab: where it was made,
 /// and where the coach says what it would change.
@@ -49,66 +51,68 @@ class PlansView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final plans = ref.watch(plansProvider);
-    return plans.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => ErrorState(
-        error: error,
-        onRetry: () => ref.invalidate(plansProvider),
-      ),
-      data: (all) {
-        if (all.isEmpty) {
-          return EmptyState(
-            icon: Icons.calendar_month_outlined,
-            title: 'Nog geen schema',
-            message:
-                'Vertel de coach wat je wil bereiken. Hij maakt een schema '
-                'van een paar weken en past het onderweg aan.',
-            actionLabel: 'Nieuw schema',
-            onAction: () => context.push(Routes.planNew),
-          );
-        }
-        final running = all
-            .where((p) => p.state == PlanStatus.running)
-            .firstOrNull;
-        final drafts = [
-          for (final plan in all)
-            if (plan.state == PlanStatus.draft) plan,
-        ];
-        final done = [
-          for (final plan in all)
-            if (plan.state == PlanStatus.done) plan,
-        ];
-        if (running != null) {
-          // No button floats over it: a new schema is under ⋮ while one is
-          // followed, and the others are a line each below it.
+    return Arriving(
+      child: plans.when(
+        loading: () => const PageLoading(),
+        error: (error, _) => ErrorState(
+          error: error,
+          onRetry: () => ref.invalidate(plansProvider),
+        ),
+        data: (all) {
+          if (all.isEmpty) {
+            return EmptyState(
+              icon: Icons.calendar_month_outlined,
+              title: 'Nog geen schema',
+              message:
+                  'Vertel de coach wat je wil bereiken. Hij maakt een schema '
+                  'van een paar weken en past het onderweg aan.',
+              actionLabel: 'Nieuw schema',
+              onAction: () => context.push(Routes.planNew),
+            );
+          }
+          final running = all
+              .where((p) => p.state == PlanStatus.running)
+              .firstOrNull;
+          final drafts = [
+            for (final plan in all)
+              if (plan.state == PlanStatus.draft) plan,
+          ];
+          final done = [
+            for (final plan in all)
+              if (plan.state == PlanStatus.done) plan,
+          ];
+          if (running != null) {
+            // No button floats over it: a new schema is under ⋮ while one is
+            // followed, and the others are a line each below it.
+            return ListView(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+              children: [
+                _RunningPlan(plan: running, drafts: drafts, earlier: done),
+              ],
+            );
+          }
           return ListView(
             padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
             children: [
-              _RunningPlan(plan: running, drafts: drafts, earlier: done),
+              if (drafts.isNotEmpty) ...[
+                const SectionHeader('In voorbereiding', padding: _heading),
+                RowList(
+                  children: [for (final plan in drafts) _DraftTile(plan: plan)],
+                ),
+              ],
+              if (done.isNotEmpty) ...[
+                const SectionHeader("Eerdere schema's", padding: _heading),
+                RowList(
+                  children: [
+                    for (final plan in done)
+                      _EarlierTile(plan: plan, last: plan == lastDone(done)),
+                  ],
+                ),
+              ],
             ],
           );
-        }
-        return ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-          children: [
-            if (drafts.isNotEmpty) ...[
-              const SectionHeader('In voorbereiding', padding: _heading),
-              RowList(
-                children: [for (final plan in drafts) _DraftTile(plan: plan)],
-              ),
-            ],
-            if (done.isNotEmpty) ...[
-              const SectionHeader("Eerdere schema's", padding: _heading),
-              RowList(
-                children: [
-                  for (final plan in done)
-                    _EarlierTile(plan: plan, last: plan == lastDone(done)),
-                ],
-              ),
-            ],
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -266,6 +270,7 @@ class PlanShelfActions extends ConsumerWidget {
             ),
           ),
         PopupMenuButton<_PlanMenu>(
+          popUpAnimationStyle: AppMotion.popup,
           tooltip: 'Meer',
           onSelected: (item) => switch (item) {
             _PlanMenu.newPlan => context.push(Routes.planNew),
@@ -534,33 +539,36 @@ class _RunningPlanState extends ConsumerState<_RunningPlan> {
             ],
           ),
         ),
-        if (coach && waiting > 0)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.lg,
-              AppSpacing.md,
-              0,
-            ),
-            child: Material(
-              color: theme.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
-              clipBehavior: Clip.antiAlias,
-              child: LooseRow(
-                inset: AppSpacing.lg,
-                title: waiting == 1
-                    ? 'De coach stelt iets voor'
-                    : 'De coach stelt $waiting dingen voor',
-                subtitle: 'Aanvaarden of houden',
-                subtitleColor: theme.colorScheme.onPrimaryContainer,
-                trailing: Icon(
-                  Icons.chevron_right,
-                  color: theme.colorScheme.onPrimaryContainer,
-                ),
-                onTap: () => openPlanConversation(context, ref, plan.id),
-              ),
-            ),
-          ),
+        Reveal(
+          child: coach && waiting > 0
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    0,
+                  ),
+                  child: Material(
+                    color: theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+                    clipBehavior: Clip.antiAlias,
+                    child: LooseRow(
+                      inset: AppSpacing.lg,
+                      title: waiting == 1
+                          ? 'De coach stelt iets voor'
+                          : 'De coach stelt $waiting dingen voor',
+                      subtitle: 'Aanvaarden of houden',
+                      subtitleColor: theme.colorScheme.onPrimaryContainer,
+                      trailing: Icon(
+                        Icons.chevron_right,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                      onTap: () => openPlanConversation(context, ref, plan.id),
+                    ),
+                  ),
+                )
+              : null,
+        ),
         if (over)
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -729,7 +737,7 @@ class _WeekBars extends StatelessWidget {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
+                    child: MovingBar(
                       value: over || n < week
                           ? 1
                           : n == week

@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../routing/routes.dart';
 import '../../lock/presentation/pin_pad.dart';
 import 'panel_bridge.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The three questions that come up between two sets, one tap each.
 const List<String> kSetQuestions = [
@@ -253,10 +254,7 @@ class _CoachPanelState extends State<CoachPanel> {
 
     if (!_loaded) {
       return const [
-        Padding(
-          padding: EdgeInsets.all(AppSpacing.lg),
-          child: Center(child: CircularProgressIndicator()),
-        ),
+        Padding(padding: EdgeInsets.all(AppSpacing.lg), child: PageLoading()),
       ];
     }
     if (_closed) {
@@ -318,28 +316,34 @@ class _CoachPanelState extends State<CoachPanel> {
       for (final line
           in _lines.length > 6 ? _lines.sublist(_lines.length - 6) : _lines)
         _Bubble(line: line),
-      if (_asking)
-        _Bubble(
-          line: _Line(
-            false,
-            _writing.isNotEmpty
-                ? _writing
-                : _looking == null
-                ? 'De coach denkt na…'
-                : 'Bekijkt $_looking…',
-          ),
-          waiting: _writing.isEmpty,
-        ),
-      if (_error != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: Text(
-            _error!,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
-        ),
+      Reveal(
+        child: _asking
+            ? _Bubble(
+                line: _Line(
+                  false,
+                  _writing.isNotEmpty
+                      ? _writing
+                      : _looking == null
+                      ? 'De coach denkt na…'
+                      : 'Bekijkt $_looking…',
+                ),
+                waiting: _writing.isEmpty,
+              )
+            : null,
+      ),
+      Reveal(
+        child: _error != null
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(
+                  _error!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              )
+            : null,
+      ),
       if (_lines.isEmpty && !_asking)
         Wrap(
           spacing: AppSpacing.xs,

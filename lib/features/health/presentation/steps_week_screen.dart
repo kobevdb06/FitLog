@@ -10,6 +10,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/week_navigator.dart';
 import 'health_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// `8.432`: steps with the thousands apart, the Dutch way.
 String formatSteps(int steps) =>
@@ -49,7 +50,7 @@ class _Steps extends ConsumerWidget {
     final theme = Theme.of(context);
     final rows = ref.watch(stepsInWeekProvider(start)).value;
     if (rows == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const PageLoading();
     }
 
     final byDay = <int, int>{

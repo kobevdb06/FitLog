@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
 import 'dialogs.dart';
+import '../theme/app_motion.dart';
 
 const String _kMore = 'more-options';
 const String _kBack = 'more-back';
@@ -46,6 +47,7 @@ class _MoreMenuButtonState extends State<MoreMenuButton> {
     final overlay =
         Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
     final next = await showMenu<String>(
+      popUpAnimationStyle: AppMotion.popup,
       context: context,
       position: RelativeRect.fromRect(
         box.localToGlobal(Offset.zero, ancestor: overlay) & box.size,
@@ -70,6 +72,7 @@ class _MoreMenuButtonState extends State<MoreMenuButton> {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
+    popUpAnimationStyle: AppMotion.popup,
     key: _button,
     tooltip: widget.tooltip,
     onSelected: _picked,

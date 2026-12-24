@@ -6,6 +6,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/week_navigator.dart';
 import 'morning_providers.dart';
 import 'morning_report_card.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Every morning report, a week at a time, newest first.
 class ReportWeekScreen extends StatelessWidget {
@@ -38,7 +39,7 @@ class _Reports extends ConsumerWidget {
     final reports = ref.watch(reportsInWeekProvider(start)).value;
 
     if (reports == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const PageLoading();
     }
     if (reports.isEmpty) {
       return Center(

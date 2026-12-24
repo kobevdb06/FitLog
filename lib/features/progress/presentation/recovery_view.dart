@@ -5,6 +5,7 @@ import '../../../core/calc/recovery.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/appear.dart';
 
 /// One muscle group's line: how far along it is, and when it is ready.
 class RecoveryRow extends StatelessWidget {
@@ -43,7 +44,7 @@ class RecoveryRow extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
-    final bar = LinearProgressIndicator(
+    final bar = MovingBar(
       value: estimate.progressAt(moment),
       minHeight: 5,
       borderRadius: BorderRadius.circular(3),

@@ -17,6 +17,7 @@ import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/step_page.dart';
 import '../domain/pr_ramp.dart';
 import 'pr_attempt_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Setting up a one-rep-max attempt.
 ///
@@ -79,7 +80,7 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
     if (settings == null || baseline == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('PR-poging')),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const PageLoading(),
       );
     }
 
@@ -169,64 +170,75 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
             ),
           ),
 
-          if (config.stepKg == null) ...[
-            const SectionHeader(
-              'Stang en schijven',
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.xl,
-                AppSpacing.md,
-                AppSpacing.sm,
-              ),
-            ),
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                title: const Text('Gewicht van de stang'),
-                subtitle: const Text('Alleen voor deze poging'),
-                trailing: Text(
-                  formatters.weight(config.barKg),
-                  style: rowValueStyle(context),
-                ),
-                onTap: () async {
-                  final result = await showKeypadSheet(
-                    context: context,
-                    kind: KeypadFieldKind.weight,
-                    initialValue: KeypadValue.fromNumber(
-                      formatters.toDisplayWeight(config.barKg),
-                    ),
-                    unitLabel: formatters.weightUnitLabel,
-                    title: 'Gewicht van de stang',
-                  );
-                  final value = result?.number;
-                  if (value == null) return;
-                  setState(
-                    () => _config = config.copyWith(
-                      barKg: formatters.fromDisplayWeight(value),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final plate in kDefaultPlatesKg)
-                  FilterChip(
-                    label: Text(formatters.weight(plate)),
-                    selected: config.platesKg.contains(plate),
-                    onSelected: (selected) {
-                      final next = [...config.platesKg];
-                      selected ? next.add(plate) : next.remove(plate);
-                      if (next.isEmpty) return;
-                      setState(() => _config = config.copyWith(platesKg: next));
-                    },
-                  ),
-              ],
-            ),
-          ],
+          Reveal(
+            child: config.stepKg == null
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SectionHeader(
+                        'Stang en schijven',
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.xl,
+                          AppSpacing.md,
+                          AppSpacing.sm,
+                        ),
+                      ),
+                      AppCard(
+                        padding: EdgeInsets.zero,
+                        child: ListTile(
+                          title: const Text('Gewicht van de stang'),
+                          subtitle: const Text('Alleen voor deze poging'),
+                          trailing: Text(
+                            formatters.weight(config.barKg),
+                            style: rowValueStyle(context),
+                          ),
+                          onTap: () async {
+                            final result = await showKeypadSheet(
+                              context: context,
+                              kind: KeypadFieldKind.weight,
+                              initialValue: KeypadValue.fromNumber(
+                                formatters.toDisplayWeight(config.barKg),
+                              ),
+                              unitLabel: formatters.weightUnitLabel,
+                              title: 'Gewicht van de stang',
+                            );
+                            final value = result?.number;
+                            if (value == null) return;
+                            setState(
+                              () => _config = config.copyWith(
+                                barKg: formatters.fromDisplayWeight(value),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          for (final plate in kDefaultPlatesKg)
+                            FilterChip(
+                              label: Text(formatters.weight(plate)),
+                              selected: config.platesKg.contains(plate),
+                              onSelected: (selected) {
+                                final next = [...config.platesKg];
+                                selected ? next.add(plate) : next.remove(plate);
+                                if (next.isEmpty) return;
+                                setState(
+                                  () =>
+                                      _config = config.copyWith(platesKg: next),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
+                  )
+                : null,
+          ),
 
           const SectionHeader(
             'Zo ziet je poging eruit',

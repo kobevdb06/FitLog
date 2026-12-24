@@ -6,6 +6,7 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/widgets/settings_list.dart';
+import '../../../core/widgets/appear.dart';
 
 /// What the recovery screen asks you about, beyond your training.
 class RecoverySettingsScreen extends ConsumerWidget {
@@ -16,7 +17,7 @@ class RecoverySettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value;
 
     if (settings == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: PageLoading());
     }
 
     Future<void> update(AppSettingsTableCompanion changes) =>

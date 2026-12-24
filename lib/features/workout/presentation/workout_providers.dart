@@ -446,7 +446,7 @@ class WorkoutController {
       .addSet(workoutExerciseId, setType: setType ?? SetType.normal);
 
   /// Returns the set as it was, for [restoreSet].
-  Future<WorkoutSetRow?> deleteSet(String setId) async {
+  Future<WorkoutSetRow?> deleteSet(String setId) => _db.transaction(() async {
     final row = await _db.workoutsDao.getSet(setId);
     final exercise = row != null && row.isCompleted
         ? await _db.workoutsDao.exerciseOfSet(setId)
@@ -456,18 +456,18 @@ class WorkoutController {
     // 1000 kg typed by mistake and swiped away stayed the record.
     await _rebuildRecords([?exercise]);
     return deleted;
-  }
+  });
 
   /// "Ongedaan maken" after a swipe: the set back where it was, and what it
   /// counted for counted again (DECISIONS 280).
-  Future<void> restoreSet(WorkoutSetRow row) async {
+  Future<void> restoreSet(WorkoutSetRow row) => _db.transaction(() async {
     await _db.workoutsDao.restoreSet(row);
     final exercise = row.isCompleted
         ? await _db.workoutsDao.exerciseOfSet(row.id)
         : null;
     await _recalculate();
     await _rebuildRecords([?exercise]);
-  }
+  });
 
   Future<void> updateSetValues(
     String setId, {
@@ -476,7 +476,7 @@ class WorkoutController {
     Value<int?> durationSeconds = const Value.absent(),
     Value<double?> distanceM = const Value.absent(),
     Value<double?> rpe = const Value.absent(),
-  }) async {
+  }) => _db.transaction(() async {
     await _db.workoutsDao.updateSet(
       setId,
       weightKg: weightKg,
@@ -488,92 +488,95 @@ class WorkoutController {
     await _recalculate();
     // A ticked-off set made lighter: the record it gave must come down too.
     await _rebuildRecordsOfSet(setId);
-  }
+  });
 
   /// Puts what the hint says into the working sets that are still open.
   ///
   /// Fills, does not tick off, the same as taking over the sets above: what
   /// you then lift is yours to say. Returns how many were filled.
-  Future<int> applyHint(String workoutExerciseId, ProgressionHint hint) async {
-    final running = await _db.workoutsDao.getActiveWorkoutRow();
-    if (running == null) return 0;
-    final workout = await _db.workoutsDao.getWorkoutDetail(running.id);
-    final owner = workout?.exerciseById(workoutExerciseId);
-    if (owner == null) return 0;
+  Future<int> applyHint(String workoutExerciseId, ProgressionHint hint) =>
+      _db.transaction(() async {
+        final running = await _db.workoutsDao.getActiveWorkoutRow();
+        if (running == null) return 0;
+        final workout = await _db.workoutsDao.getWorkoutDetail(running.id);
+        final owner = workout?.exerciseById(workoutExerciseId);
+        if (owner == null) return 0;
 
-    var filled = 0;
-    for (final set in owner.sets) {
-      if (set.isSettled ||
-          set.isAttempt ||
-          SetType.fromWire(set.setType) == SetType.warmup) {
-        continue;
-      }
-      await _db.workoutsDao.updateSet(
-        set.id,
-        weightKg: hint.weightKg == null
-            ? const Value.absent()
-            : Value(hint.weightKg),
-        reps: hint.reps == null ? const Value.absent() : Value(hint.reps),
-        durationSeconds: hint.seconds == null
-            ? const Value.absent()
-            : Value(hint.seconds),
-      );
-      filled++;
-    }
+        var filled = 0;
+        for (final set in owner.sets) {
+          if (set.isSettled ||
+              set.isAttempt ||
+              SetType.fromWire(set.setType) == SetType.warmup) {
+            continue;
+          }
+          await _db.workoutsDao.updateSet(
+            set.id,
+            weightKg: hint.weightKg == null
+                ? const Value.absent()
+                : Value(hint.weightKg),
+            reps: hint.reps == null ? const Value.absent() : Value(hint.reps),
+            durationSeconds: hint.seconds == null
+                ? const Value.absent()
+                : Value(hint.seconds),
+          );
+          filled++;
+        }
 
-    if (filled > 0) await _recalculate();
-    return filled;
-  }
+        if (filled > 0) await _recalculate();
+        return filled;
+      });
 
   /// Copies the last completed set's numbers into the working sets after it.
   ///
   /// Fills, does not tick off: four sets of the same weight still means four
   /// sets you have to do, and the app has no business deciding you did them.
   /// Returns how many were filled, so the caller can say so.
-  Future<int> fillRemainingSets(String workoutExerciseId) async {
-    final running = await _db.workoutsDao.getActiveWorkoutRow();
-    if (running == null) return 0;
-    final workout = await _db.workoutsDao.getWorkoutDetail(running.id);
-    if (workout == null) return 0;
+  Future<int> fillRemainingSets(String workoutExerciseId) => _db.transaction(
+    () async {
+      final running = await _db.workoutsDao.getActiveWorkoutRow();
+      if (running == null) return 0;
+      final workout = await _db.workoutsDao.getWorkoutDetail(running.id);
+      if (workout == null) return 0;
 
-    WorkoutExerciseDetail? owner;
-    for (final exercise in workout.exercises) {
-      if (exercise.workoutExercise.id == workoutExerciseId) owner = exercise;
-    }
-    if (owner == null) return 0;
-
-    // An attempt at a record is one heavy single: nothing to take over from
-    // it, and nothing to fill in there.
-    bool isWorking(WorkoutSetRow s) =>
-        !s.isAttempt && SetType.fromWire(s.setType) != SetType.warmup;
-
-    final sourceIndex = owner.sets.lastIndexWhere(
-      (s) => s.isCompleted && isWorking(s),
-    );
-    if (sourceIndex < 0) return 0;
-    final source = owner.sets[sourceIndex];
-
-    var filled = 0;
-    for (var i = sourceIndex + 1; i < owner.sets.length; i++) {
-      final target = owner.sets[i];
-      // A skipped set was left out on purpose; filling it in would undo
-      // that silently.
-      if (target.isCompleted || target.isSkipped || !isWorking(target)) {
-        continue;
+      WorkoutExerciseDetail? owner;
+      for (final exercise in workout.exercises) {
+        if (exercise.workoutExercise.id == workoutExerciseId) owner = exercise;
       }
-      await _db.workoutsDao.updateSet(
-        target.id,
-        weightKg: Value(source.weightKg),
-        reps: Value(source.reps),
-        durationSeconds: Value(source.durationSeconds),
-        distanceM: Value(source.distanceM),
-      );
-      filled++;
-    }
+      if (owner == null) return 0;
 
-    if (filled > 0) await _recalculate();
-    return filled;
-  }
+      // An attempt at a record is one heavy single: nothing to take over from
+      // it, and nothing to fill in there.
+      bool isWorking(WorkoutSetRow s) =>
+          !s.isAttempt && SetType.fromWire(s.setType) != SetType.warmup;
+
+      final sourceIndex = owner.sets.lastIndexWhere(
+        (s) => s.isCompleted && isWorking(s),
+      );
+      if (sourceIndex < 0) return 0;
+      final source = owner.sets[sourceIndex];
+
+      var filled = 0;
+      for (var i = sourceIndex + 1; i < owner.sets.length; i++) {
+        final target = owner.sets[i];
+        // A skipped set was left out on purpose; filling it in would undo
+        // that silently.
+        if (target.isCompleted || target.isSkipped || !isWorking(target)) {
+          continue;
+        }
+        await _db.workoutsDao.updateSet(
+          target.id,
+          weightKg: Value(source.weightKg),
+          reps: Value(source.reps),
+          durationSeconds: Value(source.durationSeconds),
+          distanceM: Value(source.distanceM),
+        );
+        filled++;
+      }
+
+      if (filled > 0) await _recalculate();
+      return filled;
+    },
+  );
 
   /// Switches an exercise between both hands and one at a time.
   ///
@@ -612,7 +615,7 @@ class WorkoutController {
     String setId,
     WorkoutSetRow previous,
     List<KeypadFieldKind> columns,
-  ) async {
+  ) => _db.transaction(() async {
     await _db.workoutsDao.updateSet(
       setId,
       weightKg: columns.contains(KeypadFieldKind.weight)
@@ -629,17 +632,21 @@ class WorkoutController {
           : const Value.absent(),
     );
     await _recalculate();
-  }
+  });
 
   /// Checks a set off: writes the values, runs the personal record check and
   /// reports how long the rest should be.
+  ///
+  /// In one transaction, as everything here that writes more than once: each
+  /// write by itself had every screen read and draw it again
+  /// (DECISIONS 379).
   Future<SetCompletionResult?> completeSet({
     required String setId,
     double? weightKg,
     int? reps,
     int? durationSeconds,
     double? distanceM,
-  }) async {
+  }) => _db.transaction(() async {
     // Read straight from the DAO rather than from activeWorkoutProvider: a
     // provider only starts once something listens to it, and this method must
     // work no matter which screen calls it.
@@ -735,47 +742,45 @@ class WorkoutController {
       restSeconds: _restFor(workout, owner, row, setType),
       exerciseName: _nextExerciseName(workout, owner, row),
     );
-  }
+  });
 
   /// Says how an attempt at a record went; the records and the totals follow.
   ///
   /// The answer can be given again as often as you like: made becomes missed
   /// and the record goes back to what it was, and the other way round. The
   /// moment it was lifted stays the one of the first answer.
-  Future<AttemptOutcome?> answerAttempt(
-    String setId,
-    AttemptAnswer answer,
-  ) async {
-    final running = await _db.workoutsDao.getActiveWorkoutRow();
-    if (running == null) return null;
-    final workout = await _db.workoutsDao.getWorkoutDetail(running.id);
-    if (workout == null) return null;
+  Future<AttemptOutcome?> answerAttempt(String setId, AttemptAnswer answer) =>
+      _db.transaction(() async {
+        final running = await _db.workoutsDao.getActiveWorkoutRow();
+        if (running == null) return null;
+        final workout = await _db.workoutsDao.getWorkoutDetail(running.id);
+        if (workout == null) return null;
 
-    WorkoutExerciseDetail? owner;
-    WorkoutSetRow? row;
-    for (final exercise in workout.exercises) {
-      for (final s in exercise.sets) {
-        if (s.id == setId) (owner, row) = (exercise, s);
-      }
-    }
-    if (owner == null || row == null || !row.isAttempt) return null;
+        WorkoutExerciseDetail? owner;
+        WorkoutSetRow? row;
+        for (final exercise in workout.exercises) {
+          for (final s in exercise.sets) {
+            if (s.id == setId) (owner, row) = (exercise, s);
+          }
+        }
+        if (owner == null || row == null || !row.isAttempt) return null;
 
-    await _db.workoutsDao.answerAttempt(
-      setId,
-      answer,
-      at: row.completedAt == null ? DateTime.now() : null,
-    );
-    await _recalculate();
-    await _rebuildRecords([owner.exercise.id]);
+        await _db.workoutsDao.answerAttempt(
+          setId,
+          answer,
+          at: row.completedAt == null ? DateTime.now() : null,
+        );
+        await _recalculate();
+        await _rebuildRecords([owner.exercise.id]);
 
-    return (
-      isRecord:
-          answer == AttemptAnswer.made &&
-          (await _db.recordsDao.recordSetIds(running.id)).contains(setId),
-      restSeconds: answer == AttemptAnswer.open ? 0 : kAttemptRestSeconds,
-      exerciseName: _nextExerciseName(workout, owner, row),
-    );
-  }
+        return (
+          isRecord:
+              answer == AttemptAnswer.made &&
+              (await _db.recordsDao.recordSetIds(running.id)).contains(setId),
+          restSeconds: answer == AttemptAnswer.open ? 0 : kAttemptRestSeconds,
+          exerciseName: _nextExerciseName(workout, owner, row),
+        );
+      });
 
   /// The set from the previous session that sits in this row's place.
   ///
@@ -817,7 +822,7 @@ class WorkoutController {
   Future<int> setExerciseSkipped(
     String workoutExerciseId, {
     required bool skipped,
-  }) async {
+  }) => _db.transaction(() async {
     final changed = await _db.workoutsDao.setExerciseSkipped(
       workoutExerciseId,
       skipped: skipped,
@@ -831,14 +836,14 @@ class WorkoutController {
     );
     await _rebuildRecords([?exercise]);
     return changed;
-  }
+  });
 
   /// Marks a set as one you deliberately left out.
   ///
   /// The values that were typed stay where they are: skipping is reversible,
   /// and clearing them would make going back lose work. Nothing counts them,
   /// because everything that counts keys on `is_completed`.
-  Future<void> skipSet(String setId) async {
+  Future<void> skipSet(String setId) => _db.transaction(() async {
     await _db.workoutsDao.updateSet(
       setId,
       isCompleted: const Value(false),
@@ -850,10 +855,10 @@ class WorkoutController {
     // The set may have been completed a moment ago, and a record may have come
     // from it, so the records of its exercise are worked out again.
     await _rebuildRecordsOfSet(setId, always: true);
-  }
+  });
 
   /// Back to an ordinary empty set, from either of the other two states.
-  Future<void> uncompleteSet(String setId) async {
+  Future<void> uncompleteSet(String setId) => _db.transaction(() async {
     await _db.workoutsDao.updateSet(
       setId,
       isCompleted: const Value(false),
@@ -865,7 +870,7 @@ class WorkoutController {
     // A record may have come from this set, so the records of its exercise
     // are worked out again.
     await _rebuildRecordsOfSet(setId, always: true);
-  }
+  });
 
   /// Inside a superset the rest only starts once there is no exercise after
   /// this one left to move on to; between the members you go straight on. By
@@ -953,14 +958,18 @@ class WorkoutController {
     required bool discardPending,
     String? notes,
   }) async {
-    await _db.workoutsDao.finishWorkout(
-      workoutId,
-      discardPending: discardPending,
-      notes: notes,
-    );
-    // Whatever happened to the sets on the way, the session ends with the
-    // records its sets hold.
-    await _rebuildRecords(await _db.workoutsDao.exercisesOfWorkout(workoutId));
+    await _db.transaction(() async {
+      await _db.workoutsDao.finishWorkout(
+        workoutId,
+        discardPending: discardPending,
+        notes: notes,
+      );
+      // Whatever happened to the sets on the way, the session ends with the
+      // records its sets hold.
+      await _rebuildRecords(
+        await _db.workoutsDao.exercisesOfWorkout(workoutId),
+      );
+    });
     await ref.read(restTimerProvider.notifier).skip();
     // Into Health Connect too, when you asked for that. It gives up after a
     // few seconds and never throws, so it cannot hold up the finish.

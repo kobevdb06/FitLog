@@ -31,6 +31,7 @@ import '../domain/coach_moments.dart';
 import 'moment_answer_card.dart';
 import 'prompt_notify.dart';
 import 'prompt_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The longest prompt: a few sentences, not a second system prompt.
 const int kMomentPromptLength = 500;
@@ -208,8 +209,10 @@ class _QuickQuestionsEditor extends ConsumerWidget {
             ),
           ),
         ),
-        for (final question in own)
-          ListTile(
+        MovingRows(
+          items: own,
+          idOf: (question) => question.id,
+          builder: (context, _, question) => ListTile(
             leading: const Icon(Icons.bolt_outlined),
             title: Text(question.question),
             subtitle: switch (question.command) {
@@ -250,20 +253,26 @@ class _QuickQuestionsEditor extends ConsumerWidget {
               ],
             ),
           ),
-        if (own.length < kQuickQuestionMax)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: OutlinedButton.icon(
-              onPressed: () async {
-                final words = (await _ask(context))?.trim();
-                if (words != null && words.isNotEmpty) {
-                  await dao.addQuickQuestion(words);
-                }
-              },
-              icon: const Icon(Icons.add),
-              label: const Text('Vraag toevoegen'),
-            ),
-          ),
+        ),
+        Reveal(
+          child: own.length < kQuickQuestionMax
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final words = (await _ask(context))?.trim();
+                      if (words != null && words.isNotEmpty) {
+                        await dao.addQuickQuestion(words);
+                      }
+                    },
+                    icon: const Icon(Icons.add),
+                    label: const Text('Vraag toevoegen'),
+                  ),
+                )
+              : null,
+        ),
       ]),
     );
   }
@@ -392,62 +401,89 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
             value: prompt.enabled,
             onChanged: (on) => switchMoment(ref, prompt, on),
           ),
-          if (moment == CoachMoment.idle) ...[
-            const SectionHeader('Wanneer'),
-            ListTile(
-              title: Text('Na ${prompt.idleDays} dagen zonder training'),
-              subtitle: const Text(
-                'Om 18:00, één keer per keer dat je stilvalt.',
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-              child: Slider(
-                value: prompt.idleDays.toDouble(),
-                min: kIdleDaysMin.toDouble(),
-                max: kIdleDaysMax.toDouble(),
-                divisions: kIdleDaysMax - kIdleDaysMin,
-                label: '${prompt.idleDays} dagen',
-                onChanged: (days) => _setOption(prompt, '${days.round()}'),
-              ),
-            ),
-          ],
-          if (moment == CoachMoment.free) ...[
-            const SectionHeader('Wanneer'),
-            PickRow<int>(
-              title: 'Dag',
-              values: const [1, 2, 3, 4, 5, 6, 7],
-              label: Formatters.weekdayName,
-              selected: prompt.freeTime.weekday,
-              onChanged: (day) => _setOption(
-                prompt,
-                freeTimeOption((weekday: day, hour: prompt.freeTime.hour)),
-              ),
-            ),
-            ValueRow(
-              title: 'Uur',
-              value: '${prompt.freeTime.hour}:00',
-              onTap: () async {
-                final picked = await showTimePicker(
-                  context: context,
-                  initialTime: TimeOfDay(hour: prompt.freeTime.hour, minute: 0),
-                  builder: (context, child) => MediaQuery(
-                    data: MediaQuery.of(context)
-                        .copyWith(alwaysUse24HourFormat: true),
-                    child: child!,
-                  ),
-                );
-                if (picked == null) return;
-                await _setOption(
-                  prompt,
-                  freeTimeOption((
-                    weekday: prompt.freeTime.weekday,
-                    hour: picked.hour,
-                  )),
-                );
-              },
-            ),
-          ],
+          Reveal(
+            child: moment == CoachMoment.idle
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SectionHeader('Wanneer'),
+                      ListTile(
+                        title: Text(
+                          'Na ${prompt.idleDays} dagen zonder training',
+                        ),
+                        subtitle: const Text(
+                          'Om 18:00, één keer per keer dat je stilvalt.',
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                        ),
+                        child: Slider(
+                          value: prompt.idleDays.toDouble(),
+                          min: kIdleDaysMin.toDouble(),
+                          max: kIdleDaysMax.toDouble(),
+                          divisions: kIdleDaysMax - kIdleDaysMin,
+                          label: '${prompt.idleDays} dagen',
+                          onChanged: (days) =>
+                              _setOption(prompt, '${days.round()}'),
+                        ),
+                      ),
+                    ],
+                  )
+                : null,
+          ),
+          Reveal(
+            child: moment == CoachMoment.free
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SectionHeader('Wanneer'),
+                      PickRow<int>(
+                        title: 'Dag',
+                        values: const [1, 2, 3, 4, 5, 6, 7],
+                        label: Formatters.weekdayName,
+                        selected: prompt.freeTime.weekday,
+                        onChanged: (day) => _setOption(
+                          prompt,
+                          freeTimeOption((
+                            weekday: day,
+                            hour: prompt.freeTime.hour,
+                          )),
+                        ),
+                      ),
+                      ValueRow(
+                        title: 'Uur',
+                        value: '${prompt.freeTime.hour}:00',
+                        onTap: () async {
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay(
+                              hour: prompt.freeTime.hour,
+                              minute: 0,
+                            ),
+                            builder: (context, child) => MediaQuery(
+                              data: MediaQuery.of(context)
+                                  .copyWith(alwaysUse24HourFormat: true),
+                              child: child!,
+                            ),
+                          );
+                          if (picked == null) return;
+                          await _setOption(
+                            prompt,
+                            freeTimeOption((
+                              weekday: prompt.freeTime.weekday,
+                              hour: picked.hour,
+                            )),
+                          );
+                        },
+                      ),
+                    ],
+                  )
+                : null,
+          ),
           const SectionHeader('Je prompt'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -741,17 +777,25 @@ class _TryReport extends ConsumerWidget {
             // with large text a longer label took two lines.
             label: const Text('Uitproberen'),
           ),
-          if (text != null || error != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            AppCard(
-              child: Text(
-                text ?? error!,
-                style: text != null
-                    ? theme.textTheme.bodyMedium
-                    : muted?.copyWith(color: theme.colorScheme.error),
-              ),
-            ),
-          ],
+          Reveal(
+            child: text != null || error != null
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.md),
+                      AppCard(
+                        child: Text(
+                          text ?? error!,
+                          style: text != null
+                              ? theme.textTheme.bodyMedium
+                              : muted?.copyWith(color: theme.colorScheme.error),
+                        ),
+                      ),
+                    ],
+                  )
+                : null,
+          ),
         ],
       ),
     );

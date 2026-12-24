@@ -23,6 +23,7 @@ import '../domain/coach_moments.dart';
 import 'moment_answer_card.dart';
 import 'prompt_providers.dart';
 import 'review_parts.dart';
+import '../../../core/widgets/appear.dart';
 
 final yearNumbersProvider = FutureProvider.autoDispose.family<YearNumbers, int>(
   (ref, year) => yearNumbers(
@@ -189,7 +190,7 @@ class _YearReviewState extends ConsumerState<YearReviewPage> {
                   ),
                   _ => const Padding(
                     padding: EdgeInsets.all(AppSpacing.xl),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: PageLoading(),
                   ),
                 },
           ),

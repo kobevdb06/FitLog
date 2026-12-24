@@ -11,6 +11,7 @@ import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/rows.dart';
 import 'pulley.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The machines you do an exercise on (DECISIONS 373): which one it is now,
 /// adding one, and correcting one.
@@ -525,10 +526,19 @@ class _MachineFormState extends ConsumerState<_MachineForm> {
             },
             decoration: _field('Naam', 'Kabel bij het raam'),
           ),
-          if (_problem case final problem?) ...[
-            const SizedBox(height: AppSpacing.sm),
-            FieldError(problem),
-          ],
+          Reveal(
+            child: switch (_problem) {
+              final problem? => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: AppSpacing.sm),
+                  FieldError(problem),
+                ],
+              ),
+              _ => null,
+            },
+          ),
           const SizedBox(height: AppSpacing.md),
           TextField(
             controller: _setup,

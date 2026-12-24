@@ -26,6 +26,7 @@ import '../../workout/domain/set_columns.dart';
 import '../domain/plan_summary.dart';
 import 'coach_folder.dart';
 import 'routine_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// One exercise while the routine is being edited.
 class _DraftExercise {
@@ -871,6 +872,7 @@ class _ExerciseMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
+    popUpAnimationStyle: AppMotion.popup,
     onSelected: (value) => switch (value) {
       'rest' => onRest(),
       'note' => onNote(),
@@ -1000,16 +1002,19 @@ class _ExerciseEditorCard extends StatelessWidget {
               const SizedBox(width: 2),
             ],
           ),
-          if (draft.notes != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.lg,
-                AppSpacing.sm,
-              ),
-              child: Text(draft.notes!, style: small),
-            ),
+          Reveal(
+            child: draft.notes != null
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      AppSpacing.sm,
+                    ),
+                    child: Text(draft.notes!, style: small),
+                  )
+                : null,
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             child: Column(
@@ -1032,8 +1037,10 @@ class _ExerciseEditorCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                for (final (i, set) in draft.sets.indexed)
-                  _SetRow(
+                MovingRows(
+                  items: draft.sets,
+                  idOf: (set) => set,
+                  builder: (context, i, set) => _SetRow(
                     label: labels[i],
                     set: set,
                     columns: columns,
@@ -1042,6 +1049,7 @@ class _ExerciseEditorCard extends StatelessWidget {
                     onRemove: () => onRemoveSet(i),
                     onSetType: (type) => onSetType(set, type),
                   ),
+                ),
                 // Under each other where large letters leave no room.
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,

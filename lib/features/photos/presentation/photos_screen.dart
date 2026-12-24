@@ -20,6 +20,7 @@ import 'photo_detail_sheet.dart';
 import 'photo_providers.dart';
 import '../../../core/widgets/photo_image.dart';
 import '../../../core/widgets/fit_camera_view.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Progress photos, grouped by month and day.
 class PhotosScreen extends ConsumerStatefulWidget {
@@ -122,89 +123,91 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
                 ),
               ],
             ),
-      body: photos.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(progressPhotosProvider),
-        ),
-        data: (list) {
-          // The documents directory is still being resolved; showing the
-          // empty state here would claim there are no photos when there are.
-          if (paths == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (list.isEmpty) {
-            return EmptyState(
-              icon: Icons.photo_camera_outlined,
-              title: 'Nog geen foto\'s',
-              message:
-                  'Een foto om de paar weken laat verandering zien die de '
-                  'weegschaal mist.',
-              actionLabel: 'Foto toevoegen',
-              onAction: () => _add(context, ref),
-            );
-          }
+      body: Arriving(
+        child: photos.when(
+          loading: () => const PageLoading(),
+          error: (error, _) => ErrorState(
+            error: error,
+            onRetry: () => ref.invalidate(progressPhotosProvider),
+          ),
+          data: (list) {
+            // The documents directory is still being resolved; showing the
+            // empty state here would claim there are no photos when there are.
+            if (paths == null) {
+              return const PageLoading();
+            }
+            if (list.isEmpty) {
+              return EmptyState(
+                icon: Icons.photo_camera_outlined,
+                title: 'Nog geen foto\'s',
+                message:
+                    'Een foto om de paar weken laat verandering zien die de '
+                    'weegschaal mist.',
+                actionLabel: 'Foto toevoegen',
+                onAction: () => _add(context, ref),
+              );
+            }
 
-          return ListView(
-            padding: EdgeInsets.only(
-              bottom: AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
-            ),
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: kPageInset),
-                child: Text(
-                  _choosing
-                      ? 'Twee of meer, om naast elkaar te zetten'
-                      : _howMany(list),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 14,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
+            return ListView(
+              padding: EdgeInsets.only(
+                bottom: AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
               ),
-              for (final month in groupPhotos(list)) ...[
-                // One day in a month is said beside the month; more than one
-                // each get their own line.
-                SectionHeader(
-                  Formatters.monthYear(month.month),
-                  note: month.days.length == 1
-                      ? Formatters.weekdayDayMonthShort(month.days.single.day)
-                      : null,
-                ),
-                for (final day in month.days) ...[
-                  if (month.days.length > 1) _DayHeader(day: day.day),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                    ),
-                    child: GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: day.photos.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisSpacing: AppSpacing.sm,
-                            crossAxisSpacing: AppSpacing.sm,
-                            childAspectRatio: 0.72,
-                          ),
-                      itemBuilder: (context, index) {
-                        final photo = day.photos[index];
-                        return _PhotoTile(
-                          photo: photo,
-                          paths: paths,
-                          chosen: chosen?.contains(photo.id),
-                          onChoose: () => _toggle(photo.id),
-                        );
-                      },
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+                  child: Text(
+                    _choosing
+                        ? 'Twee of meer, om naast elkaar te zetten'
+                        : _howMany(list),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
+                ),
+                for (final month in groupPhotos(list)) ...[
+                  // One day in a month is said beside the month; more than one
+                  // each get their own line.
+                  SectionHeader(
+                    Formatters.monthYear(month.month),
+                    note: month.days.length == 1
+                        ? Formatters.weekdayDayMonthShort(month.days.single.day)
+                        : null,
+                  ),
+                  for (final day in month.days) ...[
+                    if (month.days.length > 1) _DayHeader(day: day.day),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                      child: GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: day.photos.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              mainAxisSpacing: AppSpacing.sm,
+                              crossAxisSpacing: AppSpacing.sm,
+                              childAspectRatio: 0.72,
+                            ),
+                        itemBuilder: (context, index) {
+                          final photo = day.photos[index];
+                          return _PhotoTile(
+                            photo: photo,
+                            paths: paths,
+                            chosen: chosen?.contains(photo.id),
+                            onChoose: () => _toggle(photo.id),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ],
               ],
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

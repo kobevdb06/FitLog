@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/app/app_controller.dart';
@@ -27,14 +30,31 @@ Stream<DeloadWeekRow?> currentDeload(Ref ref) =>
 @riverpod
 Future<DeloadReason?> deloadSuggestion(Ref ref) async {
   final db = ref.watch(databaseProvider);
-  final settings = ref.watch(settingsProvider).value;
+  // Only what this asks of them: another setting is no reason to count again.
+  final settings = ref.watch(
+    settingsProvider.select(
+      (read) => (
+        there: read.hasValue || read.hasError,
+        suggest: read.value?.deloadSuggest ?? false,
+        snoozedUntil: read.value?.deloadSnoozedUntil,
+        weeks: read.value?.deloadSuggestWeeks ?? 0,
+        stalled: read.value?.deloadSuggestStalled ?? 0,
+      ),
+    ),
+  );
   // Again when a deload starts or stops, and when a session is finished.
-  ref.watch(currentDeloadProvider);
-  ref.watch(finishedWorkoutDatesProvider);
-  if (settings == null || !settings.deloadSuggest) return null;
+  final deload = ref.watch(currentDeloadProvider);
+  final trained = ref.watch(finishedWorkoutDatesProvider);
+  // Once they are all in, and not for each that comes in: it reads months of
+  // sets (DECISIONS 379).
+  if (!settings.there ||
+      [deload, trained].any((read) => !read.hasValue && !read.hasError)) {
+    return Completer<DeloadReason?>().future;
+  }
+  if (!settings.suggest) return null;
 
   final now = DateTime.now();
-  final snoozed = settings.deloadSnoozedUntil;
+  final snoozed = settings.snoozedUntil;
   if (snoozed != null && now.millisecondsSinceEpoch < snoozed) return null;
   if (await db.deloadDao.currentAt(now) != null) return null;
 
@@ -42,8 +62,8 @@ Future<DeloadReason?> deloadSuggestion(Ref ref) async {
   return deloadDue(
     weeks: standing.weeks,
     stalled: standing.stalled,
-    weeksLimit: settings.deloadSuggestWeeks,
-    stalledLimit: settings.deloadSuggestStalled,
+    weeksLimit: settings.weeks,
+    stalledLimit: settings.stalled,
   );
 }
 

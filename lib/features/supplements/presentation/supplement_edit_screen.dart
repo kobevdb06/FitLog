@@ -12,6 +12,7 @@ import '../../../core/widgets/messages.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
 import 'supplement_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Adding a supplement, or changing one: its name and dose, when you take
 /// it, and optionally your stock and when it ends (DECISIONS 314).
@@ -238,8 +239,10 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
                 AppSpacing.sm,
               ),
             ),
-            for (final (i, moment) in _moments.indexed)
-              Padding(
+            MovingRows(
+              items: _moments,
+              idOf: (moment) => moment,
+              builder: (context, i, moment) => Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: _MomentCard(
                   moment: moment,
@@ -251,6 +254,7 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
                       : () => setState(() => _moments.removeAt(i)),
                 ),
               ),
+            ),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -597,32 +601,39 @@ class _MomentCard extends StatelessWidget {
                 ),
             ],
           ),
-          if (atHour)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (var day = DateTime.monday; day <= DateTime.sunday; day++)
-                  Flexible(
-                    child: Semantics(
-                      label: names[day - 1],
-                      selected: moment.weekdays.has(day),
-                      button: true,
-                      child: ExcludeSemantics(
-                        child: ChoiceChip(
-                          label: Text(letters[day - 1]),
-                          showCheckmark: false,
-                          visualDensity: VisualDensity.compact,
-                          selected: moment.weekdays.has(day),
-                          onSelected: (_) {
-                            moment.weekdays = moment.weekdays.toggle(day);
-                            onChanged();
-                          },
+          Reveal(
+            child: atHour
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (
+                        var day = DateTime.monday;
+                        day <= DateTime.sunday;
+                        day++
+                      )
+                        Flexible(
+                          child: Semantics(
+                            label: names[day - 1],
+                            selected: moment.weekdays.has(day),
+                            button: true,
+                            child: ExcludeSemantics(
+                              child: ChoiceChip(
+                                label: Text(letters[day - 1]),
+                                showCheckmark: false,
+                                visualDensity: VisualDensity.compact,
+                                selected: moment.weekdays.has(day),
+                                onSelected: (_) {
+                                  moment.weekdays = moment.weekdays.toggle(day);
+                                  onChanged();
+                                },
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+                    ],
+                  )
+                : null,
+          ),
         ],
       ),
     );

@@ -97,7 +97,7 @@ final class DeloadSuggestionProvider
   }
 }
 
-String _$deloadSuggestionHash() => r'a6eb9734824b7fc8cb84fab7d0934fd91aef23d8';
+String _$deloadSuggestionHash() => r'0bd4cc74b8b088eb42c16361e8e15408336190bd';
 
 @ProviderFor(deloadExample)
 final deloadExampleProvider = DeloadExampleProvider._();

@@ -13,6 +13,7 @@ import '../theme/app_spacing.dart';
 import 'ask_sheet.dart';
 import 'common.dart';
 import 'photo_image.dart';
+import '../theme/app_motion.dart';
 
 /// Yes/no confirmation. Returns true only when the user actually confirms.
 Future<bool> confirm(
@@ -62,6 +63,7 @@ Future<String?> promptForText(
   String? Function(String value)? problem,
 }) {
   return showDialog<String>(
+    animationStyle: AppMotion.popup,
     context: context,
     builder: (context) => _TextPrompt(
       title: title,
@@ -193,6 +195,7 @@ Future<(String, String)?> promptForPair(
   String writeLabel = 'Laat de coach schrijven',
 }) {
   return showDialog<(String, String)>(
+    animationStyle: AppMotion.popup,
     context: context,
     builder: (context) => _PairPrompt(
       title: title,

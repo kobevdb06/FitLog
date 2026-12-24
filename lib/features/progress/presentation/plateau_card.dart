@@ -13,13 +13,13 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
-import '../../../core/widgets/settled.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../prompts/presentation/prompt_providers.dart';
 import '../data/plateau_loader.dart';
 import 'progress_providers.dart';
 import 'sleep_section.dart';
+import '../../../core/widgets/appear.dart';
 
 /// `1`, `1,5`, `10,3`: a rate, as precise as it means anything.
 String _rate(double value) => NumberFormat('#,##0.#', 'nl').format(value);
@@ -188,7 +188,7 @@ class StallCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stalls = ref.watch(stallsProvider).value;
-    if (stalls == null) return const SizedBox.shrink();
+    if (stalls == null) return const Reveal(child: null);
     final found = ref.watch(exercisePlateauProvider(exerciseId));
     final chosen = stalls.steps[exerciseId];
 
@@ -202,16 +202,18 @@ class StallCard extends ConsumerWidget {
     } else {
       card = null;
     }
-    if (card == null) return const SizedBox.shrink();
+    if (card == null) return const Reveal(child: null);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        0,
-        AppSpacing.md,
-        AppSpacing.md,
+    return Reveal(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        child: card,
       ),
-      child: card,
     );
   }
 }
@@ -545,49 +547,53 @@ class _FiguresState extends State<_Figures> {
             ),
             onTap: () => setState(() => _open = !_open),
           ),
-          if (_open)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                kCardInset,
-                0,
-                kCardInset,
-                AppSpacing.md,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Fact(
-                    'Sets voor ${widget.found.exercise.primaryMuscle} per week',
-                    _rate(facts.muscleSetsPerWeek),
-                    before: switch (facts.muscleSetsPerWeekBefore) {
-                      final rate? => _rate(rate),
-                      null => null,
-                    },
-                  ),
-                  _Fact('Keer per week', _rate(facts.sessionsPerWeek)),
-                  _Fact('Sets per keer', _rate(facts.setsPerSession)),
-                  if (facts.typicalReps case final reps?)
-                    _Fact('Herhalingen', 'meestal $reps'),
-                  if (facts.averageSleep case final sleep?)
-                    _Fact(
-                      'Slaap per nacht',
-                      nightLength(sleep),
-                      before: switch (facts.averageSleepBefore) {
-                        final earlier? => nightLength(earlier),
-                        null => null,
-                      },
+          Reveal(
+            child: _open
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      kCardInset,
+                      0,
+                      kCardInset,
+                      AppSpacing.md,
                     ),
-                  // A hold puts no load on the estimate, so there is nothing
-                  // to say.
-                  if (widget.found.plateau.measure != ProgressMeasure.hold &&
-                      facts.sessions > 0)
-                    _Fact(
-                      'Nog niet hersteld',
-                      '${facts.unrecovered} van ${facts.sessions} keer',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Fact(
+                          'Sets voor ${widget.found.exercise.primaryMuscle} per week',
+                          _rate(facts.muscleSetsPerWeek),
+                          before: switch (facts.muscleSetsPerWeekBefore) {
+                            final rate? => _rate(rate),
+                            null => null,
+                          },
+                        ),
+                        _Fact('Keer per week', _rate(facts.sessionsPerWeek)),
+                        _Fact('Sets per keer', _rate(facts.setsPerSession)),
+                        if (facts.typicalReps case final reps?)
+                          _Fact('Herhalingen', 'meestal $reps'),
+                        if (facts.averageSleep case final sleep?)
+                          _Fact(
+                            'Slaap per nacht',
+                            nightLength(sleep),
+                            before: switch (facts.averageSleepBefore) {
+                              final earlier? => nightLength(earlier),
+                              null => null,
+                            },
+                          ),
+                        // A hold puts no load on the estimate, so there is nothing
+                        // to say.
+                        if (widget.found.plateau.measure !=
+                                ProgressMeasure.hold &&
+                            facts.sessions > 0)
+                          _Fact(
+                            'Nog niet hersteld',
+                            '${facts.unrecovered} van ${facts.sessions} keer',
+                          ),
+                      ],
                     ),
-                ],
-              ),
-            ),
+                  )
+                : null,
+          ),
         ],
       ),
     );
@@ -656,34 +662,36 @@ class PlateauSection extends ConsumerWidget {
               const <ExercisePlateau>[])
         if (item.step == null) item,
     ];
-    if (found.isEmpty) return const SizedBox.shrink();
+    if (found.isEmpty) return const Reveal(child: null);
     final formatters = ref.watch(formattersProvider);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader(
-          'Vraagt aandacht',
-          padding: EdgeInsets.fromLTRB(
-            kPageInset,
-            AppSpacing.xl,
-            kPageInset,
-            AppSpacing.xs,
+    return Reveal(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeader(
+            'Vraagt aandacht',
+            padding: EdgeInsets.fromLTRB(
+              kPageInset,
+              AppSpacing.xl,
+              kPageInset,
+              AppSpacing.xs,
+            ),
           ),
-        ),
-        RowList(
-          children: [
-            for (final item in found)
-              LooseRow(
-                title: item.exercise.name,
-                subtitle: plateauLine(item.plateau, formatters, now: now),
-                trailing: const RowArrow(),
-                onTap: () =>
-                    context.push(Routes.exerciseCharts(item.exercise.id)),
-              ),
-          ],
-        ),
-      ],
+          RowList(
+            children: [
+              for (final item in found)
+                LooseRow(
+                  title: item.exercise.name,
+                  subtitle: plateauLine(item.plateau, formatters, now: now),
+                  trailing: const RowArrow(),
+                  onTap: () =>
+                      context.push(Routes.exerciseCharts(item.exercise.id)),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

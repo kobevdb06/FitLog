@@ -163,7 +163,7 @@ final class WorkoutLiveUpdateProvider
   }
 }
 
-String _$workoutLiveUpdateHash() => r'6e325f56e9db304d4ef6d4d14a28f54909174960';
+String _$workoutLiveUpdateHash() => r'9d451ac6fffcff692dfe05a13e21a58497db6741';
 
 /// Keeps the standing notification - the island, on a phone that has one -
 /// in step with the running workout, also while FitLog is out of sight.

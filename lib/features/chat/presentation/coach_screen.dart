@@ -55,6 +55,7 @@ import '../../../core/widgets/fit_camera_view.dart';
 import 'nutrition_cards.dart';
 import 'supplement_cards.dart';
 import 'thread_actions.dart';
+import '../../../core/widgets/appear.dart';
 
 class CoachScreen extends ConsumerStatefulWidget {
   const CoachScreen({super.key, required this.plans});
@@ -722,28 +723,36 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                       ),
                     ),
             ),
-            if (state.error != null)
-              _Failure(
-                message: state.error!,
-                keyRejected: state.keyRejected,
-                onClose: () =>
-                    ref.read(coachControllerProvider.notifier).clearError(),
-                // The question that got no answer, sent again: a refused key
-                // needs another key first.
-                onRetry:
-                    threadId == null ||
-                        state.keyRejected ||
-                        messages.lastOrNull?.role != 'user'
-                    ? null
-                    : () => ref
+            Reveal(
+              child: state.error != null
+                  ? _Failure(
+                      message: state.error!,
+                      keyRejected: state.keyRejected,
+                      onClose: () => ref
                           .read(coachControllerProvider.notifier)
-                          .retry(threadId),
-              ),
-            if (_reply case final reply?)
-              _AppReply(
-                reply: reply,
-                onClose: () => setState(() => _reply = null),
-              ),
+                          .clearError(),
+                      // The question that got no answer, sent again: a refused key
+                      // needs another key first.
+                      onRetry:
+                          threadId == null ||
+                              state.keyRejected ||
+                              messages.lastOrNull?.role != 'user'
+                          ? null
+                          : () => ref
+                                .read(coachControllerProvider.notifier)
+                                .retry(threadId),
+                    )
+                  : null,
+            ),
+            Reveal(
+              child: switch (_reply) {
+                final reply? => _AppReply(
+                  reply: reply,
+                  onClose: () => setState(() => _reply = null),
+                ),
+                _ => null,
+              },
+            ),
             // While a / is typed, the commands that fit; otherwise your own
             // questions, a tap each, also in a conversation that is going:
             // the opening has them too.
@@ -775,29 +784,36 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                 return const SizedBox.shrink();
               },
             ),
-            if (_about case final about?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.xs,
-                ),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: InputChip(
-                    avatar: const Icon(Icons.event_note_outlined, size: 18),
-                    label: Text('Over: ${about.name}'),
-                    deleteButtonTooltipMessage: 'Niet meer over deze sessie',
-                    onDeleted: () => setState(() => _about = null),
+            Reveal(
+              child: switch (_about) {
+                final about? => Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    0,
+                    AppSpacing.lg,
+                    AppSpacing.xs,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: InputChip(
+                      avatar: const Icon(Icons.event_note_outlined, size: 18),
+                      label: Text('Over: ${about.name}'),
+                      deleteButtonTooltipMessage: 'Niet meer over deze sessie',
+                      onDeleted: () => setState(() => _about = null),
+                    ),
                   ),
                 ),
-              ),
-            if (_photos.isNotEmpty)
-              _PickedPhotos(
-                fileNames: _photos,
-                onRemove: (name) => setState(() => _photos.remove(name)),
-              ),
+                _ => null,
+              },
+            ),
+            Reveal(
+              child: _photos.isNotEmpty
+                  ? _PickedPhotos(
+                      fileNames: _photos,
+                      onRemove: (name) => setState(() => _photos.remove(name)),
+                    )
+                  : null,
+            ),
             _Ask(
               controller: _controller,
               busy: state.sending,
@@ -1521,156 +1537,174 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                 ],
               ),
             const SizedBox(height: AppSpacing.sm),
-            if (proposal.appliedId case final id?) ...[
-              Row(
+            Swap(
+              shown: proposal.isApplied,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.check_circle,
-                    size: 18,
-                    color: AppColors.successOf(context),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: Text(switch (proposal.kind) {
-                      ProposalKind.coachRoutine => 'In de map Coach',
-                      ProposalKind.exerciseChange => 'Toegepast',
-                      ProposalKind.exercise ||
-                      ProposalKind.routine => 'Toegevoegd',
-                      ProposalKind.deload => 'Ingepland',
-                      ProposalKind.note => 'Onthouden',
-                      ProposalKind.plan => 'Opgeslagen',
-                      ProposalKind.planChange => 'Aangepast',
-                      ProposalKind.planOutline ||
-                      ProposalKind.planSession => 'Opgeslagen',
-                      ProposalKind.supplement ||
-                      ProposalKind.supplementChange ||
-                      ProposalKind.supplementLog => 'Toegevoegd',
-                      ProposalKind.foodLog ||
-                      ProposalKind.nutritionTargets => 'Toegevoegd',
-                    }, style: theme.textTheme.bodySmall),
-                  ),
-                  if (_place(id) case final place?)
-                    TextButton(
-                      onPressed: () => context.push(place),
-                      child: const Text('Bekijken'),
+                  if (proposal.appliedId case final id?) ...[
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle,
+                          size: 18,
+                          color: AppColors.successOf(context),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(switch (proposal.kind) {
+                            ProposalKind.coachRoutine => 'In de map Coach',
+                            ProposalKind.exerciseChange => 'Toegepast',
+                            ProposalKind.exercise ||
+                            ProposalKind.routine => 'Toegevoegd',
+                            ProposalKind.deload => 'Ingepland',
+                            ProposalKind.note => 'Onthouden',
+                            ProposalKind.plan => 'Opgeslagen',
+                            ProposalKind.planChange => 'Aangepast',
+                            ProposalKind.planOutline ||
+                            ProposalKind.planSession => 'Opgeslagen',
+                            ProposalKind.supplement ||
+                            ProposalKind.supplementChange ||
+                            ProposalKind.supplementLog => 'Toegevoegd',
+                            ProposalKind.foodLog ||
+                            ProposalKind.nutritionTargets => 'Toegevoegd',
+                          }, style: theme.textTheme.bodySmall),
+                        ),
+                        if (_place(id) case final place?)
+                          TextButton(
+                            onPressed: () => context.push(place),
+                            child: const Text('Bekijken'),
+                          ),
+                      ],
                     ),
-                ],
-              ),
-              // The prompts stay where the coach wrote them, for whoever
-              // makes the photos later - or the second one after the first.
-              if (exercise != null &&
-                  exercise.hasFramePrompts &&
-                  !exercise.hasPhotos)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: _showPrompts,
-                    icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                    label: const Text("Prompts voor de foto's"),
-                  ),
-                ),
-            ] else if (deload != null) ...[
-              // Two halves, as high as each other, also with large text on
-              // a narrow phone.
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
+                    // The prompts stay where the coach wrote them, for whoever
+                    // makes the photos later - or the second one after the first.
+                    if (exercise != null &&
+                        exercise.hasFramePrompts &&
+                        !exercise.hasPhotos)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: _showPrompts,
+                          icon: const Icon(
+                            Icons.add_a_photo_outlined,
+                            size: 18,
+                          ),
+                          label: const Text("Prompts voor de foto's"),
                         ),
                       ),
-                      onPressed: _busy ? null : () => _accept(),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(action),
+                  ] else if (deload != null) ...[
+                    // Two halves, as high as each other, also with large text on
+                    // a narrow phone.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                              ),
+                            ),
+                            onPressed: _busy ? null : () => _accept(),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(action),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                              ),
+                            ),
+                            onPressed: _busy ? null : _adjust,
+                            child: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('Aanpassen'),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _busy ? null : () => _accept(),
+                        icon: _busy
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(change != null ? Icons.check : Icons.add),
+                        label: Text(action),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
+                    // The photos are made in Gemini, from the coach's two prompts;
+                    // this adds the exercise and shows them. Not when the photos
+                    // are already here, sent along by the user.
+                    if (exercise != null &&
+                        exercise.hasFramePrompts &&
+                        !exercise.hasPhotos) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _busy
+                              ? null
+                              : () => _accept(withPhotos: true),
+                          icon: const Icon(Icons.add_a_photo_outlined),
+                          label: const Text("Toevoegen met foto's"),
                         ),
                       ),
-                      onPressed: _busy ? null : _adjust,
-                      child: const FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('Aanpassen'),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        "Je krijgt twee prompts voor Gemini; de foto's maak je daar "
+                        'zelf.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ),
+                    ],
+                    // A second button rather than a switch: two drawings cost
+                    // credit, and the difference between the buttons is what you
+                    // are agreeing to. Only while drawing is on (DECISIONS 201).
+                    if (exercise != null &&
+                        exercise.hasFramePrompts &&
+                        ref.watch(canDrawImagesProvider)) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _busy
+                              ? null
+                              : () => _accept(withImages: true),
+                          icon: const Icon(Icons.auto_awesome),
+                          label: const Text('Toevoegen mét tekeningen'),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Twee tekeningen, begin- en eindpositie. Kost tegoed bij '
+                        'Hugging Face.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
                 ],
               ),
-            ] else ...[
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: _busy ? null : () => _accept(),
-                  icon: _busy
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Icon(change != null ? Icons.check : Icons.add),
-                  label: Text(action),
-                ),
-              ),
-              // The photos are made in Gemini, from the coach's two prompts;
-              // this adds the exercise and shows them. Not when the photos
-              // are already here, sent along by the user.
-              if (exercise != null &&
-                  exercise.hasFramePrompts &&
-                  !exercise.hasPhotos) ...[
-                const SizedBox(height: AppSpacing.xs),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _accept(withPhotos: true),
-                    icon: const Icon(Icons.add_a_photo_outlined),
-                    label: const Text("Toevoegen met foto's"),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  "Je krijgt twee prompts voor Gemini; de foto's maak je daar "
-                  'zelf.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              // A second button rather than a switch: two drawings cost
-              // credit, and the difference between the buttons is what you
-              // are agreeing to. Only while drawing is on (DECISIONS 201).
-              if (exercise != null &&
-                  exercise.hasFramePrompts &&
-                  ref.watch(canDrawImagesProvider)) ...[
-                const SizedBox(height: AppSpacing.xs),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _accept(withImages: true),
-                    icon: const Icon(Icons.auto_awesome),
-                    label: const Text('Toevoegen mét tekeningen'),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Twee tekeningen, begin- en eindpositie. Kost tegoed bij '
-                  'Hugging Face.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
+            ),
           ],
         ),
       ),
@@ -2031,6 +2065,7 @@ class _SentPhoto extends ConsumerWidget {
       borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       child: GestureDetector(
         onTap: () => showDialog<void>(
+          animationStyle: AppMotion.popup,
           context: context,
           builder: (context) => Dialog(
             insetPadding: const EdgeInsets.all(AppSpacing.md),

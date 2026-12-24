@@ -7,6 +7,7 @@ import '../../../core/widgets/rows.dart';
 import 'recovery_providers.dart';
 import 'sleep_section.dart';
 import 'sleep_stages_bar.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Every night, a week at a time: when, how long, the score, the stages and
 /// where it came from - and the way to correct one.
@@ -44,7 +45,7 @@ class _Nights extends ConsumerWidget {
     final vitals = ref.watch(vitalsForWeekProvider(start)).value ?? const [];
 
     if (nights == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const PageLoading();
     }
     if (nights.isEmpty) {
       return Center(

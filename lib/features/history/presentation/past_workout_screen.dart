@@ -25,6 +25,8 @@ import 'history_providers.dart';
 import '../../exercises/presentation/exercise_providers.dart';
 import '../../exercises/presentation/machines.dart';
 import '../../exercises/presentation/pulley.dart';
+import '../../../core/widgets/appear.dart';
+import '../../../core/theme/app_motion.dart';
 
 /// Which routine a session added afterwards starts from: `(routineId: null)`
 /// for none, null when the sheet was closed.
@@ -419,18 +421,20 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
             ),
           ],
         ),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-            ? ErrorState(error: _error!, onRetry: _load)
-            : draft == null
-            ? const EmptyState(
-                icon: Icons.help_outline,
-                title: 'Workout niet gevonden',
-                message: 'Deze sessie is verwijderd, of loopt nog.',
-              )
-            // Out of reach while it is being written.
-            : AbsorbPointer(absorbing: _saving, child: _form(draft)),
+        body: Arriving(
+          child: _loading
+              ? const PageLoading()
+              : _error != null
+              ? ErrorState(error: _error!, onRetry: _load)
+              : draft == null
+              ? const EmptyState(
+                  icon: Icons.help_outline,
+                  title: 'Workout niet gevonden',
+                  message: 'Deze sessie is verwijderd, of loopt nog.',
+                )
+              // Out of reach while it is being written.
+              : AbsorbPointer(absorbing: _saving, child: _form(draft)),
+        ),
       ),
     );
   }
@@ -651,6 +655,7 @@ class _ExerciseCard extends StatelessWidget {
                 ),
               ),
               PopupMenuButton<VoidCallback>(
+                popUpAnimationStyle: AppMotion.popup,
                 onSelected: (action) => action(),
                 itemBuilder: (context) => [
                   // Without a line under the name this is the way to it.
@@ -682,21 +687,24 @@ class _ExerciseCard extends StatelessWidget {
               ),
             ],
           ),
-          if (machine case final machine?)
-            MachineLine(
-              machine: machine,
-              exercise: exercise.exercise,
-              onTap: onPulley,
-              inset: 0,
-            )
-          else if (hasLine)
-            PulleyLine(
-              formatters: formatters,
-              exampleKg: [for (final s in exercise.sets) s.weightKg ?? 0.0]
-                  .fold<double>(0, (a, b) => a > b ? a : b),
-              onTap: onPulley,
-              inset: 0,
-            ),
+          Reveal(
+            child: switch (machine) {
+              final machine? => MachineLine(
+                machine: machine,
+                exercise: exercise.exercise,
+                onTap: onPulley,
+                inset: 0,
+              ),
+              null when hasLine => PulleyLine(
+                formatters: formatters,
+                exampleKg: [for (final s in exercise.sets) s.weightKg ?? 0.0]
+                    .fold<double>(0, (a, b) => a > b ? a : b),
+                onTap: onPulley,
+                inset: 0,
+              ),
+              null => null,
+            },
+          ),
           Row(
             children: [
               SizedBox(
@@ -720,8 +728,10 @@ class _ExerciseCard extends StatelessWidget {
               const SizedBox(width: 2 * AppSpacing.minTouch),
             ],
           ),
-          for (final (i, set) in exercise.sets.indexed)
-            Row(
+          MovingRows(
+            items: exercise.sets,
+            idOf: (set) => set,
+            builder: (context, i, set) => Row(
               children: [
                 SizedBox(
                   width: 32,
@@ -785,6 +795,7 @@ class _ExerciseCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
           TextButton.icon(
             onPressed: onAddSet,
             icon: const Icon(Icons.add, size: 18),

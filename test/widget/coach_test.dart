@@ -782,8 +782,7 @@ void main() {
       expect(find.text('Doel: 100 kg bankdrukken'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Vergeten').last);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
       expect(find.text('Wil korte antwoorden'), findsNothing);
       expect(find.text('1 van $kCoachNoteMax notities'), findsOneWidget);
 
@@ -1224,6 +1223,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Verwijderen'));
       await tester.pumpAndSettle();
+      // What the settings no longer show lets go of its queries a turn later.
+      await tester.pump(const Duration(milliseconds: 100));
 
       expect(await db.settingsDao.apiKey(), isNull);
       expect(container!.read(coachEnabledProvider), isFalse);

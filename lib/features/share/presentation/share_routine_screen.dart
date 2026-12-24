@@ -12,6 +12,7 @@ import '../../../core/widgets/rows.dart';
 import '../data/routine_import.dart';
 import '../domain/routine_code.dart';
 import 'qr_view.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The code your friend points their camera at.
 ///
@@ -38,111 +39,113 @@ class ShareRoutineScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Delen via QR')),
-      body: FutureBuilder<SharedRoutine>(
-        future: sharedRoutineFor(ref.read(databaseProvider), routineId),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return EmptyState(
-              icon: Icons.error_outline,
-              title: 'Delen lukt niet',
-              message: '${snapshot.error}',
-            );
-          }
-          final routine = snapshot.data;
-          if (routine == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (routine.exercises.isEmpty) {
-            return const EmptyState(
-              icon: Icons.qr_code_2,
-              title: 'Niets te delen',
-              message: 'Zet eerst een oefening in deze routine.',
-            );
-          }
+      body: Arriving(
+        child: FutureBuilder<SharedRoutine>(
+          future: sharedRoutineFor(ref.read(databaseProvider), routineId),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return EmptyState(
+                icon: Icons.error_outline,
+                title: 'Delen lukt niet',
+                message: '${snapshot.error}',
+              );
+            }
+            final routine = snapshot.data;
+            if (routine == null) {
+              return const PageLoading();
+            }
+            if (routine.exercises.isEmpty) {
+              return const EmptyState(
+                icon: Icons.qr_code_2,
+                title: 'Niets te delen',
+                message: 'Zet eerst een oefening in deze routine.',
+              );
+            }
 
-          final ({Uint8List bytes, bool droppedText}) encoded;
-          try {
-            encoded = encodeRoutineForQr(routine);
-          } on RoutineTooLargeException {
-            return const EmptyState(
-              icon: Icons.qr_code_2,
-              title: 'Te groot voor één code',
-              message:
-                  'Deze routine past niet in een QR-code. Deel hem in tweeën '
-                  'en stuur ze los.',
-            );
-          }
-          final payload = base64Url.encode(encoded.bytes);
-
-          return ListView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.lg,
-            ),
-            children: [
-              Loose(child: PageTitle(routine.name)),
-              Loose(
-                child: Text(
-                  [
-                    Formatters.amount(
-                      routine.exercises.length,
-                      'oefening',
-                      'oefeningen',
-                    ),
-                    if (routine.customCount > 0)
-                      '${routine.customCount} eigen ${routine.customCount == 1 ? 'oefening' : 'oefeningen'}',
-                  ].join(', '),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    // White regardless of the theme: a scanner needs the
-                    // contrast the code was designed for.
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                  ),
-                  child: QrView(data: payload, size: 280),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              const InfoBanner(
-                icon: Icons.wifi_off,
+            final ({Uint8List bytes, bool droppedText}) encoded;
+            try {
+              encoded = encodeRoutineForQr(routine);
+            } on RoutineTooLargeException {
+              return const EmptyState(
+                icon: Icons.qr_code_2,
+                title: 'Te groot voor één code',
                 message:
-                    'De code bevat de routine zelf: oefeningen, sets en '
-                    'rusttijden. Er gaat niets over het internet, en jouw '
-                    'gewichten blijven van jou.',
+                    'Deze routine past niet in een QR-code. Deel hem in tweeën '
+                    'en stuur ze los.',
+              );
+            }
+            final payload = base64Url.encode(encoded.bytes);
+
+            return ListView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.lg,
               ),
-              if (encoded.droppedText) ...[
+              children: [
+                Loose(child: PageTitle(routine.name)),
+                Loose(
+                  child: Text(
+                    [
+                      Formatters.amount(
+                        routine.exercises.length,
+                        'oefening',
+                        'oefeningen',
+                      ),
+                      if (routine.customCount > 0)
+                        '${routine.customCount} eigen ${routine.customCount == 1 ? 'oefening' : 'oefeningen'}',
+                    ].join(', '),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    decoration: BoxDecoration(
+                      // White regardless of the theme: a scanner needs the
+                      // contrast the code was designed for.
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                    ),
+                    child: QrView(data: payload, size: 280),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                const InfoBanner(
+                  icon: Icons.wifi_off,
+                  message:
+                      'De code bevat de routine zelf: oefeningen, sets en '
+                      'rusttijden. Er gaat niets over het internet, en jouw '
+                      'gewichten blijven van jou.',
+                ),
+                if (encoded.droppedText) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Loose(
+                    child: Text(
+                      'De uitvoeringsnotities pasten er niet bij. De oefeningen, '
+                      'sets en rusttijden wel.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 Loose(
                   child: Text(
-                    'De uitvoeringsnotities pasten er niet bij. De oefeningen, '
-                    'sets en rusttijden wel.',
+                    'Laat je vriend in FitLog op Scannen tikken en deze code '
+                    'lezen. Zet je scherm zo helder mogelijk.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
               ],
-              const SizedBox(height: AppSpacing.md),
-              Loose(
-                child: Text(
-                  'Laat je vriend in FitLog op Scannen tikken en deze code '
-                  'lezen. Zet je scherm zo helder mogelijk.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

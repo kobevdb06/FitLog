@@ -104,7 +104,7 @@ class HistoryActions {
     Value<double?> distanceM = const Value.absent(),
     Value<double?> rpe = const Value.absent(),
     bool? isCompleted,
-  }) async {
+  }) => _db.transaction(() async {
     await _db.workoutsDao.updateSet(
       setId,
       weightKg: weightKg,
@@ -118,7 +118,7 @@ class HistoryActions {
     );
     await _db.workoutsDao.recalculateTotals(workoutId);
     await _db.recordsDao.rebuildAllRecords();
-  }
+  });
 
   /// Says afterwards how an attempt at a record went. The moment it was lifted
   /// stays as it was, and with it the date of a record it makes.
@@ -126,17 +126,18 @@ class HistoryActions {
     String workoutId,
     String setId,
     AttemptAnswer answer,
-  ) async {
+  ) => _db.transaction(() async {
     await _db.workoutsDao.answerAttempt(setId, answer);
     await _db.workoutsDao.recalculateTotals(workoutId);
     await _db.recordsDao.rebuildAllRecords();
-  }
+  });
 
-  Future<void> deleteSet(String workoutId, String setId) async {
-    await _db.workoutsDao.deleteSet(setId);
-    await _db.workoutsDao.recalculateTotals(workoutId);
-    await _db.recordsDao.rebuildAllRecords();
-  }
+  Future<void> deleteSet(String workoutId, String setId) =>
+      _db.transaction(() async {
+        await _db.workoutsDao.deleteSet(setId);
+        await _db.workoutsDao.recalculateTotals(workoutId);
+        await _db.recordsDao.rebuildAllRecords();
+      });
 
   /// Saves a session added or corrected afterwards, and has Health Connect
   /// follow. False when it is saved but Health Connect kept the old one.

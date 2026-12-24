@@ -10,6 +10,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../data/moment_facts.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Up to which day of January Start points at the year that ended.
 const int kYearCardDays = 14;
@@ -57,7 +58,7 @@ class YearCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = ref.watch(yearOnStartProvider);
-    if (shown == null) return const SizedBox.shrink();
+    if (shown == null) return const Reveal(child: null);
     final (:year, :totals) = shown;
 
     final workouts = Formatters.amount(
@@ -65,24 +66,26 @@ class YearCard extends ConsumerWidget {
       'training',
       'trainingen',
     );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.sm,
-      ),
-      child: AppCard(
-        padding: EdgeInsets.zero,
-        child: LooseRow(
-          inset: kCardInset,
-          title: 'Je jaar $year',
-          subtitle: totals.records == 0
-              ? workouts
-              : '$workouts en '
-                    '${Formatters.amount(totals.records, 'record', 'records')}',
-          trailing: const RowArrow(),
-          onTap: () => context.push(Routes.yearReviewOf(year)),
+    return Reveal(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.sm,
+        ),
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          child: LooseRow(
+            inset: kCardInset,
+            title: 'Je jaar $year',
+            subtitle: totals.records == 0
+                ? workouts
+                : '$workouts en '
+                      '${Formatters.amount(totals.records, 'record', 'records')}',
+            trailing: const RowArrow(),
+            onTap: () => context.push(Routes.yearReviewOf(year)),
+          ),
         ),
       ),
     );

@@ -30,6 +30,7 @@ import '../../workout/domain/workout_notice.dart';
 import '../../workout/presentation/workout_providers.dart';
 import '../domain/today_plan.dart';
 import 'today_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// What today is for: the session you have open, the one that is next, or
 /// a day off.
@@ -42,15 +43,23 @@ class StartToday extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(activeWorkoutProvider).value;
-    if (active != null) return _Running(active: active);
+    if (active != null) {
+      return Swap(
+        shown: 'running',
+        child: _Running(active: active),
+      );
+    }
 
     final plan = ref.watch(todayPlanProvider);
-    return switch (plan.kind) {
-      TodayPlanKind.none => const _NoRoutines(),
-      TodayPlanKind.rest => _Rest(plan: plan),
-      TodayPlanKind.planWeekDone => _PlanWeekDone(plan: plan),
-      _ => _Session(plan: plan),
-    };
+    return Swap(
+      shown: plan.kind,
+      child: switch (plan.kind) {
+        TodayPlanKind.none => const _NoRoutines(),
+        TodayPlanKind.rest => _Rest(plan: plan),
+        TodayPlanKind.planWeekDone => _PlanWeekDone(plan: plan),
+        _ => _Session(plan: plan),
+      },
+    );
   }
 }
 
@@ -576,38 +585,40 @@ class _WaitCoachLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(coachEnabledProvider)) return const SizedBox.shrink();
+    if (!ref.watch(coachEnabledProvider)) return const Reveal(child: null);
     final text = ref
         .watch(momentAnswerProvider(CoachMoment.wait, subject))
         .value
         ?.coachText;
-    if (text == null) return const SizedBox.shrink();
+    if (text == null) return const Reveal(child: null);
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: kPageInset,
-          vertical: AppSpacing.sm,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.chat_bubble_outline,
-              size: 18,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                text,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium,
+    return Reveal(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: kPageInset,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.chat_bubble_outline,
+                size: 18,
+                color: theme.colorScheme.primary,
               ),
-            ),
-          ],
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  text,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -661,29 +672,37 @@ class _Rest extends ConsumerWidget {
               ?_readyBy(ref, next.id, next.name, when!, now),
           ].join(' '),
         ),
-        if (shown.isNotEmpty) ...[
-          const SectionHeader('Herstel', padding: _headingPadding),
-          InkWell(
-            onTap: () => context.push(Routes.muscleRecovery),
-            child: RowList(
-              children: [
-                for (final estimate in shown)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: kPageInset,
-                      vertical: AppSpacing.sm,
+        Reveal(
+          child: shown.isNotEmpty
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SectionHeader('Herstel', padding: _headingPadding),
+                    InkWell(
+                      onTap: () => context.push(Routes.muscleRecovery),
+                      child: RowList(
+                        children: [
+                          for (final estimate in shown)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: kPageInset,
+                                vertical: AppSpacing.sm,
+                              ),
+                              child: RecoveryRow(
+                                estimate: estimate,
+                                now: now,
+                                dayOnly: true,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                    child: RecoveryRow(
-                      estimate: estimate,
-                      now: now,
-                      dayOnly: true,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                )
+              : null,
+        ),
         const Divider(indent: kPageInset, endIndent: kPageInset),
         if (next == null)
           _StartRow(
@@ -845,19 +864,22 @@ class _Running extends StatelessWidget {
       children: [
         _Title(active.workout.name),
         _Said('Je workout loopt.${where.isEmpty ? '' : ' $where.'}'),
-        if (total > 0)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              kPageInset,
-              AppSpacing.lg,
-              kPageInset,
-              0,
-            ),
-            // "1 van 7 sets" below says it already.
-            child: ExcludeSemantics(
-              child: LinearProgressIndicator(value: settled / total),
-            ),
-          ),
+        Reveal(
+          child: total > 0
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    kPageInset,
+                    AppSpacing.lg,
+                    kPageInset,
+                    0,
+                  ),
+                  // "1 van 7 sets" below says it already.
+                  child: ExcludeSemantics(
+                    child: MovingBar(value: settled / total),
+                  ),
+                )
+              : null,
+        ),
         _StartRow(
           title: '$settled van $total sets',
           subtitle: null,

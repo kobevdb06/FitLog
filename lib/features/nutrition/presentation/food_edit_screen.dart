@@ -17,6 +17,8 @@ import '../domain/nutrition_format.dart';
 import '../domain/photo_estimate.dart' show PhotoEstimateException;
 import 'entry_sheet.dart' show NumberField;
 import 'photo_estimate_screen.dart';
+import '../../../core/widgets/appear.dart';
+import '../../../core/theme/app_motion.dart';
 
 /// A food of your own, new or changed: its values per 100 g, and a
 /// portion. Pops with the saved [FoodRow].
@@ -259,6 +261,7 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
       return;
     }
     showDialog<void>(
+      animationStyle: AppMotion.popup,
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
@@ -405,163 +408,192 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
             ),
         ],
       ),
-      body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.xl,
-              ),
-              children: [
-                if (widget.draft?.source == FoodSource.own)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Loose(
-                      child: Text(
-                        'Gescand via QR. Kijk de waarden na voor je bewaart.',
-                      ),
-                    ),
-                  ),
-                if (ref.watch(photoEstimateAvailableProvider))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: OutlinedButton.icon(
-                      onPressed: _reading ? null : _readLabel,
-                      icon: _reading
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.document_scanner_outlined),
-                      label: const Text('Foto van het etiket'),
-                    ),
-                  ),
-                if (_fromLabel)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Loose(
-                      child: Text(
-                        'Gelezen door Gemini van je foto: kijk de waarden na '
-                        'voor je bewaart.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+      body: Arriving(
+        child: !_loaded
+            ? const PageLoading()
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                ),
+                children: [
+                  if (widget.draft?.source == FoodSource.own)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: Loose(
+                        child: Text(
+                          'Gescand via QR. Kijk de waarden na voor je bewaart.',
                         ),
                       ),
                     ),
+                  if (ref.watch(photoEstimateAvailableProvider))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: OutlinedButton.icon(
+                        onPressed: _reading ? null : _readLabel,
+                        icon: _reading
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.document_scanner_outlined),
+                        label: const Text('Foto van het etiket'),
+                      ),
+                    ),
+                  Reveal(
+                    child: _fromLabel
+                        ? Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.sm,
+                            ),
+                            child: Loose(
+                              child: Text(
+                                'Gelezen door Gemini van je foto: kijk de waarden na '
+                                'voor je bewaart.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          )
+                        : null,
                   ),
-                if (_source == FoodSource.openFoodFacts)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Loose(
-                      child: Text(
-                        'Gegevens van Open Food Facts, onder de Open Database '
-                        'License. Door vrijwilligers ingevoerd: kijk ze na.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                  if (_source == FoodSource.openFoodFacts)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: Loose(
+                        child: Text(
+                          'Gegevens van Open Food Facts, onder de Open Database '
+                          'License. Door vrijwilligers ingevoerd: kijk ze na.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: TextField(
-                    controller: _name,
-                    autofocus: widget.foodId == null && _name.text.isEmpty,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(labelText: 'Naam'),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: TextField(
-                    controller: _brand,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Merk (mag leeg)',
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: TextField(
+                      controller: _name,
+                      autofocus: widget.foodId == null && _name.text.isEmpty,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(labelText: 'Naam'),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: TextField(
-                    controller: _barcode,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Barcode (mag leeg)',
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: TextField(
+                      controller: _brand,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Merk (mag leeg)',
+                      ),
                     ),
                   ),
-                ),
-                const SectionHeader(
-                  'Per 100 g',
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                    AppSpacing.sm,
-                  ),
-                ),
-                NumberField(
-                  controller: _kcal,
-                  label: 'Energie',
-                  suffix: 'kcal',
-                ),
-                NumberField(
-                  controller: _protein,
-                  label: 'Eiwit (mag leeg)',
-                  suffix: 'g',
-                ),
-                NumberField(
-                  controller: _carbs,
-                  label: 'Koolhydraten (mag leeg)',
-                  suffix: 'g',
-                ),
-                NumberField(
-                  controller: _fat,
-                  label: 'Vet (mag leeg)',
-                  suffix: 'g',
-                ),
-                NumberField(
-                  controller: _fiber,
-                  label: 'Vezels (mag leeg)',
-                  suffix: 'g',
-                ),
-                const SectionHeader(
-                  'Een portie (mag leeg)',
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                    AppSpacing.sm,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: TextField(
-                    controller: _servingName,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      labelText: 'Naam, bv. 1 boterham',
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: TextField(
+                      controller: _barcode,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Barcode (mag leeg)',
+                      ),
                     ),
                   ),
-                ),
-                NumberField(
-                  controller: _servingGrams,
-                  label: 'Gewicht',
-                  suffix: 'g',
-                ),
-                if (_error case final error?) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Text(error, style: TextStyle(color: theme.colorScheme.error)),
+                  const SectionHeader(
+                    'Per 100 g',
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.lg,
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                    ),
+                  ),
+                  NumberField(
+                    controller: _kcal,
+                    label: 'Energie',
+                    suffix: 'kcal',
+                  ),
+                  NumberField(
+                    controller: _protein,
+                    label: 'Eiwit (mag leeg)',
+                    suffix: 'g',
+                  ),
+                  NumberField(
+                    controller: _carbs,
+                    label: 'Koolhydraten (mag leeg)',
+                    suffix: 'g',
+                  ),
+                  NumberField(
+                    controller: _fat,
+                    label: 'Vet (mag leeg)',
+                    suffix: 'g',
+                  ),
+                  NumberField(
+                    controller: _fiber,
+                    label: 'Vezels (mag leeg)',
+                    suffix: 'g',
+                  ),
+                  const SectionHeader(
+                    'Een portie (mag leeg)',
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.lg,
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: TextField(
+                      controller: _servingName,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        labelText: 'Naam, bv. 1 boterham',
+                      ),
+                    ),
+                  ),
+                  NumberField(
+                    controller: _servingGrams,
+                    label: 'Gewicht',
+                    suffix: 'g',
+                  ),
+                  Reveal(
+                    child: switch (_error) {
+                      final error? => Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            error,
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                        ],
+                      ),
+                      _ => null,
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: const Text('Opslaan'),
+                  ),
                 ],
-                const SizedBox(height: AppSpacing.lg),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: const Text('Opslaan'),
-                ),
-              ],
-            ),
+              ),
+      ),
     );
   }
 }

@@ -20,6 +20,7 @@ import '../../../core/widgets/settings_list.dart';
 import '../../backup/data/auto_backup.dart';
 import '../../backup/data/backup_service.dart';
 import '../../backup/presentation/backup_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Making a backup, exporting CSV, and restoring from a `.fitlog` file.
 class BackupScreen extends ConsumerStatefulWidget {
@@ -285,24 +286,35 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_busy) ...[
-              const LinearProgressIndicator(),
-              if (_step != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  child: Text(
-                    '${_step!}...',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-            ],
+            Reveal(
+              child: _busy
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const LinearProgressIndicator(),
+                        if (_step != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              AppSpacing.sm,
+                              AppSpacing.lg,
+                              0,
+                            ),
+                            child: Text(
+                              '${_step!}...',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ),
+                      ],
+                    )
+                  : null,
+            ),
             Expanded(child: _list(context)),
           ],
         ),
@@ -348,14 +360,22 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   'De back-up is alleen te openen met je twaalf woorden. '
                   'Bewaar ze apart van het bestand.',
             ),
-            if (_message != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              InfoBanner(
-                icon: Icons.info_outline,
-                color: AppColors.accentOf(context),
-                message: _message!,
-              ),
-            ],
+            Reveal(
+              child: _message != null
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const SizedBox(height: AppSpacing.md),
+                        InfoBanner(
+                          icon: Icons.info_outline,
+                          color: AppColors.accentOf(context),
+                          message: _message!,
+                        ),
+                      ],
+                    )
+                  : null,
+            ),
           ],
         ),
       ),

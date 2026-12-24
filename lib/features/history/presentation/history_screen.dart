@@ -25,6 +25,8 @@ import '../../deload/presentation/deload_widgets.dart';
 import '../../workout/presentation/workout_providers.dart';
 import 'history_providers.dart';
 import 'past_workout_screen.dart';
+import '../../../core/widgets/appear.dart';
+import '../../../core/theme/app_motion.dart';
 
 /// How many sessions the history reads at a time. It read every one ever,
 /// and again for every set ticked off (DECISIONS 286).
@@ -188,105 +190,107 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     Formatters formatters, {
     required int shown,
     required DateTime? day,
-  }) => history.when(
-    loading: () => const Center(child: CircularProgressIndicator()),
-    error: (error, _) => ErrorState(
-      error: error,
-      onRetry: () => ref.invalidate(workoutHistoryProvider),
-    ),
-    data: (all) {
-      // A workout inside its undo window is hidden, not gone.
-      final older = day == null && all.length > shown;
-      final workouts = all
-          .take(day == null ? shown : all.length)
-          .where((w) => !pending.contains(w.workout.id))
-          .toList();
+  }) => Arriving(
+    child: history.when(
+      loading: () => const PageLoading(),
+      error: (error, _) => ErrorState(
+        error: error,
+        onRetry: () => ref.invalidate(workoutHistoryProvider),
+      ),
+      data: (all) {
+        // A workout inside its undo window is hidden, not gone.
+        final older = day == null && all.length > shown;
+        final workouts = all
+            .take(day == null ? shown : all.length)
+            .where((w) => !pending.contains(w.workout.id))
+            .toList();
 
-      if (workouts.isEmpty) {
-        return EmptyState(
-          icon: Icons.history,
-          title: 'Nog geen workouts',
-          message:
-              'Zodra je een sessie afrondt, verschijnt ze hier. Een '
-              'eerdere voeg je toe met de + bovenaan.',
-          actionLabel: 'Naar routines',
-          onAction: () => context.go(Routes.train),
-        );
-      }
+        if (workouts.isEmpty) {
+          return EmptyState(
+            icon: Icons.history,
+            title: 'Nog geen workouts',
+            message:
+                'Zodra je een sessie afrondt, verschijnt ze hier. Een '
+                'eerdere voeg je toe met de + bovenaan.',
+            actionLabel: 'Naar routines',
+            onAction: () => context.go(Routes.train),
+          );
+        }
 
-      return ListView(
-        // Clear of the system's bar at the bottom: a list given its own
-        // padding no longer adds it (DECISIONS 293).
-        padding: EdgeInsets.only(
-          bottom: 32 + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          SmoothHeight(
-            child: Settled<DateTime>(
-              wanted: _month,
-              needs: (ref, month) => [
-                ref.watch(workoutsInMonthProvider(month.year, month.month)),
-              ],
-              builder: (context, ref, month) => MonthCalendar(
-                month: month,
-                today: trainingDay(DateTime.now()),
-                marks: _trained(
-                  ref
-                          .watch(
-                            workoutsInMonthProvider(month.year, month.month),
-                          )
-                          .value ??
-                      const [],
-                ),
-                markLabel: 'getraind',
-                selected: _day,
-                onSelect: (day) =>
-                    setState(() => _day = _day == day ? null : day),
-                onPrevious: () =>
-                    _goToMonth(DateTime(_month.year, _month.month - 1)),
-                onNext: () =>
-                    _goToMonth(DateTime(_month.year, _month.month + 1)),
-              ),
-            ),
+        return ListView(
+          // Clear of the system's bar at the bottom: a list given its own
+          // padding no longer adds it (DECISIONS 293).
+          padding: EdgeInsets.only(
+            bottom: 32 + MediaQuery.paddingOf(context).bottom,
           ),
-          if (day != null)
-            ..._group(
-              Formatters.relativeDay(day, now: trainingDay(DateTime.now())),
-              [
-                for (final w in workouts)
-                  if (_isOn(day, w.workout.startedAt)) w,
-              ],
-              formatters,
-              action: TextButton(
-                onPressed: () => setState(() => _day = null),
-                child: const Text('Alles'),
-              ),
-            )
-          else
-            for (final (start, week) in _perWeek(workouts))
-              ..._group(
-                _weekName(start),
-                week,
-                formatters,
-                // The oldest week of a page may go on below it.
-                counted: !older || week.last != workouts.last,
-              ),
-          if (older)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.lg,
-                AppSpacing.md,
-                0,
-              ),
-              child: OutlinedButton(
-                onPressed: () => setState(() => _shown += kHistoryPage),
-                child: const Text('Oudere trainingen tonen'),
+          children: [
+            SmoothHeight(
+              child: Settled<DateTime>(
+                wanted: _month,
+                needs: (ref, month) => [
+                  ref.watch(workoutsInMonthProvider(month.year, month.month)),
+                ],
+                builder: (context, ref, month) => MonthCalendar(
+                  month: month,
+                  today: trainingDay(DateTime.now()),
+                  marks: _trained(
+                    ref
+                            .watch(
+                              workoutsInMonthProvider(month.year, month.month),
+                            )
+                            .value ??
+                        const [],
+                  ),
+                  markLabel: 'getraind',
+                  selected: _day,
+                  onSelect: (day) =>
+                      setState(() => _day = _day == day ? null : day),
+                  onPrevious: () =>
+                      _goToMonth(DateTime(_month.year, _month.month - 1)),
+                  onNext: () =>
+                      _goToMonth(DateTime(_month.year, _month.month + 1)),
+                ),
               ),
             ),
-        ],
-      );
-    },
+            if (day != null)
+              ..._group(
+                Formatters.relativeDay(day, now: trainingDay(DateTime.now())),
+                [
+                  for (final w in workouts)
+                    if (_isOn(day, w.workout.startedAt)) w,
+                ],
+                formatters,
+                action: TextButton(
+                  onPressed: () => setState(() => _day = null),
+                  child: const Text('Alles'),
+                ),
+              )
+            else
+              for (final (start, week) in _perWeek(workouts))
+                ..._group(
+                  _weekName(start),
+                  week,
+                  formatters,
+                  // The oldest week of a page may go on below it.
+                  counted: !older || week.last != workouts.last,
+                ),
+            if (older)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  0,
+                ),
+                child: OutlinedButton(
+                  onPressed: () => setState(() => _shown += kHistoryPage),
+                  child: const Text('Oudere trainingen tonen'),
+                ),
+              ),
+          ],
+        );
+      },
+    ),
   );
 
   /// The sessions, newest first, a list per week.
@@ -347,89 +351,94 @@ class _SearchResults extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingWorkoutDeletionsProvider);
-    return ref
-        .watch(historySearchProvider(query))
-        .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => ErrorState(
-            error: error,
-            onRetry: () {
-              ref.invalidate(workoutHistoryProvider);
-              ref.invalidate(loggedExerciseTextsProvider);
-            },
-          ),
-          data: (found) {
-            final hits = [
-              for (final hit in found)
-                if (!pending.contains(hit.summary.workout.id)) hit,
-            ];
-            if (hits.isEmpty) {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Center(
-                  child: Text(
-                    'Niets gevonden voor "$query".',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    return Arriving(
+      child: ref
+          .watch(historySearchProvider(query))
+          .when(
+            loading: () => const PageLoading(),
+            error: (error, _) => ErrorState(
+              error: error,
+              onRetry: () {
+                ref.invalidate(workoutHistoryProvider);
+                ref.invalidate(loggedExerciseTextsProvider);
+              },
+            ),
+            data: (found) {
+              final hits = [
+                for (final hit in found)
+                  if (!pending.contains(hit.summary.workout.id)) hit,
+              ];
+              if (hits.isEmpty) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Center(
+                    child: Text(
+                      'Niets gevonden voor "$query".',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-              );
-            }
-            final theme = Theme.of(context);
-            // Built as you scroll: a common word finds hundreds of them.
-            return CustomScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverToBoxAdapter(
-                  child: SectionHeader(
-                    'Gevonden',
-                    note: Formatters.amount(
-                      hits.length,
-                      'training',
-                      'trainingen',
+                );
+              }
+              final theme = Theme.of(context);
+              // Built as you scroll: a common word finds hundreds of them.
+              return CustomScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: SectionHeader(
+                      'Gevonden',
+                      note: Formatters.amount(
+                        hits.length,
+                        'training',
+                        'trainingen',
+                      ),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.xl,
+                        AppSpacing.md,
+                        AppSpacing.xl,
+                        AppSpacing.sm,
+                      ),
                     ),
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.xl,
+                  ),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
                       AppSpacing.md,
-                      AppSpacing.xl,
-                      AppSpacing.sm,
+                      0,
+                      AppSpacing.md,
+                      AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
                     ),
-                  ),
-                ),
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    0,
-                    AppSpacing.md,
-                    AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
-                  ),
-                  sliver: DecoratedSliver(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                      boxShadow: AppColors.cardShadowOf(context),
-                    ),
-                    sliver: SliverList.separated(
-                      itemCount: hits.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, index) => Material(
-                        type: MaterialType.transparency,
-                        child: _WorkoutTile(
-                          key: ValueKey(hits[index].summary.workout.id),
-                          summary: hits[index].summary,
-                          formatters: formatters,
-                          found: hits[index].reasons.join(', '),
+                    sliver: DecoratedSliver(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusLg,
+                        ),
+                        boxShadow: AppColors.cardShadowOf(context),
+                      ),
+                      sliver: SliverList.separated(
+                        itemCount: hits.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) => Material(
+                          type: MaterialType.transparency,
+                          child: _WorkoutTile(
+                            key: ValueKey(hits[index].summary.workout.id),
+                            summary: hits[index].summary,
+                            formatters: formatters,
+                            found: hits[index].reasons.join(', '),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            );
-          },
-        );
+                ],
+              );
+            },
+          ),
+    );
   }
 }
 
@@ -538,6 +547,7 @@ class _WorkoutTile extends ConsumerWidget {
               ),
             ],
             PopupMenuButton<String>(
+              popUpAnimationStyle: AppMotion.popup,
               icon: Icon(
                 Icons.more_vert,
                 color: theme.colorScheme.onSurfaceVariant,

@@ -12,6 +12,8 @@ import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
 import 'supplement_providers.dart';
+import '../../../core/widgets/appear.dart';
+import '../../../core/theme/app_motion.dart';
 
 /// One supplement followed up: the last thirty days, how faithfully, how
 /// long the stock lasts, and when you took it (DECISIONS 316).
@@ -36,6 +38,7 @@ class SupplementDetailScreen extends ConsumerWidget {
                   context.push(Routes.supplementEdit(supplementId)),
             ),
             PopupMenuButton<String>(
+              popUpAnimationStyle: AppMotion.popup,
               onSelected: (value) => _menu(context, ref, supplement, value),
               itemBuilder: (context) => [
                 PopupMenuItem(
@@ -57,20 +60,22 @@ class SupplementDetailScreen extends ConsumerWidget {
           ],
         ],
       ),
-      body: async.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(supplementProvider(supplementId)),
+      body: Arriving(
+        child: async.when(
+          skipLoadingOnReload: true,
+          loading: () => const PageLoading(),
+          error: (error, _) => ErrorState(
+            error: error,
+            onRetry: () => ref.invalidate(supplementProvider(supplementId)),
+          ),
+          data: (supplement) => supplement == null
+              ? const EmptyState(
+                  icon: Icons.help_outline,
+                  title: 'Supplement niet gevonden',
+                  message: 'Het bestaat niet meer.',
+                )
+              : _Body(supplement: supplement),
         ),
-        data: (supplement) => supplement == null
-            ? const EmptyState(
-                icon: Icons.help_outline,
-                title: 'Supplement niet gevonden',
-                message: 'Het bestaat niet meer.',
-              )
-            : _Body(supplement: supplement),
       ),
     );
   }
@@ -117,16 +122,19 @@ class _Body extends ConsumerWidget {
             style: theme.textTheme.bodyMedium?.copyWith(color: muted),
           ),
         ),
-        if (supplement.row.paused)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.md),
-            child: InfoBanner(
-              icon: Icons.pause_circle_outline,
-              message:
-                  'Gepauzeerd. Het staat niet bij Vandaag en er komt geen '
-                  'melding, tot je het weer neemt.',
-            ),
-          ),
+        Reveal(
+          child: supplement.row.paused
+              ? Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.md),
+                  child: InfoBanner(
+                    icon: Icons.pause_circle_outline,
+                    message:
+                        'Gepauzeerd. Het staat niet bij Vandaag en er komt geen '
+                        'melding, tot je het weer neemt.',
+                  ),
+                )
+              : null,
+        ),
         if (note != null && note.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -333,30 +341,39 @@ class _StockCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (stock == null)
-            Text(
-              'Je houdt geen voorraad bij. Vul in wat je in huis hebt, en '
-              'FitLog zegt wanneer het bijna op is.',
-              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-            )
-          else ...[
-            Text(
-              left == null
-                  ? 'Nog ${supplement.unit.amount(stock)}'
-                  : 'Nog ${supplement.unit.amount(stock)}, '
-                        '${left == 1 ? '1 dag' : '$left dagen'}',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: left != null && left <= kLowStockDays
-                    ? AppColors.recordOf(context)
-                    : null,
-              ),
-            ),
-            if (left != null)
-              Text(
-                'Op rond ${_date(DateTime(today.year, today.month, today.day + left))}',
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
-              ),
-          ],
+          Swap(
+            shown: stock == null,
+            child: stock == null
+                ? Text(
+                    'Je houdt geen voorraad bij. Vul in wat je in huis hebt, en '
+                    'FitLog zegt wanneer het bijna op is.',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        left == null
+                            ? 'Nog ${supplement.unit.amount(stock)}'
+                            : 'Nog ${supplement.unit.amount(stock)}, '
+                                  '${left == 1 ? '1 dag' : '$left dagen'}',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: left != null && left <= kLowStockDays
+                              ? AppColors.recordOf(context)
+                              : null,
+                        ),
+                      ),
+                      if (left != null)
+                        Text(
+                          'Op rond ${_date(DateTime(today.year, today.month, today.day + left))}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: muted,
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
           const SizedBox(height: AppSpacing.sm),
           Align(
             alignment: Alignment.centerLeft,

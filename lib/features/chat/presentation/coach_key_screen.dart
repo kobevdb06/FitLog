@@ -12,6 +12,7 @@ import '../../../routing/routes.dart';
 import '../data/ai_client.dart';
 import '../data/links.dart';
 import 'chat_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Switching the coach on, a step at a time: what it is and what it costs
 /// you, fetching a free key from Google, pasting it - tested before it is
@@ -455,16 +456,19 @@ class _Paste extends StatelessWidget {
             ),
           ],
         ),
-        if (failure != null)
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Text(
-              failure!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: AppColors.dangerOf(context),
-              ),
-            ),
-          ),
+        Reveal(
+          child: failure != null
+              ? Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Text(
+                    failure!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.dangerOf(context),
+                    ),
+                  ),
+                )
+              : null,
+        ),
       ],
     );
   }

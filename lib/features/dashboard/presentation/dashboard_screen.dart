@@ -16,6 +16,8 @@ import '../../prompts/presentation/year_card.dart';
 import 'start_days.dart';
 import 'start_rows.dart';
 import 'start_today.dart';
+import 'today_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The Start tab: your week, what today is for, and the rest of your day.
 ///
@@ -34,32 +36,37 @@ class DashboardScreen extends ConsumerWidget {
         // A column that is always built, not a list that builds what is in
         // view: scrolled down, a list lets go of what is above it, and the
         // page jumps on the way back up while that loads again.
-        child: SingleChildScrollView(
-          padding: EdgeInsets.only(
-            bottom: AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  kPageInset,
-                  AppSpacing.xl,
-                  kPageInset,
-                  AppSpacing.md,
+        child: Arriving(
+          child: !ref.watch(startReadyProvider)
+              ? const StillComing(child: SizedBox.expand())
+              : SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                    bottom:
+                        AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          kPageInset,
+                          AppSpacing.xl,
+                          kPageInset,
+                          AppSpacing.md,
+                        ),
+                        child: _Greeting(name: profile?.displayName),
+                      ),
+                      const StartDays(),
+                      const _BackupReminderBanner(),
+                      const DeloadBanner(),
+                      const DeloadSuggestionCard(),
+                      const SizedBox(height: AppSpacing.xl),
+                      const StartToday(),
+                      const YearCard(),
+                      const StartRows(),
+                    ],
+                  ),
                 ),
-                child: _Greeting(name: profile?.displayName),
-              ),
-              const StartDays(),
-              const _BackupReminderBanner(),
-              const DeloadBanner(),
-              const DeloadSuggestionCard(),
-              const SizedBox(height: AppSpacing.xl),
-              const StartToday(),
-              const YearCard(),
-              const StartRows(),
-            ],
-          ),
         ),
       ),
     );
@@ -104,37 +111,39 @@ class _BackupReminderBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reminder = ref.watch(backupReminderProvider);
-    if (reminder == BackupReminder.none) return const SizedBox.shrink();
+    if (reminder == BackupReminder.none) return const Reveal(child: null);
     final last = ref.watch(lastBackupAtProvider);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        0,
-      ),
-      child: AppCard(
-        padding: EdgeInsets.zero,
-        child: LooseRow(
-          inset: AppSpacing.md,
-          leading: Icon(
-            Icons.backup_outlined,
-            size: 22,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+    return Reveal(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          0,
+        ),
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          child: LooseRow(
+            inset: AppSpacing.md,
+            leading: Icon(
+              Icons.backup_outlined,
+              size: 22,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            title: reminder == BackupReminder.never
+                ? 'Nog geen back-up'
+                : 'Je back-up is '
+                      '${Formatters.daysAgoWords(calendarDays(last!, DateTime.now()))}',
+            // The first one asked for in so many words: it is what is left
+            // when Android loses the keys and the twelve words are gone too
+            // (DECISIONS 241).
+            subtitle: reminder == BackupReminder.never
+                ? 'Alles staat alleen op dit toestel. Zonder back-up is het '
+                      'weg als je gsm stuk of kwijt raakt.'
+                : 'Alles staat alleen op dit toestel.',
+            trailing: const RowArrow(),
+            onTap: () => context.push(Routes.settingsBackup),
           ),
-          title: reminder == BackupReminder.never
-              ? 'Nog geen back-up'
-              : 'Je back-up is '
-                    '${Formatters.daysAgoWords(calendarDays(last!, DateTime.now()))}',
-          // The first one asked for in so many words: it is what is left
-          // when Android loses the keys and the twelve words are gone too
-          // (DECISIONS 241).
-          subtitle: reminder == BackupReminder.never
-              ? 'Alles staat alleen op dit toestel. Zonder back-up is het '
-                    'weg als je gsm stuk of kwijt raakt.'
-              : 'Alles staat alleen op dit toestel.',
-          trailing: const RowArrow(),
-          onTap: () => context.push(Routes.settingsBackup),
         ),
       ),
     );

@@ -423,12 +423,62 @@ final class VitalsForWeekFamily extends $Family
   String toString() => r'vitalsForWeekProvider';
 }
 
+/// The finished sets the estimate counts from, with the body weight that
+/// stands in for bodyweight work. Absent, a stand-in figure does.
+
+@ProviderFor(trainedSets)
+final trainedSetsProvider = TrainedSetsProvider._();
+
+/// The finished sets the estimate counts from, with the body weight that
+/// stands in for bodyweight work. Absent, a stand-in figure does.
+
+final class TrainedSetsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<({double? bodyWeightKg, List<RecoverySet> sets})>,
+          ({double? bodyWeightKg, List<RecoverySet> sets}),
+          Stream<({double? bodyWeightKg, List<RecoverySet> sets})>
+        >
+    with
+        $FutureModifier<({double? bodyWeightKg, List<RecoverySet> sets})>,
+        $StreamProvider<({double? bodyWeightKg, List<RecoverySet> sets})> {
+  /// The finished sets the estimate counts from, with the body weight that
+  /// stands in for bodyweight work. Absent, a stand-in figure does.
+  TrainedSetsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'trainedSetsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$trainedSetsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<({double? bodyWeightKg, List<RecoverySet> sets})>
+  $createElement($ProviderPointer pointer) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<({double? bodyWeightKg, List<RecoverySet> sets})> create(Ref ref) {
+    return trainedSets(ref);
+  }
+}
+
+String _$trainedSetsHash() => r'd91ae823d75d6ae29f1acef9b7b3f39e29444148';
+
 /// One estimate per muscle group, newest session first.
 ///
 /// A stream rather than a future: finishing a workout, editing a set and
-/// rating a session all change the answer, and drift re-runs the query when
-/// the tables behind it change. So does saying how a muscle feels: the
-/// answers are watched here, and a new one rebuilds the estimate.
+/// rating a session all change the answer. So does saying how a muscle feels:
+/// the answers are watched here, and a new one makes the estimate again.
+///
+/// It waits for all of them. Each that came in by itself had the sets of
+/// weeks read again, six times over when the app opened (DECISIONS 379).
 
 @ProviderFor(recoveryEstimates)
 final recoveryEstimatesProvider = RecoveryEstimatesProvider._();
@@ -436,9 +486,11 @@ final recoveryEstimatesProvider = RecoveryEstimatesProvider._();
 /// One estimate per muscle group, newest session first.
 ///
 /// A stream rather than a future: finishing a workout, editing a set and
-/// rating a session all change the answer, and drift re-runs the query when
-/// the tables behind it change. So does saying how a muscle feels: the
-/// answers are watched here, and a new one rebuilds the estimate.
+/// rating a session all change the answer. So does saying how a muscle feels:
+/// the answers are watched here, and a new one makes the estimate again.
+///
+/// It waits for all of them. Each that came in by itself had the sets of
+/// weeks read again, six times over when the app opened (DECISIONS 379).
 
 final class RecoveryEstimatesProvider
     extends
@@ -453,9 +505,11 @@ final class RecoveryEstimatesProvider
   /// One estimate per muscle group, newest session first.
   ///
   /// A stream rather than a future: finishing a workout, editing a set and
-  /// rating a session all change the answer, and drift re-runs the query when
-  /// the tables behind it change. So does saying how a muscle feels: the
-  /// answers are watched here, and a new one rebuilds the estimate.
+  /// rating a session all change the answer. So does saying how a muscle feels:
+  /// the answers are watched here, and a new one makes the estimate again.
+  ///
+  /// It waits for all of them. Each that came in by itself had the sets of
+  /// weeks read again, six times over when the app opened (DECISIONS 379).
   RecoveryEstimatesProvider._()
     : super(
         from: null,
@@ -482,7 +536,7 @@ final class RecoveryEstimatesProvider
   }
 }
 
-String _$recoveryEstimatesHash() => r'747babe877dc67902d56977a536c213789a3c10b';
+String _$recoveryEstimatesHash() => r'8c15f4d896d72da02485b8b0ea38c03f608d5f87';
 
 /// The muscles one particular session left behind.
 ///

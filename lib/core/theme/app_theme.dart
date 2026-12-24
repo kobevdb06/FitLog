@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'app_spacing.dart';
+import 'app_motion.dart';
 
 /// Builds the light and dark [ThemeData]. Dark is the default.
 abstract final class AppTheme {
@@ -129,6 +130,9 @@ abstract final class AppTheme {
         ),
       ),
       dividerTheme: DividerThemeData(color: outline, space: 1, thickness: 1),
+      expansionTileTheme: const ExpansionTileThemeData(
+        expansionAnimationStyle: AppMotion.unfold,
+      ),
       popupMenuTheme: PopupMenuThemeData(
         color: menu,
         surfaceTintColor: Colors.transparent,

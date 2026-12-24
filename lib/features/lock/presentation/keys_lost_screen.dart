@@ -10,6 +10,7 @@ import '../../../core/widgets/common.dart';
 import 'start_over.dart';
 import '../../../core/security/screen_guard.dart';
 import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The keys are gone, or Android will not hand them over, while the data is
 /// still on this device. The twelve words open it again (DECISIONS 241).
@@ -121,14 +122,22 @@ class _KeysLostScreenState extends ConsumerState<KeysLostScreen> {
                     if (_error != null) setState(() => _error = null);
                   },
                 ),
-                if (_error != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  InfoBanner(
-                    message: _error!,
-                    icon: Icons.error_outline,
-                    color: theme.colorScheme.error,
-                  ),
-                ],
+                Reveal(
+                  child: _error != null
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: AppSpacing.md),
+                            InfoBanner(
+                              message: _error!,
+                              icon: Icons.error_outline,
+                              color: theme.colorScheme.error,
+                            ),
+                          ],
+                        )
+                      : null,
+                ),
                 const SizedBox(height: AppSpacing.lg),
                 FilledButton(
                   onPressed: _busy ? null : _open,
@@ -149,17 +158,25 @@ class _KeysLostScreenState extends ConsumerState<KeysLostScreen> {
                       '.fitlog-bestand), begin dan opnieuw en zet ze terug bij '
                       'Profiel, Back-up.',
                 ),
-              if (unreadable) ...[
-                const SizedBox(height: AppSpacing.md),
-                OutlinedButton(
-                  onPressed: _busy
-                      ? null
-                      : () => ref
-                            .read(appControllerProvider.notifier)
-                            .initialise(),
-                  child: const Text('Opnieuw proberen'),
-                ),
-              ],
+              Reveal(
+                child: unreadable
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: AppSpacing.md),
+                          OutlinedButton(
+                            onPressed: _busy
+                                ? null
+                                : () => ref
+                                      .read(appControllerProvider.notifier)
+                                      .initialise(),
+                            child: const Text('Opnieuw proberen'),
+                          ),
+                        ],
+                      )
+                    : null,
+              ),
               const SizedBox(height: AppSpacing.lg),
               TextButton(
                 onPressed: _busy ? null : () => confirmStartOver(context, ref),

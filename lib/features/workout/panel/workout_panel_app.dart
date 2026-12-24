@@ -10,6 +10,7 @@ import 'coach_panel.dart';
 import 'edit_panel.dart';
 import 'panel_bridge.dart';
 import 'panel_set.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The panel over another app, from a button in the workout notification.
 ///
@@ -142,7 +143,7 @@ class _WorkoutPanelAppState extends State<WorkoutPanelApp> {
     if (state == null) {
       return const Padding(
         padding: EdgeInsets.all(AppSpacing.lg),
-        child: Center(child: CircularProgressIndicator()),
+        child: PageLoading(),
       );
     }
     final set = state.set;

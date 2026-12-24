@@ -27,6 +27,7 @@ import '../../workout/presentation/pr_attempt_screen.dart';
 import 'custom_exercise_screen.dart';
 import 'exercise_providers.dart';
 import 'machines.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The eight the app comes with, for the moment the list of your own has not
 /// arrived yet.
@@ -156,6 +157,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
                   icon: const Icon(Icons.edit_outlined),
                 ),
               PopupMenuButton<String>(
+                popUpAnimationStyle: AppMotion.popup,
                 onSelected: (value) {
                   if (value == 'category') _changeCategory(context, ref, row);
                 },
@@ -176,33 +178,35 @@ class ExerciseDetailScreen extends ConsumerWidget {
             names: ['Info', 'Geschiedenis', 'Grafieken', 'Records'],
           ),
         ),
-        body: exercise.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => ErrorState(
-            error: error,
-            onRetry: () => ref.invalidate(exerciseByIdProvider(exerciseId)),
-          ),
-          data: (row) {
-            if (row == null) {
-              return const EmptyState(
-                icon: Icons.help_outline,
-                title: 'Oefening niet gevonden',
-                message: 'Deze oefening bestaat niet meer.',
-              );
-            }
+        body: Arriving(
+          child: exercise.when(
+            loading: () => const PageLoading(),
+            error: (error, _) => ErrorState(
+              error: error,
+              onRetry: () => ref.invalidate(exerciseByIdProvider(exerciseId)),
+            ),
+            data: (row) {
+              if (row == null) {
+                return const EmptyState(
+                  icon: Icons.help_outline,
+                  title: 'Oefening niet gevonden',
+                  message: 'Deze oefening bestaat niet meer.',
+                );
+              }
 
-            return TabBarView(
-              children: [
-                _InfoTab(exercise: row),
-                _HistoryTab(exerciseId: exerciseId),
-                _ChartsTab(
-                  exerciseId: exerciseId,
-                  category: ExerciseCategory.fromWire(row.category),
-                ),
-                _RecordsTab(exercise: row),
-              ],
-            );
-          },
+              return TabBarView(
+                children: [
+                  _InfoTab(exercise: row),
+                  _HistoryTab(exerciseId: exerciseId),
+                  _ChartsTab(
+                    exerciseId: exerciseId,
+                    category: ExerciseCategory.fromWire(row.category),
+                  ),
+                  _RecordsTab(exercise: row),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -340,54 +344,56 @@ class _PlateauMark extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final found = ref.watch(exercisePlateauProvider(exerciseId));
-    if (found == null) return const SizedBox.shrink();
+    if (found == null) return const Reveal(child: null);
     final theme = Theme.of(context);
     final weeks = found.plateau.weeksAt(DateTime.now());
     final step = found.step;
 
-    return InkWell(
-      onTap: () {
-        final tabs = DefaultTabController.of(context);
-        if (AppMotion.reduced(context)) {
-          tabs.index = ExerciseDetailScreen.chartsTab;
-        } else {
-          tabs.animateTo(
-            ExerciseDetailScreen.chartsTab,
-            duration: AppMotion.move,
-            curve: AppMotion.moveCurve,
-          );
-        }
-      },
-      child: Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.xs),
-        child: Row(
-          children: [
-            Icon(
-              step != null
-                  ? Icons.check
-                  : found.plateau.isFalling
-                  ? Icons.trending_down
-                  : Icons.trending_flat,
-              size: 14,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Text(
-              step != null
-                  ? 'Je pakt het aan'
-                  : found.plateau.isFalling
-                  ? 'Zakt al $weeks ${weeks == 1 ? 'week' : 'weken'}'
-                  : 'Staat $weeks weken stil',
-              style: theme.textTheme.labelSmall?.copyWith(
+    return Reveal(
+      child: InkWell(
+        onTap: () {
+          final tabs = DefaultTabController.of(context);
+          if (AppMotion.reduced(context)) {
+            tabs.index = ExerciseDetailScreen.chartsTab;
+          } else {
+            tabs.animateTo(
+              ExerciseDetailScreen.chartsTab,
+              duration: AppMotion.move,
+              curve: AppMotion.moveCurve,
+            );
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xs),
+          child: Row(
+            children: [
+              Icon(
+                step != null
+                    ? Icons.check
+                    : found.plateau.isFalling
+                    ? Icons.trending_down
+                    : Icons.trending_flat,
+                size: 14,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              size: 14,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ],
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                step != null
+                    ? 'Je pakt het aan'
+                    : found.plateau.isFalling
+                    ? 'Zakt al $weeks ${weeks == 1 ? 'week' : 'weken'}'
+                    : 'Staat $weeks weken stil',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: 14,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -404,38 +410,42 @@ class _Machines extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final machines =
         ref.watch(exerciseMachinesProvider(exercise.id)).value ?? const [];
-    if (machines.isEmpty && !exercise.isOnStack) return const SizedBox.shrink();
+    if (machines.isEmpty && !exercise.isOnStack) {
+      return const Reveal(child: null);
+    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader(
-          'Toestellen',
-          padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
-        ),
-        AppCard(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final machine in machines)
-                LooseRow(
-                  title: machine.name,
-                  subtitle: machineSetup(machine, exercise),
-                  trailing: const RowArrow(),
-                  inset: AppSpacing.lg,
-                  onTap: () => editMachine(
-                    context,
-                    ref,
-                    exercise: exercise,
-                    machine: machine,
-                  ),
-                ),
-              NewMachineRow(onTap: () => _add(context, ref)),
-            ],
+    return Reveal(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeader(
+            'Toestellen',
+            padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
           ),
-        ),
-      ],
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final machine in machines)
+                  LooseRow(
+                    title: machine.name,
+                    subtitle: machineSetup(machine, exercise),
+                    trailing: const RowArrow(),
+                    inset: AppSpacing.lg,
+                    onTap: () => editMachine(
+                      context,
+                      ref,
+                      exercise: exercise,
+                      machine: machine,
+                    ),
+                  ),
+                NewMachineRow(onTap: () => _add(context, ref)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -459,58 +469,50 @@ class _HistoryTab extends ConsumerWidget {
     final sessions = ref.watch(exerciseSessionsProvider(exerciseId));
     final formatters = ref.watch(formattersProvider);
 
-    return sessions.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => ErrorState(
-        error: error,
-        onRetry: () => ref.invalidate(exerciseSessionsProvider(exerciseId)),
-      ),
-      data: (list) {
-        if (list.isEmpty) {
-          return const EmptyState(
-            icon: Icons.history,
-            title: 'Nog niet gedaan',
-            message: 'Zodra je deze oefening logt, zie je hier elke sessie.',
-          );
-        }
+    return Arriving(
+      child: sessions.when(
+        loading: () => const PageLoading(),
+        error: (error, _) => ErrorState(
+          error: error,
+          onRetry: () => ref.invalidate(exerciseSessionsProvider(exerciseId)),
+        ),
+        data: (list) {
+          if (list.isEmpty) {
+            return const EmptyState(
+              icon: Icons.history,
+              title: 'Nog niet gedaan',
+              message: 'Zodra je deze oefening logt, zie je hier elke sessie.',
+            );
+          }
 
-        return ListView.builder(
-          padding: _underButtonWide,
-          itemCount: list.length,
-          itemBuilder: (context, index) {
-            final session = list[index];
-            final stack = formatters.onPulley(session.workoutExercise.pulley);
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                0,
-                AppSpacing.md,
-                AppSpacing.sm,
-              ),
-              child: AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      Formatters.date(session.date),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    if (machineOf(
-                          session.machine,
-                          session.workoutExercise.pulley,
-                        )
-                        case final machine?)
+          return ListView.builder(
+            padding: _underButtonWide,
+            itemCount: list.length,
+            itemBuilder: (context, index) {
+              final session = list[index];
+              final stack = formatters.onPulley(session.workoutExercise.pulley);
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                ),
+                child: AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        machine,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                        Formatters.date(session.date),
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
-                    if (session.workoutExercise.notes != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child: Text(
-                          session.workoutExercise.notes!,
+                      if (machineOf(
+                            session.machine,
+                            session.workoutExercise.pulley,
+                          )
+                          case final machine?)
+                        Text(
+                          machine,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
                                 color: Theme.of(context)
@@ -518,46 +520,34 @@ class _HistoryTab extends ConsumerWidget {
                                     .onSurfaceVariant,
                               ),
                         ),
-                      ),
-                    const SizedBox(height: AppSpacing.sm),
-                    for (var i = 0; i < session.sets.length; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 26,
-                              child: Text(
-                                session.sets[i].isAttempt
-                                    ? 'PR'
-                                    : SetType.fromWire(session.sets[i].setType)
-                                              .marker ??
-                                          '${i + 1}',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
-                              ),
-                            ),
-                            Text(
-                              stack.setSummary(
-                                weightKg: session.sets[i].weightKg,
-                                reps: session.sets[i].reps,
-                                durationSeconds:
-                                    session.sets[i].durationSeconds,
-                                distanceM: session.sets[i].distanceM,
-                                rpe: session.sets[i].rpe,
-                              ),
-                            ),
-                            if (session.sets[i].isMissed)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  left: AppSpacing.sm,
+                      if (session.workoutExercise.notes != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xs),
+                          child: Text(
+                            session.workoutExercise.notes!,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
+                          ),
+                        ),
+                      const SizedBox(height: AppSpacing.sm),
+                      for (var i = 0; i < session.sets.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 26,
                                 child: Text(
-                                  AttemptAnswer.missed.label,
+                                  session.sets[i].isAttempt
+                                      ? 'PR'
+                                      : SetType.fromWire(
+                                              session.sets[i].setType,
+                                            ).marker ??
+                                            '${i + 1}',
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(
                                         color: Theme.of(context)
@@ -566,16 +556,42 @@ class _HistoryTab extends ConsumerWidget {
                                       ),
                                 ),
                               ),
-                          ],
+                              Text(
+                                stack.setSummary(
+                                  weightKg: session.sets[i].weightKg,
+                                  reps: session.sets[i].reps,
+                                  durationSeconds:
+                                      session.sets[i].durationSeconds,
+                                  distanceM: session.sets[i].distanceM,
+                                  rpe: session.sets[i].rpe,
+                                ),
+                              ),
+                              if (session.sets[i].isMissed)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    left: AppSpacing.sm,
+                                  ),
+                                  child: Text(
+                                    AttemptAnswer.missed.label,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
@@ -602,7 +618,7 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
     final formatters = ref.watch(formattersProvider);
 
     if (sessions == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const PageLoading();
     }
     if (sessions.isEmpty) {
       return const EmptyState(
@@ -649,26 +665,34 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
       padding: _underButtonWide,
       children: [
         StallCard(exerciseId: widget.exerciseId),
-        if (plateau != null) ...[
-          MomentAnswerCard(
-            moment: CoachMoment.plateau,
-            subject: MomentSubject.plateau(
-              plateau.exercise.id,
-              plateau.plateau.since,
-            ),
-            // Once you chose what to do, the coach need not think it over.
-            askNow: plateau.step == null,
-            about:
-                'mijn ${plateau.exercise.name} die '
-                '${plateau.plateau.isFalling ? 'zakt' : 'stilstaat'}',
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              0,
-              AppSpacing.md,
-              AppSpacing.md,
-            ),
-          ),
-        ],
+        Reveal(
+          child: plateau != null
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    MomentAnswerCard(
+                      moment: CoachMoment.plateau,
+                      subject: MomentSubject.plateau(
+                        plateau.exercise.id,
+                        plateau.plateau.since,
+                      ),
+                      // Once you chose what to do, the coach need not think it over.
+                      askNow: plateau.step == null,
+                      about:
+                          'mijn ${plateau.exercise.name} die '
+                          '${plateau.plateau.isFalling ? 'zakt' : 'stilstaat'}',
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        0,
+                        AppSpacing.md,
+                        AppSpacing.md,
+                      ),
+                    ),
+                  ],
+                )
+              : null,
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: kPageInset),
           child: Align(
@@ -735,21 +759,24 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
             onChanged: (range) => setState(() => _range = range),
           ),
         ),
-        if (best != null)
-          RowList(
-            children: [
-              LooseRow(
-                title: 'Beste',
-                subtitle: Formatters.date(best.at),
-                value: _format(metric, best.value, formatters),
-              ),
-              LooseRow(
-                title: 'Keer gedaan',
-                subtitle: 'Sinds ${Formatters.date(points.first.at)}',
-                value: '${points.length}',
-              ),
-            ],
-          ),
+        Reveal(
+          child: best != null
+              ? RowList(
+                  children: [
+                    LooseRow(
+                      title: 'Beste',
+                      subtitle: Formatters.date(best.at),
+                      value: _format(metric, best.value, formatters),
+                    ),
+                    LooseRow(
+                      title: 'Keer gedaan',
+                      subtitle: 'Sinds ${Formatters.date(points.first.at)}',
+                      value: '${points.length}',
+                    ),
+                  ],
+                )
+              : null,
+        ),
       ],
     );
   }
@@ -806,58 +833,60 @@ class _RecordsTab extends ConsumerWidget {
     final records = ref.watch(exerciseRecordsProvider(exercise.id));
     final formatters = ref.watch(formattersProvider);
 
-    return records.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => ErrorState(
-        error: error,
-        onRetry: () => ref.invalidate(exerciseRecordsProvider(exercise.id)),
-      ),
-      data: (list) {
-        if (list.isEmpty) {
-          return const EmptyState(
-            icon: Icons.emoji_events_outlined,
-            title: 'Nog geen records',
-            message:
-                'Je eerste afgevinkte set van deze oefening levert meteen '
-                'records op.',
-          );
-        }
+    return Arriving(
+      child: records.when(
+        loading: () => const PageLoading(),
+        error: (error, _) => ErrorState(
+          error: error,
+          onRetry: () => ref.invalidate(exerciseRecordsProvider(exercise.id)),
+        ),
+        data: (list) {
+          if (list.isEmpty) {
+            return const EmptyState(
+              icon: Icons.emoji_events_outlined,
+              title: 'Nog geen records',
+              message:
+                  'Je eerste afgevinkte set van deze oefening levert meteen '
+                  'records op.',
+            );
+          }
 
-        double? of(PrType type) =>
-            list.where((r) => r.recordType == type.wire).firstOrNull?.value;
-        final best = of(PrType.maxWeight);
-        // With help, less weight is the progress: a goal to grow towards
-        // says nothing there.
-        final hasGoal =
-            best != null &&
-            ExerciseCategory.fromWire(exercise.category) !=
-                ExerciseCategory.assistedBodyweight;
+          double? of(PrType type) =>
+              list.where((r) => r.recordType == type.wire).firstOrNull?.value;
+          final best = of(PrType.maxWeight);
+          // With help, less weight is the progress: a goal to grow towards
+          // says nothing there.
+          final hasGoal =
+              best != null &&
+              ExerciseCategory.fromWire(exercise.category) !=
+                  ExerciseCategory.assistedBodyweight;
 
-        return ListView(
-          padding: _underButtonWide,
-          children: [
-            if (hasGoal)
-              _Goal(
-                exercise: exercise,
-                bestKg: best,
-                estimateKg: of(PrType.est1rm),
-              ),
-            RowList(
-              lineAbove: hasGoal,
-              children: [
-                for (final record in list)
-                  LooseRow(
-                    title: PrType.fromWire(record.recordType).label,
-                    subtitle: Formatters.date(
-                      DateTime.fromMillisecondsSinceEpoch(record.achievedAt),
+          return ListView(
+            padding: _underButtonWide,
+            children: [
+              if (hasGoal)
+                _Goal(
+                  exercise: exercise,
+                  bestKg: best,
+                  estimateKg: of(PrType.est1rm),
+                ),
+              RowList(
+                lineAbove: hasGoal,
+                children: [
+                  for (final record in list)
+                    LooseRow(
+                      title: PrType.fromWire(record.recordType).label,
+                      subtitle: Formatters.date(
+                        DateTime.fromMillisecondsSinceEpoch(record.achievedAt),
+                      ),
+                      value: _value(record, formatters),
                     ),
-                    value: _value(record, formatters),
-                  ),
-              ],
-            ),
-          ],
-        );
-      },
+                ],
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -932,7 +961,7 @@ class _Goal extends ConsumerWidget {
               kPageInset,
               AppSpacing.lg,
             ),
-            child: LinearProgressIndicator(
+            child: MovingBar(
               value: (bestKg / goal).clamp(0.0, 1.0),
               minHeight: 4,
               borderRadius: BorderRadius.circular(2),

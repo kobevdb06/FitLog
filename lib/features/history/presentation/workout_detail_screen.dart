@@ -27,6 +27,8 @@ import '../../workout/presentation/pr_attempt_card.dart';
 import '../../workout/presentation/workout_providers.dart';
 import 'history_providers.dart';
 import 'history_screen.dart';
+import '../../../core/widgets/appear.dart';
+import '../../../core/theme/app_motion.dart';
 
 /// A finished session, with the sets still editable.
 class WorkoutDetailScreen extends ConsumerWidget {
@@ -60,6 +62,7 @@ class WorkoutDetailScreen extends ConsumerWidget {
         ),
         actions: [
           PopupMenuButton<String>(
+            popUpAnimationStyle: AppMotion.popup,
             onSelected: (value) => _onMenu(context, ref, value),
             itemBuilder: (context) => [
               menuItem(
@@ -88,111 +91,113 @@ class WorkoutDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: detail.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(workoutDetailProvider(workoutId)),
-        ),
-        data: (workout) {
-          if (workout == null) {
-            return const EmptyState(
-              icon: Icons.help_outline,
-              title: 'Workout niet gevonden',
-              message: 'Deze sessie is verwijderd.',
+      body: Arriving(
+        child: detail.when(
+          loading: () => const PageLoading(),
+          error: (error, _) => ErrorState(
+            error: error,
+            onRetry: () => ref.invalidate(workoutDetailProvider(workoutId)),
+          ),
+          data: (workout) {
+            if (workout == null) {
+              return const EmptyState(
+                icon: Icons.help_outline,
+                title: 'Workout niet gevonden',
+                message: 'Deze sessie is verwijderd.',
+              );
+            }
+
+            final theme = Theme.of(context);
+            final row = workout.workout;
+            final muted = theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             );
-          }
+            final notes = row.notes?.trim() ?? '';
+            final facts = [
+              if (row.avgHeartRate case final average?)
+                LooseRow(
+                  title: 'Hartslag',
+                  subtitle: switch (row.maxHeartRate) {
+                    final highest? => 'Gemiddeld, hoogste $highest',
+                    null => 'Gemiddeld',
+                  },
+                  value: '$average',
+                ),
+              if (notes.isNotEmpty) LooseRow(title: 'Notitie', subtitle: notes),
+            ];
 
-          final theme = Theme.of(context);
-          final row = workout.workout;
-          final muted = theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          );
-          final notes = row.notes?.trim() ?? '';
-          final facts = [
-            if (row.avgHeartRate case final average?)
-              LooseRow(
-                title: 'Hartslag',
-                subtitle: switch (row.maxHeartRate) {
-                  final highest? => 'Gemiddeld, hoogste $highest',
-                  null => 'Gemiddeld',
-                },
-                value: '$average',
+            return ListView(
+              padding: EdgeInsets.only(
+                bottom: AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
               ),
-            if (notes.isNotEmpty) LooseRow(title: 'Notitie', subtitle: notes),
-          ];
-
-          return ListView(
-            padding: EdgeInsets.only(
-              bottom: AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
-            ),
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: kPageInset),
-                child: Text(_when(row.startedAt), style: muted),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  kPageInset,
-                  AppSpacing.lg,
-                  kPageInset,
-                  AppSpacing.lg,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+                  child: Text(_when(row.startedAt), style: muted),
                 ),
-                child: StatRow(
-                  children: [
-                    StatTile(
-                      value: Formatters.durationWords(row.durationSeconds),
-                      label: 'Duur',
-                    ),
-                    StatTile(
-                      value: formatters.volume(row.totalVolumeKg),
-                      label: 'Volume',
-                    ),
-                    StatTile(value: '${row.totalSets}', label: 'Sets'),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    kPageInset,
+                    AppSpacing.lg,
+                    kPageInset,
+                    AppSpacing.lg,
+                  ),
+                  child: StatRow(
+                    children: [
+                      StatTile(
+                        value: Formatters.durationWords(row.durationSeconds),
+                        label: 'Duur',
+                      ),
+                      StatTile(
+                        value: formatters.volume(row.totalVolumeKg),
+                        label: 'Volume',
+                      ),
+                      StatTile(value: '${row.totalSets}', label: 'Sets'),
+                    ],
+                  ),
                 ),
-              ),
-              if (facts.isNotEmpty) RowList(lineAbove: true, children: facts),
-              const SizedBox(height: AppSpacing.sm),
-              MomentAnswerCard(
-                moment: CoachMoment.workout,
-                subject: workoutId,
-                about: 'mijn workout "${row.name}"',
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  0,
-                  AppSpacing.md,
-                  AppSpacing.sm,
+                if (facts.isNotEmpty) RowList(lineAbove: true, children: facts),
+                const SizedBox(height: AppSpacing.sm),
+                MomentAnswerCard(
+                  moment: CoachMoment.workout,
+                  subject: workoutId,
+                  about: 'mijn workout "${row.name}"',
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
                 ),
-              ),
-              for (final exercise in workout.exercises)
-                _ExerciseBlock(
-                  workoutId: workoutId,
-                  detail: exercise,
-                  formatters: formatters.onPulley(exercise.pulley),
-                  recordSetIds: recordSetIds,
+                for (final exercise in workout.exercises)
+                  _ExerciseBlock(
+                    workoutId: workoutId,
+                    detail: exercise,
+                    formatters: formatters.onPulley(exercise.pulley),
+                    recordSetIds: recordSetIds,
+                  ),
+                // Said once, instead of a pencil on every line.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    kPageInset,
+                    AppSpacing.xs,
+                    kPageInset,
+                    0,
+                  ),
+                  child: Text(
+                    'Tik op een set om ze te verbeteren, houd vast om ze te '
+                    'verwijderen.'
+                    '${workout.exercises.any((e) => e.hasAttempt) ? ' Bij een '
+                              'poging kies je daar gehaald of niet gehaald.' : ''}'
+                    '${row.avgHeartRate == null ? '' : ' Je hartslag is gemeten '
+                              'door je horloge, via Health Connect.'}',
+                    style: muted,
+                  ),
                 ),
-              // Said once, instead of a pencil on every line.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  kPageInset,
-                  AppSpacing.xs,
-                  kPageInset,
-                  0,
-                ),
-                child: Text(
-                  'Tik op een set om ze te verbeteren, houd vast om ze te '
-                  'verwijderen.'
-                  '${workout.exercises.any((e) => e.hasAttempt) ? ' Bij een '
-                            'poging kies je daar gehaald of niet gehaald.' : ''}'
-                  '${row.avgHeartRate == null ? '' : ' Je hartslag is gemeten '
-                            'door je horloge, via Health Connect.'}',
-                  style: muted,
-                ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

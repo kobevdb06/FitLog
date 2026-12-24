@@ -13,6 +13,8 @@ import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settled.dart';
 import '../../../routing/routes.dart';
 import 'progress_providers.dart';
+import '../../../core/widgets/appear.dart';
+import '../../../core/theme/app_motion.dart';
 
 enum _Sort {
   recent('Nieuwste eerst'),
@@ -45,6 +47,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
         title: const Text('Records'),
         actions: [
           PopupMenuButton<_Sort>(
+            popUpAnimationStyle: AppMotion.popup,
             tooltip: 'Volgorde',
             icon: const Icon(Icons.sort),
             onSelected: (value) => setState(() => _sort = value),
@@ -84,95 +87,97 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
       body: Settled<PrType?>(
         wanted: _type,
         needs: (ref, type) => [ref.watch(allRecordsProvider(type: type))],
-        builder: (context, ref, type) => ref
-            .watch(allRecordsProvider(type: type))
-            .when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => ErrorState(
-                error: error,
-                onRetry: () => ref.invalidate(allRecordsProvider),
-              ),
-              data: (list) {
-                if (list.isEmpty) {
-                  return EmptyState(
-                    icon: Icons.emoji_events_outlined,
-                    title: 'Nog geen records',
-                    message:
-                        'Elke afgevinkte set telt mee. Je eerste workout levert '
-                        'meteen records op.',
-                    actionLabel: 'Naar routines',
-                    onAction: () => context.go(Routes.train),
+        builder: (context, ref, type) => Arriving(
+          child: ref
+              .watch(allRecordsProvider(type: type))
+              .when(
+                loading: () => const PageLoading(),
+                error: (error, _) => ErrorState(
+                  error: error,
+                  onRetry: () => ref.invalidate(allRecordsProvider),
+                ),
+                data: (list) {
+                  if (list.isEmpty) {
+                    return EmptyState(
+                      icon: Icons.emoji_events_outlined,
+                      title: 'Nog geen records',
+                      message:
+                          'Elke afgevinkte set telt mee. Je eerste workout levert '
+                          'meteen records op.',
+                      actionLabel: 'Naar routines',
+                      onAction: () => context.go(Routes.train),
+                    );
+                  }
+
+                  final sorted = [...list];
+                  switch (_sort) {
+                    case _Sort.recent:
+                      sorted.sort(
+                        (a, b) =>
+                            b.record.achievedAt.compareTo(a.record.achievedAt),
+                      );
+                    case _Sort.exercise:
+                      sorted.sort(
+                        (a, b) => a.exercise.name.toLowerCase().compareTo(
+                          b.exercise.name.toLowerCase(),
+                        ),
+                      );
+                    case _Sort.value:
+                      // Kind by kind: 5000 metres is not more than 100 kilos
+                      // (DECISIONS 368).
+                      sorted.sort((a, b) {
+                        final kind = a.type.index.compareTo(b.type.index);
+                        return kind != 0
+                            ? kind
+                            : b.record.value.compareTo(a.record.value);
+                      });
+                  }
+
+                  // With the kinds under each other, each under its name.
+                  final rows = <Object>[
+                    for (final (index, record) in sorted.indexed) ...[
+                      if (_sort == _Sort.value &&
+                          type == null &&
+                          (index == 0 || sorted[index - 1].type != record.type))
+                        record.type,
+                      record,
+                    ],
+                  ];
+
+                  return ListView.builder(
+                    padding: EdgeInsets.only(
+                      top: AppSpacing.sm,
+                      bottom:
+                          AppSpacing.sm + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    itemCount: rows.length,
+                    itemBuilder: (context, index) {
+                      final row = rows[index];
+                      if (row is PrType) return SectionHeader(row.label);
+                      final record = row as RecordWithExercise;
+                      return ListTile(
+                        onTap: () => context.push(
+                          Routes.exerciseDetail(record.exercise.id),
+                        ),
+                        leading: ExerciseAvatar(
+                          exercise: record.exercise,
+                          size: 36,
+                        ),
+                        title: Text(record.exercise.name),
+                        subtitle: Text(
+                          '${record.type.label}, '
+                          '${_day(DateTime.fromMillisecondsSinceEpoch(record.record.achievedAt))}',
+                        ),
+                        trailing: Text(
+                          _value(record, formatters),
+                          style: rowValueStyle(context),
+                        ),
+                      );
+                    },
                   );
-                }
-
-                final sorted = [...list];
-                switch (_sort) {
-                  case _Sort.recent:
-                    sorted.sort(
-                      (a, b) =>
-                          b.record.achievedAt.compareTo(a.record.achievedAt),
-                    );
-                  case _Sort.exercise:
-                    sorted.sort(
-                      (a, b) => a.exercise.name.toLowerCase().compareTo(
-                        b.exercise.name.toLowerCase(),
-                      ),
-                    );
-                  case _Sort.value:
-                    // Kind by kind: 5000 metres is not more than 100 kilos
-                    // (DECISIONS 368).
-                    sorted.sort((a, b) {
-                      final kind = a.type.index.compareTo(b.type.index);
-                      return kind != 0
-                          ? kind
-                          : b.record.value.compareTo(a.record.value);
-                    });
-                }
-
-                // With the kinds under each other, each under its name.
-                final rows = <Object>[
-                  for (final (index, record) in sorted.indexed) ...[
-                    if (_sort == _Sort.value &&
-                        type == null &&
-                        (index == 0 || sorted[index - 1].type != record.type))
-                      record.type,
-                    record,
-                  ],
-                ];
-
-                return ListView.builder(
-                  padding: EdgeInsets.only(
-                    top: AppSpacing.sm,
-                    bottom:
-                        AppSpacing.sm + MediaQuery.paddingOf(context).bottom,
-                  ),
-                  itemCount: rows.length,
-                  itemBuilder: (context, index) {
-                    final row = rows[index];
-                    if (row is PrType) return SectionHeader(row.label);
-                    final record = row as RecordWithExercise;
-                    return ListTile(
-                      onTap: () => context.push(
-                        Routes.exerciseDetail(record.exercise.id),
-                      ),
-                      leading: ExerciseAvatar(
-                        exercise: record.exercise,
-                        size: 36,
-                      ),
-                      title: Text(record.exercise.name),
-                      subtitle: Text(
-                        '${record.type.label}, '
-                        '${_day(DateTime.fromMillisecondsSinceEpoch(record.record.achievedAt))}',
-                      ),
-                      trailing: Text(
-                        _value(record, formatters),
-                        style: rowValueStyle(context),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+                },
+              ),
+        ),
       ),
     );
   }

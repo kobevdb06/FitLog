@@ -13,6 +13,9 @@ import '../../exercises/presentation/exercise_providers.dart';
 import '../../history/presentation/history_providers.dart';
 import '../../plans/presentation/plan_providers.dart';
 import '../../routines/presentation/routine_providers.dart';
+import '../../deload/presentation/deload_providers.dart';
+import '../../supplements/presentation/supplement_providers.dart';
+import '../../workout/presentation/workout_providers.dart';
 import '../data/today_widget_sync.dart';
 import '../domain/today_plan.dart';
 
@@ -182,11 +185,42 @@ PlanToday? planToday(Ref ref) {
   );
 }
 
+/// Whether everything the top of Start is drawn from has answered once. Until
+/// then the page stays empty: an app that just opened said for a moment that
+/// you have no routines (DECISIONS 378).
+@riverpod
+bool startReady(Ref ref) {
+  bool there(AsyncValue<Object?> value) => value.hasValue || value.hasError;
+
+  final plan = ref.watch(runningPlanProvider);
+  final today = ref.watch(currentDayProvider);
+  final monday = DateTime(
+    today.year,
+    today.month,
+    today.day - (today.weekday - DateTime.monday),
+  );
+  return [
+    there(ref.watch(settingsProvider)),
+    there(ref.watch(userProfileProvider)),
+    there(ref.watch(activeWorkoutProvider)),
+    there(ref.watch(scheduledRoutinesProvider)),
+    there(ref.watch(favouriteRoutinesProvider)),
+    there(ref.watch(suggestedRoutineProvider)),
+    there(ref.watch(weekWorkoutsProvider(monday))),
+    there(ref.watch(currentDeloadProvider)),
+    there(ref.watch(supplementsProvider)),
+    there(plan),
+    if (plan.value case final running?) ...[
+      there(ref.watch(planSessionsProvider(running.id))),
+      there(ref.watch(planThisWeekProvider(running.id))),
+    ],
+  ].every((there) => there);
+}
+
 /// The three of them read as one answer.
 ///
-/// Each part arrives on its own and the card should not blink through three
-/// states while they do, so a part that is still loading counts as empty and
-/// the ladder simply falls through to the rung below until it lands.
+/// A part that is still loading counts as empty, so the ladder falls through
+/// to the rung below; the page waits for [startReady] before it shows any.
 @riverpod
 TodayPlan todayPlan(Ref ref) {
   ref.watch(currentDayProvider);

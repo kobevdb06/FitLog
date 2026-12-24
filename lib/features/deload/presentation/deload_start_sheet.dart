@@ -10,6 +10,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../data/deload_standing.dart';
 import 'deload_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Plans a deload: when it begins, how many days, and how much lighter -
 /// from the settings, changed here for this one time. [plan], [days] and
@@ -234,24 +235,27 @@ class _DeloadStartSheetState extends ConsumerState<_DeloadStartSheet> {
               ),
             ],
           ),
-          if (example != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: SizedBox(
-                width: double.infinity,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Zo wordt een training', style: muted),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      deloadExampleText(example, _plan, format),
-                      style: theme.textTheme.bodyMedium,
+          Reveal(
+            child: example != null
+                ? Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Zo wordt een training', style: muted),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            deloadExampleText(example, _plan, format),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            ),
+                  )
+                : null,
+          ),
           const SizedBox(height: AppSpacing.md),
           FilledButton(
             onPressed: _starting ? null : _start,

@@ -18,6 +18,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/exercise_image.dart';
 import 'exercise_providers.dart';
 import '../../../core/formatting/formatters.dart';
+import '../../../core/widgets/appear.dart';
 
 Future<void> showExercisePreview(
   BuildContext context, {
@@ -98,12 +99,20 @@ class _Preview extends StatelessWidget {
                 _MuscleChip(muscle: muscle, primary: false),
             ],
           ),
-          if (instructions != null && instructions.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Text('Uitvoering', style: theme.textTheme.titleSmall),
-            const SizedBox(height: AppSpacing.xs),
-            Text(instructions, style: theme.textTheme.bodyMedium),
-          ],
+          Reveal(
+            child: instructions != null && instructions.isNotEmpty
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: AppSpacing.lg),
+                      Text('Uitvoering', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(instructions, style: theme.textTheme.bodyMedium),
+                    ],
+                  )
+                : null,
+          ),
           if (onOpenFull != null) ...[
             const SizedBox(height: AppSpacing.lg),
             Align(

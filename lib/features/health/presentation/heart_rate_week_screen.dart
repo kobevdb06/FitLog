@@ -7,6 +7,7 @@ import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/week_navigator.dart';
 import 'health_providers.dart';
 import 'workout_heart_row.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Every session, a week at a time, with the heart rate a watch measured
 /// during it.
@@ -40,7 +41,7 @@ class _Workouts extends ConsumerWidget {
     final workouts = ref.watch(workoutsInWeekProvider(start)).value;
 
     if (workouts == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const PageLoading();
     }
     if (workouts.isEmpty) {
       return Center(

@@ -35,6 +35,7 @@ import 'coach_plan_parts.dart';
 import 'coach_session.dart';
 import 'drawer_row.dart';
 import 'thread_actions.dart';
+import '../../../core/widgets/appear.dart';
 
 /// [plans] are the schema's, for the Schema's list.
 Future<void> showCoachDrawer(
@@ -304,8 +305,16 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
             onLongPress: () => _folderActions(folder, inside.length),
           ),
         ),
-        if (open)
-          for (final thread in inside) tile(thread, inFolder: true),
+        Reveal(
+          child: open && inside.isNotEmpty
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final thread in inside) tile(thread, inFolder: true),
+                  ],
+                )
+              : null,
+        ),
       ];
     }
 

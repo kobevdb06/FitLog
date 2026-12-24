@@ -31,6 +31,7 @@ import '../../prompts/presentation/prompt_providers.dart';
 import '../../progress/presentation/recovery_view.dart';
 import 'workout_providers.dart';
 import 'after_workout_food.dart';
+import '../../../core/widgets/appear.dart';
 
 part 'workout_summary_screen.g.dart';
 
@@ -124,19 +125,21 @@ class WorkoutSummaryScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: detail.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => ErrorState(
-            error: error,
-            onRetry: () => ref.invalidate(finishedWorkoutProvider(workoutId)),
+        child: Arriving(
+          child: detail.when(
+            loading: () => const PageLoading(),
+            error: (error, _) => ErrorState(
+              error: error,
+              onRetry: () => ref.invalidate(finishedWorkoutProvider(workoutId)),
+            ),
+            data: (workout) => workout == null
+                ? const EmptyState(
+                    icon: Icons.help_outline,
+                    title: 'Workout niet gevonden',
+                    message: 'Deze sessie bestaat niet meer.',
+                  )
+                : _Summary(workout: workout),
           ),
-          data: (workout) => workout == null
-              ? const EmptyState(
-                  icon: Icons.help_outline,
-                  title: 'Workout niet gevonden',
-                  message: 'Deze sessie bestaat niet meer.',
-                )
-              : _Summary(workout: workout),
         ),
       ),
       bottomNavigationBar: SafeArea(

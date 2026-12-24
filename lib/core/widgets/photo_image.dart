@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../security/photo_crypto.dart';
+import 'appear.dart';
 
 /// A photo from the photo folder, opened with the database key before it is
 /// decoded: [Image.file] for a file that may be sealed (DECISIONS 257). A
@@ -72,5 +73,6 @@ Image photoImage(
   height: height,
   fit: fit,
   gaplessPlayback: gaplessPlayback,
+  frameBuilder: pictureIn,
   errorBuilder: errorBuilder,
 );

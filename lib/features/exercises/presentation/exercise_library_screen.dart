@@ -18,6 +18,7 @@ import 'custom_exercise_screen.dart';
 import 'exercise_preview_sheet.dart';
 import 'exercise_providers.dart';
 import '../../../core/formatting/formatters.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The exercise catalogue.
 ///
@@ -202,99 +203,109 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                       .read(exerciseFilterControllerProvider.notifier)
                       .setQuery,
                 ),
-                if (_showFilters) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  const _FilterChips(),
-                ],
+                Reveal(
+                  child: _showFilters
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            const SizedBox(height: AppSpacing.sm),
+                            const _FilterChips(),
+                          ],
+                        )
+                      : null,
+                ),
               ],
             ),
           ),
         ),
       ),
-      body: exercises.when(
-        // Every letter is another query: the list stays until it answers.
-        skipLoadingOnReload: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(filteredExercisesProvider),
-        ),
-        data: (list) {
-          if (alternatives == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final visible = list
-              .where((e) => !widget.excludeIds.contains(e.id))
-              .toList();
-          // Which exercises were used recently is read once; what they look
-          // like comes from the live list, so a star set on one of them
-          // shows at once and not only after leaving the screen. Without a
-          // filter that list holds every exercise.
-          final live = {for (final e in list) e.id: e};
-          final sameMuscle = filter.isEmpty
-              ? alternatives
-              : const <ExerciseRow>[];
-          final above = {
-            ...widget.excludeIds,
-            for (final e in sameMuscle) e.id,
-          };
-          final recentRows = [
-            if (filter.isEmpty)
-              for (final e in recent)
-                if (!above.contains(e.id)) live[e.id] ?? e,
-          ];
+      body: Arriving(
+        child: exercises.when(
+          // Every letter is another query: the list stays until it answers.
+          skipLoadingOnReload: true,
+          loading: () => const PageLoading(),
+          error: (error, _) => ErrorState(
+            error: error,
+            onRetry: () => ref.invalidate(filteredExercisesProvider),
+          ),
+          data: (list) {
+            if (alternatives == null) {
+              return const PageLoading();
+            }
+            final visible = list
+                .where((e) => !widget.excludeIds.contains(e.id))
+                .toList();
+            // Which exercises were used recently is read once; what they look
+            // like comes from the live list, so a star set on one of them
+            // shows at once and not only after leaving the screen. Without a
+            // filter that list holds every exercise.
+            final live = {for (final e in list) e.id: e};
+            final sameMuscle = filter.isEmpty
+                ? alternatives
+                : const <ExerciseRow>[];
+            final above = {
+              ...widget.excludeIds,
+              for (final e in sameMuscle) e.id,
+            };
+            final recentRows = [
+              if (filter.isEmpty)
+                for (final e in recent)
+                  if (!above.contains(e.id)) live[e.id] ?? e,
+            ];
 
-          if (visible.isEmpty && recentRows.isEmpty) {
-            return EmptyState(
-              icon: Icons.search_off,
-              title: 'Niets gevonden',
-              message: 'Geen oefening past bij deze zoekopdracht of filters.',
-              actionLabel: 'Filters wissen',
-              onAction: () {
-                _searchController.clear();
-                ref.read(exerciseFilterControllerProvider.notifier).clear();
-              },
+            if (visible.isEmpty && recentRows.isEmpty) {
+              return EmptyState(
+                icon: Icons.search_off,
+                title: 'Niets gevonden',
+                message: 'Geen oefening past bij deze zoekopdracht of filters.',
+                actionLabel: 'Filters wissen',
+                onAction: () {
+                  _searchController.clear();
+                  ref.read(exerciseFilterControllerProvider.notifier).clear();
+                },
+              );
+            }
+
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 96),
+              children: [
+                for (final (title, rows) in [
+                  ('Zelfde spier', sameMuscle),
+                  ('Recent gebruikt', recentRows),
+                ])
+                  if (rows.isNotEmpty) ...[
+                    SectionHeader(title),
+                    for (final exercise in rows)
+                      _ExerciseTile(
+                        exercise: exercise,
+                        manifest: images,
+                        paths: paths,
+                        selected: _selected.contains(exercise.id),
+                        selectable: widget.selectionMode,
+                        onTap: () => _onTapExercise(exercise),
+                        onPreview: () => _preview(exercise, images, paths),
+                      ),
+                  ],
+                if (sameMuscle.isNotEmpty || recentRows.isNotEmpty)
+                  const SectionHeader('Alle oefeningen'),
+                for (final exercise in visible)
+                  _ExerciseTile(
+                    exercise: exercise,
+                    manifest: images,
+                    paths: paths,
+                    selected: _selected.contains(exercise.id),
+                    selectable: widget.selectionMode,
+                    onTap: () => _onTapExercise(exercise),
+                    onPreview: () => _preview(exercise, images, paths),
+                    // Here only: in a block above it can stand a second
+                    // time, and two heroes the same on a screen is an error.
+                    hero: true,
+                  ),
+              ],
             );
-          }
-
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 96),
-            children: [
-              for (final (title, rows) in [
-                ('Zelfde spier', sameMuscle),
-                ('Recent gebruikt', recentRows),
-              ])
-                if (rows.isNotEmpty) ...[
-                  SectionHeader(title),
-                  for (final exercise in rows)
-                    _ExerciseTile(
-                      exercise: exercise,
-                      manifest: images,
-                      paths: paths,
-                      selected: _selected.contains(exercise.id),
-                      selectable: widget.selectionMode,
-                      onTap: () => _onTapExercise(exercise),
-                      onPreview: () => _preview(exercise, images, paths),
-                    ),
-                ],
-              if (sameMuscle.isNotEmpty || recentRows.isNotEmpty)
-                const SectionHeader('Alle oefeningen'),
-              for (final exercise in visible)
-                _ExerciseTile(
-                  exercise: exercise,
-                  manifest: images,
-                  paths: paths,
-                  selected: _selected.contains(exercise.id),
-                  selectable: widget.selectionMode,
-                  onTap: () => _onTapExercise(exercise),
-                  onPreview: () => _preview(exercise, images, paths),
-                  // Here only: in a block above it can stand a second
-                  // time, and two heroes the same on a screen is an error.
-                  hero: true,
-                ),
-            ],
-          );
-        },
+          },
+        ),
       ),
       bottomNavigationBar: widget.selectionMode && _selected.isNotEmpty
           ? BottomButtons(

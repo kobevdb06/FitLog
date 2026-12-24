@@ -17,6 +17,7 @@ import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../../routing/routes.dart';
 import 'settings_tiles.dart';
+import '../../../core/widgets/appear.dart';
 
 /// How a session goes: rest, warm-ups, what is logged and hinted, PR
 /// attempts, and the bar and plates in your gym.
@@ -29,7 +30,7 @@ class TrainingSettingsScreen extends ConsumerWidget {
     final formatters = ref.watch(formattersProvider);
 
     if (settings == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: PageLoading());
     }
 
     Future<void> update(AppSettingsTableCompanion changes) =>
@@ -279,16 +280,19 @@ class _PlateEditor extends StatelessWidget {
             ),
           ],
         ),
-        if (!isStandard)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: TextButton(
-              onPressed: () => onChanged(standard),
-              child: Text(
-                'Standaardset in ${_pounds ? 'lb' : 'kg'} terugzetten',
-              ),
-            ),
-          ),
+        Reveal(
+          child: !isStandard
+              ? Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: TextButton(
+                    onPressed: () => onChanged(standard),
+                    child: Text(
+                      'Standaardset in ${_pounds ? 'lb' : 'kg'} terugzetten',
+                    ),
+                  ),
+                )
+              : null,
+        ),
       ],
     );
   }

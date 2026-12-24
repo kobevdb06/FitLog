@@ -10,6 +10,7 @@ import '../../../core/widgets/messages.dart';
 import '../../../routing/routes.dart';
 import '../domain/coach_proposal.dart';
 import 'chat_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// A line for your food log the coach offers, or daily targets
 /// (DECISIONS 325). Nothing is stored until you tap.
@@ -122,40 +123,43 @@ class _NutritionProposalCardState extends ConsumerState<NutritionProposalCard> {
                 ),
               ),
             const SizedBox(height: AppSpacing.sm),
-            if (applied)
-              Row(
-                children: [
-                  Icon(
-                    Icons.check_circle,
-                    size: 18,
-                    color: AppColors.successOf(context),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(child: Text(done)),
-                  if (card is FoodLogProposal)
-                    TextButton(
-                      onPressed: _busy ? null : _undo,
-                      child: const Text('Ongedaan maken'),
+            Swap(
+              shown: applied,
+              child: applied
+                  ? Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle,
+                          size: 18,
+                          color: AppColors.successOf(context),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(child: Text(done)),
+                        if (card is FoodLogProposal)
+                          TextButton(
+                            onPressed: _busy ? null : _undo,
+                            child: const Text('Ongedaan maken'),
+                          ),
+                      ],
+                    )
+                  : Wrap(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        FilledButton(
+                          onPressed: _busy ? null : _accept,
+                          child: Text(action),
+                        ),
+                        // Your own numbers instead: the targets screen, where
+                        // what you save is what counts.
+                        if (card is TargetsProposal)
+                          OutlinedButton(
+                            onPressed: () =>
+                                context.push(Routes.settingsNutrition),
+                            child: const Text('Aanpassen'),
+                          ),
+                      ],
                     ),
-                ],
-              )
-            else
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  FilledButton(
-                    onPressed: _busy ? null : _accept,
-                    child: Text(action),
-                  ),
-                  // Your own numbers instead: the targets screen, where
-                  // what you save is what counts.
-                  if (card is TargetsProposal)
-                    OutlinedButton(
-                      onPressed: () => context.push(Routes.settingsNutrition),
-                      child: const Text('Aanpassen'),
-                    ),
-                ],
-              ),
+            ),
           ],
         ),
       ),

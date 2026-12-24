@@ -11,6 +11,7 @@ import '../../../core/widgets/common.dart';
 import '../data/day_plan.dart';
 import '../domain/nutrition_format.dart';
 import 'day_plan_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 final NumberFormat _kg = NumberFormat('0.0', 'nl');
 
@@ -42,65 +43,67 @@ class _AdaptCardState extends ConsumerState<AdaptCard> {
   @override
   Widget build(BuildContext context) {
     final p = ref.watch(adaptProposalProvider).value;
-    if (p == null) return const SizedBox.shrink();
+    if (p == null) return const Reveal(child: null);
     final theme = Theme.of(context);
     final trend = p.kgPerWeek.abs() < 0.05
         ? 'bleef je gewicht gelijk'
         : 'kwam je ${_kg.format(p.kgPerWeek.abs())} kg per week '
               '${p.kgPerWeek > 0 ? 'aan' : 'af'}';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        0,
-      ),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Doel bijstellen?', style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'De laatste 3 weken $trend bij gemiddeld '
-              '${kcalLabel(p.averageKcal)}. Je verbruik ligt rond '
-              '${kcalLabel(p.useKcal)}. Doel bijstellen naar '
-              '${kcalLabel(p.kcal)}?',
-            ),
-            if (p.floored) ...[
+    return Reveal(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+          0,
+        ),
+        child: AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Doel bijstellen?', style: theme.textTheme.titleMedium),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Dat is de ondergrens van FitLog: lager rekent het niet. '
-                'Praat bij twijfel met een arts of diëtist.',
-                style: theme.textTheme.bodySmall,
+                'De laatste 3 weken $trend bij gemiddeld '
+                '${kcalLabel(p.averageKcal)}. Je verbruik ligt rond '
+                '${kcalLabel(p.useKcal)}. Doel bijstellen naar '
+                '${kcalLabel(p.kcal)}?',
               ),
-            ],
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Een schatting uit wat je logde en woog.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : () => _answer(dismissProposal),
-                    child: const Text('Niet nu'),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : () => _answer(acceptProposal),
-                    child: const Text('Overnemen'),
-                  ),
+              if (p.floored) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Dat is de ondergrens van FitLog: lager rekent het niet. '
+                  'Praat bij twijfel met een arts of diëtist.',
+                  style: theme.textTheme.bodySmall,
                 ),
               ],
-            ),
-          ],
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Een schatting uit wat je logde en woog.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _busy ? null : () => _answer(dismissProposal),
+                      child: const Text('Niet nu'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _busy ? null : () => _answer(acceptProposal),
+                      child: const Text('Overnemen'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -116,14 +119,16 @@ class ShiftLabel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shift = ref.watch(dayShiftProvider(day)).value ?? 0;
-    if (shift == 0) return const SizedBox.shrink();
+    if (shift == 0) return const Reveal(child: null);
     final theme = Theme.of(context);
-    return Text(
-      shift > 0
-          ? 'Trainingsdag: +${kcalLabel(shift)}'
-          : 'Rustdag: −${kcalLabel(-shift)}',
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
+    return Reveal(
+      child: Text(
+        shift > 0
+            ? 'Trainingsdag: +${kcalLabel(shift)}'
+            : 'Rustdag: −${kcalLabel(-shift)}',
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -165,7 +170,7 @@ class WaterRow extends ConsumerWidget {
                 ),
                 if (target != null && target > 0) ...[
                   const SizedBox(height: AppSpacing.xs),
-                  LinearProgressIndicator(
+                  MovingBar(
                     value: (ml / target).clamp(0.0, 1.0),
                     minHeight: 6,
                     borderRadius: BorderRadius.circular(3),

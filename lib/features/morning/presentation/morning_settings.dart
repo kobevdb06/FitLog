@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import 'morning_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The report made on its own every morning, and at what time.
 class MorningReportSettings extends ConsumerWidget {
@@ -66,38 +67,45 @@ class MorningReportSettings extends ConsumerWidget {
           enabled: on,
           onTap: on ? pickTime : null,
         ),
-        if (on && pin)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.lg,
-            ),
-            child: Text(
-              'Je gebruikt een pincode. Dan blijft je logboek dicht tot jij '
-              'het opent: om $clock krijg je een melding, en het rapport staat '
-              'klaar zodra je FitLog ontgrendelt.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+        Reveal(
+          child: on && pin
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    0,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                  ),
+                  child: Text(
+                    'Je gebruikt een pincode. Dan blijft je logboek dicht tot jij '
+                    'het opent: om $clock krijg je een melding, en het rapport staat '
+                    'klaar zodra je FitLog ontgrendelt.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              : null,
+        ),
+        Reveal(
+          child: switch (state.notice ?? state.error) {
+            final message? => Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: InfoBanner(
+                message: message,
+                icon: state.error == null
+                    ? Icons.info_outline
+                    : Icons.error_outline,
               ),
             ),
-          ),
-        if (state.notice ?? state.error case final message?)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.sm,
-              AppSpacing.lg,
-              AppSpacing.lg,
-            ),
-            child: InfoBanner(
-              message: message,
-              icon: state.error == null
-                  ? Icons.info_outline
-                  : Icons.error_outline,
-            ),
-          ),
+            _ => null,
+          },
+        ),
       ],
     );
   }

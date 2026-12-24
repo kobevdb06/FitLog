@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../domain/nutrition_format.dart';
 import 'nutrition_screen.dart' show deleteEntryWithUndo;
+import '../../../core/widgets/appear.dart';
 
 /// The four meals as chips that wrap: four segments do not fit 360 dp at
 /// large text.
@@ -417,22 +418,24 @@ class _EntryFormState extends ConsumerState<_EntryForm> {
               ),
             ),
           const SizedBox(height: AppSpacing.sm),
-          if (_byAmount)
-            NumberField(
-              controller: _grams,
-              label: 'Hoeveel',
-              suffix: 'g',
-              onChanged: (_) => setState(() {}),
-            )
-          else
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _editValues,
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Waarden aanpassen'),
-              ),
-            ),
+          Swap(
+            shown: _byAmount,
+            child: _byAmount
+                ? NumberField(
+                    controller: _grams,
+                    label: 'Hoeveel',
+                    suffix: 'g',
+                    onChanged: (_) => setState(() {}),
+                  )
+                : Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _editValues,
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Waarden aanpassen'),
+                    ),
+                  ),
+          ),
           const SizedBox(height: AppSpacing.md),
           MealChips(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
           const SizedBox(height: AppSpacing.md),

@@ -16,6 +16,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/settings_list.dart';
 import 'chat_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The icon of what a note is about.
 IconData coachNoteIcon(String kind) => switch (CoachNoteKind.of(kind)) {
@@ -108,8 +109,10 @@ class CoachMemoryScreen extends ConsumerWidget {
               'Vertel de coach iets wat blijft gelden, zoals "onthoud dat '
               'mijn knie gevoelig is", en het komt hier.',
             ),
-          for (final note in notes)
-            ListTile(
+          MovingRows(
+            items: notes,
+            idOf: (note) => note.id,
+            builder: (context, _, note) => ListTile(
               leading: Icon(coachNoteIcon(note.kind)),
               title: Text(note.note),
               subtitle: Text(
@@ -128,6 +131,7 @@ class CoachMemoryScreen extends ConsumerWidget {
                 onPressed: () => dao.forget(note.id),
               ),
             ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.md,

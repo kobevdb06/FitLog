@@ -8549,3 +8549,59 @@ een knop die het begint.
 - **Wat niet past, valt weg, nooit de knop.** Eerst minder oefeningen, dan de
   korte tekst. Met grote letters wordt een widget van drie vakjes breed al de
   smalle.
+
+## 378. Eén manier waarop iets verschijnt en verdwijnt
+
+In de hele app geldt nu hetzelfde. De bouwstenen staan in
+`lib/core/widgets/appear.dart`, de tijden blijven die van 311: 0,25 seconde om te
+komen, 0,2 om te gaan.
+
+- **Een pagina die nog leest, komt zacht op als ze klaar is** (`Arriving` rond
+  `PageLoading`). De cirkel zelf komt er pas na 0,3 seconde: bijna alles is dan
+  al gelezen, en een cirkel van een paar beelden is geflikker.
+- **Een deel dat er soms is, groeit open en klapt dicht** (`Reveal`). Wat eronder
+  staat schuift mee. Tijdens het dichtgaan toont het nog wat er stond.
+- **Een rij die je toevoegt of weghaalt doet hetzelfde** (`MovingRows`), alleen in
+  korte lijsten die je zelf aanpast. Een andere dag of een andere zoekopdracht is
+  een andere lijst: die staat er meteen. Lange lijsten bouwen alleen wat in beeld
+  is en bewegen niet per rij.
+- **Een knop die wordt wat hij deed, wisselt zacht** (`Swap`), en de hoogte gaat
+  mee.
+- **Een balk schuift naar zijn nieuwe stand** (`MovingBar`), en een foto of plaatje
+  dat nog gelezen moest worden komt zacht op.
+- **Wat er al stond bij het openen, beweegt niet.** Alleen een verandering
+  beweegt.
+- **Start wacht tot alles gelezen is** en komt dan in één keer op. Vroeger kwamen
+  de rijen er één voor één bij en versprong de pagina.
+- Menu's en vragen kregen overal dezelfde tijd. De kiezers van Android voor datum
+  en uur hebben daar geen instelling voor en bleven zoals ze waren.
+- Staat *Animaties verwijderen* aan in Android, dan staat alles er meteen.
+
+## 379. Eén tik leest het logboek één keer
+
+Een set afvinken las bijna een jaar aan sets opnieuw, en deed dat bij elke
+schrijfbeurt.
+
+- **Wat bij één tik hoort, wordt in één keer geschreven** (één transactie). Alles
+  wat meekijkt, hoort het dan één keer in plaats van drie keer. Wie meteen na het
+  schrijven een antwoord nodig heeft, zoals het paneel over andere apps, leest de
+  training zelf opnieuw: de stroom loopt een moment achter.
+- **Herstel en vooruitgang lezen de geschiedenis pas opnieuw als die veranderde**
+  (`_watchHistory` in `workouts_dao.dart`). De databank vergelijkt eerst een korte
+  samenvatting van de afgewerkte sets. Een lopende training verandert daar niets
+  aan. Zolang niemand kijkt, gebeurt er niets.
+- **Een berekening wacht tot al haar gegevens er zijn** (herstel, en het voorstel
+  van een deload). Vroeger begon ze opnieuw bij elk stuk dat binnenkwam.
+- **Dezelfde trainingsdagen zijn geen nieuws.** Een training starten verandert die
+  lijst niet.
+- `test/integration/one_change_test.dart` en `test/db/history_stream_test.dart`
+  bewaken dit.
+
+Gemeten met een logboek van een jaar, in gelezen rijen:
+
+| | Vroeger | Nu |
+|---|---|---|
+| Een set afvinken | 2.416 | 22 |
+| Een training starten | 8.172 | 3.776 |
+| Een training afronden | 4.305 | 2.320 |
+| De app openen | 11.903 | 8.381 |

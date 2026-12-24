@@ -29,6 +29,7 @@ import 'plan_card.dart';
 import 'plan_new_screen.dart';
 import 'plan_providers.dart';
 import 'plans_view.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Opens the panel of [planId]. What it starts, opens or puts up for
 /// discussion is done by the screen under it, once the panel is gone.
@@ -280,30 +281,33 @@ class _PlanPanel extends ConsumerWidget {
                           ),
                           // What waits for a yes or no, above whichever tab
                           // is open: it is what the panel is opened for.
-                          if (waiting.isNotEmpty)
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxHeight: size.height * 0.4,
-                              ),
-                              child: SingleChildScrollView(
-                                padding: const EdgeInsets.fromLTRB(
-                                  AppSpacing.md,
-                                  AppSpacing.sm,
-                                  AppSpacing.md,
-                                  0,
-                                ),
-                                child: Column(
-                                  children: [
-                                    for (final change in waiting)
-                                      PlanChangeCard(
-                                        message: change.message,
-                                        index: change.index,
-                                        proposal: change.proposal,
+                          Reveal(
+                            child: waiting.isNotEmpty
+                                ? ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxHeight: size.height * 0.4,
+                                    ),
+                                    child: SingleChildScrollView(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        AppSpacing.md,
+                                        AppSpacing.sm,
+                                        AppSpacing.md,
+                                        0,
                                       ),
-                                  ],
-                                ),
-                              ),
-                            ),
+                                      child: Column(
+                                        children: [
+                                          for (final change in waiting)
+                                            PlanChangeCard(
+                                              message: change.message,
+                                              index: change.index,
+                                              proposal: change.proposal,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                          ),
                           // All four in sight, also on a narrow phone with
                           // large letters: a name gets smaller rather than a
                           // tab sliding off the edge.
@@ -444,23 +448,26 @@ class _WeekTabState extends ConsumerState<_WeekTab> {
                 ),
               ],
             ),
-            if (change != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.xs,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                ),
-                child: Text(
-                  change,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: plan.weekPlan(week).isDeload
-                        ? AppColors.recordOf(context)
-                        : null,
-                  ),
-                ),
-              ),
+            Reveal(
+              child: change != null
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.xs,
+                        AppSpacing.lg,
+                        AppSpacing.sm,
+                      ),
+                      child: Text(
+                        change,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: plan.weekPlan(week).isDeload
+                              ? AppColors.recordOf(context)
+                              : null,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
             for (final session in sessions)
               _WeekSession(
                 session: session,

@@ -112,8 +112,10 @@ class _StepsRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
-    final week =
-        ref.watch(stepsInWeekProvider(weekStartOf(now))).value ?? const [];
+    final read = ref.watch(stepsInWeekProvider(weekStartOf(now)));
+    // Nothing is said about a week that is not read yet.
+    final known = read.hasValue || read.hasError;
+    final week = read.value ?? const [];
     int? today;
     final counted = <int>[];
     for (final row in week) {
@@ -130,10 +132,16 @@ class _StepsRow extends ConsumerWidget {
         : counted.reduce((a, b) => a + b) ~/ counted.length;
     return LooseRow(
       title: 'Stappen',
-      subtitle: average == null
+      subtitle: !known
+          ? ' '
+          : average == null
           ? 'Nog niets deze week'
           : 'Gemiddeld ${formatSteps(average)} deze week',
-      value: today == null ? '-' : formatSteps(today),
+      value: today != null
+          ? formatSteps(today)
+          : known
+          ? '-'
+          : '',
       tooltip: 'Toont je stappen per week',
       onTap: () => context.push(Routes.stepsWeeks),
     );

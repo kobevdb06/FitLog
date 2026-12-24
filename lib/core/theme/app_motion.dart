@@ -30,6 +30,22 @@ abstract final class AppMotion {
   /// Only for a moment worth celebrating; everyday screens do not bounce.
   static const Curve celebrateCurve = Curves.elasticOut;
 
+  /// What opens over the page: a menu, a question.
+  static const AnimationStyle popup = AnimationStyle(
+    duration: enter,
+    reverseDuration: exit,
+    curve: enterCurve,
+    reverseCurve: exitCurve,
+  );
+
+  /// A row that unfolds.
+  static const AnimationStyle unfold = AnimationStyle(
+    duration: move,
+    reverseDuration: exit,
+    curve: moveCurve,
+    reverseCurve: exitCurve,
+  );
+
   /// Whether Android asks for less motion.
   static bool reduced(BuildContext context) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;

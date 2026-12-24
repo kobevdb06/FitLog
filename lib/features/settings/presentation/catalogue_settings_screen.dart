@@ -17,6 +17,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../exercises/presentation/exercise_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 class CatalogueSettingsScreen extends ConsumerWidget {
   const CatalogueSettingsScreen({super.key});
@@ -48,19 +49,24 @@ class CatalogueSettingsScreen extends ConsumerWidget {
             ),
           ),
           const SectionHeader('Spiergroepen'),
-          if (muscles.isEmpty)
-            _Leeg('Nog geen eigen spiergroepen.')
-          else
-            for (final muscle in muscles)
-              ListTile(
-                leading: MuscleAvatar(muscle: muscle.name, size: 32),
-                title: Text(muscle.name),
-                trailing: IconButton(
-                  tooltip: 'Verwijderen',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _removeMuscle(context, ref, muscle.name),
-                ),
+          Reveal(
+            child: muscles.isEmpty
+                ? _Leeg('Nog geen eigen spiergroepen.')
+                : null,
+          ),
+          MovingRows(
+            items: muscles,
+            idOf: (muscle) => muscle.name,
+            builder: (context, _, muscle) => ListTile(
+              leading: MuscleAvatar(muscle: muscle.name, size: 32),
+              title: Text(muscle.name),
+              trailing: IconButton(
+                tooltip: 'Verwijderen',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => _removeMuscle(context, ref, muscle.name),
               ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: OutlinedButton.icon(
@@ -70,19 +76,24 @@ class CatalogueSettingsScreen extends ConsumerWidget {
             ),
           ),
           const SectionHeader('Materiaal'),
-          if (equipment.isEmpty)
-            _Leeg('Nog geen eigen materiaal.')
-          else
-            for (final kit in equipment)
-              ListTile(
-                leading: const Icon(Icons.fitness_center_outlined),
-                title: Text(kit.name),
-                trailing: IconButton(
-                  tooltip: 'Verwijderen',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _removeEquipment(context, ref, kit.name),
-                ),
+          Reveal(
+            child: equipment.isEmpty
+                ? _Leeg('Nog geen eigen materiaal.')
+                : null,
+          ),
+          MovingRows(
+            items: equipment,
+            idOf: (kit) => kit.name,
+            builder: (context, _, kit) => ListTile(
+              leading: const Icon(Icons.fitness_center_outlined),
+              title: Text(kit.name),
+              trailing: IconButton(
+                tooltip: 'Verwijderen',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => _removeEquipment(context, ref, kit.name),
               ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: OutlinedButton.icon(
@@ -107,27 +118,30 @@ class CatalogueSettingsScreen extends ConsumerWidget {
                   'daarvoor een van de acht ingebouwde, en krijgt jouw naam.',
             ),
           ),
-          if (categories.isEmpty)
-            _Leeg('Nog geen eigen categorieën.')
-          else
-            for (final category in categories)
-              ListTile(
-                leading: Icon(
-                  exerciseCategoryIcon(
-                    ExerciseCategory.fromWire(category.base),
-                  ),
-                ),
-                title: Text(category.name),
-                subtitle: Text(
-                  'Rekent als '
-                  '${ExerciseCategory.fromWire(category.base).label.toLowerCase()}',
-                ),
-                trailing: IconButton(
-                  tooltip: 'Verwijderen',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _removeCategory(context, ref, category.name),
-                ),
+          Reveal(
+            child: categories.isEmpty
+                ? _Leeg('Nog geen eigen categorieën.')
+                : null,
+          ),
+          MovingRows(
+            items: categories,
+            idOf: (category) => category.name,
+            builder: (context, _, category) => ListTile(
+              leading: Icon(
+                exerciseCategoryIcon(ExerciseCategory.fromWire(category.base)),
               ),
+              title: Text(category.name),
+              subtitle: Text(
+                'Rekent als '
+                '${ExerciseCategory.fromWire(category.base).label.toLowerCase()}',
+              ),
+              trailing: IconButton(
+                tooltip: 'Verwijderen',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => _removeCategory(context, ref, category.name),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: OutlinedButton.icon(

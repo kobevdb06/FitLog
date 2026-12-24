@@ -404,8 +404,7 @@ void main() {
     // In het gesprek eronder, en bovenaan het paneel.
     expect(find.text('Voorstel voor je schema'), findsNWidgets(2));
     await tester.tap(find.text('Houden').last);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
 
     // Uit het paneel: er wacht niets meer. In het gesprek staat het zo.
     expect(find.text('Voorstel voor je schema'), findsOneWidget);

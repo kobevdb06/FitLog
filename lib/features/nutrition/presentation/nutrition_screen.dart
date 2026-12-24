@@ -22,6 +22,8 @@ import 'day_plan_providers.dart';
 import 'entry_sheet.dart';
 import 'nutrition_providers.dart';
 import 'saved_meals.dart';
+import '../../../core/widgets/appear.dart';
+import '../../../core/theme/app_motion.dart';
 
 /// One day of what you eat: what you may still eat, what you burned, a
 /// bar per macro, and the four meals (DECISIONS 320, 321, 328).
@@ -123,91 +125,93 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                   for (final row in yesterdayRows) Meal.fromWire(row.meal),
                 };
 
-                return entries.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (error, _) => ErrorState(
-                    error: error,
-                    onRetry: () => ref.invalidate(dayEntriesProvider(day)),
-                  ),
-                  data: (rows) => ListView(
-                    padding: EdgeInsets.only(
-                      bottom:
-                          AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+                return Arriving(
+                  child: entries.when(
+                    loading: () => const PageLoading(),
+                    error: (error, _) => ErrorState(
+                      error: error,
+                      onRetry: () => ref.invalidate(dayEntriesProvider(day)),
                     ),
-                    children: [
-                      if (day == today) const AdaptCard(),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          kPageInset,
-                          AppSpacing.md,
-                          kPageInset,
-                          AppSpacing.lg,
-                        ),
-                        child: _DayHeader(day: day),
+                    data: (rows) => ListView(
+                      padding: EdgeInsets.only(
+                        bottom:
+                            AppSpacing.xxl +
+                            MediaQuery.paddingOf(context).bottom,
                       ),
-                      if (rows.isEmpty && yesterdayMeals.isEmpty)
+                      children: [
+                        if (day == today) const AdaptCard(),
                         Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.xxl,
+                          padding: const EdgeInsets.fromLTRB(
+                            kPageInset,
+                            AppSpacing.md,
+                            kPageInset,
+                            AppSpacing.lg,
                           ),
-                          child: Column(
-                            children: [
-                              const EmptyBowl(),
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                day == today
-                                    ? 'Je hebt niets ingevoerd vandaag'
-                                    : 'Niets ingevoerd op deze dag',
-                                style: Theme.of(context).textTheme.bodyLarge
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
-                              ),
-                            ],
+                          child: _DayHeader(day: day),
+                        ),
+                        if (rows.isEmpty && yesterdayMeals.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.xxl,
+                            ),
+                            child: Column(
+                              children: [
+                                const EmptyBowl(),
+                                const SizedBox(height: AppSpacing.md),
+                                Text(
+                                  day == today
+                                      ? 'Je hebt niets ingevoerd vandaag'
+                                      : 'Niets ingevoerd op deze dag',
+                                  style: Theme.of(context).textTheme.bodyLarge
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        for (final m in Meal.values)
+                          if (rows.any((r) => Meal.fromWire(r.meal) == m) ||
+                              yesterdayMeals.contains(m))
+                            _MealSection(
+                              day: day,
+                              meal: m,
+                              yesterday: yesterdayMeals.contains(m)
+                                  ? yesterday
+                                  : null,
+                              entries: [
+                                for (final row in rows)
+                                  if (Meal.fromWire(row.meal) == m) row,
+                              ],
+                            ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            AppSpacing.md,
+                            AppSpacing.md,
+                            0,
+                          ),
+                          child: FilledButton.icon(
+                            onPressed: () => context.push(
+                              Routes.nutritionLog(day, mealOf(day)),
+                            ),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Voeding toevoegen'),
                           ),
                         ),
-                      for (final m in Meal.values)
-                        if (rows.any((r) => Meal.fromWire(r.meal) == m) ||
-                            yesterdayMeals.contains(m))
-                          _MealSection(
-                            day: day,
-                            meal: m,
-                            yesterday: yesterdayMeals.contains(m)
-                                ? yesterday
-                                : null,
-                            entries: [
-                              for (final row in rows)
-                                if (Meal.fromWire(row.meal) == m) row,
-                            ],
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            AppSpacing.md,
+                            AppSpacing.md,
+                            0,
                           ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.md,
-                          AppSpacing.md,
-                          AppSpacing.md,
-                          0,
+                          child: WaterRow(day: day),
                         ),
-                        child: FilledButton.icon(
-                          onPressed: () => context.push(
-                            Routes.nutritionLog(day, mealOf(day)),
-                          ),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Voeding toevoegen'),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.md,
-                          AppSpacing.md,
-                          AppSpacing.md,
-                          0,
-                        ),
-                        child: WaterRow(day: day),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },
@@ -251,7 +255,7 @@ class _DayHeader extends ConsumerWidget {
         BigNumber(kcalNumber(number), after: after, size: 60),
         if (hasGoal) ...[
           const SizedBox(height: AppSpacing.md),
-          LinearProgressIndicator(
+          MovingBar(
             value: (totals.kcal / goal).clamp(0.0, 1.0),
             minHeight: 6,
             borderRadius: BorderRadius.circular(3),
@@ -301,8 +305,11 @@ class _DayHeader extends ConsumerWidget {
           ],
         ),
         // Nothing burned is said for a day still to come.
-        if (burn != null && burn.state != BurnState.future)
-          _BurnLine(burn: burn),
+        Reveal(
+          child: burn != null && burn.state != BurnState.future
+              ? _BurnLine(burn: burn)
+              : null,
+        ),
         ShiftLabel(day: day),
       ],
     );
@@ -440,7 +447,7 @@ class _MacroBar extends StatelessWidget {
           ),
           if (hasGoal) ...[
             const SizedBox(height: AppSpacing.sm),
-            LinearProgressIndicator(
+            MovingBar(
               value: (sum.known / goal).clamp(0.0, 1.0),
               minHeight: 5,
               borderRadius: BorderRadius.circular(3),
@@ -537,6 +544,7 @@ class _MealSection extends ConsumerWidget {
                   ),
                   if (entries.isNotEmpty)
                     PopupMenuButton<String>(
+                      popUpAnimationStyle: AppMotion.popup,
                       tooltip: '${meal.label}: opties',
                       onSelected: (_) => _saveMeal(context, dao),
                       itemBuilder: (context) => const [
@@ -549,19 +557,29 @@ class _MealSection extends ConsumerWidget {
                 ],
               ),
             ),
-            if (entries.isEmpty && yesterday != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => _copyYesterday(context, dao),
-                    icon: const Icon(Icons.copy_outlined),
-                    label: const Text('Zelfde als gisteren'),
-                  ),
-                ),
-              ),
-            for (final entry in entries) _EntryTile(entry: entry),
+            Reveal(
+              child: entries.isEmpty && yesterday != null
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => _copyYesterday(context, dao),
+                          icon: const Icon(Icons.copy_outlined),
+                          label: const Text('Zelfde als gisteren'),
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+            MovingRows(
+              items: entries,
+              of: day,
+              idOf: (entry) => entry.id,
+              builder: (context, _, entry) => _EntryTile(entry: entry),
+            ),
             if (entries.isNotEmpty) const SizedBox(height: AppSpacing.sm),
           ],
         ),

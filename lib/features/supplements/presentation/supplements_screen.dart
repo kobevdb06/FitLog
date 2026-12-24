@@ -12,6 +12,7 @@ import '../../../core/widgets/tick_box.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
 import 'supplement_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Your supplements: what is due today, to tick off, and every one you take
 /// with how faithfully and for how long still (DECISIONS 314).
@@ -33,24 +34,26 @@ class SupplementsScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: supplements.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(supplementsProvider),
+      body: Arriving(
+        child: supplements.when(
+          skipLoadingOnReload: true,
+          loading: () => const PageLoading(),
+          error: (error, _) => ErrorState(
+            error: error,
+            onRetry: () => ref.invalidate(supplementsProvider),
+          ),
+          data: (all) => all.isEmpty
+              ? EmptyState(
+                  icon: Icons.medication_outlined,
+                  title: 'Houd je supplementen bij',
+                  message:
+                      'Wat je neemt, wanneer en hoeveel. FitLog herinnert je '
+                      'eraan, en je vinkt af wat je nam.',
+                  actionLabel: 'Supplement toevoegen',
+                  onAction: () => context.push(Routes.supplementNew),
+                )
+              : _SupplementsList(all: all),
         ),
-        data: (all) => all.isEmpty
-            ? EmptyState(
-                icon: Icons.medication_outlined,
-                title: 'Houd je supplementen bij',
-                message:
-                    'Wat je neemt, wanneer en hoeveel. FitLog herinnert je '
-                    'eraan, en je vinkt af wat je nam.',
-                actionLabel: 'Supplement toevoegen',
-                onAction: () => context.push(Routes.supplementNew),
-              )
-            : _SupplementsList(all: all),
       ),
     );
   }

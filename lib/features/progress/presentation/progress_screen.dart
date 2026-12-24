@@ -24,6 +24,7 @@ import 'plateau_card.dart';
 import 'lift_row.dart';
 import 'progress_providers.dart';
 import 'recovery_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The Voortgang tab: over the period you choose whether your main exercises
 /// went up, what has stalled and what you did, and the way in to everything

@@ -179,7 +179,7 @@ class WorkoutLiveUpdate extends _$WorkoutLiveUpdate {
               ? const Value.absent()
               : Value(values.durationSeconds),
         );
-    await sync();
+    await sync(from: await _written());
     return {'ok': true, ...panelState()};
   }
 
@@ -222,16 +222,25 @@ class WorkoutLiveUpdate extends _$WorkoutLiveUpdate {
     }
     // Before answering: Android may freeze the app again once it has its
     // answer, and the notification should show the next set by then.
-    await sync();
+    await sync(from: await _written());
     return result != null;
+  }
+
+  Future<WorkoutDetail?> _written() async {
+    final dao = ref.read(databaseProvider).workoutsDao;
+    final running = await dao.getActiveWorkoutRow();
+    return running == null ? null : dao.getWorkoutDetail(running.id);
   }
 
   /// Works the notice out again and posts it when it changed. Awaitable, so a
   /// set ticked off from the notification can wait for the notification to
   /// show the next one before it lets Android freeze the app again.
-  Future<void> sync() async {
+  ///
+  /// [from] is the session as it was just written: the one that is watched
+  /// hears of it a moment later.
+  Future<void> sync({WorkoutDetail? from}) async {
     final generation = ++_generation;
-    final detail = ref.read(activeWorkoutProvider).value;
+    final detail = from ?? ref.read(activeWorkoutProvider).value;
     final rest = ref.read(restTimerProvider);
     final settings = ref.read(settingsProvider).value;
 

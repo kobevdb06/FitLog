@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/security/screen_guard.dart';
 import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Unlocking with the twelve word phrase when the PIN is gone.
 class RecoveryUnlockScreen extends ConsumerStatefulWidget {
@@ -87,14 +88,22 @@ class _RecoveryUnlockScreenState extends ConsumerState<RecoveryUnlockScreen> {
                   if (_error != null) setState(() => _error = null);
                 },
               ),
-              if (_error != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                InfoBanner(
-                  message: _error!,
-                  icon: Icons.error_outline,
-                  color: theme.colorScheme.error,
-                ),
-              ],
+              Reveal(
+                child: _error != null
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: AppSpacing.md),
+                          InfoBanner(
+                            message: _error!,
+                            icon: Icons.error_outline,
+                            color: theme.colorScheme.error,
+                          ),
+                        ],
+                      )
+                    : null,
+              ),
               const SizedBox(height: AppSpacing.xl),
               FilledButton(
                 onPressed: _busy ? null : _submit,

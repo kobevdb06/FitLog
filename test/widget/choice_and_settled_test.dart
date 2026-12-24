@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fitlog/core/theme/app_motion.dart';
 import 'package:fitlog/core/theme/app_theme.dart';
+import 'package:fitlog/core/widgets/appear.dart';
 import 'package:fitlog/core/widgets/rows.dart';
 import 'package:fitlog/core/widgets/settled.dart';
 import 'package:fitlog/core/widgets/week_navigator.dart';
@@ -154,7 +155,8 @@ void main() {
     testWidgets('stays until the new one is there', (tester) async {
       prepare();
       await show(tester, 1);
-      expect(find.text('laden 1'), findsOneWidget);
+      // Nothing to keep yet, so it waits as a page does.
+      expect(find.byType(PageLoading), findsOneWidget);
       answers[1]!.complete('een');
       await tester.pumpAndSettle();
       expect(find.text('een'), findsOneWidget);

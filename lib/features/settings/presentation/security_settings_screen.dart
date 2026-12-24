@@ -20,6 +20,8 @@ import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../dashboard/presentation/today_providers.dart';
 import '../../lock/presentation/pin_pad.dart';
+import '../../../core/widgets/appear.dart';
+import '../../../core/theme/app_motion.dart';
 
 /// PIN, biometrics, auto-lock and the recovery phrase.
 class SecuritySettingsScreen extends ConsumerStatefulWidget {
@@ -186,6 +188,7 @@ class _SecuritySettingsScreenState
     }
 
     await showDialog<void>(
+      animationStyle: AppMotion.popup,
       context: context,
       builder: (context) => SecureScreen(
         child: AlertDialog(
@@ -269,7 +272,7 @@ class _SecuritySettingsScreenState
     final settings = ref.watch(settingsProvider).value;
 
     if (status == null || settings == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: PageLoading());
     }
 
     final hasPin = status.mode == LockMode.pin;
@@ -291,12 +294,15 @@ class _SecuritySettingsScreenState
               value: hasPin,
               onChanged: (value) => value ? _enablePin() : _disablePin(),
             ),
-            if (hasPin)
-              ListTile(
-                title: const Text('Pincode wijzigen'),
-                trailing: const RowArrow(),
-                onTap: _changePin,
-              ),
+            Reveal(
+              child: hasPin
+                  ? ListTile(
+                      title: const Text('Pincode wijzigen'),
+                      trailing: const RowArrow(),
+                      onTap: _changePin,
+                    )
+                  : null,
+            ),
             SwitchListTile(
               title: const Text('Biometrie'),
               subtitle: Text(

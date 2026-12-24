@@ -9,6 +9,7 @@ import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../domain/coach_moments.dart';
 import 'prompt_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// What the coach said at a moment, asked in the user's words (Geplande
 /// prompts), on the screen it is about.
@@ -104,13 +105,13 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    if (!ref.watch(coachEnabledProvider)) return const SizedBox.shrink();
+    if (!ref.watch(coachEnabledProvider)) return const Reveal(child: null);
     final answer = ref.watch(
       momentAnswerProvider(widget.moment, widget.subject),
     );
     final state = ref.watch(_ask);
     final prompt = ref.watch(momentPromptProvider(widget.moment));
-    if (answer.isLoading || prompt == null) return const SizedBox.shrink();
+    if (answer.isLoading || prompt == null) return const Reveal(child: null);
     final row = answer.value;
     final waits =
         row == null && !state.busy && prompt.enabled && widget.waiting != null;
@@ -118,7 +119,7 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard>
         row == null &&
         !state.busy &&
         (!prompt.enabled || !widget.actions || widget.onlyAnswered)) {
-      return const SizedBox.shrink();
+      return const Reveal(child: null);
     }
 
     final theme = Theme.of(context);
@@ -148,58 +149,77 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard>
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          if (state.busy)
-            const Row(
+          SmoothHeight(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                SizedBox(width: AppSpacing.sm),
-                Expanded(child: Text('De coach schrijft')),
+                if (state.busy)
+                  const Row(
+                    children: [
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: AppSpacing.sm),
+                      Expanded(child: Text('De coach schrijft')),
+                    ],
+                  )
+                else if (waits)
+                  Text(widget.waiting!, style: muted)
+                else if (row == null)
+                  Text(
+                    'Vraag de coach, met je eigen prompt. Dat is één vraag.',
+                    style: muted,
+                  )
+                else ...[
+                  if (row.coachText case final text?)
+                    Text(
+                      text,
+                      style: theme.textTheme.bodyLarge,
+                      maxLines: widget.compact && !_open ? 3 : null,
+                      overflow: widget.compact && !_open
+                          ? TextOverflow.ellipsis
+                          : null,
+                    )
+                  else
+                    Text(
+                      row.coachError ?? 'De coach schreef niets.',
+                      style: muted?.copyWith(color: theme.colorScheme.error),
+                    ),
+                  Reveal(
+                    child: !folds || _open
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: AppSpacing.sm),
+                              Text(
+                                'Jouw prompt: ${row.prompt}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: muted,
+                              ),
+                            ],
+                          )
+                        : null,
+                  ),
+                ],
               ],
-            )
-          else if (waits)
-            Text(widget.waiting!, style: muted)
-          else if (row == null)
-            Text(
-              'Vraag de coach, met je eigen prompt. Dat is één vraag.',
-              style: muted,
-            )
-          else ...[
-            if (row.coachText case final text?)
-              Text(
-                text,
-                style: theme.textTheme.bodyLarge,
-                maxLines: widget.compact && !_open ? 3 : null,
-                overflow: widget.compact && !_open
-                    ? TextOverflow.ellipsis
-                    : null,
-              )
-            else
-              Text(
-                row.coachError ?? 'De coach schreef niets.',
-                style: muted?.copyWith(color: theme.colorScheme.error),
-              ),
-            if (!folds || _open) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Jouw prompt: ${row.prompt}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: muted,
-              ),
-            ],
-          ],
-          if (state.error case final error?)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: Text(
-                error,
-                style: muted?.copyWith(color: theme.colorScheme.error),
-              ),
             ),
+          ),
+          Reveal(
+            child: switch (state.error) {
+              final error? => Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Text(
+                  error,
+                  style: muted?.copyWith(color: theme.colorScheme.error),
+                ),
+              ),
+              _ => null,
+            },
+          ),
           if (!state.busy &&
               !waits &&
               widget.actions &&
@@ -237,7 +257,9 @@ class _MomentAnswerCardState extends ConsumerState<MomentAnswerCard>
         ],
       ),
     );
-    return Padding(padding: widget.padding, child: card);
+    return Reveal(
+      child: Padding(padding: widget.padding, child: card),
+    );
   }
 
   /// A new conversation with what the coach said ready in the field, for the

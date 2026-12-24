@@ -18,6 +18,7 @@ import 'alcohol_section.dart';
 import 'recovery_providers.dart';
 import 'recovery_view.dart';
 import 'sleep_section.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Herstel: today. Whether the next session can go and this morning's
 /// report, last night in a line, and how far each muscle is - a tap on one
@@ -74,45 +75,54 @@ class RecoveryScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             const MorningReportCard(),
             const SectionHeader('Per spiergroep'),
-            if (recent.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: kPageInset),
-                child: Text(
-                  estimates.isEmpty
-                      ? 'Nog niets om te herstellen. Na je eerste workout '
-                            'staat hier per spiergroep hoe ver je bent.'
-                      : 'Alles hersteld volgens je logboek.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              )
-            else ...[
-              CardRows(
-                children: [
-                  for (final (i, estimate) in recent.indexed)
-                    _MuscleRow(
-                      estimate: estimate,
-                      now: now,
-                      onTap: () => _showMuscles(context, [
-                        for (final e in recent) e.muscle,
-                      ], i),
+            Swap(
+              shown: recent.isEmpty,
+              child: recent.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: kPageInset,
+                      ),
+                      child: Text(
+                        estimates.isEmpty
+                            ? 'Nog niets om te herstellen. Na je eerste workout '
+                                  'staat hier per spiergroep hoe ver je bent.'
+                            : 'Alles hersteld volgens je logboek.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CardRows(
+                          children: [
+                            for (final (i, estimate) in recent.indexed)
+                              _MuscleRow(
+                                estimate: estimate,
+                                now: now,
+                                onTap: () => _showMuscles(context, [
+                                  for (final e in recent) e.muscle,
+                                ], i),
+                              ),
+                          ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            kPageInset,
+                            AppSpacing.md,
+                            kPageInset,
+                            0,
+                          ),
+                          child: Text(
+                            'Tik op een spier om te zeggen hoe ze voelt.',
+                            style: muted,
+                          ),
+                        ),
+                      ],
                     ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  kPageInset,
-                  AppSpacing.md,
-                  kPageInset,
-                  0,
-                ),
-                child: Text(
-                  'Tik op een spier om te zeggen hoe ze voelt.',
-                  style: muted,
-                ),
-              ),
-            ],
+            ),
             const SectionHeader('Afgelopen nacht'),
             const SleepSection(),
             // Only for whoever asked for it: a drinks counter is not
@@ -369,17 +379,20 @@ class _MuscleSheetState extends ConsumerState<_MuscleSheet> {
             ],
           ),
         ),
-        if (found != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: kPageInset),
-            child: _MuscleState(
-              estimate: found,
-              now: now,
-              kept: _kept,
-              onAnswer: (level) =>
-                  _answer(muscle, level, _saidToday(found, now)),
-            ),
-          ),
+        Reveal(
+          child: found != null
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+                  child: _MuscleState(
+                    estimate: found,
+                    now: now,
+                    kept: _kept,
+                    onAnswer: (level) =>
+                        _answer(muscle, level, _saidToday(found, now)),
+                  ),
+                )
+              : null,
+        ),
         SizedBox(height: AppSpacing.xl + MediaQuery.paddingOf(context).bottom),
       ],
     );
@@ -415,21 +428,24 @@ class _MuscleState extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (kept != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.check,
-                  size: 16,
-                  color: AppColors.successOf(context),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(child: Text('Bewaard: $kept', style: muted)),
-              ],
-            ),
-          ),
+        Reveal(
+          child: kept != null
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.check,
+                        size: 16,
+                        color: AppColors.successOf(context),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(child: Text('Bewaard: $kept', style: muted)),
+                    ],
+                  ),
+                )
+              : null,
+        ),
         // The name is the sheet's title: here only how far, and how long.
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -457,7 +473,7 @@ class _MuscleState extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
-        LinearProgressIndicator(
+        MovingBar(
           value: found.progressAt(now),
           minHeight: 6,
           borderRadius: BorderRadius.circular(3),

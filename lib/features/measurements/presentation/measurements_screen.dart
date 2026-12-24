@@ -22,6 +22,7 @@ import '../../prompts/domain/coach_moments.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import '../../prompts/presentation/prompt_providers.dart';
 import 'body_figure.dart';
+import '../../../core/widgets/appear.dart';
 
 part 'measurements_screen.g.dart';
 
@@ -80,19 +81,22 @@ class MeasurementsScreen extends ConsumerWidget {
         ),
         children: [
           _Weight(latest: latest[MeasurementType.weight]),
-          if (weighing != null)
-            MomentAnswerCard(
-              moment: CoachMoment.weighing,
-              subject: weighing,
-              askNow: true,
-              about: 'mijn gewicht',
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-            ),
+          Reveal(
+            child: weighing != null
+                ? MomentAnswerCard(
+                    moment: CoachMoment.weighing,
+                    subject: weighing,
+                    askNow: true,
+                    about: 'mijn gewicht',
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                  )
+                : null,
+          ),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: kPageInset),
             child: Divider(height: 1),
@@ -284,21 +288,29 @@ class _Course extends ConsumerWidget {
             ],
           ),
         ),
-        if (history.length >= 2) ...[
-          const SizedBox(height: AppSpacing.md),
-          TrendLineChart(
-            height: 140,
-            edgeToEdge: true,
-            points: [
-              for (final row in history.reversed)
-                ChartPoint(
-                  at(row),
-                  formatters.toDisplayMeasurement(type, row.value),
-                ),
-            ],
-            valueLabel: formatters.decimal,
-          ),
-        ],
+        Reveal(
+          child: history.length >= 2
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: AppSpacing.md),
+                    TrendLineChart(
+                      height: 140,
+                      edgeToEdge: true,
+                      points: [
+                        for (final row in history.reversed)
+                          ChartPoint(
+                            at(row),
+                            formatters.toDisplayMeasurement(type, row.value),
+                          ),
+                      ],
+                      valueLabel: formatters.decimal,
+                    ),
+                  ],
+                )
+              : null,
+        ),
       ],
     );
   }
@@ -470,18 +482,20 @@ class _History extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (history.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: kPageInset),
-              child: Text(
-                '${type.label}, nog niets gemeten',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            )
-          else
-            _Course(type: type, latest: history.first, history: history),
+          Swap(
+            shown: history.isEmpty,
+            child: history.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+                    child: Text(
+                      '${type.label}, nog niets gemeten',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                : _Course(type: type, latest: history.first, history: history),
+          ),
           const SizedBox(height: AppSpacing.md),
           RowList(
             children: [

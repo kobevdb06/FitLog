@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/app/app_controller.dart';
@@ -76,42 +78,67 @@ Stream<List<VitalsDay>> vitalsForWeek(Ref ref, DateTime start) => ref
     .watchVitalsSince(start.subtract(kVitalsBaselineWindow))
     .map((rows) => [for (final row in rows) vitalsDayOf(row)]);
 
+/// The finished sets the estimate counts from, with the body weight that
+/// stands in for bodyweight work. Absent, a stand-in figure does.
+@riverpod
+Stream<({List<RecoverySet> sets, double? bodyWeightKg})> trainedSets(Ref ref) {
+  final db = ref.watch(databaseProvider);
+  final since = DateTime.now().subtract(kRecoveryHistoryWindow);
+  return db.workoutsDao
+      .watchRecoverySets(since: since)
+      .asyncMap(
+        (sets) async => (
+          sets: sets,
+          bodyWeightKg: (await db.recordsDao.weightNearest(DateTime.now()))
+              ?.value,
+        ),
+      );
+}
+
 /// One estimate per muscle group, newest session first.
 ///
 /// A stream rather than a future: finishing a workout, editing a set and
-/// rating a session all change the answer, and drift re-runs the query when
-/// the tables behind it change. So does saying how a muscle feels: the
-/// answers are watched here, and a new one rebuilds the estimate.
+/// rating a session all change the answer. So does saying how a muscle feels:
+/// the answers are watched here, and a new one makes the estimate again.
+///
+/// It waits for all of them. Each that came in by itself had the sets of
+/// weeks read again, six times over when the app opened (DECISIONS 379).
 @riverpod
 Stream<List<RecoveryEstimate>> recoveryEstimates(Ref ref) {
-  final db = ref.watch(databaseProvider);
-  final since = DateTime.now().subtract(kRecoveryHistoryWindow);
-  final checks = ref.watch(sorenessChecksProvider).value ?? const [];
-  final nights = [
-    for (final row in ref.watch(sleepEntriesProvider).value ?? const [])
-      sleepNightOf(row),
-  ];
-  final drinks = [
-    for (final row in ref.watch(drinkDaysProvider).value ?? const [])
-      drinkDayOf(row),
-  ];
-  final vitals = ref.watch(vitalsDaysProvider).value ?? const [];
-  final cardio = ref.watch(cardioSessionsProvider).value ?? const [];
+  final trained = ref.watch(trainedSetsProvider);
+  final checks = ref.watch(sorenessChecksProvider);
+  final nights = ref.watch(sleepEntriesProvider);
+  final drinks = ref.watch(drinkDaysProvider);
+  final vitals = ref.watch(vitalsDaysProvider);
+  final cardio = ref.watch(cardioSessionsProvider);
 
-  return db.workoutsDao.watchRecoverySets(since: since).asyncMap((sets) async {
-    // Bodyweight work carries no weight in the log, so the user's own weight
-    // stands in for it. Absent, the estimate falls back to a stand-in figure.
-    final weight = await db.recordsDao.weightNearest(DateTime.now());
-    return estimateRecovery(
-      muscleSessions(sets, bodyWeightKg: weight?.value),
-      checks: checks,
-      nights: nights,
-      drinks: drinks,
-      vitals: vitals,
-      cardio: cardio,
-      bodyWeightKg: weight?.value,
-    );
-  });
+  if (trained case AsyncError(:final error, :final stackTrace)
+      when !trained.hasValue) {
+    return Stream.error(error, stackTrace);
+  }
+  if ([
+    trained,
+    checks,
+    nights,
+    drinks,
+    vitals,
+    cardio,
+  ].any((answer) => !answer.hasValue && !answer.hasError)) {
+    return Completer<List<RecoveryEstimate>>().future.asStream();
+  }
+
+  final (:sets, :bodyWeightKg) = trained.requireValue;
+  return Stream.value(
+    estimateRecovery(
+      muscleSessions(sets, bodyWeightKg: bodyWeightKg),
+      checks: checks.value ?? const [],
+      nights: [for (final row in nights.value ?? const []) sleepNightOf(row)],
+      drinks: [for (final row in drinks.value ?? const []) drinkDayOf(row)],
+      vitals: vitals.value ?? const [],
+      cardio: cardio.value ?? const [],
+      bodyWeightKg: bodyWeightKg,
+    ),
+  );
 }
 
 /// The muscles one particular session left behind.

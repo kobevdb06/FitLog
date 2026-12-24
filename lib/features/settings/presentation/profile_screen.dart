@@ -29,6 +29,7 @@ import '../../prompts/presentation/prompt_providers.dart';
 import '../../nutrition/domain/nutrition_format.dart';
 import '../../nutrition/presentation/nutrition_providers.dart';
 import '../../supplements/presentation/supplement_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// The Profiel tab: who you are, what you have lifted, and the way into
 /// settings.
@@ -84,14 +85,23 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 const SizedBox(height: AppSpacing.lg),
                 _Totals(stats: stats),
-                if (stats case final stats? when stats.sets > 0) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    '${formatters.count(stats.sets)} sets in totaal'
-                    '${stats.busiestWeekday == null ? '.' : ', en ${Formatters.weekdayName(stats.busiestWeekday!)} is je drukste dag.'}',
-                    style: muted,
-                  ),
-                ],
+                Reveal(
+                  child: switch (stats) {
+                    final stats? when stats.sets > 0 => Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: AppSpacing.lg),
+                        Text(
+                          '${formatters.count(stats.sets)} sets in totaal'
+                          '${stats.busiestWeekday == null ? '.' : ', en ${Formatters.weekdayName(stats.busiestWeekday!)} is je drukste dag.'}',
+                          style: muted,
+                        ),
+                      ],
+                    ),
+                    _ => null,
+                  },
+                ),
               ],
             ),
           ),
@@ -423,7 +433,7 @@ class _MilestoneRow extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
+                child: MovingBar(
                   value: milestone.progress,
                   minHeight: 6,
                   color: AppColors.recordOf(context),

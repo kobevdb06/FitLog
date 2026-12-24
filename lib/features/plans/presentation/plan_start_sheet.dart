@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../data/plan_actions.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Start schema: from which Monday, and which schema stops for it.
 ///
@@ -109,27 +110,36 @@ class _StartSheetState extends State<_StartSheet> {
             'ze doet, op welke dag ook.',
             style: muted,
           ),
-          if (widget.stops case final stops?) ...[
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    '"${stops.name}" stopt: er loopt maar één schema '
-                    'tegelijk. Het blijft bij je eerdere schema\'s.',
-                    style: muted,
+          Reveal(
+            child: switch (widget.stops) {
+              final stops? => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          '"${stops.name}" stopt: er loopt maar één schema '
+                          'tegelijk. Het blijft bij je eerdere schema\'s.',
+                          style: muted,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+              _ => null,
+            },
+          ),
           const SizedBox(height: AppSpacing.lg),
           SizedBox(
             width: double.infinity,

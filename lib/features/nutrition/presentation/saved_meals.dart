@@ -9,6 +9,8 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../domain/nutrition_format.dart';
 import 'entry_sheet.dart' show NumberField;
+import '../../../core/widgets/appear.dart';
+import '../../../core/theme/app_motion.dart';
 
 final savedMealsProvider = StreamProvider.autoDispose<List<FoodMealRow>>(
   (ref) => ref.watch(databaseProvider).nutritionDao.watchMeals(),
@@ -37,7 +39,7 @@ Future<void> showMealEditor(BuildContext context, {required String mealId}) =>
     showAppSheet<void>(
       context: context,
       title: 'Maaltijd aanpassen',
-      builder: (context) => _MealEditor(mealId: mealId),
+      builder: (context) => Arriving(child: _MealEditor(mealId: mealId)),
     );
 
 class _MealEditor extends ConsumerWidget {
@@ -56,7 +58,7 @@ class _MealEditor extends ConsumerWidget {
       );
     }
     final rows = meals.value;
-    if (rows == null) return const Center(child: CircularProgressIndicator());
+    if (rows == null) return const PageLoading();
     final current = rows.where((row) => row.id == mealId).firstOrNull;
     if (current == null) return const SizedBox.shrink();
     final name = current.name;
@@ -83,7 +85,7 @@ class _MealEditor extends ConsumerWidget {
             },
           ),
           ...items.when(
-            loading: () => const [Center(child: CircularProgressIndicator())],
+            loading: () => const [PageLoading()],
             error: (error, _) => [
               ErrorState(
                 error: error,
@@ -92,8 +94,11 @@ class _MealEditor extends ConsumerWidget {
             ],
             data: (rows) => [
               if (rows.isEmpty) const Text('Nog geen onderdelen.'),
-              for (final item in rows)
-                ListTile(
+              MovingRows(
+                items: rows,
+                of: mealId,
+                idOf: (item) => item.id,
+                builder: (context, _, item) => ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(item.name),
                   subtitle: Text(
@@ -129,6 +134,7 @@ class _MealEditor extends ConsumerWidget {
                     onPressed: () => dao.deleteMealItem(mealId, item.id),
                   ),
                 ),
+              ),
             ],
           ),
           OutlinedButton.icon(
@@ -188,6 +194,7 @@ Future<double?> _askGrams(
   double? grams, {
   String confirmLabel = 'Opslaan',
 }) => showDialog<double>(
+  animationStyle: AppMotion.popup,
   context: context,
   builder: (context) =>
       _MealGramsDialog(name: name, grams: grams, confirmLabel: confirmLabel),
@@ -274,31 +281,38 @@ class _MealFoodSearchState extends State<_MealFoodSearch> {
                 : widget.dao.searchFoods(value);
           }),
         ),
-        if (_results != null)
-          FutureBuilder<List<FoodRow>>(
-            future: _results,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.hasError) {
-                return const ListTile(title: Text('Zoeken is mislukt.'));
-              }
-              final foods = snapshot.requireData;
-              return Column(
-                children: [
-                  if (foods.isEmpty)
-                    const ListTile(title: Text('Niets gevonden.')),
-                  for (final food in foods)
-                    ListTile(
-                      title: Text(food.name),
-                      subtitle: food.brand == null ? null : Text(food.brand!),
-                      onTap: () => Navigator.of(context).pop(food),
-                    ),
-                ],
-              );
-            },
-          ),
+        Reveal(
+          child: _results != null
+              ? FutureBuilder<List<FoodRow>>(
+                  future: _results,
+                  builder: (context, snapshot) {
+                    // Every letter is another search: what was found stays until the
+                    // next answer is there.
+                    if (!snapshot.hasData && !snapshot.hasError) {
+                      return const PageLoading();
+                    }
+                    if (snapshot.hasError) {
+                      return const ListTile(title: Text('Zoeken is mislukt.'));
+                    }
+                    final foods = snapshot.requireData;
+                    return Column(
+                      children: [
+                        if (foods.isEmpty)
+                          const ListTile(title: Text('Niets gevonden.')),
+                        for (final food in foods)
+                          ListTile(
+                            title: Text(food.name),
+                            subtitle: food.brand == null
+                                ? null
+                                : Text(food.brand!),
+                            onTap: () => Navigator.of(context).pop(food),
+                          ),
+                      ],
+                    );
+                  },
+                )
+              : null,
+        ),
       ],
     ),
   );

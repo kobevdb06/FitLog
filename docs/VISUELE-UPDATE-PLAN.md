@@ -12,8 +12,8 @@ meldingen. Nog niet vastgelegd in een versie. Zie *Ronde 6*.
 
 ## Begin hier (nieuwe sessie)
 
-1. Dit plan is gebouwd tot en met ronde 12, de widget (na versie 1.83.1). Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* en
-   *Ronde 6* staat wat er anders werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 377.
+1. Dit plan is gebouwd tot en met ronde 13, de animaties (na versie 1.83.1). Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* en
+   *Ronde 6* staat wat er anders werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 379.
 2. Wil de eigenaar iets veranderen, pas het dan aan in de app en noteer het bij die stap.
 3. Terug naar het uiterlijk van voor de update: commit `082eccb`.
 
@@ -610,3 +610,20 @@ Zo is het gebouwd (DECISIONS 377), anders dan of naast de tekening:
   woord past, en valt de grijze regel weg als de knop anders geen plaats heeft.
 - Niet getekend: *Nog geen routine* met *Open*, *Deze week is klaar* bij een schema, en *Hierna Pull* na een sessie van een schema.
 - *Kies* laat een pagina die nog open staat staan.
+
+## Ronde 13
+
+*(24 december 2026, gebouwd en getest op de emulator)* Alles in FitLog verschijnt en verdwijnt op dezelfde manier (DECISIONS 378). Tegelijk
+werden de zware delen lichter (DECISIONS 379); daar zie je niets van, dus daar is geen tekening van.
+
+De tekeningen staan in `docs/ontwerp/ronde13/` (110 tot 113, donker en licht) en op het canvas, pagina `ronde13`. Ze spelen vanzelf af,
+in de snelheid van de app. Opnieuw tekenen: `docs/ontwerp/bron/export13.py`.
+
+| Nr | Wat | Hoe het beweegt |
+|---|---|---|
+| 110 | Een pagina komt binnen | Schuift binnen, staat stil, en dan komt de inhoud zacht op |
+| 111 | Een deel komt erbij | Groeit open, en wat eronder staat schuift mee |
+| 112 | Een rij komt erbij of gaat weg | Hetzelfde, in een lijst die je zelf aanpast |
+| 113 | Klein | Een vinkje, een balk, en een menu |
+
+Een nieuw scherm gebruikt de bouwstenen uit `lib/core/widgets/appear.dart`.

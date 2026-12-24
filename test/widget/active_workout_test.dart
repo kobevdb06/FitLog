@@ -140,8 +140,9 @@ void main() {
 
       await tester.drag(find.byType(SetRow).first, const Offset(-600, 0));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pump(const Duration(milliseconds: 500));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
       expect(find.byType(SetRow), findsOneWidget);
       expect(find.text('Set verwijderd'), findsOneWidget);
       // The bar slides in first.

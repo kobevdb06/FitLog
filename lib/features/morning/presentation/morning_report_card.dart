@@ -12,6 +12,7 @@ import '../../chat/presentation/chat_providers.dart';
 import '../../readiness/domain/training_check.dart';
 import '../data/morning_reporter.dart';
 import 'morning_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Today's report at the top of the recovery screen, or the button that makes
 /// one - in words: the night and its score have their own line on Herstel,
@@ -116,15 +117,19 @@ class MorningReportCard extends ConsumerWidget {
                   ],
                 ),
               ],
-              if (state.error case final error?)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: InfoBanner(
-                    message: error,
-                    icon: Icons.error_outline,
-                    color: theme.colorScheme.error,
+              Reveal(
+                child: switch (state.error) {
+                  final error? => Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: InfoBanner(
+                      message: error,
+                      icon: Icons.error_outline,
+                      color: theme.colorScheme.error,
+                    ),
                   ),
-                ),
+                  _ => null,
+                },
+              ),
             ],
           ),
         ),
@@ -210,11 +215,15 @@ class ReportBody extends ConsumerWidget {
         // been told what you ate: the line stays, in FitLog's words
         // (DECISIONS 325).
         if (report.coachText != null)
-          if (report.facts.nutrition case final n?)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: Text(n.sentence, style: theme.textTheme.bodyMedium),
-            ),
+          Reveal(
+            child: switch (report.facts.nutrition) {
+              final n? => Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(n.sentence, style: theme.textTheme.bodyMedium),
+              ),
+              _ => null,
+            },
+          ),
         const SizedBox(height: AppSpacing.md),
         Text(Formatters.capitalised(state), style: muted),
         const SizedBox(height: AppSpacing.xs),
@@ -228,14 +237,18 @@ class ReportBody extends ConsumerWidget {
                               'de coach het in zijn woorden.'),
           style: muted,
         ),
-        if (report.importError case final error?)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: Text(
-              error,
-              style: muted?.copyWith(color: theme.colorScheme.error),
+        Reveal(
+          child: switch (report.importError) {
+            final error? => Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Text(
+                error,
+                style: muted?.copyWith(color: theme.colorScheme.error),
+              ),
             ),
-          ),
+            _ => null,
+          },
+        ),
       ],
     );
   }
@@ -256,8 +269,15 @@ class _TodayReport extends StatelessWidget {
       children: [
         Text(report.text, style: theme.textTheme.bodyMedium),
         if (report.coachError case final error?) Text(error, style: muted),
-        if (report.importError case final error?)
-          Text(error, style: muted?.copyWith(color: theme.colorScheme.error)),
+        Reveal(
+          child: switch (report.importError) {
+            final error? => Text(
+              error,
+              style: muted?.copyWith(color: theme.colorScheme.error),
+            ),
+            _ => null,
+          },
+        ),
       ],
     );
   }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../theme/app_motion.dart';
+import 'appear.dart';
 
 /// Keeps what is on screen until what you asked for is there.
 ///
@@ -27,8 +27,7 @@ class Settled<K> extends ConsumerStatefulWidget {
   /// counts as an answer: it is shown rather than waited out.
   final List<AsyncValue<Object?>> Function(WidgetRef ref, K wanted) needs;
 
-  /// Draws the choice whose numbers are there. The first time that is
-  /// [wanted] itself, loading or not.
+  /// Draws the choice whose numbers are there.
   final Widget Function(BuildContext context, WidgetRef ref, K shown) builder;
 
   @override
@@ -38,28 +37,21 @@ class Settled<K> extends ConsumerStatefulWidget {
 class _SettledState<K> extends ConsumerState<Settled<K>> {
   late K _shown = widget.wanted;
 
+  /// Whether there was ever an answer. Before the first one there is nothing
+  /// to keep, and parts that come in one by one push each other down.
+  bool _any = false;
+
   @override
   Widget build(BuildContext context) {
     final answered = widget
         .needs(ref, widget.wanted)
         .every((value) => value.hasValue || value.hasError);
-    if (answered) _shown = widget.wanted;
-    return widget.builder(context, ref, _shown);
+    if (answered) {
+      _shown = widget.wanted;
+      _any = true;
+    }
+    return Arriving(
+      child: _any ? widget.builder(context, ref, _shown) : const PageLoading(),
+    );
   }
-}
-
-/// Lets [child] grow or shrink to its new height, so what is under it moves
-/// along instead of jumping.
-class SmoothHeight extends StatelessWidget {
-  const SmoothHeight({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => AnimatedSize(
-    duration: AppMotion.of(context, AppMotion.move),
-    curve: AppMotion.moveCurve,
-    alignment: Alignment.topCenter,
-    child: child,
-  );
 }

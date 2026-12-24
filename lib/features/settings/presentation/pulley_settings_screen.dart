@@ -14,6 +14,7 @@ import '../../../core/widgets/settings_list.dart';
 import '../../exercises/presentation/exercise_providers.dart';
 import '../../exercises/presentation/machines.dart';
 import '../../exercises/presentation/pulley.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Pulleys: what a new exercise starts with, where the choice stands while
 /// training, and what each of yours is set to (DECISIONS 372).
@@ -24,7 +25,7 @@ class PulleySettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider).value;
     if (settings == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: PageLoading());
     }
     final formatters = ref.watch(formattersProvider);
     final exercises = ref.watch(exercisesWithPulleyProvider).value ?? const [];

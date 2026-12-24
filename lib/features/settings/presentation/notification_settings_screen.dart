@@ -13,6 +13,7 @@ import '../../supplements/presentation/supplement_providers.dart';
 import 'exact_timer_tile.dart';
 import 'live_update_tile.dart';
 import 'settings_tiles.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Everything that sounds or notifies, in one place: during a session, in
 /// the morning, and on Sunday evening.
@@ -24,7 +25,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value;
 
     if (settings == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: PageLoading());
     }
 
     Future<void> update(AppSettingsTableCompanion changes) =>

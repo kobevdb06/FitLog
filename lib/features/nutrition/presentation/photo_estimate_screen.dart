@@ -30,6 +30,7 @@ import '../data/photo_estimator.dart';
 import '../domain/nutrition_format.dart';
 import '../domain/photo_estimate.dart';
 import 'entry_sheet.dart';
+import '../../../core/widgets/appear.dart';
 
 part 'photo_estimate_screen.g.dart';
 
@@ -300,14 +301,18 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
           ? null
           : BottomButtons(
               children: [
-                if (_error case final error?)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Text(
-                      error,
-                      style: TextStyle(color: theme.colorScheme.error),
+                Reveal(
+                  child: switch (_error) {
+                    final error? => Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: Text(
+                        error,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
                     ),
-                  ),
+                    _ => null,
+                  },
+                ),
                 FilledButton.icon(
                   onPressed: _busy ? null : _estimateIt,
                   icon: _busy
@@ -420,14 +425,18 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
               child: Text('Toevoegen aan ${_meal.label}'),
             ),
           ],
-          if (_error case final error? when estimate != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.md),
-              child: Text(
-                error,
-                style: TextStyle(color: theme.colorScheme.error),
+          Reveal(
+            child: switch (_error) {
+              final error? when estimate != null => Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: Text(
+                  error,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
               ),
-            ),
+              _ => null,
+            },
+          ),
         ],
       ),
     );

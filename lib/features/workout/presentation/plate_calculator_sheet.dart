@@ -10,6 +10,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/appear.dart';
 
 /// "What do I put on the bar?" - shown from a set row or the exercise menu.
 class PlateCalculatorSheet extends ConsumerStatefulWidget {
@@ -94,48 +95,67 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
             ],
           ),
           const SizedBox(height: AppSpacing.xl),
-          if (solution.isBelowBar)
-            const InfoBanner(
-              icon: Icons.info_outline,
-              message:
-                  'Het doelgewicht ligt onder het gewicht van de lege stang.',
-            )
-          else ...[
-            _BarView(solution: solution, formatters: formatters),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Swap(
+            shown: solution.isBelowBar,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Per zijde', style: theme.textTheme.labelLarge),
-                Text(
-                  formatters.weight(solution.plateWeightPerSideKg),
-                  style: theme.textTheme.labelLarge,
-                ),
+                if (solution.isBelowBar)
+                  const InfoBanner(
+                    icon: Icons.info_outline,
+                    message: 'Het doelgewicht ligt onder het gewicht van de lege stang.',
+                  )
+                else ...[
+                  _BarView(solution: solution, formatters: formatters),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Per zijde', style: theme.textTheme.labelLarge),
+                      Text(
+                        formatters.weight(solution.plateWeightPerSideKg),
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ],
+                  ),
+                  const Divider(height: AppSpacing.xl),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Totaal op de stang',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      Text(
+                        formatters.weight(solution.achievedKg),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ],
+                  ),
+                  Reveal(
+                    child: !solution.isExact
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: AppSpacing.md),
+                              InfoBanner(
+                                icon: Icons.report_problem_outlined,
+                                color: AppColors.recordOf(context),
+                                message:
+                                    'Met deze schijven kom je niet exact uit: '
+                                    '${solution.differenceKg > 0 ? '+' : ''}'
+                                    '${formatters.weight(solution.differenceKg)} verschil.',
+                              ),
+                            ],
+                          )
+                        : null,
+                  ),
+                ],
               ],
             ),
-            const Divider(height: AppSpacing.xl),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Totaal op de stang', style: theme.textTheme.titleSmall),
-                Text(
-                  formatters.weight(solution.achievedKg),
-                  style: theme.textTheme.titleSmall,
-                ),
-              ],
-            ),
-            if (!solution.isExact) ...[
-              const SizedBox(height: AppSpacing.md),
-              InfoBanner(
-                icon: Icons.report_problem_outlined,
-                color: AppColors.recordOf(context),
-                message:
-                    'Met deze schijven kom je niet exact uit: '
-                    '${solution.differenceKg > 0 ? '+' : ''}'
-                    '${formatters.weight(solution.differenceKg)} verschil.',
-              ),
-            ],
-          ],
+          ),
         ],
       ),
     );

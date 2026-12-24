@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_spacing.dart';
 import 'common.dart';
 import 'rows.dart';
+import '../theme/app_motion.dart';
 
 /// A page of settings: headings on the page, and under each a card with its
 /// rows.
@@ -241,6 +242,7 @@ class PickPill<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final colours = theme.colorScheme;
     return PopupMenuButton<int>(
+      popUpAnimationStyle: AppMotion.popup,
       tooltip: tooltip,
       position: PopupMenuPosition.under,
       enabled: onChanged != null,

@@ -26,6 +26,7 @@ import 'nutrition_lookup.dart';
 import 'nutrition_providers.dart';
 import 'photo_estimate_screen.dart';
 import 'saved_meals.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Log voeding: three tabs at the bottom - AI-scan, Zoek and Barcode. Zoek
 /// has your recent foods and the base list without typing, your foods and
@@ -197,7 +198,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     ...ref
         .watch(savedMealsProvider)
         .when(
-          loading: () => const [Center(child: CircularProgressIndicator())],
+          loading: () => const [PageLoading()],
           error: (error, _) => [
             ErrorState(
               error: error,
@@ -740,50 +741,68 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
           ),
         ),
       ),
-      if (_onlineError case final error?)
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Text(error, style: TextStyle(color: theme.colorScheme.error)),
-        ),
-      if (_online case final products?) ...[
-        const SectionHeader('Open Food Facts'),
-        if (products.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      Reveal(
+        child: switch (_onlineError) {
+          final error? => Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Text(
-              'Open Food Facts vond niets.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              error,
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+          _ => null,
+        },
+      ),
+      Reveal(
+        child: switch (_online) {
+          final products? => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionHeader('Open Food Facts'),
+              if (products.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
+                  child: Text(
+                    'Open Food Facts vond niets.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              for (final product in products)
+                ListTile(
+                  leading: const Icon(Icons.public),
+                  title: Text(product.name),
+                  subtitle: Text(
+                    [
+                      'Open Food Facts',
+                      ?product.brand,
+                      if (product.kcal100g case final kcal?)
+                        '${kcalLabel(kcal)} per 100 g'
+                      else
+                        'kcal niet bekend',
+                    ].join(', '),
+                  ),
+                  onTap: () => _pickOnline(product),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Text(
+                  'Gegevens van Open Food Facts, onder de Open Database License. '
+                  'Een product wordt pas bewaard als je het toevoegt.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        for (final product in products)
-          ListTile(
-            leading: const Icon(Icons.public),
-            title: Text(product.name),
-            subtitle: Text(
-              [
-                'Open Food Facts',
-                ?product.brand,
-                if (product.kcal100g case final kcal?)
-                  '${kcalLabel(kcal)} per 100 g'
-                else
-                  'kcal niet bekend',
-              ].join(', '),
-            ),
-            onTap: () => _pickOnline(product),
-          ),
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Text(
-            'Gegevens van Open Food Facts, onder de Open Database License. '
-            'Een product wordt pas bewaard als je het toevoegt.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
+          _ => null,
+        },
+      ),
     ];
   }
 }

@@ -15,6 +15,7 @@ import '../../chat/presentation/chat_providers.dart';
 import '../data/health_importer.dart';
 import '../data/health_source.dart';
 import 'health_providers.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Connecting Health Connect, and what it brings in.
 class HealthConnectScreen extends ConsumerWidget {
@@ -61,70 +62,86 @@ class HealthConnectScreen extends ConsumerWidget {
           const SectionHeader('Verbinding'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: switch (availability) {
-              AsyncData(value: HealthAvailability.unavailable) => _Missing(
-                message:
-                    'Health Connect staat niet op deze gsm. Op Android 14 en '
-                    'nieuwer zit het ingebouwd; op oudere toestellen installeer '
-                    'je het uit de Play Store.',
-                action: 'Health Connect installeren',
-                onTap: () => ref.read(healthSourceProvider).openInstall(),
-              ),
-              AsyncData(value: HealthAvailability.needsUpdate) => _Missing(
-                message:
-                    'Health Connect is te oud voor wat FitLog vraagt. Werk het '
-                    'bij in de Play Store.',
-                action: 'Health Connect bijwerken',
-                onTap: () => ref.read(healthSourceProvider).openInstall(),
-              ),
-              AsyncData() when !enabled => _NotConnected(busy: sync.busy),
-              AsyncData() => _Connected(
-                busy: sync.busy,
-                syncedAt: syncedAt == null
-                    ? null
-                    : DateTime.fromMillisecondsSinceEpoch(syncedAt),
-              ),
-              AsyncError() => _Missing(
-                message: 'FitLog kon niet nagaan of Health Connect er is.',
-                action: 'Opnieuw proberen',
-                onTap: () => ref.invalidate(healthAvailabilityProvider),
-              ),
-              _ => const Center(child: CircularProgressIndicator()),
-            },
+            child: Arriving(
+              child: switch (availability) {
+                AsyncData(value: HealthAvailability.unavailable) => _Missing(
+                  message:
+                      'Health Connect staat niet op deze gsm. Op Android 14 en '
+                      'nieuwer zit het ingebouwd; op oudere toestellen installeer '
+                      'je het uit de Play Store.',
+                  action: 'Health Connect installeren',
+                  onTap: () => ref.read(healthSourceProvider).openInstall(),
+                ),
+                AsyncData(value: HealthAvailability.needsUpdate) => _Missing(
+                  message:
+                      'Health Connect is te oud voor wat FitLog vraagt. Werk het '
+                      'bij in de Play Store.',
+                  action: 'Health Connect bijwerken',
+                  onTap: () => ref.read(healthSourceProvider).openInstall(),
+                ),
+                AsyncData() when !enabled => _NotConnected(busy: sync.busy),
+                AsyncData() => _Connected(
+                  busy: sync.busy,
+                  syncedAt: syncedAt == null
+                      ? null
+                      : DateTime.fromMillisecondsSinceEpoch(syncedAt),
+                ),
+                AsyncError() => _Missing(
+                  message: 'FitLog kon niet nagaan of Health Connect er is.',
+                  action: 'Opnieuw proberen',
+                  onTap: () => ref.invalidate(healthAvailabilityProvider),
+                ),
+                _ => const PageLoading(),
+              },
+            ),
           ),
-          if (enabled && availability.value == HealthAvailability.available)
-            const OnPage(child: _MissingAccess()),
-          if (enabled && availability.value == HealthAvailability.available)
-            const OnPage(child: _WriteSwitch()),
-          if (sync.summary case final summary?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                0,
-              ),
-              child: Text(
-                importSummaryText(summary),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+          Reveal(
+            child: enabled && availability.value == HealthAvailability.available
+                ? const OnPage(child: _MissingAccess())
+                : null,
+          ),
+          Reveal(
+            child: enabled && availability.value == HealthAvailability.available
+                ? const OnPage(child: _WriteSwitch())
+                : null,
+          ),
+          Reveal(
+            child: switch (sync.summary) {
+              final summary? => Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  0,
+                ),
+                child: Text(
+                  importSummaryText(summary),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-          if (sync.error case final error?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                0,
+              _ => null,
+            },
+          ),
+          Reveal(
+            child: switch (sync.error) {
+              final error? => Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  0,
+                ),
+                child: InfoBanner(
+                  message: error,
+                  icon: Icons.error_outline,
+                  color: theme.colorScheme.error,
+                ),
               ),
-              child: InfoBanner(
-                message: error,
-                icon: Icons.error_outline,
-                color: theme.colorScheme.error,
-              ),
-            ),
+              _ => null,
+            },
+          ),
           const SectionHeader('Ochtendrapport'),
           // Set with the other notifications; it does not need Health
           // Connect, only uses it when it is there.
@@ -388,33 +405,35 @@ class _MissingAccess extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final missing = ref.watch(healthMissingAccessProvider).value ?? const [];
-    if (missing.isEmpty) return const SizedBox.shrink();
+    if (missing.isEmpty) return const Reveal(child: null);
     final busy = ref.watch(healthSyncProvider).busy;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InfoBanner(
-            icon: Icons.lock_outline,
-            message:
-                'FitLog mag nog niet lezen: ${missing.join(', ')}. Wat je '
-                'weigert, blijft gewoon weg; de rest werkt zonder.',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton(
-            onPressed: busy
-                ? null
-                : () => ref.read(healthSyncProvider.notifier).askAgain(),
-            child: const Text('Toestemming aanpassen'),
-          ),
-        ],
+    return Reveal(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          0,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InfoBanner(
+              icon: Icons.lock_outline,
+              message:
+                  'FitLog mag nog niet lezen: ${missing.join(', ')}. Wat je '
+                  'weigert, blijft gewoon weg; de rest werkt zonder.',
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton(
+              onPressed: busy
+                  ? null
+                  : () => ref.read(healthSyncProvider.notifier).askAgain(),
+              child: const Text('Toestemming aanpassen'),
+            ),
+          ],
+        ),
       ),
     );
   }

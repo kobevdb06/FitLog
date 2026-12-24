@@ -26,6 +26,7 @@ import 'coach_folder.dart';
 import 'favourite_star.dart';
 import 'routine_providers.dart';
 import 'routine_start.dart';
+import '../../../core/widgets/appear.dart';
 
 /// One routine with its planned sets, and the button that turns it into a
 /// running session.
@@ -50,6 +51,7 @@ class RoutineDetailScreen extends ConsumerWidget {
           if (detail.value != null)
             FavouriteStar(routine: detail.value!.routine),
           PopupMenuButton<String>(
+            popUpAnimationStyle: AppMotion.popup,
             onSelected: (value) => _onMenu(context, ref, value),
             itemBuilder: (context) => [
               menuItem(
@@ -94,99 +96,104 @@ class RoutineDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: detail.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorState(
-          error: error,
-          onRetry: () => ref.invalidate(routineDetailProvider(routineId)),
-        ),
-        data: (routine) {
-          if (routine == null) {
-            return const EmptyState(
-              icon: Icons.help_outline,
-              title: 'Routine niet gevonden',
-              message: 'Deze routine bestaat niet meer.',
-            );
-          }
-          if (routine.exercises.isEmpty) {
-            return EmptyState(
-              icon: Icons.playlist_add,
-              title: 'Nog geen oefeningen',
-              message: 'Voeg oefeningen toe voordat je deze routine start.',
-              actionLabel: 'Routine bewerken',
-              onAction: () => context.push(Routes.routineEdit(routineId)),
-            );
-          }
+      body: Arriving(
+        child: detail.when(
+          loading: () => const PageLoading(),
+          error: (error, _) => ErrorState(
+            error: error,
+            onRetry: () => ref.invalidate(routineDetailProvider(routineId)),
+          ),
+          data: (routine) {
+            if (routine == null) {
+              return const EmptyState(
+                icon: Icons.help_outline,
+                title: 'Routine niet gevonden',
+                message: 'Deze routine bestaat niet meer.',
+              );
+            }
+            if (routine.exercises.isEmpty) {
+              return EmptyState(
+                icon: Icons.playlist_add,
+                title: 'Nog geen oefeningen',
+                message: 'Voeg oefeningen toe voordat je deze routine start.',
+                actionLabel: 'Routine bewerken',
+                onAction: () => context.push(Routes.routineEdit(routineId)),
+              );
+            }
 
-          return ListView(
-            padding: EdgeInsets.only(
-              bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
-            ),
-            children: [
-              _Heading(
-                routine: routine,
-                defaultRestSeconds:
-                    ref.watch(settingsProvider).value?.defaultRestSeconds ?? 90,
+            return ListView(
+              padding: EdgeInsets.only(
+                bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
               ),
-              const SizedBox(height: AppSpacing.md),
-              const Divider(indent: kPageInset, endIndent: kPageInset),
-              _ScheduleBand(
-                days: WeekdaySet(routine.routine.scheduledDays),
-                onTap: () => _schedule(context, ref),
-              ),
-              if (forCoach)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    0,
-                    AppSpacing.md,
-                    AppSpacing.md,
-                  ),
-                  child: InfoBanner(
-                    icon: Icons.chat_bubble_outline,
-                    message:
-                        'Deze routine staat in de map Coach: de coach mag ze '
-                        'aanpassen. Hoe ze voor elke wijziging was, zet je '
-                        'terug via Vorige versies in het menu.',
-                  ),
+              children: [
+                _Heading(
+                  routine: routine,
+                  defaultRestSeconds:
+                      ref.watch(settingsProvider).value?.defaultRestSeconds ??
+                      90,
                 ),
-              if (routine.routine.notes != null &&
-                  routine.routine.notes!.trim().isNotEmpty)
+                const SizedBox(height: AppSpacing.md),
+                const Divider(indent: kPageInset, endIndent: kPageInset),
+                _ScheduleBand(
+                  days: WeekdaySet(routine.routine.scheduledDays),
+                  onTap: () => _schedule(context, ref),
+                ),
+                if (forCoach)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      0,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                    child: InfoBanner(
+                      icon: Icons.chat_bubble_outline,
+                      message:
+                          'Deze routine staat in de map Coach: de coach mag ze '
+                          'aanpassen. Hoe ze voor elke wijziging was, zet je '
+                          'terug via Vorige versies in het menu.',
+                    ),
+                  ),
+                if (routine.routine.notes != null &&
+                    routine.routine.notes!.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      0,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                    child: InfoBanner(
+                      icon: Icons.sticky_note_2_outlined,
+                      message: routine.routine.notes!,
+                    ),
+                  ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    0,
-                    AppSpacing.md,
-                    AppSpacing.md,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
                   ),
-                  child: InfoBanner(
-                    icon: Icons.sticky_note_2_outlined,
-                    message: routine.routine.notes!,
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: AppCard(
-                  padding: EdgeInsets.zero,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                    child: RowList(
-                      inset: 0,
-                      children: [
-                        for (final exercise in routine.exercises)
-                          _ExerciseRow(
-                            key: ValueKey(exercise.routineExercise.id),
-                            detail: exercise,
-                            formatters: formatters,
-                          ),
-                      ],
+                  child: AppCard(
+                    padding: EdgeInsets.zero,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                      child: RowList(
+                        inset: 0,
+                        children: [
+                          for (final exercise in routine.exercises)
+                            _ExerciseRow(
+                              key: ValueKey(exercise.routineExercise.id),
+                              detail: exercise,
+                              formatters: formatters,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
       // Present from the first frame, including while the routine is still
       // being read: starting needs nothing but the id, which this screen was

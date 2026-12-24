@@ -11,6 +11,7 @@ import '../camera/fit_camera.dart';
 import '../photos/picked_copy.dart';
 import '../theme/app_spacing.dart';
 import 'messages.dart';
+import 'appear.dart';
 
 /// Opens FitLog's own camera as a page of its own (DECISIONS 341): a photo,
 /// then *Opnieuw* or [confirmLabel]. Gives back the path of the photo in the
@@ -275,10 +276,8 @@ class _FitCameraViewState extends ConsumerState<FitCameraView>
                   ),
                 )
               : _confirming
-              ? const Center(
-                  child: CircularProgressIndicator(color: Colors.white),
-                )
-              : _viewfinder(context),
+              ? const PageLoading(color: Colors.white)
+              : Arriving(child: _viewfinder(context)),
         ),
         // The buttons stand on the picture, on a shade that keeps them apart
         // from whatever is behind them.
@@ -396,9 +395,7 @@ class _FitCameraViewState extends ConsumerState<FitCameraView>
     final camera = _camera;
     if (_problem case final problem?) return _problemView(context, problem);
     if (!_ready || camera == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: Colors.white),
-      );
+      return const PageLoading(color: Colors.white);
     }
     return Stack(
       fit: StackFit.expand,

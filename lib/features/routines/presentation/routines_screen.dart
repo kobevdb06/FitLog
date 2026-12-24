@@ -33,6 +33,7 @@ import '../../plans/presentation/plans_view.dart';
 import 'coach_folder.dart';
 import 'routine_providers.dart';
 import 'routine_start.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Whether [summary] is what someone typing [query] is after: by its name,
 /// the folder it is in, or a muscle it trains.
@@ -156,6 +157,7 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
       icon: const Icon(Icons.add),
     ),
     PopupMenuButton<_Menu>(
+      popUpAnimationStyle: AppMotion.popup,
       tooltip: 'Meer',
       onSelected: (item) => switch (item) {
         _Menu.folder => _newFolder(),
@@ -187,112 +189,114 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
     AsyncValue<List<RoutineSummary>> routines,
     List<RoutineFolderRow> folders,
     String query,
-  ) => routines.when(
-    loading: () => const Center(child: CircularProgressIndicator()),
-    error: (error, _) => ErrorState(
-      error: error,
-      onRetry: () => ref.invalidate(routineSummariesProvider),
-    ),
-    data: (list) {
-      if (list.isEmpty && folders.isEmpty) {
-        return EmptyState(
-          icon: Icons.fitness_center,
-          title: 'Nog geen routines',
-          message:
-              'Maak een routine met je vaste oefeningen, of begin meteen '
-              'met een lege workout.',
-          actionLabel: 'Routine maken',
-          onAction: () => context.push(Routes.routineNew),
-        );
-      }
+  ) => Arriving(
+    child: routines.when(
+      loading: () => const PageLoading(),
+      error: (error, _) => ErrorState(
+        error: error,
+        onRetry: () => ref.invalidate(routineSummariesProvider),
+      ),
+      data: (list) {
+        if (list.isEmpty && folders.isEmpty) {
+          return EmptyState(
+            icon: Icons.fitness_center,
+            title: 'Nog geen routines',
+            message:
+                'Maak een routine met je vaste oefeningen, of begin meteen '
+                'met een lege workout.',
+            actionLabel: 'Routine maken',
+            onAction: () => context.push(Routes.routineNew),
+          );
+        }
 
-      // A folder whose name you typed shows all of it; any other only
-      // what matches. Folders with nothing to show are left out while
-      // searching, and kept otherwise: an empty folder is still yours.
-      final sections = [
-        for (final folder in folders)
-          (
-            folder: folder,
-            routines: [
-              for (final r in list)
-                if (r.routine.folderId == folder.id &&
-                    routineMatches(r, query, folderName: folder.name))
-                  r,
-            ],
-          ),
-      ];
-      final loose = [
-        for (final r in list)
-          if (r.routine.folderId == null && routineMatches(r, query)) r,
-      ];
-      final shown = query.isEmpty
-          ? sections
-          : sections.where((s) => s.routines.isNotEmpty).toList();
-
-      return ListView(
-        padding: EdgeInsets.only(
-          bottom: AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          if (_searching)
-            Padding(
-              // Room below of its own: the first thing under it can be a
-              // card, with no folder header in between.
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-              child: SearchField(
-                controller: _search,
-                autofocus: true,
-                hint: 'Naam, map of spiergroep',
-                onChanged: (_) => setState(() {}),
-              ),
-            )
-          else
-            _StartActions(summaries: list),
-          for (final section in shown)
-            _FolderSection(
-              folder: section.folder,
-              routines: section.routines,
-              searching: query.isNotEmpty,
-            ),
-          if (loose.isNotEmpty) ...[
-            if (shown.isNotEmpty)
-              const SectionHeader(
-                'Losse routines',
-                padding: EdgeInsets.fromLTRB(
-                  kPageInset,
-                  AppSpacing.xl,
-                  kPageInset,
-                  0,
-                ),
-              )
-            else if (!_searching)
-              const SizedBox(height: AppSpacing.lg),
-            RowList(
-              children: [
-                for (final routine in loose)
-                  _RoutineTile(summary: routine, matching: query.isNotEmpty),
+        // A folder whose name you typed shows all of it; any other only
+        // what matches. Folders with nothing to show are left out while
+        // searching, and kept otherwise: an empty folder is still yours.
+        final sections = [
+          for (final folder in folders)
+            (
+              folder: folder,
+              routines: [
+                for (final r in list)
+                  if (r.routine.folderId == folder.id &&
+                      routineMatches(r, query, folderName: folder.name))
+                    r,
               ],
             ),
-          ],
-          if (query.isNotEmpty && shown.isEmpty && loose.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Text(
-                'Geen routine gevonden voor "$query".',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ];
+        final loose = [
+          for (final r in list)
+            if (r.routine.folderId == null && routineMatches(r, query)) r,
+        ];
+        final shown = query.isEmpty
+            ? sections
+            : sections.where((s) => s.routines.isNotEmpty).toList();
+
+        return ListView(
+          padding: EdgeInsets.only(
+            bottom: AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            if (_searching)
+              Padding(
+                // Room below of its own: the first thing under it can be a
+                // card, with no folder header in between.
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                ),
+                child: SearchField(
+                  controller: _search,
+                  autofocus: true,
+                  hint: 'Naam, map of spiergroep',
+                  onChanged: (_) => setState(() {}),
+                ),
+              )
+            else
+              _StartActions(summaries: list),
+            for (final section in shown)
+              _FolderSection(
+                folder: section.folder,
+                routines: section.routines,
+                searching: query.isNotEmpty,
+              ),
+            if (loose.isNotEmpty) ...[
+              if (shown.isNotEmpty)
+                const SectionHeader(
+                  'Losse routines',
+                  padding: EdgeInsets.fromLTRB(
+                    kPageInset,
+                    AppSpacing.xl,
+                    kPageInset,
+                    0,
+                  ),
+                )
+              else if (!_searching)
+                const SizedBox(height: AppSpacing.lg),
+              RowList(
+                children: [
+                  for (final routine in loose)
+                    _RoutineTile(summary: routine, matching: query.isNotEmpty),
+                ],
+              ),
+            ],
+            if (query.isNotEmpty && shown.isEmpty && loose.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Text(
+                  'Geen routine gevonden voor "$query".',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-        ],
-      );
-    },
+          ],
+        );
+      },
+    ),
   );
 
   Future<void> _newFolder() async {
@@ -371,30 +375,46 @@ class _StartActions extends ConsumerWidget {
         ),
         // A session that is running comes before any plan: there can only
         // be one, and it is the one you were in the middle of.
-        if (active != null)
-          _Lead(
-            label: 'Workout loopt',
-            title: active.workout.name,
-            action: 'Ga verder',
-            onPressed: () => context.push(Routes.workout),
-          )
-        else if (lead != null)
-          _Lead(
-            label: 'Vandaag gepland',
-            title: lead.routine.name,
-            detail: [
-              Formatters.amount(lead.exerciseCount, 'oefening', 'oefeningen'),
-              if (minutes > 0) '±$minutes min',
-            ].join(', '),
-            after: open.length > 1
-                ? 'Ook gepland: ${open.skip(1).map((r) => r.name).join(', ')}'
-                : null,
-            action: 'Start',
-            onTap: () => context.push(Routes.routineDetail(lead.routine.id)),
-            onPressed: lead.exerciseCount == 0
-                ? null
-                : () => startSession(context, ref, routineId: lead.routine.id),
-          ),
+        Reveal(
+          child: active == null && lead == null
+              ? null
+              : Swap(
+                  shown: active != null,
+                  child: active != null
+                      ? _Lead(
+                          label: 'Workout loopt',
+                          title: active.workout.name,
+                          action: 'Ga verder',
+                          onPressed: () => context.push(Routes.workout),
+                        )
+                      : _Lead(
+                          label: 'Vandaag gepland',
+                          title: lead!.routine.name,
+                          detail: [
+                            Formatters.amount(
+                              lead.exerciseCount,
+                              'oefening',
+                              'oefeningen',
+                            ),
+                            if (minutes > 0) '±$minutes min',
+                          ].join(', '),
+                          after: open.length > 1
+                              ? 'Ook gepland: ${open.skip(1).map((r) => r.name).join(', ')}'
+                              : null,
+                          action: 'Start',
+                          onTap: () => context.push(
+                            Routes.routineDetail(lead.routine.id),
+                          ),
+                          onPressed: lead.exerciseCount == 0
+                              ? null
+                              : () => startSession(
+                                  context,
+                                  ref,
+                                  routineId: lead.routine.id,
+                                ),
+                        ),
+                ),
+        ),
         rows,
       ],
     );
@@ -600,40 +620,48 @@ class _FolderSection extends ConsumerWidget {
             ),
           ),
         ),
-        if (open && routines.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              kPageInset,
-              0,
-              kPageInset,
-              AppSpacing.sm,
-            ),
-            child: Text(
-              folder.isCoach
-                  ? 'Nog leeg. Vraag de coach om een routine, of zet er een '
-                        'van jou in.'
-                  : 'Deze map is nog leeg.',
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-            ),
-          ),
-        if (open && routines.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: AppCard(
-              padding: EdgeInsets.zero,
-              child: RowList(
-                inset: 0,
-                children: [
-                  for (final routine in routines)
-                    _RoutineTile(
-                      summary: routine,
-                      inset: AppSpacing.lg,
-                      matching: searching,
+        Reveal(
+          child: open && routines.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    kPageInset,
+                    0,
+                    kPageInset,
+                    AppSpacing.sm,
+                  ),
+                  child: Text(
+                    folder.isCoach
+                        ? 'Nog leeg. Vraag de coach om een routine, of zet er een '
+                              'van jou in.'
+                        : 'Deze map is nog leeg.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                )
+              : null,
+        ),
+        Reveal(
+          child: open && routines.isNotEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: AppCard(
+                    padding: EdgeInsets.zero,
+                    child: RowList(
+                      inset: 0,
+                      children: [
+                        for (final routine in routines)
+                          _RoutineTile(
+                            summary: routine,
+                            inset: AppSpacing.lg,
+                            matching: searching,
+                          ),
+                      ],
                     ),
-                ],
-              ),
-            ),
-          ),
+                  ),
+                )
+              : null,
+        ),
       ],
     );
   }

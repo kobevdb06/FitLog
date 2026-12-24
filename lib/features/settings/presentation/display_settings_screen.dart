@@ -14,6 +14,7 @@ import '../../../core/widgets/settings_list.dart';
 import '../data/app_icon.dart';
 import 'app_icon_providers.dart';
 import 'settings_tiles.dart';
+import '../../../core/widgets/appear.dart';
 
 /// How the app looks, and the units it counts in.
 class DisplaySettingsScreen extends ConsumerWidget {
@@ -24,7 +25,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value;
 
     if (settings == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: PageLoading());
     }
 
     Future<void> update(AppSettingsTableCompanion changes) =>

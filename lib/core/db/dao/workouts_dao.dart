@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -763,7 +766,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
 
   /// The same, re-emitted whenever anything it reads changes.
   Stream<List<RecoverySet>> watchRecoverySets({required DateTime since}) =>
-      _recoverySetsQuery(since).watch().map(_toRecoverySets);
+      _watchHistory(since, () => recoverySets(since: since));
 
   Selectable<QueryRow> _recoverySetsQuery(DateTime since) {
     return customSelect(
@@ -828,7 +831,114 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
 
   /// The same, re-emitted whenever anything it reads changes.
   Stream<List<ProgressSet>> watchProgressSets({required DateTime since}) =>
-      _progressSetsQuery(since).watch().map(_toProgressSets);
+      _watchHistory(
+        since,
+        () => progressSets(since: since),
+        // Not in the query, but what stands still is counted from there.
+        also: [db.stallStepsTable, db.deloadWeeksTable],
+      );
+
+  /// What [read] gives over the finished sessions since [since], again each
+  /// time those change.
+  ///
+  /// A set ticked off in the running session touches the same tables and
+  /// changes nothing here, yet had years of sets read and counted again,
+  /// between two sets (DECISIONS 379). So the finished sets are first boiled
+  /// down to one text, in the database, and only another text is news. A
+  /// change to [also], or to an exercise itself, always is.
+  Stream<List<T>> _watchHistory<T>(
+    DateTime since,
+    Future<List<T>> Function() read, {
+    List<TableInfo<Table, Object?>> also = const [],
+  }) {
+    final always = {
+      exercisesTable.actualTableName,
+      for (final table in also) table.actualTableName,
+    };
+    late final StreamController<List<T>> out;
+    StreamSubscription<Set<TableUpdate>>? updates;
+    String? last;
+    // The first time, and after a change that is news whatever the text says.
+    var sure = true;
+    // Whether there is anything to look at since the last look.
+    var stale = true;
+    var looking = false;
+
+    Future<void> look() async {
+      if (looking) return;
+      looking = true;
+      try {
+        // Not while nobody takes it in: a page under another one waits until
+        // it is on top again.
+        while (stale && !out.isPaused && !out.isClosed) {
+          stale = false;
+          final news = sure;
+          sure = false;
+          final now = await _historyPrint(since);
+          if (!news && now == last) continue;
+          final rows = await read();
+          last = now;
+          if (!out.isClosed) out.add(rows);
+        }
+      } catch (error, stack) {
+        sure = true;
+        if (!out.isClosed) out.addError(error, stack);
+      } finally {
+        looking = false;
+      }
+    }
+
+    out = StreamController(
+      onListen: () {
+        updates = db
+            .tableUpdates(
+              TableUpdateQuery.onAllTables([
+                workoutSetsTable,
+                workoutExercisesTable,
+                workoutsTable,
+                exercisesTable,
+                ...also,
+              ]),
+            )
+            .listen((touched) {
+              sure |= touched.any((update) => always.contains(update.table));
+              stale = true;
+              unawaited(look());
+            });
+        unawaited(look());
+      },
+      onResume: () => unawaited(look()),
+      onCancel: () {
+        unawaited(out.close());
+        return updates?.cancel();
+      },
+    );
+    return out.stream;
+  }
+
+  /// Everything that counts of the finished sets since [since], as one text.
+  Future<String> _historyPrint(DateTime since) async {
+    final row = await customSelect(
+      "SELECT group_concat(line, ';') AS print FROM ("
+      "SELECT w.rowid || ',' || w.started_at || ',' || w.is_deload || ',' || "
+      "w.is_light || ',' || COALESCE(w.perceived_effort, '') || ',' || "
+      "we.rowid || ',' || we.exercise_id || ',' || we.sort_order || ',' || "
+      "COALESCE(we.machine_id, '') || ',' || ws.rowid || ',' || "
+      "ws.sort_order || ',' || ws.set_type || ',' || ws.is_completed || "
+      "ws.is_missed || ws.is_attempt || ',' || COALESCE(ws.weight_kg, '') "
+      "|| ',' || COALESCE(ws.reps, '') || ',' || "
+      "COALESCE(ws.duration_seconds, '') || ',' || COALESCE(ws.rpe, '') || "
+      "',' || COALESCE(ws.side, '') AS line "
+      'FROM workouts w '
+      'JOIN workout_exercises we ON we.workout_id = w.id '
+      'JOIN workout_sets ws ON ws.workout_exercise_id = we.id '
+      'WHERE w.ended_at IS NOT NULL AND w.started_at >= ? '
+      'AND (ws.is_completed = 1 OR ws.is_missed = 1) '
+      'ORDER BY w.rowid, we.rowid, ws.rowid)',
+      variables: [Variable.withInt(since.millisecondsSinceEpoch)],
+    ).getSingle();
+    return row.readNullable<String>('print') ?? '';
+  }
 
   /// The same once, up to [until].
   Future<List<ProgressSet>> progressSetsBetween(
@@ -863,9 +973,6 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
         workoutExercisesTable,
         workoutsTable,
         exercisesTable,
-        // Not in the query, but what stands still is counted from there.
-        db.stallStepsTable,
-        db.deloadWeeksTable,
       },
     );
   }
@@ -2495,8 +2602,11 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
   /// on Start (DECISIONS 368). The streak works on this list.
   Future<List<DateTime>> finishedWorkoutDates() => _finishedDaysQuery().get();
 
-  Stream<List<DateTime>> watchFinishedWorkoutDates() =>
-      _finishedDaysQuery().watch();
+  /// The same, as it changes. The running session is in that table too, and
+  /// the same days again are no news.
+  Stream<List<DateTime>> watchFinishedWorkoutDates() => _finishedDaysQuery()
+      .watch()
+      .distinct(const ListEquality<DateTime>().equals);
 
   Selectable<DateTime> _finishedDaysQuery() {
     return customSelect(

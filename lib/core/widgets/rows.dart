@@ -665,6 +665,7 @@ class QuietPicker<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final colour = theme.colorScheme.onSurfaceVariant;
     return PopupMenuButton<T>(
+      popUpAnimationStyle: AppMotion.popup,
       tooltip: tooltip,
       initialValue: selected,
       position: PopupMenuPosition.under,

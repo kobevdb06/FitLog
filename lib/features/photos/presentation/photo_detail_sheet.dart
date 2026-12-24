@@ -21,6 +21,7 @@ import 'photo_editor_screen.dart';
 import 'photo_providers.dart';
 import 'photo_viewer_screen.dart';
 import '../../../core/widgets/photo_image.dart';
+import '../../../core/widgets/appear.dart';
 
 Future<void> showPhotoDetail(
   BuildContext context, {
@@ -33,7 +34,7 @@ Future<void> showPhotoDetail(
     // you already know it is a picture. When it was taken is the thing you
     // came to find out.
     title: Formatters.fullDate(takenAt),
-    builder: (context) => _PhotoDetail(photoId: photoId),
+    builder: (context) => Arriving(child: _PhotoDetail(photoId: photoId)),
   );
 }
 
@@ -52,7 +53,7 @@ class _PhotoDetail extends ConsumerWidget {
     if (photo == null || paths == null) {
       return const Padding(
         padding: EdgeInsets.all(AppSpacing.xl),
-        child: Center(child: CircularProgressIndicator()),
+        child: PageLoading(),
       );
     }
 
@@ -154,10 +155,18 @@ class _PhotoDetail extends ConsumerWidget {
               ),
             ),
           ],
-          if (note != null && note.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(note, style: theme.textTheme.bodyMedium),
-          ],
+          Reveal(
+            child: note != null && note.isNotEmpty
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.md),
+                      Text(note, style: theme.textTheme.bodyMedium),
+                    ],
+                  )
+                : null,
+          ),
         ],
       ),
     );

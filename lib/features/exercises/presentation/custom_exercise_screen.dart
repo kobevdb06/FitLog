@@ -20,6 +20,7 @@ import '../../../core/photos/photo_store.dart';
 import 'exercise_providers.dart';
 import '../../../core/widgets/photo_image.dart';
 import '../../../core/widgets/fit_camera_view.dart';
+import '../../../core/widgets/appear.dart';
 
 /// Creating or editing an exercise the user made themselves.
 class CustomExerciseScreen extends ConsumerStatefulWidget {
@@ -563,23 +564,39 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
               ],
             ),
           ),
-          if (_startImage == null || _endImage == null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Met één foto blijft het een stilstaand beeld.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            InfoBanner(
-              message: _error!,
-              icon: Icons.error_outline,
-              color: Theme.of(context).colorScheme.error,
-            ),
-          ],
+          Reveal(
+            child: _startImage == null || _endImage == null
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'Met één foto blijft het een stilstaand beeld.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  )
+                : null,
+          ),
+          Reveal(
+            child: _error != null
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.lg),
+                      InfoBanner(
+                        message: _error!,
+                        icon: Icons.error_outline,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ],
+                  )
+                : null,
+          ),
           if (widget.exerciseId != null) ...[
             const SizedBox(height: AppSpacing.xxl),
             OutlinedButton.icon(

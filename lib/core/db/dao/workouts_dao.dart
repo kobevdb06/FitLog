@@ -2286,17 +2286,24 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
   )..where((t) => t.id.equals(id))).watchSingleOrNull();
 
   /// Every finished workout that started inside [from] .. [to).
-  Stream<List<WorkoutRow>> watchWorkoutsBetween(DateTime from, DateTime to) {
-    return (select(workoutsTable)
-          ..where(
-            (t) =>
-                t.endedAt.isNotNull() &
-                t.startedAt.isBiggerOrEqualValue(from.millisecondsSinceEpoch) &
-                t.startedAt.isSmallerThanValue(to.millisecondsSinceEpoch),
-          )
-          ..orderBy([(t) => OrderingTerm.asc(t.startedAt)]))
-        .watch();
-  }
+  Stream<List<WorkoutRow>> watchWorkoutsBetween(DateTime from, DateTime to) =>
+      _workoutsBetween(from, to).watch();
+
+  /// The same, read once.
+  Future<List<WorkoutRow>> workoutsBetween(DateTime from, DateTime to) =>
+      _workoutsBetween(from, to).get();
+
+  SimpleSelectStatement<$WorkoutsTableTable, WorkoutRow> _workoutsBetween(
+    DateTime from,
+    DateTime to,
+  ) => select(workoutsTable)
+    ..where(
+      (t) =>
+          t.endedAt.isNotNull() &
+          t.startedAt.isBiggerOrEqualValue(from.millisecondsSinceEpoch) &
+          t.startedAt.isSmallerThanValue(to.millisecondsSinceEpoch),
+    )
+    ..orderBy([(t) => OrderingTerm.asc(t.startedAt)]);
 
   Future<List<WorkoutRow>> getFinishedWorkouts() =>
       (select(workoutsTable)

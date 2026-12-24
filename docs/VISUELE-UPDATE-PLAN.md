@@ -12,8 +12,8 @@ meldingen. Nog niet vastgelegd in een versie. Zie *Ronde 6*.
 
 ## Begin hier (nieuwe sessie)
 
-1. Dit plan is gebouwd tot en met ronde 6. Ronde 7 is gebouwd en getest, maar zit nog niet in een versie: zie onderaan *Ronde 7*. Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* en
-   *Ronde 6* staat wat er anders werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 361.
+1. Dit plan is gebouwd tot en met ronde 12, de widget (na versie 1.83.1). Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* en
+   *Ronde 6* staat wat er anders werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 377.
 2. Wil de eigenaar iets veranderen, pas het dan aan in de app en noteer het bij die stap.
 3. Terug naar het uiterlijk van voor de update: commit `082eccb`.
 
@@ -569,3 +569,44 @@ Zo is het gebouwd:
 
 Niet in deze ronde: een tikfout die maanden blijft tellen (te verbeteren in de training zelf), en sets van meer dan 12 herhalingen
 (daar is de geschatte 1RM niet betrouwbaar).
+
+## Ronde 12
+
+*(24 december 2026, getekend, goedgekeurd en gebouwd)* De training van vandaag als widget op het startscherm van
+Android, naast de widget van de supplementen (DECISIONS 319). Je ziet wat er vandaag staat en begint met één tik.
+
+De tekeningen staan in `docs/ontwerp/ronde12/` (102 tot 109, donker en licht) en op het canvas, pagina `ronde12`. Opnieuw tekenen:
+`docs/ontwerp/bron/export12.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 102 | Vandaag een training | De naam, hoeveel oefeningen, hoe lang ongeveer, de eerste oefeningen en *Start* |
+| 103 | Je bent bezig | Hoeveel sets gedaan zijn, de oefening van nu en *Verder* |
+| 104 | Gedaan | Hoe lang en hoeveel sets, en wanneer de volgende training is |
+| 105 | Rustdag | Hoe vaak je deze week trainde en wat er daarna komt |
+| 106 | Met een pincode | *Trainingsdag*, zonder naam en zonder oefeningen |
+| 107 | Klein formaat | Twee bij twee cellen: de naam, één regel en de knop |
+| 108 | Grote letters | Even hoog, met minder oefeningen |
+| 109 | Andere dagen | Twee trainingen op een dag, niets gepland, en FitLog een week niet geopend |
+
+Zo is het bedoeld:
+
+- **Breed is vier bij twee cellen, klein twee bij twee.** De widget past zich aan als je hem groter of kleiner sleept.
+- ***Start* opent FitLog en begint die training meteen.** *Verder* gaat naar de lopende training. Een tik ernaast opent FitLog.
+- **Met een pincode** staat er in geen enkel geval een naam van een training of oefening op, want het startscherm valt buiten je
+  pincode. *Start* vraagt eerst je pincode.
+- **De widget opent het logboek nooit.** FitLog geeft een plan door voor vandaag en de week erna, zoals bij de supplementen. Is dat
+  plan te oud, dan vraagt de widget om FitLog te openen.
+- Een dag begint om vier uur, zoals overal in FitLog.
+- Is er niets gepland, dan kiest de widget niets voor je; *Kies* opent *Trainen*.
+- Licht of donker volgt de telefoon.
+
+Zo is het gebouwd (DECISIONS 377), anders dan of naast de tekening:
+
+- Op een echt startscherm is vier bij twee cellen hoger dan getekend. De inhoud staat dan in het midden.
+- Past *Push is gedaan* niet naast het vinkje, dan staat er alleen de naam. Past de grijze regel niet naast de knop, dan komt de
+  korte versie.
+- Met grote letters krijgt een widget van drie cellen breed de opbouw van de kleine. Op de kleine krimpt een titel tot het langste
+  woord past, en valt de grijze regel weg als de knop anders geen plaats heeft.
+- Niet getekend: *Nog geen routine* met *Open*, *Deze week is klaar* bij een schema, en *Hierna Pull* na een sessie van een schema.
+- *Kies* laat een pagina die nog open staat staan.

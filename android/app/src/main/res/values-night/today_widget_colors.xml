@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="today_widget_surface">#FF1A202B</color>
+    <color name="today_widget_text">#FFF1F3F7</color>
+    <color name="today_widget_muted">#FFA0A9B8</color>
+    <color name="today_widget_rule">#FF262D3A</color>
+    <color name="today_widget_quiet">#FF28303E</color>
+    <color name="today_widget_button">#FFF1F3F7</color>
+    <color name="today_widget_on_button">#FF10141C</color>
+    <color name="today_widget_accent">#FF8DB0FF</color>
+    <color name="today_widget_done">#FF5BC98C</color>
+    <color name="today_widget_on_done">#FF10141C</color>
+</resources>

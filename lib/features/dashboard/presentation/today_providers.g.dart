@@ -416,3 +416,53 @@ final class TodayPlanProvider
 }
 
 String _$todayPlanHash() => r'66df42045900a57ee00783b95612a8602da9b2e5';
+
+/// The training widget on the home screen, kept in step with the logbook for
+/// as long as it is open (DECISIONS 377).
+
+@ProviderFor(todayWidgetSync)
+final todayWidgetSyncProvider = TodayWidgetSyncProvider._();
+
+/// The training widget on the home screen, kept in step with the logbook for
+/// as long as it is open (DECISIONS 377).
+
+final class TodayWidgetSyncProvider
+    extends
+        $FunctionalProvider<TodayWidgetSync, TodayWidgetSync, TodayWidgetSync>
+    with $Provider<TodayWidgetSync> {
+  /// The training widget on the home screen, kept in step with the logbook for
+  /// as long as it is open (DECISIONS 377).
+  TodayWidgetSyncProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'todayWidgetSyncProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$todayWidgetSyncHash();
+
+  @$internal
+  @override
+  $ProviderElement<TodayWidgetSync> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  TodayWidgetSync create(Ref ref) {
+    return todayWidgetSync(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TodayWidgetSync value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TodayWidgetSync>(value),
+    );
+  }
+}
+
+String _$todayWidgetSyncHash() => r'dff9bb87654534f3db99cf885c4a2aa0ab116fbe';

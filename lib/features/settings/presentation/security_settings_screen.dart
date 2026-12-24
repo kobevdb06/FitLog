@@ -18,6 +18,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
+import '../../dashboard/presentation/today_providers.dart';
 import '../../lock/presentation/pin_pad.dart';
 
 /// PIN, biometrics, auto-lock and the recovery phrase.
@@ -72,6 +73,8 @@ class _SecuritySettingsScreenState
       pin: pin,
       keepDirectKey: _status?.biometricEnabled ?? false,
     );
+    // At once: the names go off the home screen (DECISIONS 377).
+    await ref.read(todayWidgetSyncProvider).sync();
     await _refresh();
     if (mounted) {
       setState(() => _busy = false);
@@ -95,6 +98,8 @@ class _SecuritySettingsScreenState
     if (!ok) return;
 
     await ref.read(keyManagerProvider).removePin(dek);
+    if (!mounted) return;
+    await ref.read(todayWidgetSyncProvider).sync();
     await _refresh();
     if (mounted) showMessage(context, MessageKind.done, 'Pincode uitgezet');
   }

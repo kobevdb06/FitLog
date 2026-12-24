@@ -9,7 +9,11 @@ import 'routes.dart';
 /// `go` straight to the session replaced everything: there was no page
 /// under it, "Verbergen" threw, and throwing the workout away stopped on
 /// that throw before the session was thrown away (DECISIONS 246).
+///
+/// Already in it, it stays where it is: a second one on top would take two
+/// times back to leave.
 Future<void> openWorkoutFromOutside(GoRouter router) async {
+  if (router.canPop() && _top(router) == Routes.workout) return;
   // A push builds on what the router shows, and a go lands a few frames
   // later: a push before it landed was overwritten by it. So a go only when
   // Start is not showing yet, and the push once it is. Locked, Start never
@@ -26,6 +30,9 @@ Future<void> openWorkoutFromOutside(GoRouter router) async {
   }
   router.push(Routes.workout);
 }
+
+String? _top(GoRouter router) =>
+    router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation;
 
 String _at(GoRouter router) =>
     router.routerDelegate.currentConfiguration.uri.path;

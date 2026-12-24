@@ -76,22 +76,4 @@ class ChannelSupplementWidget implements SupplementWidgetSink {
       debugPrint('FitLog: supplementwidget niet bijgewerkt ($error)');
     }
   }
-
-  /// Whether FitLog was opened from the widget, and to where.
-  static Future<String?> launchTarget() async {
-    try {
-      return await _channel.invokeMethod<String>('launchTarget');
-    } on Object {
-      return null;
-    }
-  }
-
-  /// Opened from the widget while FitLog was already running.
-  static void listen(void Function(String target) onOpen) {
-    _channel.setMethodCallHandler((call) async {
-      if (call.method == 'open' && call.arguments is String) {
-        onOpen(call.arguments as String);
-      }
-    });
-  }
 }

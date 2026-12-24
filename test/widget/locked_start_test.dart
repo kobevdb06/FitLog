@@ -4,7 +4,9 @@ import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/app/app_state.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/security/key_manager.dart';
+import 'package:fitlog/features/workout/presentation/active_workout_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -104,6 +106,68 @@ void main() {
 
     expect(themeMode(tester), ThemeMode.light);
     await tearDownApp(tester);
+  });
+
+  group('opened from a widget on the home screen (DECISIONS 377)', () {
+    void openedWith(WidgetTester tester, String target) {
+      const channel = MethodChannel('be.fitlog.app/widgets');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async => call.method == 'launchTarget' ? target : null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+    }
+
+    testWidgets('Start begins after the unlock, not before', (tester) async {
+      final id = await db.routinesDao.createRoutine(
+        const RoutineDraft(name: 'Push', exercises: []),
+      );
+      openedWith(tester, 'start:$id');
+      await pumpApp(tester, _locked);
+      expect(await tester.runAsync(db.workoutsDao.getActiveWorkoutRow), isNull);
+
+      controller.open(db);
+      await settle(tester);
+      await settle(tester);
+      expect(
+        (await tester.runAsync(db.workoutsDao.getActiveWorkoutRow))?.routineId,
+        id,
+      );
+      expect(find.byType(ActiveWorkoutScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tearDownApp(tester);
+    });
+
+    testWidgets('Verder opens the workout that runs', (tester) async {
+      await db.workoutsDao.startWorkout(name: 'Push', defaultRestSeconds: 90);
+      openedWith(tester, 'resume');
+      await pumpApp(tester, _locked);
+      controller.open(db);
+      await settle(tester);
+      await settle(tester);
+
+      expect(find.byType(ActiveWorkoutScreen), findsOneWidget);
+      await tearDownApp(tester);
+    });
+
+    testWidgets('and nothing when it was finished in the meantime', (
+      tester,
+    ) async {
+      openedWith(tester, 'resume');
+      await pumpApp(tester, _locked);
+      controller.open(db);
+      await settle(tester);
+      await settle(tester);
+
+      expect(find.byType(ActiveWorkoutScreen), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tearDownApp(tester);
+    });
   });
 
   group('text above 1.4 (DECISIONS 307)', () {

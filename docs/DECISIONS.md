@@ -8523,3 +8523,29 @@ herhalingen, waar de geschatte 1RM niet betrouwbaar is.
   Herstel. Een kaart van de coach blijft in elke lijst bestaan als ze uit beeld
   scrolt. Opnieuw gemaakt is ze leeg tot het antwoord geladen is, en dan sprong
   de pagina bij het terugscrollen.
+
+## 377. De training van vandaag op het startscherm
+
+Een tweede widget naast die van de supplementen (319): wat er vandaag staat, en
+een knop die het begint.
+
+- **De app bedenkt de woorden, de widget toont ze.** FitLog geeft een plan door
+  voor vandaag en de zeven dagen erna, en apart voor een lopende training
+  (`today_widget_plan.dart`). De widget opent het logboek nooit. Is het plan te
+  oud, dan vraagt hij om FitLog te openen.
+- **Met een pincode staat er geen naam in dat plan**, niet van een training en
+  niet van een oefening. Zet je een pincode aan, dan gaan de namen er meteen af.
+- **Zonder pincode staan die namen buiten de versleutelde databank**, in de
+  eigen map van FitLog op het toestel, zoals al bij de snelkoppelingen. Het
+  startscherm toont ze toch. *Alles wissen* haalt ze weg.
+- **Elke wijziging in het logboek telt**: de widget volgt de tabellen zelf, met
+  0,4 seconde ertussen, en krijgt hetzelfde plan nooit twee keer.
+- **Start gaat langs de weg van een snelkoppeling**: eerst ontgrendelen, en een
+  lopende training wordt geopend in plaats van er een tweede te beginnen.
+- **Opnieuw openen via de recente apps begint niets.** Android geeft dan de oude
+  tik nog eens door; `FitLogActivity` gooit die weg.
+- **Kies gaat niet over een open pagina heen**: dat kan een half ingevulde
+  routine zijn.
+- **Wat niet past, valt weg, nooit de knop.** Eerst minder oefeningen, dan de
+  korte tekst. Met grote letters wordt een widget van drie vakjes breed al de
+  smalle.

@@ -47,6 +47,14 @@ class FitLogActivity : FlutterFragmentActivity() {
     private val main = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Opened again from the recent apps, or put back after Android closed
+        // it: the intent is still the old one, and a tap on a widget from
+        // this morning would start that training once more.
+        if (savedInstanceState != null ||
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        ) {
+            intent.removeExtra(HomeWidgets.EXTRA_OPEN)
+        }
         super.onCreate(savedInstanceState)
         pickFolder =
             registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -99,11 +107,31 @@ class FitLogActivity : FlutterFragmentActivity() {
         val supplements =
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "be.fitlog.app/supplements")
         supplements.setMethodCallHandler(::onSupplementsCall)
-        supplementsChannel = supplements
+        val widgets =
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "be.fitlog.app/widgets")
+        widgets.setMethodCallHandler(::onWidgetsCall)
+        widgetsChannel = widgets
     }
 
-    /** Where FitLog talks to the supplements widget, and hears it was opened from it. */
-    private var supplementsChannel: MethodChannel? = null
+    /** Where FitLog hears it was opened from a widget. */
+    private var widgetsChannel: MethodChannel? = null
+
+    private fun onWidgetsCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            // The words the training widget shows; none takes them off it.
+            "today" -> {
+                TodayWidget.store(applicationContext, call.arguments as? String)
+                result.success(null)
+            }
+            // Whether the app was opened from a widget; asked once, then forgotten.
+            "launchTarget" -> {
+                val target = intent?.getStringExtra(HomeWidgets.EXTRA_OPEN)
+                intent?.removeExtra(HomeWidgets.EXTRA_OPEN)
+                result.success(target)
+            }
+            else -> result.notImplemented()
+        }
+    }
 
     private fun onSupplementsCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -117,29 +145,23 @@ class FitLogActivity : FlutterFragmentActivity() {
                 SupplementWidget.store(applicationContext, plan)
                 result.success(null)
             }
-            // Whether the app was opened from the widget; asked once, then forgotten.
-            "launchTarget" -> {
-                val target = intent?.getStringExtra(SupplementWidget.EXTRA_OPEN)
-                intent?.removeExtra(SupplementWidget.EXTRA_OPEN)
-                result.success(target)
-            }
             else -> result.notImplemented()
         }
     }
 
-    /** Opened from the widget while FitLog was already running. */
+    /** Opened from a widget while FitLog was already running. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val target = intent.getStringExtra(SupplementWidget.EXTRA_OPEN) ?: return
-        intent.removeExtra(SupplementWidget.EXTRA_OPEN)
-        supplementsChannel?.invokeMethod("open", target)
+        val target = intent.getStringExtra(HomeWidgets.EXTRA_OPEN) ?: return
+        intent.removeExtra(HomeWidgets.EXTRA_OPEN)
+        widgetsChannel?.invokeMethod("open", target)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         // The engine goes with this window; a tap in the notification then has
         // nothing to write to, and says so.
         WorkoutLiveNotice.dart = null
-        supplementsChannel = null
+        widgetsChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

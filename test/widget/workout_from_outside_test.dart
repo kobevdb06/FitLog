@@ -144,4 +144,26 @@ void main() {
     expect(shown.last.matchedLocation, Routes.workout);
     expect(router.canPop(), isTrue);
   });
+
+  testWidgets('already in it, no second one comes on top', (tester) async {
+    final router = GoRouter(
+      initialLocation: Routes.dashboard,
+      routes: [
+        GoRoute(path: Routes.dashboard, builder: (_, _) => const SizedBox()),
+        GoRoute(path: Routes.workout, builder: (_, _) => const SizedBox()),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    openWorkoutFromOutside(router);
+    await tester.pumpAndSettle();
+    openWorkoutFromOutside(router);
+    await tester.pumpAndSettle();
+
+    expect(router.routerDelegate.currentConfiguration.matches, hasLength(2));
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.canPop(), isFalse);
+  });
 }

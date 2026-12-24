@@ -36,9 +36,6 @@ class SupplementWidget : AppWidgetProvider() {
         const val EXTRA_DAY = "day"
         const val EXTRA_MINUTE = "minute"
 
-        /** On the intent that opens FitLog from the widget: where to. */
-        const val EXTRA_OPEN = "be.fitlog.app.OPEN"
-
         /** The hour a training day turns, as in the app. */
         private const val DAY_START_HOUR = 4
 
@@ -72,14 +69,7 @@ class SupplementWidget : AppWidgetProvider() {
             "%02d:%02d".format((minute / 60) % 24, minute % 60)
 
         private fun openApp(context: Context): PendingIntent =
-            PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, FitLogActivity::class.java)
-                    .putExtra(EXTRA_OPEN, "supplements")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+            HomeWidgets.open(context, HomeWidgets.CODE_SUPPLEMENTS, "supplements")
 
         private fun views(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.supplement_widget)

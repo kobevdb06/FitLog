@@ -11,11 +11,13 @@ import 'core/app/app_state.dart';
 import 'core/db/enums.dart';
 import 'core/providers/core_providers.dart';
 import 'core/theme/app_theme.dart';
+import 'core/util/home_widgets.dart';
 import 'core/util/notification_service.dart';
 import 'core/widgets/field_focus.dart';
 import 'features/backup/data/auto_backup.dart';
 import 'features/backup/presentation/backup_providers.dart';
 import 'features/chat/presentation/coach_session.dart';
+import 'features/dashboard/presentation/today_providers.dart';
 import 'features/health/presentation/health_providers.dart';
 import 'features/health/presentation/nutrition_health_providers.dart';
 import 'features/morning/data/morning_alarm.dart';
@@ -28,7 +30,6 @@ import 'features/review/data/week_alarm.dart';
 import 'features/review/presentation/review_providers.dart';
 import 'features/routines/domain/quick_start.dart';
 import 'features/routines/presentation/quick_start_providers.dart';
-import 'features/supplements/data/supplement_widget.dart';
 import 'features/supplements/presentation/supplement_providers.dart';
 import 'features/workout/presentation/rest_timer_bar.dart';
 import 'features/workout/presentation/workout_live_update.dart';
@@ -62,6 +63,9 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
 
   /// A route a notification asked for, waiting for the app to be unlocked.
   String? _pendingRoute;
+
+  /// What the training widget asked for, waiting the same way.
+  WidgetTarget? _pendingWidget;
 
   /// The weekly backup, waiting for the app to settle after an unlock.
   Timer? _autoBackup;
@@ -110,16 +114,12 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     // "Genomen" in a supplement reminder while the app runs: noted, and
     // written in now if the logbook is open, after the unlock otherwise.
     NotificationService.instance.onSupplementTicked = _syncSupplements;
-    // Opened from the widget on the home screen: its screen, now or after
-    // the unlock (DECISIONS 319).
-    ChannelSupplementWidget.listen(
-      (_) => _openFromNotification(NotificationService.supplementPayloadPrefix),
-    );
+    // Opened from a widget on the home screen: what it asked for, now or
+    // after the unlock (DECISIONS 319, 377).
+    HomeWidgets.listen(_openFromWidget);
     unawaited(
-      ChannelSupplementWidget.launchTarget().then((target) {
-        if (target != null) {
-          _openFromNotification(NotificationService.supplementPayloadPrefix);
-        }
+      HomeWidgets.launchTarget().then((target) {
+        if (target != null && mounted) _openFromWidget(target);
       }),
     );
     unawaited(
@@ -249,8 +249,42 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     _openPendingRoute();
   }
 
+  void _openFromWidget(WidgetTarget target) {
+    switch (target) {
+      case OpenSupplements():
+        _openFromNotification(NotificationService.supplementPayloadPrefix);
+      case StartRoutine(:final routineId):
+        // The way of a home-screen shortcut: it waits for the unlock, and a
+        // workout that already runs is opened instead.
+        ref.read(pendingQuickStartProvider.notifier).request(routineId);
+      case ResumeWorkout() || OpenTrain():
+        _pendingWidget = target;
+        _openPendingRoute();
+    }
+  }
+
+  Future<void> _resumeWorkout() async {
+    final running = await ref
+        .read(databaseProvider)
+        .workoutsDao
+        .getActiveWorkoutRow();
+    // Finished since the widget was drawn: FitLog is open, and that is it.
+    if (running == null || !mounted) return;
+    await openWorkoutFromOutside(ref.read(routerProvider));
+  }
+
   void _openPendingRoute() {
     if (ref.read(appControllerProvider) is! AppReady) return;
+    if (_pendingWidget case final target?) {
+      _pendingWidget = null;
+      if (target is ResumeWorkout) {
+        unawaited(_resumeWorkout());
+      } else {
+        // Not over a page that is open: it may be a routine half filled in.
+        final router = ref.read(routerProvider);
+        if (!router.canPop()) router.go(Routes.train);
+      }
+    }
     if (_pendingThread case final thread?) {
       _pendingThread = null;
       ref.read(coachSessionControllerProvider.notifier).show(thread);
@@ -405,6 +439,10 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
         unawaited(ref.read(nutritionHealthSyncProvider).sync());
         _afterUnlock();
       }
+      // Everything erased: no name of a training stays on the home screen.
+      if (next is AppNeedsOnboarding && previous is! AppNeedsOnboarding) {
+        unawaited(const HomeWidgets().push(null));
+      }
     });
 
     // Nothing here may watch the database before it is open. Watched any
@@ -425,6 +463,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
       // with it the listeners that let it follow the workout while the app
       // is out of sight.
       ref.listen(workoutLiveUpdateProvider, (_, _) {});
+      ref.listen(todayWidgetSyncProvider, (_, _) {});
       // A setting, the day, or today's first or last entry changed: the
       // reminder to log is planned anew (DECISIONS 333).
       ref.listen(nutritionReminderKeyProvider, (previous, next) {

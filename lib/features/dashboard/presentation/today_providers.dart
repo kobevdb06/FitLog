@@ -8,10 +8,12 @@ import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/util/home_widgets.dart';
 import '../../exercises/presentation/exercise_providers.dart';
 import '../../history/presentation/history_providers.dart';
 import '../../plans/presentation/plan_providers.dart';
 import '../../routines/presentation/routine_providers.dart';
+import '../data/today_widget_sync.dart';
 import '../domain/today_plan.dart';
 
 part 'today_providers.g.dart';
@@ -195,4 +197,18 @@ TodayPlan todayPlan(Ref ref) {
     now: DateTime.now(),
     schema: ref.watch(planTodayProvider),
   );
+}
+
+/// The training widget on the home screen, kept in step with the logbook for
+/// as long as it is open (DECISIONS 377).
+@Riverpod(keepAlive: true)
+TodayWidgetSync todayWidgetSync(Ref ref) {
+  final sync = TodayWidgetSync(
+    db: ref.watch(databaseProvider),
+    sink: const HomeWidgets(),
+    hasPin: () async => !await wordsInNotifications(ref),
+  )..start();
+  ref.listen(currentDayProvider, (_, _) => sync.soon());
+  ref.onDispose(sync.stop);
+  return sync;
 }

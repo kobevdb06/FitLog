@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app/app_controller.dart';
-import '../../../core/calc/set_numbering.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/past_workout.dart';
 import '../../../core/db/models.dart' show ExercisePulley;
@@ -14,6 +13,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/add_row.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/drop_line.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/exercise_avatar.dart';
 import '../../../core/widgets/keypad_sheet.dart';
@@ -515,8 +515,8 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
                   _change(() => draft.removeExercise(draft.exercises[i])),
               onAddSet: () => _change(draft.exercises[i].addSet),
               onRemoveSet: (set) =>
-                  _change(() => draft.exercises[i].sets.remove(set)),
-              onTick: (set) => _change(set.tick),
+                  _change(() => draft.exercises[i].removeSet(set)),
+              onTick: (set) => _change(() => draft.exercises[i].tick(set)),
               onEdit: (set, kind) => _editValue(
                 set,
                 kind,
@@ -631,13 +631,7 @@ class _ExerciseCard extends StatelessWidget {
         exercise.pulley != 1 ||
         exercise.exercise.showsPulley(settings);
     final theme = Theme.of(context);
-    final labels = labelSetsWithSides(
-      [for (final s in exercise.sets) (s.type, s.side)],
-      attempts: {
-        for (final (i, s) in exercise.sets.indexed)
-          if (s.isAttempt) i,
-      },
-    );
+    final labels = exercise.labels;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -735,60 +729,81 @@ class _ExerciseCard extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 32,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '${labels[i].text}${set.side?.marker ?? ''}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: setTypeColor(context, set.type),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+                  height: AppSpacing.minTouch,
+                  child: labels[i].isDrop
+                      ? Semantics(
+                          label: 'Drop',
+                          child: DropLine(
+                            first: labels[i].dropIndex == 0,
+                            rowHeight: AppSpacing.minTouch,
+                          ),
+                        )
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '${labels[i].text}${set.side?.marker ?? ''}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: setTypeColor(context, set.type),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                 ),
                 for (final kind in columns)
                   Expanded(
-                    child: _Value(
-                      text: _valueText(kind, set, formatters),
-                      label:
-                          'Set ${labels[i].text}, '
-                          '${columnLabel(kind, formatters).toLowerCase()}',
-                      onTap: () => onEdit(set, kind),
-                    ),
+                    // To failure is a ten, and a drop has none.
+                    child: kind == KeypadFieldKind.rpe && labels[i].isDrop
+                        ? const SizedBox.shrink()
+                        : _Value(
+                            text: _valueText(kind, set, formatters),
+                            label:
+                                'Set ${labels[i].text}, '
+                                '${columnLabel(kind, formatters).toLowerCase()}',
+                            onTap:
+                                kind == KeypadFieldKind.rpe &&
+                                    set.type == SetType.failure
+                                ? null
+                                : () => onEdit(set, kind),
+                          ),
                   ),
                 SizedBox(
                   width: AppSpacing.minTouch,
-                  child: IconButton(
-                    tooltip: set.isAttempt
-                        ? switch (set) {
-                            PastSet(isDone: true) => 'Poging gehaald',
-                            PastSet(isMissed: true) => 'Poging niet gehaald',
-                            _ => 'Poging niet gedaan',
-                          }
-                        : set.isDone
-                        ? 'Set voltooid'
-                        : set.isSkipped
-                        ? 'Set overgeslagen'
-                        : 'Set afvinken',
-                    onPressed: () => onTick(set),
-                    color: set.isDone
-                        ? AppColors.successOf(context)
-                        : set.isSkipped
-                        ? AppColors.dangerOf(context)
-                        : null,
-                    icon: Icon(
-                      set.isDone
-                          ? Icons.check_box
-                          : set.isSkipped || set.isMissed
-                          ? Icons.disabled_by_default_outlined
-                          : Icons.check_box_outline_blank,
-                    ),
-                  ),
+                  child: labels[i].isDrop
+                      ? null
+                      : IconButton(
+                          tooltip: set.isAttempt
+                              ? switch (set) {
+                                  PastSet(isDone: true) => 'Poging gehaald',
+                                  PastSet(isMissed: true) =>
+                                    'Poging niet gehaald',
+                                  _ => 'Poging niet gedaan',
+                                }
+                              : set.isDone
+                              ? 'Set voltooid'
+                              : set.isSkipped
+                              ? 'Set overgeslagen'
+                              : 'Set afvinken',
+                          onPressed: () => onTick(set),
+                          color: set.isDone
+                              ? AppColors.successOf(context)
+                              : set.isSkipped
+                              ? AppColors.dangerOf(context)
+                              : null,
+                          icon: Icon(
+                            set.isDone
+                                ? Icons.check_box
+                                : set.isSkipped || set.isMissed
+                                ? Icons.disabled_by_default_outlined
+                                : Icons.check_box_outline_blank,
+                          ),
+                        ),
                 ),
                 SizedBox(
                   width: AppSpacing.minTouch,
                   child: IconButton(
-                    tooltip: 'Set verwijderen',
+                    tooltip: labels[i].isDrop
+                        ? 'Drop verwijderen'
+                        : 'Set verwijderen',
                     onPressed: () => onRemoveSet(set),
                     icon: const Icon(Icons.close, size: 18),
                   ),
@@ -827,7 +842,7 @@ class _Value extends StatelessWidget {
 
   final String text;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

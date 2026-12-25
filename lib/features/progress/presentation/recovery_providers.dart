@@ -50,17 +50,24 @@ Stream<List<VitalsDay>> vitalsDays(Ref ref) {
       .map((rows) => [for (final row in rows) vitalsDayOf(row)]);
 }
 
-/// The runs and rides another app recorded, over the stretch the estimate
-/// looks at. Empty without Health Connect.
+/// The runs and rides, on a machine or recorded by another app, over the
+/// stretch the estimate looks at.
 @riverpod
 Stream<List<CardioSession>> cardioSessions(Ref ref) {
   final since = DateTime.now().subtract(kRecoveryHistoryWindow);
-  return ref
-      .watch(databaseProvider)
-      .healthDao
+  final db = ref.watch(databaseProvider);
+  final own = ref.watch(_ownCardioProvider);
+  if (!own.hasValue) return const Stream.empty();
+  return db.healthDao
       .watchCardioSince(since)
-      .map((rows) => [for (final row in rows) ?cardioSessionOf(row)]);
+      .map((rows) => cardioThatCounts(own.value!, rows));
 }
+
+@riverpod
+Stream<List<CardioDetail>> _ownCardio(Ref ref) => ref
+    .watch(databaseProvider)
+    .cardioDao
+    .watchSessions(from: DateTime.now().subtract(kRecoveryHistoryWindow));
 
 /// The nights of the week from [start], newest first.
 @riverpod

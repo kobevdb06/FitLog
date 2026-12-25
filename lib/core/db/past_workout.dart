@@ -5,6 +5,7 @@
 /// changes nothing (DECISIONS 343).
 library;
 
+import '../calc/set_numbering.dart';
 import 'database.dart';
 import 'models.dart';
 
@@ -81,6 +82,7 @@ class PastSet {
   /// The next set starts from this one, not ticked off yet.
   PastSet next() => PastSet(
     type: type,
+    rpe: rpeOf(type.wire),
     side: side,
     weightKg: weightKg,
     reps: reps,
@@ -119,6 +121,35 @@ class PastExercise {
   String? machineId;
   final List<PastSet> sets;
 
+  List<SetLabel> get labels => labelSetsWithSides(
+    [for (final s in sets) (s.type, s.side)],
+    attempts: {
+      for (final (i, s) in sets.indexed)
+        if (s.isAttempt) i,
+    },
+  );
+
+  /// [set] with the drops that hang from it (DECISIONS 382).
+  List<PastSet> _withDrops(PastSet set) {
+    final at = sets.indexOf(set);
+    if (at < 0) return const [];
+    return [set, for (final i in dropsUnder(labels, at)) sets[i]];
+  }
+
+  /// A tap on the box of [set]: its drops go along.
+  void tick(PastSet set) {
+    final drops = _withDrops(set).skip(1).toList();
+    set.tick();
+    for (final drop in drops) {
+      drop.setDone(set.isDone);
+    }
+  }
+
+  void removeSet(PastSet set) {
+    final gone = _withDrops(set);
+    sets.removeWhere(gone.contains);
+  }
+
   /// Another machine than it said: the numbers stay what the stack read, and
   /// count for something else.
   void changePulley(double to) {
@@ -137,7 +168,7 @@ class PastExercise {
   /// when it is done one side at a time.
   void addSet() {
     // Not from an attempt at a record: what comes after it is for reps.
-    final ordinary = sets.where((s) => !s.isAttempt);
+    final ordinary = sets.where((s) => !s.isAttempt && s.type != SetType.drop);
     if (!isUnilateral) {
       sets.add(ordinary.lastOrNull?.next() ?? PastSet());
       return;
@@ -229,6 +260,7 @@ class PastWorkout {
             for (final s in e.sets)
               PastSet(
                 type: SetType.fromWire(s.setType),
+                rpe: rpeOf(s.setType),
                 weightKg: s.targetWeightKg,
                 reps: s.targetReps,
                 durationSeconds: s.targetDurationSeconds,

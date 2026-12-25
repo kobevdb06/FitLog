@@ -269,8 +269,10 @@ void main() {
         .map((s) => s.value)
         .toList();
     expect(switches, [
-      for (final moment in CoachMoment.values)
-        moment == CoachMoment.morning || moment == CoachMoment.week,
+      for (final group in MomentGroup.values)
+        for (final moment in CoachMoment.values)
+          if (moment.group == group)
+            moment == CoachMoment.morning || moment == CoachMoment.week,
     ]);
   });
 

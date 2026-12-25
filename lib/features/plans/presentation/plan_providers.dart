@@ -88,9 +88,10 @@ Stream<PlanWeekStanding> planWeekStanding(
       .map((done) => PlanWeekStanding(sessions: ids, done: done));
 }
 
-/// Which half of Trainen is showing: your own workouts, or the schema's.
+/// Which part of Trainen is showing: your own workouts, the schema's, or
+/// cardio.
 /// Kept while the app runs, so coming back to the tab finds it as it was.
-enum TrainShelf { workouts, plans }
+enum TrainShelf { workouts, plans, cardio }
 
 @Riverpod(keepAlive: true)
 class TrainShelfChoice extends _$TrainShelfChoice {

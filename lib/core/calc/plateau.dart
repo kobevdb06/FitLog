@@ -66,6 +66,7 @@ class ProgressSet {
     this.machineId,
     this.isDeload = false,
     this.isLight = false,
+    this.isDrop = false,
     this.exerciseName = '',
   });
 
@@ -90,7 +91,15 @@ class ProgressSet {
 
   /// What it counts for among the sets of its muscle: left and right are two
   /// rows, but one set for each arm (DECISIONS 368).
-  double get muscleSets => side == null ? 1 : 0.5;
+  /// A drop is part of the set above it, and none of its own (DECISIONS 382).
+  double get muscleSets => isDrop
+      ? 0
+      : side == null
+      ? 1
+      : 0.5;
+
+  /// A branch of the set above it.
+  final bool isDrop;
 
   bool get _extra => (weightKg ?? 0) > 0;
 

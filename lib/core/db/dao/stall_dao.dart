@@ -226,7 +226,7 @@ class StallDao extends DatabaseAccessor<AppDatabase> with _$StallDaoMixin {
       }
       final open = [
         for (final s in exercise.sets)
-          if (!s.isSettled && s.setType != SetType.warmup.wire) s,
+          if (!s.isSettled && SetType.fromWire(s.setType).isOwnSet) s,
       ];
       if (open.isEmpty) continue;
 
@@ -250,10 +250,10 @@ class StallDao extends DatabaseAccessor<AppDatabase> with _$StallDaoMixin {
         excludingWorkoutId: exercise.workoutExercise.workoutId,
         machineId: exercise.workoutExercise.machineId,
       ))
-        if (s.isCompleted) s,
+        if (s.isCompleted && !s.isDrop) s,
     ];
     final here = exercise.sets
-        .where((s) => s.setType != SetType.warmup.wire)
+        .where((s) => SetType.fromWire(s.setType).isOwnSet)
         .length;
     final target =
         (await _lastFollowed(step.id))?.prepared.sets ??
@@ -355,7 +355,7 @@ class StallDao extends DatabaseAccessor<AppDatabase> with _$StallDaoMixin {
         await (select(workoutSetsTable)..where(
               (t) =>
                   t.workoutExerciseId.equals(row.id) &
-                  t.setType.equals(SetType.warmup.wire).not(),
+                  t.setType.isIn([SetType.normal.wire, SetType.failure.wire]),
             ))
             .get();
     return (prepared: prepared, sets: sets);

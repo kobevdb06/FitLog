@@ -2045,7 +2045,7 @@ void main() {
     await db.close();
 
     final raw = sqlite3.open(file.path);
-    expect(raw.select('PRAGMA user_version').first.values.first, 76);
+    expect(raw.select('PRAGMA user_version').first.values.first, 77);
     raw.close();
   });
 
@@ -2261,7 +2261,7 @@ void main() {
   test('a fresh database is created at the current version', () async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.settingsDao.ensureInitialized();
-    expect(db.schemaVersion, 76);
+    expect(db.schemaVersion, 77);
 
     final keys = await db
         .customSelect('PRAGMA foreign_key_list(personal_records)')
@@ -2861,6 +2861,11 @@ void main() {
       (1, true, false),
     );
 
+    // v77: no machines for cardio, and nothing done on one (DECISIONS 384).
+    expect(await db.cardioDao.machines(removed: true), isEmpty);
+    expect(await db.cardioDao.sessions(), isEmpty);
+    expect(await db.cardioDao.runningRow(), isNull);
+
     // v76: nothing chosen, nothing on purpose (DECISIONS 375).
     expect(await db.stallDao.all(), isEmpty);
     expect(await db.stallDao.muted(), isEmpty);
@@ -2884,6 +2889,16 @@ void main() {
 extension on Database {
   /// What schema 74 added: machines per exercise.
   void dropMachines() {
+    // Schema 77: cardio on a machine.
+    for (final table in const [
+      'cardio_results',
+      'cardio_changes',
+      'cardio_workouts',
+      'cardio_values',
+      'cardio_machines',
+    ]) {
+      execute('DROP TABLE $table');
+    }
     execute('ALTER TABLE workout_exercises DROP COLUMN machine_id');
     execute('ALTER TABLE exercises DROP COLUMN machine_id');
     execute('DROP TABLE exercise_machines');

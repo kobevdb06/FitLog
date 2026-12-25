@@ -9,6 +9,9 @@ import '../core/formatting/formatters.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/widgets/line_icon.dart';
+import '../features/cardio/domain/cardio_text.dart';
+import '../features/cardio/presentation/cardio_notice.dart';
+import '../features/cardio/presentation/cardio_providers.dart';
 import '../features/chat/presentation/chat_providers.dart';
 import '../features/workout/presentation/workout_providers.dart';
 import 'routes.dart';
@@ -305,19 +308,25 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(activeWorkoutProvider);
+    final cardios = ref.watch(runningCardioProvider);
+    ref.watch(cardioNoticeProvider);
     final workout = async.value;
+    // One of the two at most: they do not run together (DECISIONS 384).
+    final cardio = workout == null ? cardios.value : null;
 
     // Opening the app on a session already in progress shows the bar straight
     // away: there is no arrival to hide behind.
-    if (!_known && async.hasValue) {
+    if (!_known && async.hasValue && cardios.hasValue) {
       _known = true;
-      _running = workout != null;
-      _showing = workout != null;
+      _running = workout != null || cardio != null;
+      _showing = _running;
     }
 
-    ref.listen(activeWorkoutProvider, (previous, next) {
-      if (!next.hasValue) return;
-      final running = next.value != null;
+    void follow() {
+      final workout = ref.read(activeWorkoutProvider);
+      final cardio = ref.read(runningCardioProvider);
+      if (!workout.hasValue || !cardio.hasValue) return;
+      final running = workout.value != null || cardio.value != null;
       if (_known && running == _running) return;
 
       _reveal?.cancel();
@@ -350,19 +359,38 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
           _room = 0;
         });
       });
-    });
+    }
 
-    _tickWhile(workout != null && _showing);
-    if (workout == null || !_showing) return SizedBox(height: _room);
+    ref
+      ..listen(activeWorkoutProvider, (_, _) => follow())
+      ..listen(runningCardioProvider, (_, _) => follow());
 
-    // What you skipped is no longer to do.
-    final sets = workout.totalSets - workout.skippedSets;
-    final done = workout.doneSets;
-    final elapsed = DateTime.now()
-        .difference(
-          DateTime.fromMillisecondsSinceEpoch(workout.workout.startedAt),
-        )
-        .inSeconds;
+    final running = workout != null || cardio != null;
+    _tickWhile(running && _showing);
+    if (!running || !_showing) return SizedBox(height: _room);
+
+    final now = DateTime.now();
+    final (:name, :words, :elapsed) = switch ((workout, cardio)) {
+      (final workout?, _) => (
+        name: workout.workout.name,
+        words: switch (workout.totalSets - workout.skippedSets) {
+          // What you skipped is no longer to do.
+          > 0 && final sets => '${workout.doneSets} van $sets sets',
+          _ => '',
+        },
+        elapsed: now
+            .difference(
+              DateTime.fromMillisecondsSinceEpoch(workout.workout.startedAt),
+            )
+            .inSeconds,
+      ),
+      (_, final cardio?) => (
+        name: cardio.machine.name,
+        words: cardioLeft(cardio, now),
+        elapsed: cardio.elapsedAt(now).inSeconds,
+      ),
+      _ => (name: '', words: '', elapsed: 0),
+    };
 
     final theme = Theme.of(context);
     // Dark in both modes: it floats over the page as the one thing that is
@@ -385,7 +413,9 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
         borderRadius: BorderRadius.circular(26),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push(Routes.workout),
+          onTap: () => context.push(
+            workout != null ? Routes.workout : Routes.cardioRunning,
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 60),
             child: Padding(
@@ -404,7 +434,7 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          workout.workout.name,
+                          name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium?.copyWith(
@@ -414,9 +444,9 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
                         ),
                         // Left out when it does not fit, rather than cut off
                         // halfway a number.
-                        if (sets > 0)
+                        if (words.isNotEmpty)
                           _WhenItFits(
-                            '$done van $sets sets',
+                            words,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: muted,
                               height: 1.25,

@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/one_rm.dart';
 import '../../../core/calc/rpe.dart';
+import '../../../core/calc/units.dart';
 import '../../../core/calc/volume.dart';
 import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
@@ -237,7 +238,9 @@ String formatExerciseMetric(
   // An estimate is not precise to the quarter of a kilo.
   ExerciseMetric.oneRm ||
   ExerciseMetric.rpeOneRm when withUnit => formatters.estimate(value),
-  ExerciseMetric.oneRm || ExerciseMetric.bestSet || ExerciseMetric.rpeOneRm =>
+  ExerciseMetric.oneRm ||
+  ExerciseMetric.rpeOneRm => formatters.weightValue(roundToStep(value, 0.25)),
+  ExerciseMetric.bestSet =>
     withUnit ? formatters.weight(value) : formatters.weightValue(value),
 };
 

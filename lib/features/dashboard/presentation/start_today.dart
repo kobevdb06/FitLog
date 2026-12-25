@@ -416,7 +416,7 @@ class _LiftLine extends ConsumerWidget {
     final theme = Theme.of(context);
     final formatters = ref.watch(formattersProvider);
     final values = [for (final point in lift.points) point.value];
-    final now = formatters.weight(values.last);
+    final now = formatters.workedOut(values.last);
     return InkWell(
       onTap: () => context.push(Routes.exerciseCharts(lift.exercise.id)),
       child: Padding(
@@ -448,7 +448,7 @@ class _LiftLine extends ConsumerWidget {
               values: values,
               said:
                   'Geschatte 1RM van ${lift.exercise.name}: van '
-                  '${formatters.weight(values.first)} op '
+                  '${formatters.workedOut(values.first)} op '
                   '${Formatters.dayMonth(lift.points.first.at)} naar $now',
             ),
           ],
@@ -917,7 +917,7 @@ class _RunningExercise extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final sets = exercise.sets;
+    final sets = exercise.ownSets.toList();
     final done = sets.isNotEmpty && exercise.openSets == 0;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),

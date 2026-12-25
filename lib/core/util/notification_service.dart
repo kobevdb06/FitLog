@@ -36,6 +36,11 @@ class NotificationService {
   /// And one weekly review.
   static const int weekNotificationId = 1004;
 
+  /// And one running cardio session: never at the same time as a workout, but
+  /// the workout's own is drawn elsewhere.
+  static const int cardioNotificationId = 1005;
+  static const String cardioPayload = 'cardio';
+
   /// A tap on the weekly review carries `week:` and the Monday of its week,
   /// `2026-9-28`, so it opens that week even when tapped on the Monday after.
   static const String weekPayloadPrefix = 'week:';
@@ -391,6 +396,59 @@ class NotificationService {
       // A workout must never fail to start because a notification would not
       // go up.
       debugPrint('FitLog: workoutmelding niet getoond ($error)');
+    }
+  }
+
+  /// Shows, or updates, the notification of a running cardio session. The time
+  /// counts from [since], or stands still when that is null.
+  Future<void> showCardio({
+    required String title,
+    required String body,
+    required DateTime? since,
+  }) async {
+    try {
+      await _plugin.show(
+        id: cardioNotificationId,
+        title: title,
+        body: body,
+        payload: cardioPayload,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _workoutChannelId,
+            'Lopende workout',
+            channelDescription:
+                'Blijft staan zolang je workout bezig is, met je oefening, '
+                'je set en je resterende rust.',
+            importance: Importance.low,
+            priority: Priority.low,
+            category: AndroidNotificationCategory.workout,
+            playSound: false,
+            enableVibration: false,
+            silent: true,
+            onlyAlertOnce: true,
+            ongoing: true,
+            autoCancel: false,
+            showWhen: since != null,
+            when: since?.millisecondsSinceEpoch,
+            usesChronometer: since != null,
+          ),
+          iOS: const DarwinNotificationDetails(
+            presentAlert: false,
+            presentSound: false,
+            presentBanner: false,
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      debugPrint('FitLog: cardiomelding niet getoond ($error)');
+    }
+  }
+
+  Future<void> cancelCardio() async {
+    try {
+      await _plugin.cancel(id: cardioNotificationId);
+    } on Object catch (_) {
+      // Nothing showing.
     }
   }
 

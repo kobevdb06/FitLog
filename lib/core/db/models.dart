@@ -104,7 +104,11 @@ class RoutineDetail {
   final RoutineRow routine;
   final List<RoutineExerciseDetail> exercises;
 
-  int get totalSets => exercises.fold(0, (sum, e) => sum + e.sets.length);
+  int get totalSets => exercises.fold(
+    0,
+    (sum, e) =>
+        sum + e.sets.where((s) => s.setType != SetType.drop.wire).length,
+  );
 }
 
 extension WorkoutSetState on WorkoutSetRow {
@@ -114,6 +118,9 @@ extension WorkoutSetState on WorkoutSetRow {
 
   /// Lifted, whether it went up or not.
   bool get isDone => isCompleted || isMissed;
+
+  /// A branch of the set above it, and no set of its own.
+  bool get isDrop => setType == SetType.drop.wire;
 
   /// The answer an attempt has so far.
   AttemptAnswer get attemptAnswer => isMissed
@@ -134,6 +141,31 @@ List<SetLabel> labelsOf(List<WorkoutSetRow> sets) => labelSetsWithSides(
       if (s.isAttempt) i,
   },
 );
+
+/// The RPE a set of [setType] comes with: to failure is a ten, and nothing to
+/// fill in (DECISIONS 383). Any other set has none until you say so.
+double? rpeOf(String setType) =>
+    setType == SetType.failure.wire ? kFailureRpe : null;
+
+/// The set in [previous] that sits where [label] sits today: working set 1
+/// with working set 1, and its first drop with the first drop. Null when there
+/// is none, or for a warm-up.
+WorkoutSetRow? matchingSet(List<WorkoutSetRow>? previous, SetLabel label) {
+  if (previous == null || label.workingIndex == null) return null;
+  final at = labelsOf(previous).indexWhere(
+    (l) =>
+        l.workingIndex == label.workingIndex && l.dropIndex == label.dropIndex,
+  );
+  return at < 0 ? null : previous[at];
+}
+
+/// The set [setId] with the drops that hang from it, in order. Of a drop,
+/// only itself.
+List<WorkoutSetRow> withDrops(List<WorkoutSetRow> sets, String setId) {
+  final at = sets.indexWhere((s) => s.id == setId);
+  if (at < 0) return const [];
+  return [sets[at], for (final i in dropsUnder(labelsOf(sets), at)) sets[i]];
+}
 
 /// Which exercises have a stack with a pulley between it and your hand.
 extension ExercisePulley on ExerciseRow {
@@ -176,14 +208,17 @@ class WorkoutExerciseDetail {
 
   double get pulley => workoutExercise.pulley;
 
-  int get completedSets => sets.where((s) => s.isCompleted).length;
+  /// Without the drops: those belong to the set above them.
+  Iterable<WorkoutSetRow> get ownSets => sets.where((s) => !s.isDrop);
 
-  int get skippedSets => sets.where((s) => s.isSkipped).length;
+  int get completedSets => ownSets.where((s) => s.isCompleted).length;
+
+  int get skippedSets => ownSets.where((s) => s.isSkipped).length;
 
   /// Lifted: what is ticked off, and the attempts that did not go up.
-  int get doneSets => sets.where((s) => s.isDone).length;
+  int get doneSets => ownSets.where((s) => s.isDone).length;
 
-  int get openSets => sets.where((s) => !s.isSettled).length;
+  int get openSets => ownSets.where((s) => !s.isSettled).length;
 
   /// Whether one of its sets is an attempt at a record.
   bool get hasAttempt => sets.any((s) => s.isAttempt);
@@ -210,7 +245,7 @@ class WorkoutDetail {
 
   bool get isActive => workout.endedAt == null;
 
-  int get totalSets => exercises.fold(0, (s, e) => s + e.sets.length);
+  int get totalSets => exercises.fold(0, (s, e) => s + e.ownSets.length);
 
   int get completedSets => exercises.fold(0, (s, e) => s + e.completedSets);
 

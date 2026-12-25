@@ -533,7 +533,7 @@ void main() {
       );
 
       final lookup = await tools.run('cardio_sessions', const {});
-      final session = (decode(lookup)['sessions']! as List).single as Map;
+      final session = (decode(lookup)['other_apps']! as List).single as Map;
 
       expect(session['kind'], 'loop');
       expect(session['minutes'], 42);

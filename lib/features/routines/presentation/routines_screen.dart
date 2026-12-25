@@ -20,6 +20,7 @@ import '../../../core/widgets/line_icon.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/search_field.dart';
 import '../../../routing/routes.dart';
+import '../../cardio/presentation/cardio_view.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../dashboard/domain/today_plan.dart';
 import '../../dashboard/presentation/today_providers.dart';
@@ -63,6 +64,9 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
   final _search = TextEditingController();
   var _searching = false;
 
+  /// The part that showed before this one.
+  TrainShelf _from = TrainShelf.workouts;
+
   @override
   void dispose() {
     _search.dispose();
@@ -91,7 +95,9 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
       appBar: TabHeader(
         title: 'Trainen',
         // Search and the menu are about your own routines.
-        actions: workouts
+        actions: shelf == TrainShelf.cardio
+            ? const [CardioShelfActions()]
+            : workouts
             ? _workoutActions()
             : [
                 // While a schema is followed, a new one is under ⋮. Nor
@@ -108,6 +114,7 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
           shelf: shelf,
           onPick: (picked) {
             if (_searching) _toggleSearch();
+            _from = shelf;
             ref.read(trainShelfChoiceProvider.notifier).show(picked);
           },
         ),
@@ -117,16 +124,21 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
         reverseDuration: AppMotion.of(context, AppMotion.exit),
         switchInCurve: AppMotion.enterCurve,
         switchOutCurve: AppMotion.exitCurve,
-        // Each half comes from its own side, as the line above it moves:
-        // Workouts from the left, Schema's from the right.
+        // Each part comes from its own side, as the line above it moves:
+        // Workouts from the left, cardio from the right, and Schema's from
+        // the side it is on of the one that showed.
         transitionBuilder: (child, animation) => FadeTransition(
           opacity: animation,
           child: SlideTransition(
             position: Tween(
-              begin: Offset(
-                child.key == const ValueKey(TrainShelf.plans) ? 0.12 : -0.12,
-                0,
-              ),
+              begin: Offset(switch ((child.key as ValueKey?)?.value) {
+                TrainShelf.workouts => -0.12,
+                TrainShelf.cardio => 0.12,
+                _ =>
+                  _from == TrainShelf.cardio || shelf == TrainShelf.cardio
+                      ? -0.12
+                      : 0.12,
+              }, 0),
               end: Offset.zero,
             ).animate(animation),
             child: child,
@@ -136,6 +148,11 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
             ? KeyedSubtree(
                 key: const ValueKey(TrainShelf.workouts),
                 child: _workouts(context, routines, folders, query),
+              )
+            : shelf == TrainShelf.cardio
+            ? const KeyedSubtree(
+                key: ValueKey(TrainShelf.cardio),
+                child: CardioView(),
               )
             : const KeyedSubtree(
                 key: ValueKey(TrainShelf.plans),
@@ -841,7 +858,7 @@ Future<void> scanAndImportRoutine(BuildContext context, WidgetRef ref) async {
   context.push(Routes.routineDetail(added));
 }
 
-/// Workouts or Schema's: two words under the title, with a line under the
+/// Workouts, Schema's or Cardio: three words under the title, with a line under the
 /// one that shows. Not a swipe: sideways already goes from one tab to the
 /// next.
 class _ShelfTabs extends StatelessWidget implements PreferredSizeWidget {
@@ -905,6 +922,8 @@ class _ShelfTabs extends StatelessWidget implements PreferredSizeWidget {
             tab(TrainShelf.workouts, 'Workouts'),
             const SizedBox(width: AppSpacing.xl),
             tab(TrainShelf.plans, "Schema's"),
+            const SizedBox(width: AppSpacing.xl),
+            tab(TrainShelf.cardio, 'Cardio'),
           ],
         ),
       ),

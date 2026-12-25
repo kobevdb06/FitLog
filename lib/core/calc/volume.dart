@@ -36,7 +36,7 @@ double workoutVolumeKg(Iterable<SetVolumeInput> sets) {
 
 /// The number of sets that count towards the workout total.
 int countedSets(Iterable<SetVolumeInput> sets) =>
-    sets.where((s) => s.isCompleted && s.setType.countsTowardsVolume).length;
+    sets.where((s) => s.isCompleted && s.setType.isOwnSet).length;
 
 /// Total repetitions over every completed, non-warm-up set.
 int totalReps(Iterable<SetVolumeInput> sets) {

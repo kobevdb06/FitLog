@@ -540,14 +540,11 @@ class _HistoryTab extends ConsumerWidget {
                           child: Row(
                             children: [
                               SizedBox(
-                                width: 26,
+                                // Room for "Drop".
+                                width: MediaQuery.textScalerOf(context)
+                                    .scale(36),
                                 child: Text(
-                                  session.sets[i].isAttempt
-                                      ? 'PR'
-                                      : SetType.fromWire(
-                                              session.sets[i].setType,
-                                            ).marker ??
-                                            '${i + 1}',
+                                  labelsOf(session.sets)[i].text,
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(
                                         color: Theme.of(context)

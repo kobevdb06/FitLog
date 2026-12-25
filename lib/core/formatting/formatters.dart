@@ -50,7 +50,7 @@ class Formatters {
   String get weightUnitLabel => weightUnit.label;
 
   /// Kilograms converted into the display unit and rounded to what the app
-  /// shows: 0.25 kg or 0.5 lb.
+  /// shows: a hundredth of a kilo or 0.5 lb.
   double toDisplayWeight(double kg) => weightUnit == WeightUnit.kg
       ? displayKg(kg * pulley)
       : displayLb(kg * pulley);
@@ -70,6 +70,10 @@ class Formatters {
     if (kg == null) return '-';
     return '${weightValue(kg)} $weightUnitLabel';
   }
+
+  /// `118,25 kg`: a weight that was worked out rather than lifted, to the
+  /// quarter of a kilo. Two decimals of it would claim more than it knows.
+  String workedOut(double kg) => weight(roundToStep(kg, 0.25));
 
   /// `Gewoon 1:1`, `Katrol 2:1`.
   static String pulleyName(double pulley) =>

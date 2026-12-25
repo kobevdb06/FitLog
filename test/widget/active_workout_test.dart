@@ -673,6 +673,88 @@ void main() {
       expect(find.byType(NumericKeypad), findsNothing);
     });
 
+    testWidgets('a swipe down over the keys puts it away, and types nothing', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      await tester.tap(find.text('100').first);
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.text('2').last, const Offset(0, 90));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NumericKeypad), findsNothing);
+      expect((await db.workoutsDao.getSet(setId))!.weightKg, 100);
+    });
+
+    testWidgets('a finger that slips a little on a key does not', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      await tester.tap(find.text('100').first);
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.text('2').last, const Offset(0, 26));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NumericKeypad), findsOneWidget);
+    });
+
+    testWidgets('a tap beside it puts it away', (tester) async {
+      await pumpScreen(tester);
+      await tester.tap(find.text('100').first);
+      await tester.pumpAndSettle();
+
+      // The words above the columns: nothing there listens to a tap.
+      await tester.tap(find.text('Vorige').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NumericKeypad), findsNothing);
+    });
+
+    testWidgets('a tap on another number moves it there', (tester) async {
+      await pumpScreen(tester);
+      await tester.tap(find.text('100').first);
+      await tester.pumpAndSettle();
+      expect(find.text(KeypadFieldKind.weight.label), findsOneWidget);
+
+      await tester.tap(find.text('5').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NumericKeypad), findsOneWidget);
+      expect(
+        tester.widget<NumericKeypad>(find.byType(NumericKeypad)).kind,
+        KeypadFieldKind.reps,
+      );
+    });
+
+    testWidgets('a weight no plates make stays as it was typed', (
+      tester,
+    ) async {
+      await (db.update(db.workoutSetsTable)..where((t) => t.id.equals(setId)))
+          .write(const WorkoutSetsTableCompanion(weightKg: Value(10.3)));
+      await pumpScreen(tester);
+
+      expect(find.text('10,3'), findsOneWidget);
+      await tester.tap(find.text('10,3'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NumericKeypad>(find.byType(NumericKeypad)).value.text,
+        '10,3',
+      );
+    });
+
+    testWidgets('scrolling the sets leaves it open', (tester) async {
+      await pumpScreen(tester);
+      await tester.tap(find.text('100').first);
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.text('Vorige').first, const Offset(0, -60));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NumericKeypad), findsOneWidget);
+    });
+
     testWidgets('a flick up on the handle does not', (tester) async {
       await pumpScreen(tester);
       await tester.tap(find.text('100').first);

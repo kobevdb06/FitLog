@@ -56,10 +56,13 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.idle => 'Een tijd niet getraind',
     CoachMoment.free => 'Een vrij moment',
     CoachMoment.year => 'Jaaroverzicht',
+    CoachMoment.cardio => 'Na je cardio',
   };
 
   MomentGroup get group => switch (this) {
-    CoachMoment.before || CoachMoment.workout => MomentGroup.workout,
+    CoachMoment.before ||
+    CoachMoment.workout ||
+    CoachMoment.cardio => MomentGroup.workout,
     CoachMoment.morning ||
     CoachMoment.week ||
     CoachMoment.month ||
@@ -83,6 +86,7 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.idle => 'Na een aantal dagen zonder training, in de chat',
     CoachMoment.free => 'Op een dag en uur die jij kiest, in de chat',
     CoachMoment.year => 'Op 1 januari, op het jaaroverzicht',
+    CoachMoment.cardio => 'Na elke sessie, op de samenvatting',
   };
 
   /// The two that were already there are on, as they were; a new one is
@@ -110,6 +114,7 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.idle => 'Na een tijd zonder training',
     CoachMoment.free => 'Op jouw moment',
     CoachMoment.year => 'De coach schrijft over je jaar',
+    CoachMoment.cardio => 'Na elke sessie',
   };
 
   String get switchHint => switch (this) {
@@ -134,6 +139,8 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.year =>
       'Eén vraag per jaar, met een melding op 1 januari. Uit staan er '
           'alleen de cijfers.',
+    CoachMoment.cardio =>
+      'De coach antwoordt op de samenvatting. Eén vraag per sessie.',
   };
 
   String get defaultPrompt => switch (this) {
@@ -176,6 +183,9 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.year =>
       'Kijk terug op mijn jaar: waar ging ik het meest vooruit, wat bleef '
           'achter, en wat pak ik volgend jaar anders aan?',
+    CoachMoment.cardio =>
+      'Geef een eerlijke mening over deze sessie: ging ik vooruit op dit '
+          'toestel, en waar begin ik volgende keer?',
   };
 
   AnswerLength get defaultLength => switch (this) {
@@ -184,7 +194,8 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.wait ||
     CoachMoment.milestone ||
     CoachMoment.weighing ||
-    CoachMoment.idle => AnswerLength.short,
+    CoachMoment.idle ||
+    CoachMoment.cardio => AnswerLength.short,
     CoachMoment.planDone => AnswerLength.long,
     _ => AnswerLength.normal,
   };
@@ -347,6 +358,22 @@ extension CoachMomentText on CoachMoment {
       ),
       (label: 'Trots', prompt: 'Waar mag ik trots op zijn dit jaar?'),
     ],
+    CoachMoment.cardio => const [
+      (
+        label: 'Kritisch',
+        prompt:
+            'Geef een kritische mening over mijn sessie. Wees eerlijk, ook '
+            'als het tegenvalt.',
+      ),
+      (
+        label: 'Beter dan vorige keer?',
+        prompt: 'Ging het beter dan de vorige keer op dit toestel, en waarin?',
+      ),
+      (
+        label: 'Volgende keer',
+        prompt: 'Met welke standen begin ik volgende keer, en hoe lang?',
+      ),
+    ],
   };
 
   /// What the coach writes, in its instruction.
@@ -364,6 +391,7 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.idle => 'een bericht aan iemand die een tijd niet trainde',
     CoachMoment.free => 'een bericht op een moment dat de gebruiker koos',
     CoachMoment.year => 'het jaaroverzicht',
+    CoachMoment.cardio => 'je reactie op een cardiosessie',
   };
 
   /// What the facts are, in the coach's instruction.
@@ -381,6 +409,7 @@ extension CoachMomentText on CoachMoment {
     CoachMoment.idle => 'de laatste trainingen',
     CoachMoment.free => 'de laatste zeven dagen',
     CoachMoment.year => 'de feiten van het afgelopen jaar',
+    CoachMoment.cardio => 'de cardiosessie die de gebruiker net afrondde',
   };
 
   /// How to read what this moment's facts hold. Not the user's to change:
@@ -441,6 +470,13 @@ extension CoachMomentText on CoachMoment {
           'oefeningen die het vaakst gedaan werden, met de waarde aan het '
           'begin en het einde van het jaar: de geschatte 1RM in kg (oneRm, '
           'loadedOneRm), herhalingen (reps) of seconden (hold).',
+    CoachMoment.cardio =>
+      'time is minuten:seconden. settings zijn de standen van het toestel: '
+          'average is gewogen naar de tijd, from zegt vanaf welke tijd elke '
+          'stand gold. at_the_end las de gebruiker van het scherm af. felt is '
+          'hoe zwaar het voelde. earlier zijn de vorige keren op hetzelfde '
+          'toestel, de nieuwste eerst; best de beste keer daarvoor. Vergelijk '
+          'alleen met dit toestel.',
   };
 }
 
@@ -526,6 +562,14 @@ List<String> momentGets(
       'Je hoofdoefeningen van begin tot eind, en je langste reeks',
       'Sets per spiergroep, en je gewicht van begin tot eind',
       health ? 'Je nachten, ook van je horloge' : 'De nachten die je invulde',
+    ],
+    CoachMoment.cardio => [
+      'Het toestel, de tijd en je doel',
+      'Je standen, en wanneer je ze veranderde',
+      'De cijfers die je op het einde invulde',
+      'De vorige keren op dit toestel, en je records',
+      'Je notitie, en hoe zwaar het voelde als je dat invulde',
+      if (health) 'Je hartslag tijdens de sessie, van je horloge',
     ],
   },
   if (profile) 'Je leeftijd, geslacht en lengte',

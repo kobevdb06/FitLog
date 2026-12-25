@@ -496,7 +496,10 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final sets = routine.exercises.fold(0, (n, e) => n + e.sets.length);
+    final sets = routine.exercises.fold(
+      0,
+      (n, e) => n + e.sets.where((s) => s.setType != SetType.drop.wire).length,
+    );
     final minutes = estimatedRoutineMinutes([
       for (final (i, exercise) in routine.exercises.indexed)
         for (final set in exercise.sets)

@@ -23,6 +23,9 @@ import '../../../core/widgets/week_navigator.dart';
 import '../../../routing/routes.dart';
 import '../../deload/presentation/deload_widgets.dart';
 import '../../workout/presentation/workout_providers.dart';
+import '../../cardio/domain/cardio_text.dart';
+import '../../cardio/presentation/cardio_icons.dart';
+import '../../cardio/presentation/cardio_providers.dart';
 import 'history_providers.dart';
 import 'past_workout_screen.dart';
 import '../../../core/widgets/appear.dart';
@@ -31,6 +34,9 @@ import '../../../core/theme/app_motion.dart';
 /// How many sessions the history reads at a time. It read every one ever,
 /// and again for every set ticked off (DECISIONS 286).
 const int kHistoryPage = 50;
+
+/// A row of the list: a workout, or a session on a machine.
+typedef _Entry = ({int at, WorkoutSummary? workout, CardioDetail? cardio});
 
 /// Everything you have logged: a month calendar on top, the sessions below,
 /// a card per week.
@@ -100,8 +106,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   /// a leg day from a push day without opening anything. Two sessions in one
   /// day: the first with a colour wins, rather than one that belongs to
   /// neither.
-  Map<int, Color?> _trained(List<WorkoutRow> workouts) {
-    final marks = <int, Color?>{};
+  Map<int, Color?> _trained(
+    List<WorkoutRow> workouts,
+    List<CardioDetail> cardio,
+  ) {
+    final marks = <int, Color?>{
+      for (final s in cardio)
+        if (_dayOf(s.row.startedAt) case final day
+            when day.year == _month.year && day.month == _month.month)
+          day.day: null,
+    };
     for (final w in workouts) {
       final day = _dayOf(w.startedAt).day;
       marks[day] ??= AppColors.routineColor(w.colorIndex);
@@ -205,7 +219,17 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             .where((w) => !pending.contains(w.workout.id))
             .toList();
 
-        if (workouts.isEmpty) {
+        final cardio = ref.watch(finishedCardioProvider).value ?? const [];
+        final entries = <_Entry>[
+          for (final w in workouts)
+            (at: w.workout.startedAt, workout: w, cardio: null),
+          for (final s in cardio)
+            // Older than the page goes, it waits for the next one.
+            if (!older || s.row.startedAt >= workouts.last.workout.startedAt)
+              (at: s.row.startedAt, workout: null, cardio: s),
+        ]..sort((a, b) => b.at.compareTo(a.at));
+
+        if (entries.isEmpty) {
           return EmptyState(
             icon: Icons.history,
             title: 'Nog geen workouts',
@@ -240,6 +264,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                             )
                             .value ??
                         const [],
+                    cardio,
                   ),
                   markLabel: 'getraind',
                   selected: _day,
@@ -256,8 +281,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ..._group(
                 Formatters.relativeDay(day, now: trainingDay(DateTime.now())),
                 [
-                  for (final w in workouts)
-                    if (_isOn(day, w.workout.startedAt)) w,
+                  for (final e in entries)
+                    if (_isOn(day, e.at)) e,
                 ],
                 formatters,
                 action: TextButton(
@@ -266,13 +291,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 ),
               )
             else
-              for (final (start, week) in _perWeek(workouts))
+              for (final (start, week) in _perWeek(entries))
                 ..._group(
                   _weekName(start),
                   week,
                   formatters,
                   // The oldest week of a page may go on below it.
-                  counted: !older || week.last != workouts.last,
+                  counted: !older || week.last != entries.last,
                 ),
             if (older)
               Padding(
@@ -294,10 +319,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   );
 
   /// The sessions, newest first, a list per week.
-  List<(DateTime, List<WorkoutSummary>)> _perWeek(List<WorkoutSummary> all) {
-    final weeks = <(DateTime, List<WorkoutSummary>)>[];
+  List<(DateTime, List<_Entry>)> _perWeek(List<_Entry> all) {
+    final weeks = <(DateTime, List<_Entry>)>[];
     for (final summary in all) {
-      final start = weekStartOf(_dayOf(summary.workout.startedAt));
+      final start = weekStartOf(_dayOf(summary.at));
       if (weeks.isEmpty || weeks.last.$1 != start) weeks.add((start, []));
       weeks.last.$2.add(summary);
     }
@@ -315,7 +340,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   /// A heading and the card with its sessions.
   List<Widget> _group(
     String title,
-    List<WorkoutSummary> sessions,
+    List<_Entry> sessions,
     Formatters formatters, {
     Widget? action,
     bool counted = true,
@@ -330,12 +355,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     if (sessions.isNotEmpty)
       CardRows(
         children: [
-          for (final summary in sessions)
-            _WorkoutTile(
-              key: ValueKey(summary.workout.id),
-              summary: summary,
-              formatters: formatters,
-            ),
+          for (final entry in sessions)
+            if (entry.workout case final summary?)
+              _WorkoutTile(
+                key: ValueKey(summary.workout.id),
+                summary: summary,
+                formatters: formatters,
+              )
+            else
+              _CardioTile(
+                key: ValueKey(entry.cardio!.id),
+                session: entry.cardio!,
+              ),
         ],
       ),
   ];
@@ -442,6 +473,44 @@ class _SearchResults extends ConsumerWidget {
   }
 }
 
+/// `Vandaag`, `Dinsdag` in the week that runs, `Za 12 dec` before that.
+String _dayWords(DateTime at) {
+  final now = trainingDay(DateTime.now());
+  if (calendarDays(at, now) == 0) return 'Vandaag';
+  if (!at.isBefore(weekStartOf(now)) && at.isBefore(now)) {
+    return Formatters.capitalised(Formatters.weekday(at));
+  }
+  return Formatters.dayInList(at);
+}
+
+/// A session on a machine: what you do with it is on its own page.
+class _CardioTile extends StatelessWidget {
+  const _CardioTile({super.key, required this.session});
+
+  final CardioDetail session;
+
+  @override
+  Widget build(BuildContext context) => LooseRow(
+    inset: AppSpacing.lg,
+    // As wide as the dot of a workout, so the names stand under each other.
+    leading: SizedBox(
+      width: 10,
+      height: 20,
+      child: OverflowBox(
+        maxWidth: 20,
+        maxHeight: 20,
+        child: MachineIcon(session.machine.kind, size: 20),
+      ),
+    ),
+    title: session.machine.name,
+    subtitle: [
+      _dayWords(_dayOf(session.row.startedAt)),
+      cardioInShort(session),
+    ].join(', '),
+    onTap: () => context.push(Routes.cardioDetail(session.id)),
+  );
+}
+
 class _WorkoutTile extends ConsumerWidget {
   const _WorkoutTile({
     super.key,
@@ -471,16 +540,6 @@ class _WorkoutTile extends ConsumerWidget {
       onDismissed: (_) => deleteWorkoutWithUndo(context, ref, summary.workout),
       child: _tile(context, ref),
     );
-  }
-
-  /// `Vandaag`, `Dinsdag` in the week that runs, `Za 12 dec` before that.
-  String _day(DateTime at) {
-    final now = trainingDay(DateTime.now());
-    if (calendarDays(at, now) == 0) return 'Vandaag';
-    if (!at.isBefore(weekStartOf(now)) && at.isBefore(now)) {
-      return Formatters.capitalised(Formatters.weekday(at));
-    }
-    return Formatters.dayInList(at);
   }
 
   Widget _tile(BuildContext context, WidgetRef ref) {
@@ -517,7 +576,7 @@ class _WorkoutTile extends ConsumerWidget {
                   Text(
                     [
                       for (final part in [
-                        _day(_dayOf(workout.startedAt)),
+                        _dayWords(_dayOf(workout.startedAt)),
                         Formatters.durationWords(workout.durationSeconds),
                         Formatters.amount(workout.totalSets, 'set', 'sets'),
                       ])
@@ -604,7 +663,7 @@ Future<void> repeatWorkout(
     showMessage(
       context,
       MessageKind.info,
-      'Er loopt al een workout. Rond die eerst af.',
+      'Er loopt al een sessie. Rond die eerst af.',
     );
   }
 }

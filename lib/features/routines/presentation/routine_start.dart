@@ -46,7 +46,22 @@ Future<void> _start(
       .read(databaseProvider)
       .workoutsDao
       .getActiveWorkoutRow();
+  final cardio = running != null
+      ? null
+      : await ref.read(databaseProvider).cardioDao.runningRow();
   if (!context.mounted) return;
+  if (cardio != null) {
+    final resume = await confirm(
+      context,
+      title: 'Er loopt al een cardiosessie',
+      message:
+          'Je kunt maar een sessie tegelijk loggen. Ga verder met je cardio '
+          'of rond ze eerst af.',
+      confirmLabel: 'Ga verder',
+    );
+    if (resume && context.mounted) context.push(Routes.cardioRunning);
+    return;
+  }
   final active = running == null ? null : (name: running.name);
   if (active != null) {
     final resume = await confirm(

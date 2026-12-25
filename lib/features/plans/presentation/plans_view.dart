@@ -783,7 +783,7 @@ String sessionSummary(RoutineDetail detail) {
   String one(RoutineExerciseDetail exercise) {
     final working = [
       for (final set in exercise.sets)
-        if (SetType.fromWire(set.setType) != SetType.warmup) set,
+        if (SetType.fromWire(set.setType).isOwnSet) set,
     ];
     final name = exercise.exercise.name.replaceAll(' ', ' ');
     if (working.isEmpty) return name;

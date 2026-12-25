@@ -237,12 +237,15 @@ NoticeSet? _nextSet(
     // An attempt is a segment of the bar, though it has no number.
     final working = [
       for (var i = 0; i < exercise.sets.length; i++)
-        if (labels[i].workingIndex != null || labels[i].isAttempt) i,
+        if (!labels[i].isDrop &&
+            (labels[i].workingIndex != null || labels[i].isAttempt))
+          i,
     ];
 
     for (var i = 0; i < exercise.sets.length; i++) {
       final row = exercise.sets[i];
-      if (row.isSettled) continue;
+      // A drop goes along with the set above it.
+      if (row.isSettled || labels[i].isDrop) continue;
 
       final label = labels[i];
       final side = SetSide.fromWire(row.side);
@@ -252,7 +255,7 @@ NoticeSet? _nextSet(
       ];
       final last = label.workingIndex == null
           ? null
-          : _lastTime(previous, exercise, side, label.workingIndex!);
+          : _lastTime(previous, exercise, label);
       // Nothing there and no history: the same again as the set just done.
       // From the island you cannot type, and starting from nothing every set
       // would be a lot of plus.
@@ -261,6 +264,7 @@ NoticeSet? _nextSet(
         final done = exercise.sets[j];
         if (done.isCompleted &&
             !done.isAttempt &&
+            !done.isDrop &&
             SetSide.fromWire(done.side) == side) {
           before = done;
           break;
@@ -316,13 +320,13 @@ NoticeSet? _nextSet(
 WorkoutSetRow? _lastTime(
   PreviousSession previous,
   WorkoutExerciseDetail exercise,
-  SetSide? side,
-  int workingIndex,
+  SetLabel label,
 ) {
-  final sets = previous.setsFor(exercise.exercise.id, side);
-  if (sets == null || workingIndex >= sets.length) return null;
-  final match = sets[workingIndex];
-  return match.isSkipped ? null : match;
+  final match = matchingSet(
+    previous.setsFor(exercise.exercise.id, label.side),
+    label,
+  );
+  return match == null || match.isSkipped ? null : match;
 }
 
 /// The first set still to be done, named the way the set column names it.
@@ -337,12 +341,14 @@ String _whereYouAre(WorkoutDetail detail) {
           if (s.isAttempt) i,
       },
     );
-    final workingTotal = labels.where((l) => l.workingIndex != null).length;
+    final workingTotal = labels
+        .where((l) => l.workingIndex != null && !l.isDrop)
+        .length;
 
     for (var i = 0; i < exercise.sets.length; i++) {
       // Done and skipped are both settled: the notification names the first
       // set you still have to do something about.
-      if (exercise.sets[i].isSettled) continue;
+      if (exercise.sets[i].isSettled || labels[i].isDrop) continue;
 
       final label = labels[i];
       final where = switch (label.type) {

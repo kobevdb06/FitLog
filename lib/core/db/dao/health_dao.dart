@@ -20,6 +20,7 @@ part 'health_dao.drift.dart';
     BodyMeasurementsTable,
     DailyVitalsTable,
     CardioSessionsTable,
+    CardioWorkoutsTable,
     WorkoutsTable,
   ],
 )
@@ -340,6 +341,12 @@ class HealthDao extends DatabaseAccessor<AppDatabase> with _$HealthDaoMixin {
     // The sessions are yours; the heart rate on them came from the watch.
     await update(workoutsTable).write(
       const WorkoutsTableCompanion(
+        avgHeartRate: Value(null),
+        maxHeartRate: Value(null),
+      ),
+    );
+    await update(cardioWorkoutsTable).write(
+      const CardioWorkoutsTableCompanion(
         avgHeartRate: Value(null),
         maxHeartRate: Value(null),
       ),

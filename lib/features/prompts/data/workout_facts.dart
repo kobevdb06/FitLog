@@ -83,6 +83,7 @@ Future<Map<String, Object?>?> buildWorkoutFacts(
 }
 
 Map<String, Object?> _numbers(WorkoutSetRow set) => {
+  if (set.isDrop) 'drop_of_set_above': true,
   'weight_kg': ?set.weightKg,
   'reps': ?set.reps,
   'seconds': ?set.durationSeconds,

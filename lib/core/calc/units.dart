@@ -19,8 +19,11 @@ double kgToLb(double kg) => kg * kLbPerKg;
 
 double lbToKg(double lb) => lb / kLbPerKg;
 
-/// Kilograms rounded to the 0.25 kg the app displays.
-double displayKg(double kg) => roundToStep(kg, 0.25);
+/// Kilograms as the app displays them: two decimals, as many as you can type.
+///
+/// It was a quarter of a kilo, what plates make. A cable stack goes by its own
+/// weights, and a typed 10.3 came back as 10.25 (DECISIONS 381).
+double displayKg(double kg) => (kg * 100).roundToDouble() / 100;
 
 /// Pounds rounded to the 0.5 lb the app displays.
 double displayLb(double kg) => roundToStep(kgToLb(kg), 0.5);

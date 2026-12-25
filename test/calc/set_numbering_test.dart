@@ -30,7 +30,7 @@ void main() {
       );
     });
 
-    test('drop and failure show their letter but still take a position', () {
+    test('a drop hangs from its set, a failure set takes a position', () {
       expect(
         labelsOf([
           SetType.normal,
@@ -38,7 +38,7 @@ void main() {
           SetType.drop,
           SetType.normal,
         ]),
-        ['1', '2', 'D', '4'],
+        ['1', '2', 'Drop', '3'],
       );
       expect(labelsOf([SetType.normal, SetType.failure, SetType.normal]), [
         '1',
@@ -90,8 +90,42 @@ void main() {
           SetType.warmup,
           SetType.normal,
         ]),
-        [null, 0, 1, null, 2],
+        [null, 0, 0, null, 1],
       );
+    });
+
+    test('two drops of a set, and none of the next', () {
+      final labels = labelSets([
+        SetType.normal,
+        SetType.drop,
+        SetType.drop,
+        SetType.failure,
+        SetType.drop,
+      ]).toList();
+      expect(labels.map((l) => l.text), ['1', 'Drop', 'Drop', 'F', 'Drop']);
+      expect(labels.map((l) => l.dropIndex), [null, 0, 1, null, 0]);
+      expect(dropsUnder(labels, 0), [1, 2]);
+      expect(dropsUnder(labels, 1), isEmpty);
+      expect(dropsUnder(labels, 3), [4]);
+    });
+
+    test('a drop with nothing to hang from is a set', () {
+      expect(labelsOf([SetType.warmup, SetType.drop, SetType.normal]), [
+        'W',
+        '1',
+        '2',
+      ]);
+    });
+
+    test('left and right each have their own drops', () {
+      final labels = labelSetsWithSides([
+        (SetType.normal, SetSide.left),
+        (SetType.drop, SetSide.left),
+        (SetType.normal, SetSide.right),
+        (SetType.drop, SetSide.right),
+      ]);
+      expect(dropsUnder(labels, 0), [1]);
+      expect(dropsUnder(labels, 2), [3]);
     });
 
     test('an empty exercise gives no labels', () {

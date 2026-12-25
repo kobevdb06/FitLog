@@ -118,7 +118,7 @@ String _deloads(TrainingPlanRow plan) {
 String _short(String name, List<RoutineSetRow> sets) {
   final working = [
     for (final s in sets)
-      if (SetType.fromWire(s.setType) != SetType.warmup) s,
+      if (SetType.fromWire(s.setType).isOwnSet) s,
   ];
   if (working.isEmpty) return name;
   final first = working.first;

@@ -38,6 +38,7 @@ import '../../supplements/data/supplement_reminders.dart'
 import '../../supplements/domain/supplement.dart';
 import '../domain/coach_proposal.dart';
 import '../domain/coach_prompt.dart' show pulleyFact;
+import 'cardio_facts.dart';
 
 part 'coach_nutrition_tools.dart';
 part 'coach_plan_tools.dart';
@@ -101,11 +102,7 @@ class CoachTools {
   final bool health;
 
   /// The lookups with nothing in them but Health Connect.
-  static const Set<String> healthOnly = {
-    'heart_readings',
-    'steps',
-    'cardio_sessions',
-  };
+  static const Set<String> healthOnly = {'heart_readings', 'steps'};
 
   /// What shows your supplements: shared with the same switch as your
   /// health data (DECISIONS 317).
@@ -592,6 +589,9 @@ class CoachTools {
                       'type': {
                         'type': 'string',
                         'enum': ['normal', 'warmup', 'drop', 'failure'],
+                        'description':
+                            'Een drop hangt aan de set erboven en is geen '
+                            'extra set.',
                       },
                       'reps': {'type': 'integer'},
                       'weight_kg': {'type': 'number'},
@@ -660,8 +660,10 @@ class CoachTools {
     {
       'name': 'cardio_sessions',
       'description':
-          'Loop- en fietssessies die een andere app opnam en via Health '
-          'Connect binnenkwamen: datum, soort en duur.',
+          'Cardio. sessions: sessies op de toestellen in FitLog, met tijd, '
+          'doel, gemiddelde standen en eindcijfers. other_apps: loop- en '
+          'fietssessies die een andere app opnam, via Health Connect. Deze '
+          'tellen niet mee in sets of volume. Vergelijk per toestel.',
       'input_schema': {
         'type': 'object',
         'properties': {
@@ -1352,7 +1354,7 @@ class CoachTools {
         ProposedRoutineExercise(
           exerciseId: id,
           name: match.read<String>('name'),
-          sets: drafts.length,
+          sets: drafts.where((s) => s.setType != SetType.drop).length,
           targetReps: drafts
               .where((s) => s.setType != SetType.warmup)
               .map((s) => s.targetReps)
@@ -1579,7 +1581,7 @@ class CoachTools {
             'FROM workout_exercises we '
             'JOIN exercises e ON e.id = we.exercise_id '
             'LEFT JOIN workout_sets ws ON ws.workout_exercise_id = we.id '
-            '  AND ws.is_completed = 1 '
+            "  AND ws.is_completed = 1 AND ws.set_type != 'drop' "
             'WHERE we.workout_id = ? GROUP BY we.id ORDER BY we.sort_order',
             variables: [Variable.withString(id)],
           )
@@ -2055,24 +2057,34 @@ class CoachTools {
 
   Future<CoachLookup> _cardioSessions(Map<String, Object?> input) async {
     final limit = _limit(input['limit'], 10);
-    final rows =
-        await (db.select(db.cardioSessionsTable)
-              ..orderBy([(t) => OrderingTerm.desc(t.startedAt)])
-              ..limit(limit))
-            .get();
+    final own = await db.cardioDao.sessions(limit: limit);
+    final rows = !health
+        ? const <CardioSessionRow>[]
+        : await (db.select(db.cardioSessionsTable)
+                ..orderBy([(t) => OrderingTerm.desc(t.startedAt)])
+                ..limit(limit))
+              .get();
 
     return CoachLookup(
       json: jsonEncode({
-        'sessions': [
+        ..._unshared,
+        'sessions': [for (final s in own) cardioForCoach(s, health: health)],
+        'other_apps': [
           for (final row in rows)
-            {
-              'date': _day(row.startedAt),
-              'kind': CardioKind.fromWire(row.kind)?.label ?? row.kind,
-              'minutes': (row.endedAt - row.startedAt) ~/ 60000,
-            },
+            // A watch that ran along is the same session.
+            if (!own.any(
+              (s) =>
+                  s.row.startedAt < row.endedAt &&
+                  s.row.endedAt! > row.startedAt,
+            ))
+              {
+                'date': _day(row.startedAt),
+                'kind': CardioKind.fromWire(row.kind)?.label ?? row.kind,
+                'minutes': (row.endedAt - row.startedAt) ~/ 60000,
+              },
         ],
       }),
-      summary: 'je loop- en fietssessies',
+      summary: 'je cardio',
     );
   }
 

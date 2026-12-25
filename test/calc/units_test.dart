@@ -1,4 +1,5 @@
 import 'package:fitlog/core/calc/units.dart';
+import 'package:fitlog/core/formatting/formatters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -13,10 +14,27 @@ void main() {
     });
 
     test('display rounding', () {
-      expect(displayKg(100.13), 100.25);
-      expect(displayKg(100.12), 100.0);
+      expect(displayKg(100.134), 100.13);
+      expect(displayKg(100.0001), 100.0);
       expect(displayLb(100), closeTo(220.5, 0.001));
     });
+  });
+
+  test('a weight that no plates make shows as it was typed', () {
+    const formatters = Formatters();
+    for (final typed in [10.3, 4.55, 11.35, 82.3, 10.25]) {
+      final kg = formatters.fromDisplayWeight(typed);
+      expect(formatters.toDisplayWeight(kg), closeTo(typed, 1e-9));
+      final pulley = formatters.onPulley(2);
+      final pulled = pulley.fromDisplayWeight(typed);
+      expect(pulley.toDisplayWeight(pulled), closeTo(typed, 1e-9));
+    }
+    expect(formatters.weight(10.3), '10,3 kg');
+    expect(formatters.setSummary(weightKg: 10.3, reps: 8), '10,3 kg × 8');
+  });
+
+  test('a weight that was worked out stays on a quarter of a kilo', () {
+    expect(const Formatters().workedOut(118.333), '118,25 kg');
   });
 
   group('roundToStep', () {

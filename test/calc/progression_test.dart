@@ -207,4 +207,11 @@ void main() {
     expect(hint(6)!.kind, HintKind.sameWeight);
     expect(hint(6)!.weightKg, 10);
   });
+
+  test('een drop begint een vijfde lichter, op een stap', () {
+    expect(dropWeight(110, 5), 90);
+    expect(dropWeight(100, 2.5), 80);
+    expect(dropWeight(2.5, 2.5), 2, reason: 'nooit even zwaar');
+    expect(dropWeight(0, 2.5), 0);
+  });
 }

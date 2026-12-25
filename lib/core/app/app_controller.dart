@@ -414,9 +414,11 @@ class AppController extends _$AppController {
     // Whether a workout runs, from the logbook: it was a flag the workout
     // screen set while it was open, and a workout behind another tab locked
     // all the same (DECISIONS 279).
+    // Cardio is one too: you look at it all the time (DECISIONS 384).
     final running =
         await _db?.workoutsDao.getActiveWorkoutRow().catchError((_) => null) !=
-        null;
+            null ||
+        await _db?.cardioDao.runningRow().catchError((_) => null) != null;
     if (locksOnReturn(
       away: DateTime.now().difference(pausedAt),
       autoLockSeconds: _autoLockSeconds,

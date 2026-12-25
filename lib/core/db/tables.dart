@@ -1386,6 +1386,132 @@ class CardioSessionsTable extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// A cardio machine of your gym (DECISIONS 384).
+///
+/// Taking one away only hides it: its sessions stay.
+@DataClassName('CardioMachineRow')
+class CardioMachinesTable extends Table {
+  @override
+  String get tableName => 'cardio_machines';
+
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// One of `CardioMachineKind`.
+  TextColumn get kind => text()();
+  IntColumn get sortOrder => integer().named('sort_order')();
+  IntColumn get createdAt => integer().named('created_at')();
+  BoolColumn get isRemoved =>
+      boolean().named('is_removed').withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One thing a machine shows: a setting you change on the way, or a number
+/// you read off at the end.
+@TableIndex(name: 'idx_cardio_values_machine', columns: {#machineId})
+@DataClassName('CardioValueRow')
+class CardioValuesTable extends Table {
+  @override
+  String get tableName => 'cardio_values';
+
+  TextColumn get id => text()();
+  TextColumn get machineId => text()
+      .named('machine_id')
+      .references(CardioMachinesTable, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+
+  /// Empty for a value without one.
+  TextColumn get unit => text()();
+
+  /// The name of a `CardioIcons`.
+  TextColumn get icon => text()();
+
+  /// One of `CardioRole`, or null for a value the app only keeps.
+  TextColumn get role => text().nullable()();
+  BoolColumn get isDuring => boolean().named('is_during')();
+  BoolColumn get isOn =>
+      boolean().named('is_on').withDefault(const Constant(true))();
+  IntColumn get sortOrder => integer().named('sort_order')();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A session on a machine. Not a workout: no sets and no volume.
+@TableIndex(name: 'idx_cardio_workouts_started_at', columns: {#startedAt})
+@DataClassName('CardioWorkoutRow')
+class CardioWorkoutsTable extends Table {
+  @override
+  String get tableName => 'cardio_workouts';
+
+  TextColumn get id => text()();
+  TextColumn get machineId => text()
+      .named('machine_id')
+      .references(CardioMachinesTable, #id, onDelete: KeyAction.cascade)();
+  IntColumn get startedAt => integer().named('started_at')();
+
+  /// `NULL` marks the one that is running.
+  IntColumn get endedAt => integer().named('ended_at').nullable()();
+
+  /// Since when it is paused, and how long it was before that.
+  IntColumn get pausedAt => integer().named('paused_at').nullable()();
+  IntColumn get pausedMs =>
+      integer().named('paused_ms').withDefault(const Constant(0))();
+
+  /// One of `CardioGoal` with its minutes or kilometres; null for free.
+  TextColumn get goal => text().nullable()();
+  RealColumn get goalAmount => real().named('goal_amount').nullable()();
+
+  TextColumn get perceivedEffort =>
+      text().named('perceived_effort').nullable()();
+  TextColumn get notes => text().nullable()();
+
+  /// From a watch, through Health Connect.
+  IntColumn get avgHeartRate => integer().named('avg_heart_rate').nullable()();
+  IntColumn get maxHeartRate => integer().named('max_heart_rate').nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A setting from a moment on, in time you were going.
+@TableIndex(name: 'idx_cardio_changes_workout', columns: {#workoutId})
+@DataClassName('CardioChangeRow')
+class CardioChangesTable extends Table {
+  @override
+  String get tableName => 'cardio_changes';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get workoutId => text()
+      .named('workout_id')
+      .references(CardioWorkoutsTable, #id, onDelete: KeyAction.cascade)();
+  TextColumn get valueId => text()
+      .named('value_id')
+      .references(CardioValuesTable, #id, onDelete: KeyAction.cascade)();
+  IntColumn get atMs => integer().named('at_ms')();
+  RealColumn get amount => real()();
+}
+
+/// What the machine said at the end.
+@DataClassName('CardioResultRow')
+class CardioResultsTable extends Table {
+  @override
+  String get tableName => 'cardio_results';
+
+  TextColumn get workoutId => text()
+      .named('workout_id')
+      .references(CardioWorkoutsTable, #id, onDelete: KeyAction.cascade)();
+  TextColumn get valueId => text()
+      .named('value_id')
+      .references(CardioValuesTable, #id, onDelete: KeyAction.cascade)();
+  RealColumn get amount => real()();
+
+  @override
+  Set<Column> get primaryKey => {workoutId, valueId};
+}
+
 /// One morning report: what the night and the recovery looked like, and the
 /// few sentences the coach wrote about it.
 ///

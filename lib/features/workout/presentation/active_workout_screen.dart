@@ -21,6 +21,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/add_row.dart';
 import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/drop_line.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
@@ -391,6 +392,8 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
         ? 'Poging'
         : label.isWarmup
         ? 'Warming-up'
+        : label.isDrop
+        ? 'Drop'
         : 'Set ${label.text}';
     return '$set, ${owner.exercise.name}';
   }
@@ -963,37 +966,41 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                     child: child,
                   ),
                   child: _target != null
-                      ? NumericKeypad(
+                      ? KeypadAway(
                           key: const ValueKey('keypad'),
-                          value: _keypadValue,
-                          kind: _target!.kind,
-                          subtitle: _targetName(workout),
-                          unitLabel: switch (_target!.kind) {
-                            KeypadFieldKind.weight =>
-                              formatters.weightUnitLabel,
-                            KeypadFieldKind.distance =>
-                              formatters.distanceUnitLabel,
-                            KeypadFieldKind.duration => 'sec',
-                            _ => null,
-                          },
-                          steps:
-                              _target!.kind == KeypadFieldKind.weight &&
-                                  formatters.weightUnit == WeightUnit.lb
-                              ? const [2.5, 5, 10]
-                              : null,
-                          // Only where there is a bar to load, and with the
-                          // number you are typing rather than a guess from the
-                          // heaviest set of the exercise: standing on the weight
-                          // field is the moment the app knows exactly which
-                          // weight you mean.
-                          onPlates: _platesAction(workout, formatters),
-                          feedback: _feedback(settings),
-                          onChanged: (value) {
-                            setState(() => _keypadValue = value);
-                            _writeKeypadValue(value, formatters);
-                          },
-                          onNext: () => _moveToNextField(workout, formatters),
-                          onDone: () => setState(() => _target = null),
+                          place: () => _target,
+                          onDismiss: () => setState(() => _target = null),
+                          child: NumericKeypad(
+                            value: _keypadValue,
+                            kind: _target!.kind,
+                            subtitle: _targetName(workout),
+                            unitLabel: switch (_target!.kind) {
+                              KeypadFieldKind.weight =>
+                                formatters.weightUnitLabel,
+                              KeypadFieldKind.distance =>
+                                formatters.distanceUnitLabel,
+                              KeypadFieldKind.duration => 'sec',
+                              _ => null,
+                            },
+                            steps:
+                                _target!.kind == KeypadFieldKind.weight &&
+                                    formatters.weightUnit == WeightUnit.lb
+                                ? const [2.5, 5, 10]
+                                : null,
+                            // Only where there is a bar to load, and with the
+                            // number you are typing rather than a guess from the
+                            // heaviest set of the exercise: standing on the weight
+                            // field is the moment the app knows exactly which
+                            // weight you mean.
+                            onPlates: _platesAction(workout, formatters),
+                            feedback: _feedback(settings),
+                            onChanged: (value) {
+                              setState(() => _keypadValue = value);
+                              _writeKeypadValue(value, formatters);
+                            },
+                            onNext: () => _moveToNextField(workout, formatters),
+                            onDone: () => setState(() => _target = null),
+                          ),
                         )
                       : const RestTimerBar(key: ValueKey('rest')),
                 ),
@@ -1028,7 +1035,8 @@ ReorderSummary _summaryOf(
   Widget? trailing,
 }) {
   final group = exercise.workoutExercise.supersetGroup;
-  final sets = exercise.sets.where((s) => !s.isSkipped).toList();
+  // A drop is part of its set (DECISIONS 382).
+  final sets = exercise.ownSets.where((s) => !s.isSkipped).toList();
   final done = sets.where((s) => s.isDone).length;
   final heaviest = [
     for (final s in sets)
@@ -1236,7 +1244,7 @@ class _ExerciseCard extends ConsumerWidget {
       child: SetRow(
         row: detail.sets[i],
         label: labels[i],
-        previous: _previousFor(previousBySide[labels[i].side], labels[i]),
+        previous: matchingSet(previousBySide[labels[i].side], labels[i]),
         showPrevious: showPrevious,
         isNew: _step?.added.contains(detail.sets[i].id) ?? false,
         columns: columns,
@@ -1251,13 +1259,15 @@ class _ExerciseCard extends ConsumerWidget {
         onCopyPrevious: _copyPreviousAction(
           ref,
           detail.sets[i],
-          _previousFor(previousBySide[labels[i].side], labels[i]),
+          matchingSet(previousBySide[labels[i].side], labels[i]),
           columns,
         ),
         onDelete: () => deleteSetWithUndo(context, ref, detail.sets[i].id),
         onSetType: (type) => ref
             .read(workoutControllerProvider)
             .setSetType(detail.sets[i].id, type),
+        onAddDrop: () =>
+            ref.read(workoutControllerProvider).addDrop(detail.sets[i].id),
       ),
     );
 
@@ -1564,7 +1574,7 @@ class _ExerciseCard extends ConsumerWidget {
     if (open == null) return null;
     final before = [
       for (final s in previousBySide.values.expand((sets) => sets ?? const []))
-        if (SetType.fromWire(s.setType) != SetType.warmup && !s.isSkipped) s,
+        if (SetType.fromWire(s.setType).isOwnSet && !s.isSkipped) s,
     ];
     final now = formatters.setSummary(
       weightKg: open.weightKg,
@@ -1602,7 +1612,7 @@ class _ExerciseCard extends ConsumerWidget {
       [
         for (final sets in previousBySide.values)
           for (final s in sets ?? const <WorkoutSetRow>[])
-            if (s.isCompleted && !s.isSkipped)
+            if (s.isCompleted && !s.isSkipped && !s.isDrop)
               HintSet(
                 weightKg: s.weightKg,
                 reps: s.reps,
@@ -1661,17 +1671,6 @@ class _ExerciseCard extends ConsumerWidget {
       MessageKind.done,
       filled == 1 ? '1 set ingevuld' : '$filled sets ingevuld',
     );
-  }
-
-  /// The matching working set from the previous session, or null.
-  ///
-  /// Matched on the working index, so working set 1 lines up with working
-  /// set 1. A warm-up row has no counterpart and shows a dash.
-  WorkoutSetRow? _previousFor(List<WorkoutSetRow>? previous, SetLabel label) {
-    final index = label.workingIndex;
-    if (previous == null || index == null) return null;
-    if (index >= previous.length) return null;
-    return previous[index];
   }
 
   Future<void> _onMenu(
@@ -2499,6 +2498,7 @@ class SetRow extends StatelessWidget {
     required this.onCopyPrevious,
     required this.onDelete,
     required this.onSetType,
+    this.onAddDrop,
     this.showPrevious = true,
     this.isNew = false,
   });
@@ -2532,10 +2532,15 @@ class SetRow extends StatelessWidget {
   final VoidCallback onDelete;
   final ValueChanged<SetType> onSetType;
 
+  /// Hangs a drop from this set.
+  final VoidCallback? onAddDrop;
+
   Future<void> _chooseType(BuildContext context, SetType current) async {
     final type = await pickSetType(
       context,
       current: current,
+      name: setName(label),
+      onAddDrop: onAddDrop,
       onDelete: onDelete,
     );
     if (type != null && type != current) onSetType(type);
@@ -2545,6 +2550,7 @@ class SetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final setType = SetType.fromWire(row.setType);
+    if (label.isDrop) return _drop(context);
 
     return _SwipeAway(
       key: ValueKey('dismiss-${row.id}'),
@@ -2652,6 +2658,10 @@ class SetRow extends StatelessWidget {
                   placeholder: '-',
                   active: activeKind == kind,
                   settled: row.isCompleted || row.isSkipped,
+                  // To failure is a ten: nothing to fill in there.
+                  fixed: setType == SetType.failure
+                      ? formatters.rpeValue(kFailureRpe)
+                      : null,
                   onTap: () => onFocus(kind),
                 ),
               ),
@@ -2662,6 +2672,100 @@ class SetRow extends StatelessWidget {
             onLongPress: onReset,
           ),
         ],
+      ),
+    );
+  }
+}
+
+extension on SetRow {
+  /// A branch of the set above it: no number, no RPE and no box of its own.
+  /// The line takes the place of the number, and "Drop" with last time under
+  /// it that of the previous column.
+  Widget _drop(BuildContext context) {
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    void choose() => unawaited(_chooseType(context, SetType.drop));
+
+    return _SwipeAway(
+      key: ValueKey('dismiss-${row.id}'),
+      onDelete: onDelete,
+      child: SizedBox(
+        height: AppSpacing.setCheckbox,
+        child: Row(
+          children: [
+            SizedBox(
+              width: _kSetColumn,
+              child: Semantics(
+                label: 'Drop van de set erboven',
+                button: true,
+                child: InkWell(
+                  onTap: choose,
+                  onLongPress: choose,
+                  child: DropLine(
+                    first: label.dropIndex == 0,
+                    rowHeight: AppSpacing.setCheckbox,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              flex: previousFlex(columns),
+              child: InkWell(
+                onTap: onCopyPrevious ?? choose,
+                onLongPress: choose,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                child: SizedBox(
+                  height: AppSpacing.setCheckbox,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 2),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Drop',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: AppColors.accentOf(context),
+                              fontWeight: FontWeight.w600,
+                              height: 1.2,
+                            ),
+                          ),
+                          if (previous != null && showPrevious)
+                            Text(
+                              _previousText(previous, this.formatters),
+                              style: small?.copyWith(height: 1.2),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            for (final kind in columns)
+              if (isWideColumn(kind))
+                Expanded(
+                  flex: columnFlex(kind),
+                  child: _Cell(
+                    text: _cellValue(kind, row, this.formatters),
+                    placeholder: previous == null || previous!.isSkipped
+                        ? '-'
+                        : _cellValue(kind, previous!, this.formatters) ?? '-',
+                    active: activeKind == kind,
+                    settled: row.isCompleted || row.isSkipped,
+                    onTap: () => onFocus(kind),
+                  ),
+                )
+              else
+                const SizedBox(width: kRpeColumnWidth),
+            const SizedBox(width: AppSpacing.setCheckbox),
+          ],
+        ),
       ),
     );
   }
@@ -2691,7 +2795,11 @@ class _Cell extends StatelessWidget {
     required this.active,
     required this.settled,
     required this.onTap,
+    this.fixed,
   });
+
+  /// What always stands here: a number in grey, and no field.
+  final String? fixed;
 
   /// The stored value, or null when the set has not been filled in yet.
   final String? text;
@@ -2715,11 +2823,11 @@ class _Cell extends StatelessWidget {
         color: active
             ? theme.colorScheme.primaryContainer
             : theme.colorScheme.surfaceContainerHighest.withValues(
-                alpha: settled ? 0 : 1,
+                alpha: settled || fixed != null ? 0 : 1,
               ),
         radius: _radius,
         child: InkWell(
-          onTap: onTap,
+          onTap: fixed == null ? onTap : null,
           borderRadius: BorderRadius.circular(_radius),
           child: SizedBox(
             height: AppSpacing.minTouch,
@@ -2730,13 +2838,13 @@ class _Cell extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  text ?? placeholder,
+                  fixed ?? text ?? placeholder,
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontSize: 18,
-                    color: text == null
+                    color: text == null || fixed != null
                         ? theme.colorScheme.onSurfaceVariant
                         : theme.colorScheme.onSurface,
-                    fontWeight: text == null
+                    fontWeight: text == null || fixed != null
                         ? FontWeight.w400
                         : FontWeight.w600,
                   ),
@@ -2829,10 +2937,10 @@ Future<void> deleteSetWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final controller = ref.read(workoutControllerProvider);
   final removed = await controller.deleteSet(setId);
-  if (removed == null) return;
+  if (removed.isEmpty) return;
   showUndo(
     messenger,
-    'Set verwijderd',
-    onUndo: () => unawaited(controller.restoreSet(removed)),
+    removed.first.isDrop ? 'Drop verwijderd' : 'Set verwijderd',
+    onUndo: () => unawaited(controller.restoreSets(removed)),
   );
 }

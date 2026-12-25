@@ -8610,3 +8610,86 @@ Gemeten met een logboek van een jaar, in gelezen rijen:
 | Een training starten | 8.172 | 3.776 |
 | Een training afronden | 4.305 | 2.320 |
 | De app openen | 11.903 | 8.381 |
+
+## 380. Het nummerbord gaat weg waar je het verwacht
+
+In een training kreeg je het nummerbord alleen weg met het vinkje, met terug, of
+met een veeg op het streepje bovenaan, dat maar enkele millimeter hoog is. Voor
+wie het gebruikt was er dus maar één manier.
+
+- **Een veeg naar beneden werkt overal op het bord** (`KeypadAway`), vanaf 48 dp of
+  met een vlugge zwiep. Een duim die een beetje schuift bij het typen telt niet.
+- **Een tik ernaast sluit het ook.** De tik doet nog altijd wat hij daar doet. Op
+  een ander getal verhuist het bord daarheen en blijft het open.
+- **Scrollen sluit het niet**: dan zoek je een andere set.
+- Wat je typte, staat er al: elke toets wordt meteen bewaard (73).
+
+## 381. Een kabelstapel heeft zijn eigen gewichten
+
+Een blok op een kabeltoestel kan 10,3 kg zijn. De app bewaarde dat juist, maar
+toonde elk gewicht op een kwart kilo, wat schijven kunnen maken: er stond 10,25,
+en wie daarna op het getal tikte, werkte met 10,25 verder.
+
+- **Een gewicht staat er zoals je het intypte**, tot twee cijfers na de komma:
+  meer kan het nummerbord niet. Dat geldt overal, ook voor je lichaamsgewicht, waar
+  82,3 ook 82,25 werd.
+- **Wat berekend is, blijft op een kwart** (`Formatters.workedOut`): een geschatte
+  1RM van 118,33 kg doet preciezer dan hij is.
+- **Een deload telt stappen terug van je eigen gewicht** (vervangt 273 op dat punt).
+  Hij nam een veelvoud van de stap: van 10,3 maakte hij 10, een blok dat er niet is.
+  De opwarming en het advies bij stilstand telden al zo.
+- In lb blijft het 0,5.
+
+## 382. Een drop is een aftakking van de set erboven
+
+Een dropset stond in de lijst als een eigen set, met een eigen nummer en een eigen
+vakje. Maar je doet hem in één adem met de set ervoor.
+
+- **Een drop hangt aan de laatste werkset erboven** (zelfde kant, als de oefening er
+  een heeft), met een lijn ernaartoe zoals een branch in git. Dat volgt uit de
+  volgorde van de sets (`numberSets`); er is geen kolom voor. Een drop zonder set
+  erboven is een gewone set (schema 77 maakt oude losse drops zo).
+- **Eén tik vinkt de set en zijn drops af**, en de rust begint pas daarna. Overslaan,
+  terugzetten, verwijderen en verplaatsen gaan ook voor de drops mee.
+- **Een drop telt niet mee in het aantal sets, wel in het volume.** Dat geldt
+  overal: totalen, sets per spier, plateaus, de routines en de coach. Schema 77 telt
+  de totalen van oude workouts opnieuw.
+- Een drop heeft geen RPE. Een nieuwe drop begint op ongeveer 80 % van de set erboven,
+  afgerond naar beneden op een stap.
+
+## 383. Tot falen is RPE 10
+
+Wie een set tot falen doet, kan er geen meer: dat is wat RPE 10 zegt.
+
+- Kies je *Tot falen*, dan wordt de RPE 10 en is het vakje niet aan te passen.
+- Wordt het weer een gewone set, dan is de RPE weer leeg.
+
+## 384. Cardio op een toestel
+
+Trainen krijgt een derde deel, *Cardio*, voor de toestellen van je fitness. De app
+kan die niet uitlezen; je zegt zelf wat er op hun scherm staat.
+
+- **Een toestel heeft eigen waarden**: een stand die je onderweg verandert (helling)
+  of een cijfer op het einde (calorieën). Bekende waarden hebben een rol
+  (`CardioRole`), zodat de app ermee kan rekenen; hun eenheid ligt daarom vast. Wat
+  je weghaalt, wordt verborgen: oude sessies houden hun cijfers, en een toestel dat
+  je terugzet krijgt ze terug.
+- **De tijd is het verschil van tijdstippen** (begin, einde, som van de pauzes), geen
+  teller. Hij klopt dus ook na een herstart. *Stop* is een pauze tot je bewaart.
+- **Elke verandering staat er met haar tijdstip**; vlak na elkaar tellen ze als één.
+  Gemiddelde en berekende afstand wegen hoe lang een stand aanstond. De eerste
+  waarde die je invult, geldt vanaf het begin.
+- **Eén sessie tegelijk**: cardio en een training lopen nooit samen. De database
+  weigert het, de schermen bieden aan om verder te gaan.
+- **Eigen sessies staan in eigen tabellen** (`cardio_workouts`), los van wat Health
+  Connect aanlevert (`cardio_sessions`). Overlappen ze, dan telt voor het herstel
+  alleen de eigen, en vult je horloge de hartslag aan. Die hartslag blijft
+  gezondheidsdata: zonder toestemming krijgt de coach ze niet.
+- **Vergelijken gebeurt per toestel.** Een record moet iets verslaan: de eerste keer
+  is er geen.
+- **Ze tellen niet mee in sets of volume.** Geschiedenis toont ze in de week waar ze
+  horen, en de dag telt als getraind op de kalender.
+- **Na je cardio** is een gewoon moment van de coach (`CoachMoment.cardio`), uit tot
+  je het aanzet.
+- Een eigen toestel zegt niet welke spieren het vermoeit; het telt dus niet voor het
+  herstel.

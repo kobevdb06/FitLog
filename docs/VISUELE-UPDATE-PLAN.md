@@ -627,3 +627,96 @@ in de snelheid van de app. Opnieuw tekenen: `docs/ontwerp/bron/export13.py`.
 | 113 | Klein | Een vinkje, een balk, en een menu |
 
 Een nieuw scherm gebruikt de bouwstenen uit `lib/core/widgets/appear.dart`.
+
+## Ronde 14
+
+*(24 december 2026: de drop en de faalset zijn goedgekeurd, van cardio zijn de eerste keer en het overzicht goedgekeurd, de rest is op vraag van de eigenaar aangepast en wacht op goedkeuring; nog niets gebouwd)* Een dropset is geen extra set maar een aftakking van de set
+erboven, zoals een branch in git. En een set tot falen krijgt vanzelf RPE 10.
+
+De tekeningen staan in `docs/ontwerp/ronde14/` (114 tot 142, donker en licht) en op het canvas, pagina `ronde14`. Opnieuw tekenen:
+`docs/ontwerp/bron/export14.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 114 | Tijdens de training | Een lijn van de set naar de drop, die geen nummer en geen vakje heeft |
+| 115 | Afgevinkt | Eén tik op de set, en de drop is mee gedaan |
+| 116 | Twee keer zakken | Twee drops aan dezelfde set |
+| 117 | Tik op het nummer | Gewone set, warming-up, tot falen, en apart *Drop toevoegen* |
+| 118 | Tot falen | De RPE staat op 10, zonder veld |
+| 119 | Tot falen met een drop | Beide samen |
+| 120 | Geschiedenis | De drop onder zijn set, met dezelfde lijn |
+
+Zo is het bedoeld:
+
+- **Een drop telt niet mee in het aantal sets**, wel in het volume.
+- **De set en zijn drops worden samen afgevinkt.** De rust begint pas daarna.
+- Een drop heeft geen RPE. Verwijder of verplaats je de set, dan gaat de drop mee.
+- **Tot falen is altijd RPE 10** en je kan die niet aanpassen. Wordt het weer een gewone set, dan is de RPE weer leeg.
+- In een routine werkt het hetzelfde. Dropsets die er al zijn, komen aan de set erboven te hangen.
+
+### Cardio
+
+*Trainen* krijgt een derde keuze naast *Workouts* en *Schema's*. Elk toestel heeft zijn eigen waarden; de app houdt de tijd bij.
+
+| Nr | Scherm | Wat erop staat |
+|---|---|---|
+| 121 | Cardio, leeg | De uitnodiging om je toestellen in te stellen |
+| 122 | Wizard, stap 1 | Aantikken welke toestellen er staan, of een eigen toestel |
+| 123 | Wizard, per toestel | Welke waarden het toestel toont, in twee groepen |
+| 124 | Eigen waarde | Naam, eenheid, icoon, en of je hem onderweg of op het einde invult |
+| 125 | Icoon kiezen | Een lijst van twintig icoontjes voor een eigen waarde |
+| 126 | Cardio | Je toestellen, de vorige sessie om te herhalen, en deze week |
+| 127, 128, 129 | Voor de start | Een slider met *Vrij*, *Tijd* en *Afstand*, zoals bij Voortgang, en de standen van de vorige keer met hun icoon |
+| 130 | Voor de start, eigen waarde | Een eigen waarde staat erbij met haar eigen icoon |
+| 131, 132, 133 | Bezig | Per doel: zonder balk, naar de tijd, of naar de afstand. Elke stand heeft haar grafiek op de tijd |
+| 134 | Pauze | De tijd en de grafieken staan stil |
+| 135 | Bezig, eigen waarde | De eigen waarde heeft een eigen grafiek |
+| 136 | Verloop | Alle grafieken groot onder elkaar; vegen leest elk moment af |
+| 137 | Einde | Klein eronder *Wat staat er op het scherm?*, en de cijfers van het toestel overnemen |
+| 138 | Na het opslaan | De samenvatting zoals na een workout, met de coach, records, hoe zwaar het was, en eten en supplementen |
+| 139 | Geplande prompts | *Na je cardio* staat onder *Rond een workout* |
+| 140 | Na je cardio | De prompt zelf, de lengte, en wat de coach krijgt |
+| 141 | Later terugkijken | Het resultaat, en dezelfde grafieken |
+| 142 | Per toestel | Vooruitgang en eerdere keren |
+
+Zo is de logica bedoeld:
+
+- **Een toestel** heeft een naam, een icoon en een lijst waarden. **Een waarde** heeft een naam, een eenheid die leeg mag zijn, en een
+  soort: *onderweg* (een stand, zoals helling) of *op het einde* (een cijfer dat je afleest, zoals calorieën). De app stelt per toestel
+  gewone waarden voor; alles kan uit, erbij of anders heten.
+- **De tijd** komt uit begin, einde en pauzes als tijdstippen, niet uit een teller. Zo klopt ze ook als het scherm uit is of de app sluit.
+- **Onderweg** bewaart de app elke verandering met haar tijdstip. Het gemiddelde telt mee hoe lang een stand aanstond. Veranderingen
+  vlak na elkaar tellen als één.
+- **De grafiek** groeit elke seconde mee en springt meteen als je een stand verandert. Ze tekent trappen, geen schuine lijnen, want een
+  toestel springt van stand naar stand. Elke waarde heeft een eigen grafiek met een eigen schaal, onder elkaar op dezelfde tijd: zo
+  hoeven km/u en % niet op één as. Met een tijdsdoel loopt de as tot het doel, anders vult de lijn de hele breedte. Cijfers staan bij
+  een trap als er plaats is. Er is geen grafiek voor waarden die je pas op het einde afleest. Bij drie standen of meer kan je scrollen;
+  *Pauze* en *Stop* blijven staan.
+- **Een icoon** hoort bij de waarde. De gewone waarden hebben er een vast, een eigen waarde begint met een neutraal icoon.
+- **De afstand** wordt uit snelheid en tijd voorgerekend als beide er zijn. Wat jij intypt, gaat voor.
+- **Een doel** in afstand kan alleen als de snelheid bekend is. Een caloriedoel kan niet: dat meet de app onderweg niet.
+- **Een waarde weghalen** verbergt ze voor later. Oude sessies houden hun cijfers.
+- **Een lopende sessie** krijgt dezelfde balk en melding als een training. Cardio en een krachttraining lopen niet tegelijk.
+- **Vergelijken** gebeurt per toestel, nooit tussen toestellen: de cijfers van een fiets en een loopband zeggen niet hetzelfde.
+- **Herstel** kent al loop- en fietssessies uit Health Connect (tabel `cardio_sessions`). Eigen sessies krijgen eigen tabellen. Een
+  sessie die ook van je horloge komt en in tijd overlapt, telt één keer; je horloge vult dan de hartslag aan.
+- **Na je cardio** is een nieuw moment bij de geplande prompts (`CoachMoment`), apart van *Na je workout*. Zoals elk nieuw moment staat
+  het uit tot je het aanzet. Het is één vraag per sessie, kort van lengte, en het antwoord staat op de samenvatting. Staat het uit, dan
+  is er geen coachkaart. De coach krijgt het toestel, de tijd, het doel, de standen met hun tijdstip, de eindcijfers, de vorige keren
+  op dat toestel, je notitie en hoe zwaar het voelde.
+- Geschiedenis en de coach kennen de sessies. Ze tellen niet mee in sets of volume.
+
+Uit het voorbeeld is niet overgenomen: de kaart met gps, muziek, tussentijden per kilometer, en buiten lopen. Dit gaat over toestellen
+in de fitness.
+
+### Gebouwd, en wat anders is dan getekend
+
+Ronde 14 is gebouwd (DECISIONS 382 tot 384, schema 77). Verschillen met de tekeningen:
+
+- Houd je *−* of *+* bij een stand ingedrukt, dan loopt hij door. Snelheid gaat per 0,1 en helling per 0,5; een eigen waarde per 1.
+- Op *Einde* staat bovenaan een vuilbakje om de sessie weg te gooien.
+- Tik je op een toestel, dan kom je op het scherm voor de start. De regel *Dinsdag 30 min, 4,80 km* daar opent je vooruitgang.
+- Later terugkijken heeft een menu: cijfers aanpassen, notitie, delen en verwijderen.
+- Een gewone waarde kan je hernoemen, maar haar eenheid ligt vast: de app rekent ermee.
+- Afstand staat altijd in km, ook als je in de instellingen mi koos: je leest over wat het toestel toont.
+- Je sessies staan ook in *Geschiedenis*, tussen je workouts.

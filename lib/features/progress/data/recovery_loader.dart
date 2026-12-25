@@ -33,6 +33,35 @@ CardioSession? cardioSessionOf(CardioSessionRow row) {
   );
 }
 
+/// The runs and rides that count: those on a machine in FitLog, and those of
+/// another app that are not the same one again, seen by a watch
+/// (DECISIONS 384). A machine of your own tires the app does not know what.
+List<CardioSession> cardioThatCounts(
+  Iterable<CardioDetail> own,
+  Iterable<CardioSessionRow> others,
+) {
+  final mine = [
+    for (final s in own)
+      if (s.endedAt case final end?) (session: s, start: s.startedAt, end: end),
+  ];
+  return [
+    for (final m in mine)
+      if (m.session.machine.kind.load case final kind?)
+        CardioSession(
+          // As long as you were going, up to when you stopped.
+          start: m.end.subtract(m.session.time),
+          end: m.end,
+          kind: kind,
+        ),
+    for (final row in others)
+      if (cardioSessionOf(row) case final other?
+          when !mine.any(
+            (m) => m.start.isBefore(other.end) && m.end.isAfter(other.start),
+          ))
+        other,
+  ];
+}
+
 /// Null for a level this version does not know.
 SorenessCheck? sorenessCheckOf(SorenessCheckRow row) {
   final level = SorenessLevel.fromWire(row.level);
@@ -81,11 +110,10 @@ Future<List<RecoveryEstimate>> loadRecoveryEstimates(
         ))
           vitalsDayOf(row),
     ],
-    cardio: [
-      if (healthConnect)
-        for (final row in await db.healthDao.cardioSince(since))
-          ?cardioSessionOf(row),
-    ],
+    cardio: cardioThatCounts(
+      await db.cardioDao.sessions(from: since),
+      healthConnect ? await db.healthDao.cardioSince(since) : const [],
+    ),
     bodyWeightKg: weight?.value,
   );
 }

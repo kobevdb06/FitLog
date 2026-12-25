@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import 'dao/cardio_dao.dart';
 import 'dao/chat_dao.dart';
 import 'dao/coach_notes_dao.dart';
 import 'dao/coach_prompts_dao.dart';
@@ -19,6 +20,7 @@ import 'dao/supplements_dao.dart';
 import 'dao/workouts_dao.dart';
 import 'tables.dart';
 
+export 'dao/cardio_dao.dart';
 export 'dao/chat_dao.dart' show ChatMessagePhotos, decodeImageFiles;
 export 'dao/coach_notes_dao.dart'
     show CoachNoteKind, CoachNotesDao, kCoachNoteLength, kCoachNoteMax;
@@ -68,6 +70,11 @@ part 'database.drift.dart';
     DrinkDaysTable,
     DailyVitalsTable,
     CardioSessionsTable,
+    CardioMachinesTable,
+    CardioValuesTable,
+    CardioWorkoutsTable,
+    CardioChangesTable,
+    CardioResultsTable,
     MorningReportsTable,
     WeekReviewsTable,
     DeloadWeeksTable,
@@ -107,6 +114,7 @@ part 'database.drift.dart';
     CoachPromptsDao,
     SupplementsDao,
     NutritionDao,
+    CardioDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -114,7 +122,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 76;
+  static const int currentSchemaVersion = 77;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -790,6 +798,22 @@ class AppDatabase extends _$AppDatabase {
       await m.addColumn(workoutSetsTable, workoutSetsTable.isAttempt);
       await m.addColumn(workoutSetsTable, workoutSetsTable.isMissed);
       await recordsDao.rebuildRecordsFor(await workoutsDao.markOldAttempts());
+    }
+    if (from < 77) {
+      // Cardio on a machine: none yet (DECISIONS 384).
+      await m.createTable(cardioMachinesTable);
+      await m.createTable(cardioValuesTable);
+      await m.createIndex(idxCardioValuesMachine);
+      await m.createTable(cardioWorkoutsTable);
+      await m.createIndex(idxCardioWorkoutsStartedAt);
+      await m.createTable(cardioChangesTable);
+      await m.createIndex(idxCardioChangesWorkout);
+      await m.createTable(cardioResultsTable);
+      // A drop hangs from the set above it and is no set of its own any more
+      // (DECISIONS 382): one with nothing above it becomes a set, and the
+      // number of sets of a session is counted again.
+      await workoutsDao.looseDropsToSets();
+      await workoutsDao.recountWorkingSets();
     }
 
     final added = addedBrokenReferences(

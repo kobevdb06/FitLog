@@ -166,6 +166,9 @@ const Duration kLongCardio = Duration(minutes: 60);
 const Map<CardioKind, Set<String>> kCardioMuscles = {
   CardioKind.running: {'quadriceps', 'hamstrings', 'bilspieren', 'kuiten'},
   CardioKind.cycling: {'quadriceps', 'bilspieren'},
+  CardioKind.crosstrainer: {'quadriceps', 'bilspieren'},
+  CardioKind.rowing: {'quadriceps', 'bilspieren', 'bovenrug', 'lats'},
+  CardioKind.stairs: {'quadriceps', 'bilspieren', 'kuiten'},
 };
 
 /// The estimate never leaves this range, whatever the arithmetic says.
@@ -398,8 +401,11 @@ class CardioSession {
 Duration cardioAtLeast(CardioSession session) {
   final long = session.duration > kLongCardio;
   return switch (session.kind) {
-    CardioKind.running => Duration(hours: long ? 36 : 24),
-    CardioKind.cycling => Duration(hours: long ? 24 : 12),
+    // No landing in any of the others.
+    CardioKind.running || CardioKind.stairs => Duration(hours: long ? 36 : 24),
+    CardioKind.cycling ||
+    CardioKind.crosstrainer ||
+    CardioKind.rowing => Duration(hours: long ? 24 : 12),
   };
 }
 

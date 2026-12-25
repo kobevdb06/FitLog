@@ -27,6 +27,10 @@ void main() {
       expect(plan.weight(16, 4), 12, reason: 'a kettlebell of 16');
       expect(plan.weight(2, 2), 2, reason: 'nothing lighter than one step');
       expect(plan.weight(null, 2.5), isNull);
+      // A cable stack has weights of its own: whole steps below the one you
+      // use, not a multiple of the step (DECISIONS 381).
+      expect(plan.weight(10.3, 2.5), closeTo(7.8, 1e-9));
+      expect(plan.weight(50.3, 5), closeTo(45.3, 1e-9));
       expect(const DeloadPlan(weightPercent: 0).weight(80, 2.5), 80);
     });
 
@@ -99,6 +103,21 @@ void main() {
 
       expect(out.map((o) => o.kept), [true, true]);
     });
+  });
+
+  test('een drop gaat mee met zijn set, en telt zelf niet', () {
+    final out = deloadExercise(
+      const [
+        DeloadInput(type: SetType.normal, weightKg: 80, reps: 8),
+        DeloadInput(type: SetType.drop, weightKg: 60, reps: 12),
+        DeloadInput(type: SetType.normal, weightKg: 80, reps: 8),
+        DeloadInput(type: SetType.drop, weightKg: 60, reps: 12),
+      ],
+      plan: const DeloadPlan(dropHardSets: false),
+      stepKg: 2.5,
+    );
+
+    expect(out.map((o) => o.kept), [true, true, false, false]);
   });
 
   group('wanneer het tijd is', () {

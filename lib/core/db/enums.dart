@@ -49,8 +49,8 @@ enum ExerciseCategory {
 
 enum SetType {
   warmup('warmup', 'Warming-up', 'W'),
-  normal('normal', 'Normaal', null),
-  drop('drop', 'Dropset', 'D'),
+  normal('normal', 'Gewone set', null),
+  drop('drop', 'Drop', 'Drop'),
   failure('failure', 'Tot falen', 'F');
 
   const SetType(this.wire, this.label, this.marker);
@@ -64,9 +64,16 @@ enum SetType {
   /// Warm-up sets never count towards volume or personal records.
   bool get countsTowardsVolume => this != SetType.warmup;
 
+  /// Whether it is a set of its own. A drop is a branch of the set above it:
+  /// its kilos count, but the two together are one set (DECISIONS 382).
+  bool get isOwnSet => this == SetType.normal || this == SetType.failure;
+
   static SetType fromWire(String value) =>
       values.firstWhere((e) => e.wire == value, orElse: () => SetType.normal);
 }
+
+/// What a set to failure is on the RPE scale: nothing left.
+const double kFailureRpe = 10;
 
 /// How heavy a finished session felt, as the user rated it.
 ///
@@ -97,13 +104,18 @@ enum PerceivedEffort {
   }
 }
 
-/// A run or a ride another app recorded.
+/// A run or a ride, recorded by another app or on a machine in FitLog.
 ///
-/// Two kinds and no more: these are the sessions that load the legs enough
-/// to matter for a strength log. A walk, a swim or a yoga class is read past.
+/// Two kinds from outside and no more: those load the legs enough to matter
+/// for a strength log. A walk, a swim or a yoga class is read past.
 enum CardioKind {
   running('running', 'loop'),
-  cycling('cycling', 'fietstocht');
+  cycling('cycling', 'fietstocht'),
+
+  // Only from a machine in FitLog itself (DECISIONS 384).
+  crosstrainer('crosstrainer', 'sessie op de crosstrainer'),
+  rowing('rowing', 'roeisessie'),
+  stairs('stairs', 'sessie op de traploper');
 
   const CardioKind(this.wire, this.label);
 
@@ -447,9 +459,13 @@ enum CoachMoment {
   /// A day and hour of the user's choosing: a message in the chat.
   free('free'),
 
-  /// The year overview, on the first of January. Last, because the place of a
+  /// The year overview, on the first of January. Down here, because the place of a
   /// moment is the number of its notification.
-  year('year');
+  year('year'),
+
+  /// Right after a cardio session, on its summary. After the year for that
+  /// same reason.
+  cardio('cardio');
 
   const CoachMoment(this.wire);
 

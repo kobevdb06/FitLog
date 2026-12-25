@@ -45,6 +45,15 @@ double defaultWeightStep(
   return 2.5;
 }
 
+/// What a drop starts at when last time had none: a fifth lighter than the set
+/// it hangs from, on a step, and always lighter (DECISIONS 382).
+double dropWeight(double aboveKg, double step) {
+  if (aboveKg <= 0 || step <= 0) return aboveKg;
+  final lighter = (aboveKg * 0.8 / step).round() * step;
+  if (lighter <= 0 || lighter >= aboveKg) return aboveKg * 0.8;
+  return (lighter * 100).round() / 100;
+}
+
 /// The step you take on an exercise, read off the weights you have used on
 /// it: of the gaps between two of them, the one whose steps hold the most
 /// of those weights, and of those the largest. It was the smallest gap: 60,

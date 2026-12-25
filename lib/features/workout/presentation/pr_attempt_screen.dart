@@ -288,6 +288,16 @@ class _PrAttemptScreenState extends ConsumerState<PrAttemptScreen> {
             existingWorkoutExerciseId: widget.workoutExerciseId,
           );
       if (mounted) Navigator.of(context).pop(true);
+    } on StateError {
+      // The one thing that stands in the way: cardio is going on.
+      if (mounted) {
+        setState(() => _busy = false);
+        showMessage(
+          context,
+          MessageKind.info,
+          'Er loopt al een sessie. Rond die eerst af.',
+        );
+      }
     } on Object catch (error) {
       if (mounted) {
         setState(() => _busy = false);
@@ -364,7 +374,7 @@ class _BaselineLine extends StatelessWidget {
     }
 
     return Text(
-      'Je geschatte 1RM is ${formatters.weight(baseline.estimatedOneRmKg!)} '
+      'Je geschatte 1RM is ${formatters.workedOut(baseline.estimatedOneRmKg!)} '
       '(Epley, uit ${formatters.weight(baseline.sourceWeightKg!)} × '
       '${baseline.sourceReps} op '
       '${Formatters.dayMonth(baseline.sourceDate!)})',

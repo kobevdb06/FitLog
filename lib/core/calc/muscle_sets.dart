@@ -23,9 +23,10 @@ bool laggingBehind(double sets, double usual) =>
     usual >= kLaggingFrom && sets < usual * kLaggingShare;
 
 /// The sets of a muscle in SQL, over `workout_sets ws`: what
-/// [ProgressSet.muscleSets] adds up to.
+/// [ProgressSet.muscleSets] adds up to. A drop is part of the set above it.
 const String kMuscleSetsSql =
-    'SUM(CASE WHEN ws.side IS NULL THEN 1.0 ELSE 0.5 END)';
+    "SUM(CASE WHEN ws.set_type = 'drop' THEN 0.0 "
+    'WHEN ws.side IS NULL THEN 1.0 ELSE 0.5 END)';
 
 /// One muscle over a period, against the stretch as long right before it.
 class MuscleSets {

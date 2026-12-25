@@ -406,7 +406,7 @@ extension _PlanTools on CoachTools {
                 exerciseId: line.exerciseId,
                 name: line.name,
                 sets: checked.drafts[i].sets
-                    .where((s) => s.setType != SetType.warmup)
+                    .where((s) => s.setType.isOwnSet)
                     .length,
                 targetReps: line.targetReps,
               ),
@@ -849,13 +849,13 @@ extension _PlanTools on CoachTools {
   SessionExercise _sessionExercise(String name, RoutineExerciseDraft draft) {
     final working = [
       for (final s in draft.sets)
-        if (s.setType != SetType.warmup) s,
+        if (s.setType.isOwnSet) s,
     ];
     final first = working.firstOrNull;
     return SessionExercise(
       name: name,
       sets: working.length,
-      warmups: draft.sets.length - working.length,
+      warmups: draft.sets.where((s) => s.setType == SetType.warmup).length,
       reps: first?.targetReps,
       weightKg: first?.targetWeightKg,
       seconds: first?.targetDurationSeconds,

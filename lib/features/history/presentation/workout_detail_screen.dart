@@ -12,6 +12,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/drop_line.dart';
 import '../../../core/widgets/exercise_avatar.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
@@ -21,7 +22,6 @@ import '../../../routing/routes.dart';
 import '../../deload/presentation/deload_widgets.dart';
 import '../../exercises/presentation/machines.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
-import '../../routines/domain/plan_summary.dart';
 import '../../workout/domain/set_columns.dart';
 import '../../workout/presentation/pr_attempt_card.dart';
 import '../../workout/presentation/workout_providers.dart';
@@ -340,7 +340,9 @@ class _ExerciseBlock extends ConsumerWidget {
                 onDelete: () async {
                   final ok = await confirm(
                     context,
-                    title: 'Set verwijderen?',
+                    title: detail.sets[i].isDrop
+                        ? 'Drop verwijderen?'
+                        : 'Set verwijderen?',
                     message:
                         'Het volume en je records worden opnieuw berekend.',
                     confirmLabel: 'Verwijderen',
@@ -411,6 +413,10 @@ class _ExerciseBlock extends ConsumerWidget {
             exercise.sets.map(setValues),
             trackRpe: ref.read(settingsProvider).value?.trackRpe ?? false,
           );
+    // To failure is a ten, and a drop has none (DECISIONS 383).
+    if (row.isDrop || row.setType == SetType.failure.wire) {
+      columns.remove(KeypadFieldKind.rpe);
+    }
 
     var weightKg = const Value<double?>.absent();
     var reps = const Value<int?>.absent();
@@ -544,7 +550,16 @@ class _EditableSetRow extends StatelessWidget {
                 ExcludeSemantics(
                   child: SizedBox(
                     width: MediaQuery.textScalerOf(context).scale(30),
-                    child: label.isAttempt
+                    child: label.isDrop
+                        ? SizedBox(
+                            height: AppSpacing.minTouch,
+                            child: DropLine(
+                              first: label.dropIndex == 0,
+                              rowHeight: AppSpacing.minTouch,
+                              stem: 5,
+                            ),
+                          )
+                        : label.isAttempt
                         ? Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: Icon(
@@ -561,6 +576,17 @@ class _EditableSetRow extends StatelessWidget {
                           ),
                   ),
                 ),
+                if (label.isDrop)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6, right: 8),
+                    child: Text(
+                      'Drop',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: AppColors.accentOf(context),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: Text(
                     label.isAttempt && row.weightKg != null

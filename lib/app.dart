@@ -232,6 +232,8 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
       _pendingRoute = year == null
           ? Routes.yearReview
           : Routes.yearReviewOf(year);
+    } else if (payload == NotificationService.cardioPayload) {
+      _pendingRoute = Routes.cardioRunning;
     } else if (payload == NotificationService.nutritionPayload) {
       _pendingRoute = Routes.nutrition;
     } else if (payload.startsWith(
@@ -412,6 +414,11 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
         // doing nothing is better than an error about a shortcut.
         if (await db.routinesDao.getRoutine(routineId) == null) return;
 
+        // Cardio goes on: that first (DECISIONS 384).
+        if (await db.cardioDao.runningRow() != null) {
+          ref.read(routerProvider).push(Routes.cardioRunning);
+          return;
+        }
         if (await db.workoutsDao.getActiveWorkoutRow() == null) {
           await ref.read(workoutControllerProvider).startFromRoutine(routineId);
         }

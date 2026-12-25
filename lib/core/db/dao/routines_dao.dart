@@ -256,7 +256,7 @@ class RoutinesDao extends DatabaseAccessor<AppDatabase>
       'AS exercise_count, '
       '(SELECT COUNT(*) FROM routine_sets rs '
       ' JOIN routine_exercises re2 ON re2.id = rs.routine_exercise_id '
-      ' WHERE re2.routine_id = r.id) AS set_count '
+      " WHERE re2.routine_id = r.id AND rs.set_type != 'drop') AS set_count "
       'FROM routines r '
       '${planId == null ? 'WHERE r.plan_id IS NULL' : 'WHERE r.plan_id = ?'} '
       'ORDER BY r.sort_order ASC',
@@ -279,6 +279,7 @@ class RoutinesDao extends DatabaseAccessor<AppDatabase>
         'FROM routine_sets rs '
         'JOIN routine_exercises re ON re.id = rs.routine_exercise_id '
         'JOIN exercises e ON e.id = re.exercise_id '
+        "WHERE rs.set_type != 'drop' "
         'ORDER BY re.routine_id, re.sort_order, rs.sort_order',
       ).get();
       final timing = <String, List<PlannedSetTime>>{};

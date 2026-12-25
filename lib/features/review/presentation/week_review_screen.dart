@@ -65,7 +65,7 @@ String missedLine(MissedRoutine missed) {
 /// What a record of the week says, in its own unit.
 String recordValue(WeekRecord record, Formatters formatters) =>
     switch (record.type) {
-      'est_1rm' => '1RM ${formatters.weight(record.value)}',
+      'est_1rm' => '1RM ${formatters.workedOut(record.value)}',
       'max_weight' => formatters.weight(record.value),
       'max_reps' => Formatters.amount(
         record.value.round(),

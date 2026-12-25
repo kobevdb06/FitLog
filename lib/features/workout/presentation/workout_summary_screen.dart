@@ -61,9 +61,7 @@ Map<String, double> muscleIntensity(WorkoutDetail detail) {
     );
     // Bodyweight work has no volume but still trains the muscle, so a
     // completed set is worth a nominal share.
-    final weight = volume > 0
-        ? volume
-        : exercise.sets.where((s) => s.isCompleted).length * 10.0;
+    final weight = volume > 0 ? volume : exercise.completedSets * 10.0;
     if (weight <= 0) continue;
 
     totals.update(
@@ -93,10 +91,7 @@ List<MapEntry<String, int>> setsPerMuscle(WorkoutDetail detail) {
   final sets = <String, double>{};
   for (final exercise in detail.exercises) {
     final done = exercise.sets
-        .where(
-          (s) =>
-              s.isCompleted && SetType.fromWire(s.setType).countsTowardsVolume,
-        )
+        .where((s) => s.isCompleted && SetType.fromWire(s.setType).isOwnSet)
         .fold<double>(0, (sum, s) => sum + (s.side == null ? 1 : 0.5));
     if (done == 0) continue;
     sets.update(
@@ -240,15 +235,19 @@ class _Summary extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Figure(
+                SummaryFigure(
                   value: Formatters.durationWords(row.durationSeconds),
                   label: 'Duur',
                 ),
-                _Figure(
+                SummaryFigure(
                   value: formatters.volume(row.totalVolumeKg),
                   label: 'Volume',
                 ),
-                _Figure(value: '${row.totalSets}', label: 'Sets', flex: 2),
+                SummaryFigure(
+                  value: '${row.totalSets}',
+                  label: 'Sets',
+                  flex: 2,
+                ),
               ],
             ),
           ),
@@ -312,9 +311,10 @@ class _Summary extends ConsumerWidget {
           if (!(ref.watch(settingsProvider).value?.trackRpe ?? false))
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: _EffortSlider(
-                workoutId: _id,
+              child: EffortSlider(
                 initial: PerceivedEffort.fromWire(row.perceivedEffort),
+                onRated: (effort) =>
+                    ref.read(recoveryActionsProvider).rate(_id, effort),
               ),
             ),
           AfterWorkoutFood(startedAt: row.startedAt, endedAt: row.endedAt),
@@ -322,7 +322,9 @@ class _Summary extends ConsumerWidget {
           RowList(
             lineAbove: true,
             children: [
-              _RecoveryRow(workoutId: _id),
+              SummaryRecovery(
+                estimates: ref.watch(workoutRecoveryProvider(_id)),
+              ),
               LooseRow(
                 title: 'Notitie',
                 subtitle: (row.notes ?? '').isEmpty
@@ -407,8 +409,14 @@ class _Summary extends ConsumerWidget {
   }
 }
 
-class _Figure extends StatelessWidget {
-  const _Figure({required this.value, required this.label, this.flex = 5});
+/// One number of what a session came to, with its name under it.
+class SummaryFigure extends StatelessWidget {
+  const SummaryFigure({
+    super.key,
+    required this.value,
+    required this.label,
+    this.flex = 5,
+  });
 
   final String value;
   final String label;
@@ -547,17 +555,17 @@ class _TrainedMuscles extends StatelessWidget {
 ///
 /// It keeps its own copy of the choice so the knob answers immediately; the
 /// recovery row below re-reads the database on its own.
-class _EffortSlider extends ConsumerStatefulWidget {
-  const _EffortSlider({required this.workoutId, required this.initial});
+class EffortSlider extends StatefulWidget {
+  const EffortSlider({super.key, required this.initial, required this.onRated});
 
-  final String workoutId;
   final PerceivedEffort? initial;
+  final Future<void> Function(PerceivedEffort effort) onRated;
 
   @override
-  ConsumerState<_EffortSlider> createState() => _EffortSliderState();
+  State<EffortSlider> createState() => _EffortSliderState();
 }
 
-class _EffortSliderState extends ConsumerState<_EffortSlider> {
+class _EffortSliderState extends State<EffortSlider> {
   late PerceivedEffort? _choice = widget.initial;
 
   void _show(double at) =>
@@ -606,11 +614,7 @@ class _EffortSliderState extends ConsumerState<_EffortSlider> {
             // Also for a tap on where it already stands.
             onChangeEnd: (at) {
               _show(at);
-              unawaited(
-                ref
-                    .read(recoveryActionsProvider)
-                    .rate(widget.workoutId, PerceivedEffort.values[at.round()]),
-              );
+              unawaited(widget.onRated(PerceivedEffort.values[at.round()]));
             },
           ),
           Row(
@@ -635,14 +639,15 @@ class _EffortSliderState extends ConsumerState<_EffortSlider> {
 
 /// When the muscles this session left behind are ready again, in a sentence;
 /// each of them behind it.
-class _RecoveryRow extends ConsumerWidget {
-  const _RecoveryRow({required this.workoutId});
+class SummaryRecovery extends StatelessWidget {
+  const SummaryRecovery({super.key, required this.estimates});
 
-  final String workoutId;
+  /// Null while they are worked out.
+  final List<RecoveryEstimate>? estimates;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final estimates = ref.watch(workoutRecoveryProvider(workoutId));
+  Widget build(BuildContext context) {
+    final estimates = this.estimates;
     if (estimates == null || estimates.isEmpty) {
       return LooseRow(
         title: 'Herstel',

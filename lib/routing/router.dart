@@ -9,6 +9,11 @@ import '../core/app/app_controller.dart';
 import '../core/app/app_state.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/common.dart';
+import '../features/cardio/presentation/cardio_end_screen.dart';
+import '../features/cardio/presentation/cardio_result_screens.dart';
+import '../features/cardio/presentation/cardio_session_screen.dart';
+import '../features/cardio/presentation/cardio_setup_screen.dart';
+import '../features/cardio/presentation/cardio_start_screen.dart';
 import '../features/chat/presentation/chat_providers.dart';
 import '../features/chat/presentation/coach_screen.dart';
 import '../features/chat/presentation/coach_key_screen.dart';
@@ -173,6 +178,77 @@ GoRouter router(Ref ref) {
       ),
 
       // --- Full screen, outside the tab shell ---------------------------
+      GoRoute(
+        path: Routes.cardioSetup,
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) =>
+            appPage(state, const CardioSetupScreen()),
+      ),
+      GoRoute(
+        path: '/cardio/toestel/:id',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => appPage(
+          state,
+          CardioMachineScreen(machineId: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/cardio/toestel/:id/aanpassen',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => appPage(
+          state,
+          CardioMachineEditScreen(machineId: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/cardio/toestel/:id/start',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => appPage(
+          state,
+          CardioStartScreen(machineId: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: Routes.cardioRunning,
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) =>
+            risingPage(const CardioSessionScreen()),
+      ),
+      GoRoute(
+        path: Routes.cardioCourse,
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) =>
+            appPage(state, const CardioCourseScreen()),
+      ),
+      GoRoute(
+        path: Routes.cardioEnd,
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) =>
+            appPage(state, const CardioEndScreen()),
+      ),
+      GoRoute(
+        path: '/cardio/sessie/:id',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => appPage(
+          state,
+          CardioDetailScreen(sessionId: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/cardio/sessie/:id/cijfers',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => appPage(
+          state,
+          CardioEndScreen(sessionId: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/cardio/sessie/:id/samenvatting',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => risingPage(
+          CardioSummaryScreen(sessionId: state.pathParameters['id']!),
+        ),
+      ),
       GoRoute(
         path: Routes.workout,
         parentNavigatorKey: _rootKey,

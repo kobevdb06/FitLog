@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
@@ -130,6 +133,73 @@ class NumericKeypad extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lets go of a pad that stands in the page itself, as you would expect: by a
+/// swipe down anywhere on it, or a tap beside it.
+///
+/// The tap still does what it does there, and on another number it moves the
+/// pad instead: [place] says whether it is still where it was when the finger
+/// came down. A finger that scrolls is reading, and leaves it open.
+class KeypadAway extends StatefulWidget {
+  const KeypadAway({
+    super.key,
+    required this.place,
+    required this.onDismiss,
+    required this.child,
+  });
+
+  /// What the pad is on now. Asked again after a tap: another answer means
+  /// the tap was on another number.
+  final Object? Function() place;
+
+  final VoidCallback onDismiss;
+  final Widget child;
+
+  @override
+  State<KeypadAway> createState() => _KeypadAwayState();
+}
+
+class _KeypadAwayState extends State<KeypadAway> {
+  /// Further than a thumb slips while it types.
+  static const double _far = 48;
+
+  PointerDownEvent? _down;
+  Object? _place;
+  double _dragged = 0;
+
+  void _downOutside(PointerDownEvent event) {
+    // What lies over the page, like the plates, is not beside the pad.
+    final here = ModalRoute.isCurrentOf(context) ?? true;
+    _down = here ? event : null;
+    _place = widget.place();
+  }
+
+  void _upOutside(PointerUpEvent event) {
+    final down = _down;
+    _down = null;
+    if (down == null || down.pointer != event.pointer) return;
+    if ((event.position - down.position).distance >= kTouchSlop) return;
+    // This comes before the tap itself: what is under the finger goes first.
+    scheduleMicrotask(() {
+      if (mounted && identical(widget.place(), _place)) widget.onDismiss();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => TapRegion(
+    onTapOutside: _downOutside,
+    onTapUpOutside: _upOutside,
+    child: GestureDetector(
+      onVerticalDragStart: (_) => _dragged = 0,
+      onVerticalDragUpdate: (details) => _dragged += details.delta.dy,
+      onVerticalDragEnd: (details) {
+        final flicked = _dragged > 0 && (details.primaryVelocity ?? 0) > 700;
+        if (_dragged >= _far || flicked) widget.onDismiss();
+      },
+      child: widget.child,
+    ),
+  );
 }
 
 class _Header extends StatelessWidget {

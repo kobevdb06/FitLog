@@ -86,27 +86,19 @@ class SupplementsDao extends DatabaseAccessor<AppDatabase>
 
   /// When each workout since [since] started: the days you trained, which
   /// is when the doses after a workout are due.
+  /// Cardio is training too (DECISIONS 384).
   Stream<List<int>> watchWorkoutStarts(DateTime since) =>
-      (selectOnly(workoutsTable)
-            ..addColumns([workoutsTable.startedAt])
-            ..where(
-              workoutsTable.startedAt.isBiggerOrEqualValue(
-                since.millisecondsSinceEpoch,
-              ),
-            ))
-          .map((row) => row.read(workoutsTable.startedAt)!)
-          .watch();
+      _starts(since).watch();
 
-  Future<List<int>> workoutStarts(DateTime since) =>
-      (selectOnly(workoutsTable)
-            ..addColumns([workoutsTable.startedAt])
-            ..where(
-              workoutsTable.startedAt.isBiggerOrEqualValue(
-                since.millisecondsSinceEpoch,
-              ),
-            ))
-          .map((row) => row.read(workoutsTable.startedAt)!)
-          .get();
+  Future<List<int>> workoutStarts(DateTime since) => _starts(since).get();
+
+  Selectable<int> _starts(DateTime since) => customSelect(
+    'SELECT started_at AS at FROM workouts WHERE started_at >= ?1 '
+    'UNION ALL '
+    'SELECT started_at FROM cardio_workouts WHERE started_at >= ?1',
+    variables: [Variable.withInt(since.millisecondsSinceEpoch)],
+    readsFrom: {workoutsTable, attachedDatabase.cardioWorkoutsTable},
+  ).map((row) => row.read<int>('at'));
 
   /// Adds a supplement, or changes one: [id] null for a new one. A moment
   /// that keeps its id keeps its history; one left out goes, and the doses

@@ -12,6 +12,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'ask_sheet.dart';
 import 'common.dart';
+import 'drop_line.dart';
 import 'photo_image.dart';
 import '../theme/app_motion.dart';
 
@@ -508,57 +509,89 @@ class FieldError extends StatelessWidget {
 /// long-pressing it, which keeps working for people who learned that first.
 /// With [onDelete], the sheet also has a way to delete the set: without a
 /// swipe, which goes too easily next to the cells you tap (DECISIONS 280).
+///
+/// [name] is what the set is called: `Set 3`. A drop is no kind of set but
+/// something that hangs from one, so it stands apart, with [onAddDrop]; of a
+/// drop itself you can only make a set, or take it away (DECISIONS 382).
 Future<SetType?> pickSetType(
   BuildContext context, {
   required SetType current,
+  required String name,
+  VoidCallback? onAddDrop,
   VoidCallback? onDelete,
 }) {
+  final isDrop = current == SetType.drop;
   return showAppSheet<SetType>(
     context: context,
-    title: 'Type set',
-    builder: (context) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final type in SetType.values)
-          ListTile(
-            leading: SizedBox(
-              width: 28,
-              child: Text(
-                type.marker ?? '1',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: setTypeColor(context, type),
-                  fontWeight: FontWeight.w600,
+    title: name,
+    builder: (context) {
+      final accent = AppColors.accentOf(context);
+      final danger = AppColors.dangerOf(context);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final type in const [
+            SetType.normal,
+            SetType.warmup,
+            SetType.failure,
+          ])
+            if (!isDrop || type == SetType.normal)
+              ListTile(
+                leading: SizedBox(
+                  width: 28,
+                  child: Text(
+                    type.marker ?? '1',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: setTypeColor(context, type),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
+                title: Text(type.label),
+                subtitle: Text(
+                  isDrop
+                      ? 'Los van de set erboven, met een eigen nummer'
+                      : setTypeDescription(type),
+                ),
+                selected: type == current,
+                trailing: type == current ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.of(context).pop(type),
               ),
-            ),
-            title: Text(type.label),
-            subtitle: Text(setTypeDescription(type)),
-            selected: type == current,
-            onTap: () => Navigator.of(context).pop(type),
-          ),
-        if (onDelete != null) ...[
-          const Divider(height: 1),
-          ListTile(
-            leading: SizedBox(
-              width: 28,
-              child: Icon(
-                Icons.delete_outline,
-                color: AppColors.dangerOf(context),
+          if (onAddDrop != null || onDelete != null) const Divider(height: 1),
+          // Nothing hangs from a warm-up.
+          if (onAddDrop != null && !isDrop && current != SetType.warmup)
+            ListTile(
+              leading: const SizedBox(
+                width: 28,
+                height: 24,
+                child: DropLine(first: true, rowHeight: 28, stem: 8),
               ),
+              title: Text('Drop toevoegen', style: TextStyle(color: accent)),
+              subtitle: Text(setTypeDescription(SetType.drop)),
+              onTap: () {
+                Navigator.of(context).pop();
+                onAddDrop();
+              },
             ),
-            title: Text(
-              'Set verwijderen',
-              style: TextStyle(color: AppColors.dangerOf(context)),
+          if (onDelete != null)
+            ListTile(
+              leading: SizedBox(
+                width: 28,
+                child: Icon(Icons.delete_outline, color: danger),
+              ),
+              title: Text(
+                isDrop ? 'Drop verwijderen' : 'Set verwijderen',
+                style: TextStyle(color: danger),
+              ),
+              onTap: () {
+                Navigator.of(context).pop();
+                onDelete();
+              },
             ),
-            onTap: () {
-              Navigator.of(context).pop();
-              onDelete();
-            },
-          ),
         ],
-      ],
-    ),
+      );
+    },
   );
 }
 
@@ -1217,10 +1250,10 @@ Color setTypeColor(BuildContext context, SetType type) => switch (type) {
 };
 
 String setTypeDescription(SetType type) => switch (type) {
-  SetType.warmup => 'Telt niet mee voor volume of records',
-  SetType.normal => 'Gewone werkset',
+  SetType.warmup => 'Telt niet mee',
+  SetType.normal => 'Telt mee voor je volume en records',
   SetType.drop => 'Direct verder met minder gewicht',
-  SetType.failure => 'Doorgegaan tot je er geen meer kon',
+  SetType.failure => 'RPE staat dan op 10',
 };
 
 /// A time picker that is 24 hours throughout, like the rest of the app.

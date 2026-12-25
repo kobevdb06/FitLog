@@ -201,6 +201,26 @@ class HealthImport {
       );
       found++;
     }
+    for (final session in await db.cardioDao.sessions(
+      // A session does not last longer than a day.
+      from: from.subtract(const Duration(days: 1)),
+      to: to,
+    )) {
+      final end = session.endedAt!;
+      if (end.isBefore(from) || !end.isAfter(session.startedAt)) continue;
+      final summary = summarizeHeartRate(
+        await source.heartRate(from: session.startedAt, to: end),
+        from: session.startedAt,
+        to: end,
+      );
+      if (summary == null) continue;
+      await db.cardioDao.setHeartRate(
+        session.id,
+        average: summary.average,
+        highest: summary.highest,
+      );
+      found++;
+    }
     return found;
   }
 

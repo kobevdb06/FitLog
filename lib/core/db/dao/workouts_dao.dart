@@ -124,6 +124,10 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       if (running != null) {
         throw StateError('Er loopt al een workout (${running.id})');
       }
+      // One session at a time, and cardio is one too (DECISIONS 384).
+      if (await db.cardioDao.runningRow() != null) {
+        throw StateError('Er loopt al een cardiosessie');
+      }
 
       RoutineRow? routine;
       if (routineId != null) {
@@ -188,6 +192,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
                 workoutExerciseId: weId,
                 sortOrder: j,
                 setType: Value(s.setType),
+                rpe: Value(rpeOf(s.setType)),
                 weightKg: Value(s.targetWeightKg),
                 reps: Value(s.targetReps),
                 durationSeconds: Value(s.targetDurationSeconds),
@@ -276,6 +281,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
                 workoutExerciseId: weId,
                 sortOrder: j,
                 setType: Value(shape[j].type),
+                rpe: Value(rpeOf(shape[j].type)),
                 side: Value(shape[j].side),
               ),
             );
@@ -299,6 +305,8 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       exercises: await _loadWorkoutExercises(workoutId),
     );
   }
+
+  Future<bool> isRunning() async => await getActiveWorkoutRow() != null;
 
   Stream<WorkoutDetail?> watchWorkoutDetail(String workoutId) {
     return customSelect(
@@ -951,7 +959,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       'SELECT w.id AS workout_id, w.started_at AS started_at, '
       'w.is_deload AS is_deload, w.is_light AS is_light, '
       'we.exercise_id AS exercise_id, e.name AS exercise_name, '
-      'e.primary_muscle AS primary_muscle, '
+      'e.primary_muscle AS primary_muscle, ws.set_type AS set_type, '
       'e.category AS category, ws.weight_kg AS weight_kg, ws.reps AS reps, '
       'ws.duration_seconds AS duration_seconds, ws.side AS side, '
       'we.machine_id AS machine_id '
@@ -996,6 +1004,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
           machineId: row.readNullable<String>('machine_id'),
           isDeload: row.read<bool>('is_deload'),
           isLight: row.read<bool>('is_light'),
+          isDrop: row.read<String>('set_type') == SetType.drop.wire,
         ),
     ];
   }
@@ -1052,6 +1061,51 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       ),
     );
     return id;
+  }
+
+  /// Hangs a drop from the set [parentId], under the drops it has already.
+  /// Returns its id, or null when the set is gone (DECISIONS 382).
+  Future<String?> addDrop(String parentId, {double? weightKg, int? reps}) =>
+      transaction(() async {
+        final family = await setWithDrops(parentId);
+        if (family.isEmpty) return null;
+        final after = family.last;
+        await (update(workoutSetsTable)..where(
+              (t) =>
+                  t.workoutExerciseId.equals(after.workoutExerciseId) &
+                  t.sortOrder.isBiggerThanValue(after.sortOrder),
+            ))
+            .write(
+              WorkoutSetsTableCompanion.custom(
+                sortOrder: workoutSetsTable.sortOrder + const Constant(1),
+              ),
+            );
+        final id = _uuid.v4();
+        await into(workoutSetsTable).insert(
+          WorkoutSetsTableCompanion.insert(
+            id: id,
+            workoutExerciseId: after.workoutExerciseId,
+            sortOrder: after.sortOrder + 1,
+            setType: Value(SetType.drop.wire),
+            side: Value(family.first.side),
+            weightKg: Value(weightKg),
+            reps: Value(reps),
+          ),
+        );
+        return id;
+      });
+
+  /// The set [setId] with the drops that hang from it; of a drop, only itself.
+  Future<List<WorkoutSetRow>> setWithDrops(String setId) async {
+    final row = await getSet(setId);
+    if (row == null) return const [];
+    return withDrops(
+      await (select(workoutSetsTable)
+            ..where((t) => t.workoutExerciseId.equals(row.workoutExerciseId))
+            ..orderBy([(t) => OrderingTerm.asc(t.sortOrder)]))
+          .get(),
+      setId,
+    );
   }
 
   /// Inserts warm-up sets in front of the existing sets of an exercise.
@@ -1151,13 +1205,16 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
-  /// Deletes the set and closes the gap after it. Returns what it was, so
-  /// it can be put back ([restoreSet]).
-  Future<WorkoutSetRow?> deleteSet(String setId) async {
-    final row = await getSet(setId);
-    if (row == null) return null;
+  /// Deletes the set with its drops, and closes the gap after it. Returns
+  /// what went, so it can be put back ([restoreSet]).
+  Future<List<WorkoutSetRow>> deleteSet(String setId) async {
+    final rows = await setWithDrops(setId);
+    if (rows.isEmpty) return const [];
+    final row = rows.first;
     await transaction(() async {
-      await (delete(workoutSetsTable)..where((t) => t.id.equals(setId))).go();
+      await (delete(
+        workoutSetsTable,
+      )..where((t) => t.id.isIn([for (final r in rows) r.id]))).go();
       final remaining =
           await (select(workoutSetsTable)
                 ..where(
@@ -1175,7 +1232,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
         }
       });
     });
-    return row;
+    return rows;
   }
 
   /// A set swiped away, back in its own place: the sets from there on move
@@ -1405,7 +1462,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     for (final exercise in workout.exercises) {
       final working = [
         for (final s in exercise.sets)
-          if (SetType.fromWire(s.setType) != SetType.warmup) s,
+          if (SetType.fromWire(s.setType).isOwnSet) s,
       ];
       if (working.isEmpty) continue;
 
@@ -1422,7 +1479,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
             for (final s in before)
               if (s.isCompleted &&
                   !s.isSkipped &&
-                  SetType.fromWire(s.setType) != SetType.warmup)
+                  SetType.fromWire(s.setType).isOwnSet)
                 HintSet(
                   weightKg: s.weightKg,
                   reps: s.reps,
@@ -1451,9 +1508,12 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
         final drop = (-sets).clamp(0, working.length - 1);
         kept = working.sublist(0, working.length - drop);
         for (final gone in working.sublist(working.length - drop)) {
-          await (delete(
-            workoutSetsTable,
-          )..where((t) => t.id.equals(gone.id))).go();
+          await (delete(workoutSetsTable)..where(
+                (t) => t.id.isIn([
+                  for (final s in withDrops(exercise.sets, gone.id)) s.id,
+                ]),
+              ))
+              .go();
         }
       }
       final added = <String>[];
@@ -1471,6 +1531,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
               workoutExerciseId: exercise.workoutExercise.id,
               sortOrder: after + i,
               setType: Value(last.setType),
+              rpe: Value(rpeOf(last.setType)),
               weightKg: Value(last.weightKg),
               reps: Value(last.reps),
               durationSeconds: Value(last.durationSeconds),
@@ -1481,22 +1542,23 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
         }
       }
 
-      for (final (id, type, setReps) in [
-        for (final s in kept) (s.id, SetType.fromWire(s.setType), s.reps),
-        for (final id in added)
-          (id, SetType.fromWire(working.last.setType), working.last.reps),
+      for (final (id, isDrop, setReps) in [
+        for (final s in kept)
+          for (final part in withDrops(exercise.sets, s.id))
+            (part.id, part.isDrop, part.reps),
+        for (final id in added) (id, false, working.last.reps),
       ]) {
-        // A drop set follows the set before it down; the hint's weight is
-        // for the sets that carry the work.
-        final weight = type == SetType.drop ? null : hint?.weightKg;
-        final base = hint?.reps ?? setReps;
+        // A drop follows the set above it down; what the hint says is for
+        // the sets that carry the work.
+        final weight = isDrop ? null : hint?.weightKg;
+        final base = (isDrop ? null : hint?.reps) ?? setReps;
         await (update(workoutSetsTable)..where((t) => t.id.equals(id))).write(
           WorkoutSetsTableCompanion(
             weightKg: weight == null ? const Value.absent() : Value(weight),
             reps: base == null
                 ? const Value.absent()
                 : Value((base + reps).clamp(1, 100)),
-            durationSeconds: hint?.seconds == null
+            durationSeconds: isDrop || hint?.seconds == null
                 ? const Value.absent()
                 : Value(hint!.seconds),
           ),
@@ -1555,11 +1617,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
       final inputs = <DeloadInput>[];
       for (var i = 0; i < exercise.sets.length; i++) {
         final row = exercise.sets[i];
-        final index = labels[i].workingIndex;
-        final before = previous[labels[i].side] ?? const <WorkoutSetRow>[];
-        final last = index != null && index < before.length
-            ? before[index]
-            : null;
+        final last = matchingSet(previous[labels[i].side], labels[i]);
         inputs.add(
           DeloadInput(
             type: SetType.fromWire(row.setType),
@@ -1679,24 +1737,28 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
           );
         }
 
-        for (final set in working) {
+        for (final set in working.where((s) => !s.isDrop)) {
           // Going one-sided doubles the row; the weight does not come along,
           // because what you lift with one hand is not what you lifted with
           // two. The previous column fills that in from the right history.
+          // Each arm gets the drops of the set.
           final sides = unilateral
               ? <SetSide?>[SetSide.left, SetSide.right]
               : <SetSide?>[null];
           for (final side in sides) {
-            b.insert(
-              workoutSetsTable,
-              WorkoutSetsTableCompanion.insert(
-                id: _uuid.v4(),
-                workoutExerciseId: workoutExerciseId,
-                sortOrder: order++,
-                setType: Value(set.setType),
-                side: Value(side?.wire),
-              ),
-            );
+            for (final part in withDrops(working, set.id)) {
+              b.insert(
+                workoutSetsTable,
+                WorkoutSetsTableCompanion.insert(
+                  id: _uuid.v4(),
+                  workoutExerciseId: workoutExerciseId,
+                  sortOrder: order++,
+                  setType: Value(part.setType),
+                  rpe: Value(rpeOf(part.setType)),
+                  side: Value(side?.wire),
+                ),
+              );
+            }
           }
         }
       });
@@ -1940,16 +2002,35 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
-  /// Every workout's set count again, without its warm-ups: what the
-  /// migration to 65 does. Only that count changes; the sets themselves,
+  /// Every workout's set count again, without its warm-ups and its drops:
+  /// what the migrations to 65 and 77 do. Only that count changes; the sets themselves,
   /// and everything else on the workout, stay as they are.
   Future<void> recountWorkingSets() => customStatement(
     'UPDATE workouts SET total_sets = ('
     'SELECT COUNT(*) FROM workout_sets ws '
     'JOIN workout_exercises we ON we.id = ws.workout_exercise_id '
     "WHERE we.workout_id = workouts.id AND ws.is_completed = 1 "
-    "AND ws.set_type != 'warmup')",
+    "AND ws.set_type NOT IN ('warmup', 'drop'))",
   );
+
+  /// Once, from v77: a drop with no working set above it has nothing to hang
+  /// from, so it becomes the set it looked like (DECISIONS 382). In a routine
+  /// the same.
+  Future<void> looseDropsToSets() async {
+    for (final (table, parent, attempt) in const [
+      ('workout_sets', 'workout_exercise_id', 'AND o.is_attempt = 0 '),
+      ('routine_sets', 'routine_exercise_id', ''),
+    ]) {
+      final side = attempt.isEmpty ? '' : 'AND o.side IS $table.side ';
+      await customStatement(
+        "UPDATE $table SET set_type = 'normal' WHERE set_type = 'drop' "
+        'AND NOT EXISTS (SELECT 1 FROM $table o '
+        'WHERE o.$parent = $table.$parent $attempt$side'
+        "AND o.set_type IN ('normal', 'failure') "
+        'AND o.sort_order < $table.sort_order)',
+      );
+    }
+  }
 
   /// Ends the running session.
   ///
@@ -2575,6 +2656,7 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     final sets = await customSelect(
       'SELECT weight_kg, reps FROM workout_sets '
       'WHERE workout_exercise_id = ? AND is_completed = 1 AND set_type != ? '
+      "AND set_type != 'drop' "
       'ORDER BY sort_order',
       variables: [
         Variable.withString(found.read<String>('we_id')),

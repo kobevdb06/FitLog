@@ -7,6 +7,7 @@ library;
 import 'dart:math' as math;
 
 import '../db/enums.dart';
+import 'set_numbering.dart';
 
 /// How much lighter a deload makes a routine.
 class DeloadPlan {
@@ -40,17 +41,18 @@ class DeloadPlan {
     return math.max(1, (working * (100 - setsPercent) / 100).ceil());
   }
 
-  /// [kg] made lighter, on the nearest [stepKg] - what the bar can hold. On
-  /// the nearest step a small cut could land on the weight itself - 16 kg,
-  /// a step of 4, a tenth off - and the deload changed nothing there: then
-  /// it is a step below, as long as there is one (DECISIONS 273).
+  /// [kg] made lighter by whole steps of [stepKg], the nearest to the cut
+  /// asked for, and at least one as long as there is one: 16 kg with a step
+  /// of 4 and a tenth off stayed 16 (DECISIONS 273). Counted from [kg] itself:
+  /// a stack with 10.3 on it has no 10 (DECISIONS 381).
   double? weight(double? kg, double stepKg) {
     if (kg == null || kg <= 0 || weightPercent <= 0) return kg;
     final lighter = kg * (100 - weightPercent) / 100;
     if (stepKg <= 0) return lighter;
-    var stepped = (lighter / stepKg).round() * stepKg;
-    if (stepped >= kg - 1e-9 && kg - stepKg > 1e-9) stepped = kg - stepKg;
-    return math.min(kg, math.max(0, stepped)).toDouble();
+    if (kg - stepKg <= 1e-9) return kg;
+    // Halfway between two goes to the heavier one.
+    final steps = math.max(1, ((kg - lighter) / stepKg - 0.5 - 1e-9).ceil());
+    return math.max(0, kg - steps * stepKg).toDouble();
   }
 
   /// Fewer, and at least one fewer: a tenth of 5 rounded back to 5
@@ -134,9 +136,12 @@ List<DeloadOutput> deloadExercise(
   required DeloadPlan plan,
   required double stepKg,
 }) {
+  final labels = labelSetsWithSides([for (final s in sets) (s.type, s.side)]);
   final working = <SetSide?, int>{};
-  for (final set in sets) {
+  for (final (i, set) in sets.indexed) {
     if (set.type == SetType.warmup || plan.drops(set.type)) continue;
+    // A drop goes with the set above it, and is none of its own.
+    if (labels[i].isDrop) continue;
     working[set.side] = (working[set.side] ?? 0) + 1;
   }
   final keep = {
@@ -145,8 +150,19 @@ List<DeloadOutput> deloadExercise(
   };
 
   final seen = <SetSide?, int>{};
+  final stays = <SetSide?, bool>{};
+  bool goes(DeloadInput set, SetLabel label) {
+    if (plan.drops(set.type)) {
+      if (!label.isDrop) stays[set.side] = false;
+      return true;
+    }
+    if (label.isDrop) return !(stays[set.side] ?? false);
+    final at = seen[set.side] = (seen[set.side] ?? 0) + 1;
+    return !(stays[set.side] = at <= keep[set.side]!);
+  }
+
   return [
-    for (final set in sets)
+    for (final (i, set) in sets.indexed)
       if (set.type == SetType.warmup)
         DeloadOutput.kept(
           weightKg: set.weightKg,
@@ -154,8 +170,7 @@ List<DeloadOutput> deloadExercise(
           durationSeconds: set.durationSeconds,
           distanceM: set.distanceM,
         )
-      else if (plan.drops(set.type) ||
-          (seen[set.side] = (seen[set.side] ?? 0) + 1) > keep[set.side]!)
+      else if (goes(set, labels[i]))
         const DeloadOutput.left()
       else
         DeloadOutput.kept(

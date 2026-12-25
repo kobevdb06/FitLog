@@ -11,6 +11,10 @@ mixin _$HealthDaoMixin on DatabaseAccessor<AppDatabase> {
       attachedDatabase.dailyVitalsTable;
   $CardioSessionsTableTable get cardioSessionsTable =>
       attachedDatabase.cardioSessionsTable;
+  $CardioMachinesTableTable get cardioMachinesTable =>
+      attachedDatabase.cardioMachinesTable;
+  $CardioWorkoutsTableTable get cardioWorkoutsTable =>
+      attachedDatabase.cardioWorkoutsTable;
   $RoutineFoldersTableTable get routineFoldersTable =>
       attachedDatabase.routineFoldersTable;
   $RoutinesTableTable get routinesTable => attachedDatabase.routinesTable;
@@ -40,6 +44,16 @@ class HealthDaoManager {
       $$CardioSessionsTableTableTableManager(
         _db.attachedDatabase,
         _db.cardioSessionsTable,
+      );
+  $$CardioMachinesTableTableTableManager get cardioMachinesTable =>
+      $$CardioMachinesTableTableTableManager(
+        _db.attachedDatabase,
+        _db.cardioMachinesTable,
+      );
+  $$CardioWorkoutsTableTableTableManager get cardioWorkoutsTable =>
+      $$CardioWorkoutsTableTableTableManager(
+        _db.attachedDatabase,
+        _db.cardioWorkoutsTable,
       );
   $$RoutineFoldersTableTableTableManager get routineFoldersTable =>
       $$RoutineFoldersTableTableTableManager(

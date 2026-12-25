@@ -77,6 +77,18 @@ abstract final class Routes {
   static const restTimer = '/workout/rust';
   static String workoutSummary(String id) => '/workout/$id/samenvatting';
 
+  // Cardio, over the tabs (DECISIONS 384).
+  static const cardioSetup = '/cardio/toestellen';
+  static String cardioMachine(String id) => '/cardio/toestel/$id';
+  static String cardioMachineEdit(String id) => '/cardio/toestel/$id/aanpassen';
+  static String cardioStart(String id) => '/cardio/toestel/$id/start';
+  static const cardioRunning = '/cardio/bezig';
+  static const cardioCourse = '/cardio/bezig/verloop';
+  static const cardioEnd = '/cardio/bezig/einde';
+  static String cardioDetail(String id) => '/cardio/sessie/$id';
+  static String cardioNumbers(String id) => '/cardio/sessie/$id/cijfers';
+  static String cardioSummary(String id) => '/cardio/sessie/$id/samenvatting';
+
   // History
   static const history = '/voortgang/geschiedenis';
   static String workoutDetail(String id) => '/voortgang/geschiedenis/$id';

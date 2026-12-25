@@ -1,12 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart';
 
 import '../../../core/calc/calendar.dart';
+import '../../../core/calc/cardio.dart';
 import '../../../core/calc/milestones.dart';
 import '../../../core/calc/muscle_sets.dart';
 import '../../../core/calc/one_rm.dart';
 import '../../../core/calc/streak.dart';
 import '../../../core/db/dao/recovery_dao.dart';
 import '../../../core/db/database.dart';
+import '../../chat/data/cardio_facts.dart';
 import '../../chat/domain/coach_prompt.dart' show pulleyFact;
 import '../../dashboard/data/today_loader.dart';
 import '../../morning/data/morning_reporter.dart' show loadMorningFacts;
@@ -73,8 +77,43 @@ Future<Map<String, Object?>?> momentFacts(
   CoachMoment.weighing => _weighing(db, health: health, now: now),
   CoachMoment.idle => _idle(db, now: now),
   CoachMoment.free => _free(db, health: health, now: now),
+  CoachMoment.cardio => _cardio(db, subject, health: health),
   CoachMoment.morning || CoachMoment.week => Future.value(),
 };
+
+/// The cardio session just done, with how each setting went, and the times
+/// before on the same machine.
+Future<Map<String, Object?>?> _cardio(
+  AppDatabase db,
+  String id, {
+  required bool health,
+}) async {
+  final session = await db.cardioDao.session(id);
+  if (session == null || session.isRunning) return null;
+  final before = await db.cardioDao.sessions(
+    machineId: session.machine.id,
+    to: session.startedAt,
+  );
+  final records = cardioRecords(session.totals, before.map((s) => s.totals));
+  final far = [for (final s in before) ?s.km];
+  final long = [for (final s in before) s.time.inMinutes];
+  return {
+    ...cardioForCoach(session, health: health, course: true),
+    if (records.isNotEmpty)
+      'records': [
+        for (final record in records.keys)
+          record == CardioRecord.distance ? 'afstand' : 'duur',
+      ],
+    if (before.isNotEmpty)
+      'best': {
+        if (far.isNotEmpty) 'km': far.reduce(math.max),
+        'minutes': long.reduce(math.max),
+      },
+    'earlier': [
+      for (final s in before.take(6)) cardioForCoach(s, health: health),
+    ],
+  };
+}
 
 /// The workout just done; with your health data shared, also what you take
 /// after one and did not tick off yet (DECISIONS 317).
@@ -670,6 +709,17 @@ Future<TrySubject> trySubject(
               note: 'Na je eerste workout kan je dit uitproberen.',
             )
           : (subject: last.id, note: 'Op "${last.name}", je laatste workout.');
+    case CoachMoment.cardio:
+      final last = (await db.cardioDao.sessions(limit: 1)).firstOrNull;
+      return last == null
+          ? (
+              subject: null,
+              note: 'Na je eerste cardiosessie kan je dit uitproberen.',
+            )
+          : (
+              subject: last.id,
+              note: 'Op je laatste sessie, ${last.machine.name}.',
+            );
     case CoachMoment.month:
       final month = DateTime(now.year, now.month - 1);
       return (

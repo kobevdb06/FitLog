@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app/app_controller.dart';
+import '../../../core/calc/progression.dart';
 import '../../../core/calc/set_numbering.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
@@ -14,6 +15,7 @@ import '../../../core/widgets/colour_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/add_row.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/drop_line.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
@@ -44,6 +46,13 @@ class _DraftExercise {
   String? notes;
   List<_DraftSet> sets;
 }
+
+/// The set at [at] with the drops that hang from it (DECISIONS 382).
+List<_DraftSet> _withDrops(_DraftExercise draft, int at) => [
+  draft.sets[at],
+  for (final i in dropsUnder(labelSets(draft.sets.map((s) => s.setType)), at))
+    draft.sets[i],
+];
 
 class _DraftSet {
   _DraftSet({
@@ -551,7 +560,9 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
             draft: draft,
             formatters: formatters.onPulley(draft.exercise.usualPulley),
             onAddSet: () => setState(() {
-              final last = draft.sets.isEmpty ? null : draft.sets.last;
+              final last = draft.sets
+                  .where((s) => s.setType != SetType.drop)
+                  .lastOrNull;
               draft.sets.add(
                 _DraftSet(
                   reps: last?.reps,
@@ -562,7 +573,8 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
               );
             }),
             onRemoveSet: (setIndex) => setState(() {
-              draft.sets.removeAt(setIndex);
+              final gone = _withDrops(draft, setIndex);
+              draft.sets.removeWhere(gone.contains);
               if (draft.sets.isEmpty) draft.sets.add(_DraftSet());
             }),
             onEditValue: (set, kind) => _editSetValue(
@@ -570,7 +582,40 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
               kind,
               formatters.onPulley(draft.exercise.usualPulley),
             ),
-            onSetType: (set, type) => setState(() => set.setType = type),
+            onSetType: (set, type) => setState(() {
+              // Nothing hangs from a warm-up: its drops become sets.
+              if (type == SetType.warmup) {
+                for (final drop in _withDrops(
+                  draft,
+                  draft.sets.indexOf(set),
+                ).skip(1)) {
+                  drop.setType = SetType.normal;
+                }
+              }
+              set.setType = type;
+            }),
+            onAddDrop: (set) => setState(() {
+              final family = _withDrops(draft, draft.sets.indexOf(set));
+              final above = family.last;
+              draft.sets.insert(
+                draft.sets.indexOf(above) + 1,
+                _DraftSet(
+                  setType: SetType.drop,
+                  reps: above.reps,
+                  durationSeconds: above.durationSeconds,
+                  distanceM: above.distanceM,
+                  weightKg: above.weightKg == null
+                      ? null
+                      : dropWeight(
+                          above.weightKg!,
+                          defaultWeightStep(
+                            ExerciseCategory.fromWire(draft.exercise.category),
+                            pulley: draft.exercise.usualPulley,
+                          ),
+                        ),
+                ),
+              );
+            }),
             onRest: () => _editRest(draft),
           );
         },
@@ -925,6 +970,7 @@ class _ExerciseEditorCard extends StatelessWidget {
     required this.onRemoveSet,
     required this.onEditValue,
     required this.onSetType,
+    required this.onAddDrop,
     required this.onRest,
   });
 
@@ -940,6 +986,7 @@ class _ExerciseEditorCard extends StatelessWidget {
   final ValueChanged<int> onRemoveSet;
   final void Function(_DraftSet, KeypadFieldKind) onEditValue;
   final void Function(_DraftSet, SetType) onSetType;
+  final ValueChanged<_DraftSet> onAddDrop;
   final VoidCallback onRest;
 
   @override
@@ -1023,7 +1070,7 @@ class _ExerciseEditorCard extends StatelessWidget {
                 Row(
                   children: [
                     SizedBox(
-                      width: 40,
+                      width: _setColumn(context, labels),
                       child: ColumnLabel('Set', style: small),
                     ),
                     for (final kind in columns)
@@ -1042,12 +1089,14 @@ class _ExerciseEditorCard extends StatelessWidget {
                   idOf: (set) => set,
                   builder: (context, i, set) => _SetRow(
                     label: labels[i],
+                    setWidth: _setColumn(context, labels),
                     set: set,
                     columns: columns,
                     formatters: formatters,
                     onEditValue: (kind) => onEditValue(set, kind),
                     onRemove: () => onRemoveSet(i),
                     onSetType: (type) => onSetType(set, type),
+                    onAddDrop: () => onAddDrop(set),
                   ),
                 ),
                 // Under each other where large letters leave no room.
@@ -1089,8 +1138,16 @@ class _ExerciseEditorCard extends StatelessWidget {
   }
 }
 
+/// Room for the number, and for the line with "Drop" where one hangs.
+double _setColumn(BuildContext context, List<SetLabel> labels) =>
+    labels.any((l) => l.isDrop)
+    ? 28 + MediaQuery.textScalerOf(context).scale(36)
+    : 40;
+
 class _SetRow extends StatelessWidget {
   const _SetRow({
+    required this.setWidth,
+    required this.onAddDrop,
     required this.label,
     required this.set,
     required this.columns,
@@ -1100,6 +1157,8 @@ class _SetRow extends StatelessWidget {
     required this.onSetType,
   });
 
+  final double setWidth;
+  final VoidCallback onAddDrop;
   final SetLabel label;
   final _DraftSet set;
   final List<KeypadFieldKind> columns;
@@ -1111,36 +1170,60 @@ class _SetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    Future<void> choose() async {
+      final type = await pickSetType(
+        context,
+        current: set.setType,
+        name: setName(label),
+        onAddDrop: onAddDrop,
+      );
+      if (type != null && type != set.setType) onSetType(type);
+    }
+
+    final text = Text(
+      label.text,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: setTypeColor(context, set.setType),
+        fontWeight: FontWeight.w600,
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
           SizedBox(
-            width: 40,
+            width: setWidth,
             child: Semantics(
               label: 'Set ${label.text}, type ${set.setType.label}',
               button: true,
               child: InkWell(
                 // Exactly the same gesture as in a running session, so a
                 // warm-up can be baked into the template.
-                onTap: () async {
-                  final type = await pickSetType(context, current: set.setType);
-                  if (type != null && type != set.setType) onSetType(type);
-                },
-                onLongPress: () async {
-                  final type = await pickSetType(context, current: set.setType);
-                  if (type != null && type != set.setType) onSetType(type);
-                },
+                onTap: choose,
+                onLongPress: choose,
                 child: SizedBox(
                   height: AppSpacing.minTouch,
-                  child: Center(
-                    child: Text(
-                      label.text,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: setTypeColor(context, set.setType),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                  // The number stays where the line leaves it.
+                  child: Row(
+                    children: [
+                      if (label.isDrop) ...[
+                        SizedBox(
+                          width: 24,
+                          child: DropLine(
+                            first: label.dropIndex == 0,
+                            // With the room between two rows.
+                            rowHeight: AppSpacing.minTouch + 12,
+                            stem: setWidth > 40 ? 14 : 8,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        text,
+                      ] else
+                        SizedBox(
+                          width: setWidth > 40 ? 28 : 40,
+                          child: Center(child: text),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -1156,7 +1239,7 @@ class _SetRow extends StatelessWidget {
           SizedBox(
             width: AppSpacing.minTouch,
             child: IconButton(
-              tooltip: 'Set verwijderen',
+              tooltip: label.isDrop ? 'Drop verwijderen' : 'Set verwijderen',
               onPressed: onRemove,
               icon: const Icon(Icons.close, size: 20),
             ),

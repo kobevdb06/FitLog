@@ -206,7 +206,7 @@ Map<String, int> sessionMuscleSets(RoutineDetail routine) {
   final sets = <String, int>{};
   for (final exercise in routine.exercises) {
     final working = exercise.sets
-        .where((s) => SetType.fromWire(s.setType) != SetType.warmup)
+        .where((s) => SetType.fromWire(s.setType).isOwnSet)
         .length;
     if (working == 0) continue;
     final muscle = exercise.exercise.primaryMuscle;

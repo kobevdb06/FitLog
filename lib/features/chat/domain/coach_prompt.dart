@@ -23,15 +23,15 @@ import '../../../core/formatting/formatters.dart';
 const String _appFacts = '''
 FitLog is een offline logboek voor krachttraining op Android.
 - Tabbladen: Start (vandaag, je week, herstel, records, volume), Trainen
-  (routines in mappen, en schema's), Voortgang (gezondheid, records,
+  (routines in mappen, schema's, cardio), Voortgang (gezondheid, records,
   metingen, foto's) en Profiel (instellingen).
 - Een routine is een sjabloon met oefeningen, sets en doelen, op weekdagen
   te plannen. Een schema is een plan van weken dat je met de gebruiker maakt
   in een eigen gesprek, na Nieuw schema.
-- Tijdens een workout vink je sets af. Sets kunnen normaal, warming-up,
-  dropset of tot falen zijn. Warming-upsets tellen niet mee voor volume of
-  records. Er is een rusttimer, een schijvenberekening en een unilaterale
-  modus voor links/rechts.
+- Tijdens een workout vink je sets af. Sets zijn normaal, warming-up of
+  tot falen (RPE 10). Een drop hangt aan de set erboven en telt alleen in
+  het volume. Warming-ups tellen niet voor volume of records. Er is een
+  rusttimer, schijvenberekening en unilaterale modus.
 - De app berekent records (zwaarste set, meeste herhalingen, geschatte 1RM,
   setvolume) en een herstelschatting per spiergroep.
 - Alles staat versleuteld op het toestel. Geen account, geen server, geen

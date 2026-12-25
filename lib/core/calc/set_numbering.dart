@@ -1,9 +1,13 @@
 /// How a set is labelled in the SET column.
 ///
 /// Warm-ups are skipped in the numbering, so the first real set of an exercise
-/// is always "1" no matter how many warm-ups sit above it. Drop and failure
-/// sets are working sets: they take up a position in the sequence but show
-/// their own letter instead of the number.
+/// is always "1" no matter how many warm-ups sit above it. A failure set is a
+/// working set: it takes up a position in the sequence but shows its own
+/// letter instead of the number.
+///
+/// A drop is no set of its own but a branch of the working set above it
+/// (DECISIONS 382). It takes up no number and shares the position of the set
+/// it hangs from.
 library;
 
 import '../db/enums.dart';
@@ -16,9 +20,10 @@ class SetLabel {
     required this.workingIndex,
     this.side,
     this.isAttempt = false,
+    this.dropIndex,
   });
 
-  /// What the SET column shows: `W`, `D`, `F`, or the working set number.
+  /// What the SET column shows: `W`, `Drop`, `F`, or the working set number.
   final String text;
 
   final SetType type;
@@ -39,6 +44,11 @@ class SetLabel {
   /// it start at 1, and line up with those of last time.
   final bool isAttempt;
 
+  /// Which branch of its set this is, from 0, or null for a set of its own.
+  final int? dropIndex;
+
+  bool get isDrop => dropIndex != null;
+
   bool get isWarmup => type == SetType.warmup;
 
   @override
@@ -48,14 +58,17 @@ class SetLabel {
       other.type == type &&
       other.workingIndex == workingIndex &&
       other.side == side &&
-      other.isAttempt == isAttempt;
+      other.isAttempt == isAttempt &&
+      other.dropIndex == dropIndex;
 
   @override
-  int get hashCode => Object.hash(text, type, workingIndex, side, isAttempt);
+  int get hashCode =>
+      Object.hash(text, type, workingIndex, side, isAttempt, dropIndex);
 
   @override
   String toString() =>
-      'SetLabel($text, ${type.wire}, $workingIndex, ${side?.wire})';
+      'SetLabel($text, ${type.wire}, $workingIndex, ${side?.wire}, '
+      '$dropIndex)';
 }
 
 /// Labels a whole exercise at once.
@@ -78,6 +91,7 @@ List<SetLabel> labelSetsWithSides(
 }) {
   final labels = <SetLabel>[];
   final working = <SetSide?, int>{};
+  final drops = <SetSide?, int>{};
 
   for (final (at, (type, side)) in sets.indexed) {
     if (attempts.contains(at)) {
@@ -101,9 +115,25 @@ List<SetLabel> labelSetsWithSides(
     }
 
     final index = working[side] ?? 0;
+    // Nothing to hang from: then it is a set like any other.
+    if (type == SetType.drop && index > 0) {
+      final drop = drops[side] ?? 0;
+      drops[side] = drop + 1;
+      labels.add(
+        SetLabel(
+          text: type.marker!,
+          type: type,
+          workingIndex: index - 1,
+          side: side,
+          dropIndex: drop,
+        ),
+      );
+      continue;
+    }
     working[side] = index + 1;
+    drops[side] = 0;
 
-    final number = type.marker ?? '${index + 1}';
+    final number = type == SetType.failure ? type.marker! : '${index + 1}';
     labels.add(
       SetLabel(
         text: side == null ? number : '$number${side.marker}',
@@ -116,3 +146,28 @@ List<SetLabel> labelSetsWithSides(
 
   return labels;
 }
+
+/// How long the branch line is that leaves [at] downwards: the positions of
+/// the drops that hang from the set there, in order.
+List<int> dropsUnder(List<SetLabel> labels, int at) {
+  final label = labels[at];
+  if (label.isDrop || label.workingIndex == null) return const [];
+  return [
+    for (var i = at + 1; i < labels.length; i++)
+      if (labels[i].isDrop &&
+          labels[i].side == label.side &&
+          labels[i].workingIndex == label.workingIndex)
+        i,
+  ];
+}
+
+/// A set by its name, where there is room for more than a letter: `Set 2`,
+/// `Opwarmen`, `Drop`.
+String setName(SetLabel label) => switch (label.type) {
+  _ when label.isAttempt => 'Poging',
+  SetType.normal => 'Set ${label.text}',
+  SetType.warmup => 'Opwarmen',
+  // One with nothing to hang from is a set like any other.
+  SetType.drop when !label.isDrop => 'Set ${label.text}',
+  final type => type.label,
+};

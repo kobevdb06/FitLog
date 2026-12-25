@@ -1,4 +1,3 @@
-import '../../../core/calc/set_numbering.dart';
 import '../../../core/db/enums.dart';
 import '../../../core/formatting/formatters.dart';
 
@@ -11,13 +10,20 @@ typedef PlannedSet = ({
   double? distanceM,
 });
 
+List<PlannedSet> _own(List<PlannedSet> sets) => [
+  for (final set in sets)
+    if (set.type != SetType.drop) set,
+];
+
 double _heaviest(List<PlannedSet> sets) => [
   for (final set in sets)
     if (set.type != SetType.warmup) set.weightKg ?? 0.0,
 ].fold(0, (a, b) => a > b ? a : b);
 
-/// `3 sets, 50 kg`: how many, and the heaviest of them.
-String setsAndWeight(List<PlannedSet> sets, Formatters formatters) {
+/// `3 sets, 50 kg`: how many, and the heaviest of them. A drop is part of the
+/// set above it.
+String setsAndWeight(List<PlannedSet> all, Formatters formatters) {
+  final sets = _own(all);
   final count = Formatters.amount(sets.length, 'set', 'sets');
   final heaviest = _heaviest(sets);
   return heaviest > 0 ? '$count, ${formatters.weight(heaviest)}' : count;
@@ -25,7 +31,8 @@ String setsAndWeight(List<PlannedSet> sets, Formatters formatters) {
 
 /// `3 × 8, 50 kg` when every set is the same, `4 sets, tot 90 kg` when they
 /// are not.
-String planSummary(List<PlannedSet> sets, Formatters formatters) {
+String planSummary(List<PlannedSet> all, Formatters formatters) {
+  final sets = _own(all);
   final count = Formatters.amount(sets.length, 'set', 'sets');
   if (sets.isEmpty) return count;
   final first = sets.first;
@@ -49,12 +56,3 @@ String planSummary(List<PlannedSet> sets, Formatters formatters) {
   }
   return setsAndWeight(sets, formatters);
 }
-
-/// A set by its name, where there is room for more than a letter: `Set 2`,
-/// `Opwarmen`, `Dropset`.
-String setName(SetLabel label) => switch (label.type) {
-  _ when label.isAttempt => 'Poging',
-  SetType.normal => 'Set ${label.text}',
-  SetType.warmup => 'Opwarmen',
-  final type => type.label,
-};

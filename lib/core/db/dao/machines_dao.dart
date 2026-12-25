@@ -160,8 +160,10 @@ class MachinesDao extends DatabaseAccessor<AppDatabase>
       }
       final there = before[labels[i].side] ?? const <WorkoutSetRow>[];
       if (there.isEmpty) continue;
-      final kg =
-          there[index < there.length ? index : there.length - 1].weightKg;
+      final match = matchingSet(there, labels[i]);
+      // A drop you did not do there has no number to take over.
+      if (match == null && set.isDrop) continue;
+      final kg = (match ?? there.lastWhere((s) => !s.isDrop)).weightKg;
       if (kg == null) continue;
       await (update(workoutSetsTable)..where((t) => t.id.equals(set.id))).write(
         WorkoutSetsTableCompanion(weightKg: Value(kg)),

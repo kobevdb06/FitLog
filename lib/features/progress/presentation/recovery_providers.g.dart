@@ -199,14 +199,14 @@ final class VitalsDaysProvider
 
 String _$vitalsDaysHash() => r'5164bb11cab1b107958f1702c2e43e5db2117bc5';
 
-/// The runs and rides another app recorded, over the stretch the estimate
-/// looks at. Empty without Health Connect.
+/// The runs and rides, on a machine or recorded by another app, over the
+/// stretch the estimate looks at.
 
 @ProviderFor(cardioSessions)
 final cardioSessionsProvider = CardioSessionsProvider._();
 
-/// The runs and rides another app recorded, over the stretch the estimate
-/// looks at. Empty without Health Connect.
+/// The runs and rides, on a machine or recorded by another app, over the
+/// stretch the estimate looks at.
 
 final class CardioSessionsProvider
     extends
@@ -218,8 +218,8 @@ final class CardioSessionsProvider
     with
         $FutureModifier<List<CardioSession>>,
         $StreamProvider<List<CardioSession>> {
-  /// The runs and rides another app recorded, over the stretch the estimate
-  /// looks at. Empty without Health Connect.
+  /// The runs and rides, on a machine or recorded by another app, over the
+  /// stretch the estimate looks at.
   CardioSessionsProvider._()
     : super(
         from: null,
@@ -246,7 +246,48 @@ final class CardioSessionsProvider
   }
 }
 
-String _$cardioSessionsHash() => r'5a568b26e43ead080bb402e4f53b98580af232a2';
+String _$cardioSessionsHash() => r'847cafc674b2ab78be4443301e1a63c2b04ae2f8';
+
+@ProviderFor(_ownCardio)
+final _ownCardioProvider = _OwnCardioProvider._();
+
+final class _OwnCardioProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<CardioDetail>>,
+          List<CardioDetail>,
+          Stream<List<CardioDetail>>
+        >
+    with
+        $FutureModifier<List<CardioDetail>>,
+        $StreamProvider<List<CardioDetail>> {
+  _OwnCardioProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'_ownCardioProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$_ownCardioHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<CardioDetail>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<CardioDetail>> create(Ref ref) {
+    return _ownCardio(ref);
+  }
+}
+
+String _$_ownCardioHash() => r'b77598cd5a3547d86f0d2b5fcf2ad21e1ad44fc8';
 
 /// The nights of the week from [start], newest first.
 

@@ -24,7 +24,7 @@ import '../../../core/widgets/reorderable_cards.dart';
 import '../../../core/widgets/rows.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../exercises/presentation/exercise_library_screen.dart';
-import '../../workout/domain/set_columns.dart';
+import '../../../core/widgets/set_columns.dart';
 import '../domain/plan_summary.dart';
 import 'coach_folder.dart';
 import 'routine_providers.dart';

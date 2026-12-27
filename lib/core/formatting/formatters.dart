@@ -145,6 +145,10 @@ class Formatters {
     return '${_integer.format(value)} $weightUnitLabel';
   }
 
+  /// `1.373`: a volume in the unit of the weights, for under a heading.
+  String volumeValue(double kg) =>
+      _integer.format(weightUnit == WeightUnit.kg ? kg : kgToLb(kg));
+
   // --- Length and distance --------------------------------------------------
 
   String get lengthUnitLabel => lengthUnit.label;
@@ -315,6 +319,10 @@ class Formatters {
 
   /// `december`.
   static String monthName(DateTime at) => _monthName.format(at);
+
+  /// A month above a list: with its year when it is not this one.
+  static String monthHeading(DateTime month) =>
+      month.year == DateTime.now().year ? monthName(month) : monthYear(month);
 
   /// `Za 12 dec`: a day in a row of a list, with a comma or nothing after it,
   /// so without the point of the short month; with the year when it is not

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/recovery.dart' show bodyLoadKg;
-import '../../../core/calc/schedule.dart' show trainingDay;
+import '../../../core/calc/schedule.dart' show byMonth, trainingDay;
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
@@ -19,13 +19,14 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/exercise_image.dart';
 import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/number_columns.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../progress/presentation/plateau_card.dart';
 import '../../progress/presentation/progress_providers.dart';
 import '../../prompts/data/moment_facts.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
-import '../../workout/domain/set_columns.dart';
+import '../../../core/widgets/set_columns.dart';
 import '../../workout/presentation/pr_attempt_screen.dart';
 import '../../workout/presentation/set_table.dart';
 import '../../workout/presentation/workout_providers.dart' show setValues;
@@ -471,19 +472,6 @@ class _HistoryTab extends ConsumerWidget {
 
   /// Every month with a session in it, the newest first. A session after
   /// midnight belongs to the evening before.
-  static List<(DateTime, List<ExerciseSession>)> _months(
-    List<ExerciseSession> sessions,
-  ) {
-    final months = <(DateTime, List<ExerciseSession>)>[];
-    for (final session in sessions) {
-      final day = trainingDay(session.date);
-      final month = DateTime(day.year, day.month);
-      if (months.isEmpty || months.last.$1 != month) months.add((month, []));
-      months.last.$2.add(session);
-    }
-    return months;
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(exerciseSessionsProvider(exercise.id));
@@ -517,7 +505,10 @@ class _HistoryTab extends ConsumerWidget {
           // A heading per month, then its days: one flat list, so only what
           // is in sight is built.
           final items = <Object>[
-            for (final month in _months(list)) ...[month, ...month.$2],
+            for (final month in byMonth(list, (s) => s.date)) ...[
+              month,
+              ...month.$2,
+            ],
           ];
 
           return Column(
@@ -545,9 +536,7 @@ class _HistoryTab extends ConsumerWidget {
                   itemBuilder: (context, index) => switch (items[index]) {
                     (final DateTime month, final List<ExerciseSession> days) =>
                       SectionHeader(
-                        month.year == DateTime.now().year
-                            ? Formatters.monthName(month)
-                            : Formatters.monthYear(month),
+                        Formatters.monthHeading(month),
                         note: '${days.length} keer',
                         padding: EdgeInsets.fromLTRB(
                           kPageInset,
@@ -662,7 +651,7 @@ class _SessionCard extends StatelessWidget {
                 label: labels[i],
                 columns: columns,
                 formatters: formatters,
-                height: kReadSetHeight,
+                height: kReadRowHeight,
                 isRecord: recordSetIds.contains(set.id),
               ),
           ],

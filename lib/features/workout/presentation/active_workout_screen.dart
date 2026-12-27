@@ -34,7 +34,7 @@ import '../../deload/presentation/deload_providers.dart';
 import '../../deload/presentation/deload_widgets.dart';
 import '../../exercises/presentation/exercise_library_screen.dart';
 import '../../exercises/presentation/exercise_preview_sheet.dart';
-import '../domain/set_columns.dart';
+import '../../../core/widgets/set_columns.dart';
 import 'plate_calculator_sheet.dart';
 import 'pr_attempt_card.dart';
 import '../../prompts/presentation/moment_answer_card.dart';

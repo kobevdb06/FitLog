@@ -4,7 +4,7 @@ import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/providers/core_providers.dart';
 import 'package:fitlog/core/widgets/exercise_image.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_detail_screen.dart';
-import 'package:fitlog/features/workout/domain/set_columns.dart';
+import 'package:fitlog/core/widgets/set_columns.dart';
 import 'package:fitlog/core/widgets/numeric_keypad.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

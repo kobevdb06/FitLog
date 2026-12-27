@@ -20,7 +20,7 @@ import '../../../routing/routes.dart';
 import '../../deload/presentation/deload_widgets.dart';
 import '../../exercises/presentation/machines.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
-import '../../workout/domain/set_columns.dart';
+import '../../../core/widgets/set_columns.dart';
 import '../../workout/presentation/pr_attempt_card.dart';
 import '../../workout/presentation/set_table.dart';
 import '../../workout/presentation/workout_providers.dart';

@@ -767,3 +767,34 @@ De tekeningen staan in `docs/ontwerp/ronde16/` (152 tot 156, donker en licht) en
 
 De beslissing staat in `docs/DECISIONS.md`, 390. Anders dan getekend: in een oude training staan de kolomnamen in elke kaart, want
 een plank en een bankdruk hebben andere kolommen, en de rijen zijn er hoger omdat je erop tikt om ze te verbeteren.
+
+## Ronde 17
+
+*(27 december 2026: getekend en gebouwd.)* De overige schermen waar getallen nog in een zin stonden, in de kolommen van ronde 16.
+
+De tekeningen staan in `docs/ontwerp/ronde17/` (157 tot 163, donker en licht) en op het canvas, pagina `ronde17`. Opnieuw tekenen:
+`docs/ontwerp/bron/export17.py`.
+
+| Nr | Scherm | Was | Wordt |
+|---|---|---|---|
+| 157 | Routine, een oefening opengeklapt | *70 kg × 8* per set | *Set*, *Kg*, *Keer*; de rust staat eronder, naast *Bekijk de oefening* |
+| 158 | Warming-up berekenen | *9,5 kg × 5* | *Zwaarte*, *Kg*, *Keer* |
+| 159 | De coach bouwt een sessie | *4×6 @ 100 kg, rust 2 min* | *Sets*, *Keer*, *Kg*, *Rust*; de warming-ups naast de naam |
+| 160 | Schema, een sessie opengeklapt | Alle oefeningen in één zin | Elke oefening op een rij, met *Sets* en *Keer* |
+| 161 | Records, alle soorten | Per oefening een rij voor elke soort | Eén rij per oefening: *Kg*, *1RM*, *Volume*, *Keer* |
+| 162 | Records, één soort gekozen | Rijen zonder kaart | Dezelfde rijen, in een kaart |
+| 163 | Cardiotoestel, eerdere keren | *32:10, 410 kcal* onder de dag | Per maand, met *Km*, *Tijd*, *Kcal*; de verste keer is groen |
+
+- De namen van de kolommen staan één keer boven de lijst. Een kolom die nergens ingevuld is, staat er niet.
+- Bij de records staan oefeningen zonder gewicht apart, met *Keer*, *Tijd* en *Afstand*. De datum is die van het nieuwste record.
+- Bij de records sorteert *hoogste* op de eerste kolom als alle soorten getoond worden.
+- De geschiedenis van een supplement hoort hier niet bij; die is klein en kan later.
+
+Bij het bouwen anders geworden dan de tekening, of erbij gekomen:
+
+- Een routine zonder rusttijd toont alleen *Bekijk de oefening*. Drops hangen er net als tijdens de training aan hun set.
+- De coachkaart en de schemasessie krijgen er een kolom *Tijd* bij als er een oefening op tijd in zit.
+- Bij één soort records blijft het plaatje van de oefening staan. Bij *Alle* is er geen plaats voor.
+- Is er maar één cardiokeer, dan is er geen verste en dus ook geen groen.
+
+Gedeeld in de code: `lib/core/widgets/number_columns.dart`. Ook de geschiedenis van ronde 16 gebruikt het nu.

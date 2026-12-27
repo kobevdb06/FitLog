@@ -7,8 +7,10 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
+import '../../../core/widgets/number_columns.dart';
 import '../../../core/widgets/numeric_keypad.dart';
 import '../../../core/widgets/appear.dart';
+import '../../../core/widgets/set_columns.dart';
 
 /// Proposes the warm-up sets that lead up to a working weight, and can insert
 /// them in front of the exercise.
@@ -127,30 +129,31 @@ class _WarmupSheetState extends ConsumerState<WarmupSheet> {
                         ? 'Vul eerst een werkgewicht in.'
                         : 'Dit gewicht is te licht om naar op te bouwen.',
                   )
-                else
+                else ...[
+                  ColumnNames(
+                    [
+                      columnLabel(KeypadFieldKind.weight, formatters),
+                      columnLabel(KeypadFieldKind.reps, formatters),
+                    ],
+                    lead: 'Zwaarte',
+                    leadWidth: 56,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
                   for (final set in sets)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 48,
-                            child: Text(
-                              '${(set.percentage * 100).round()}%',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              '${formatters.weight(set.weightKg)} × ${set.reps}',
-                              style: theme.textTheme.bodyLarge,
-                            ),
-                          ),
-                        ],
+                    ColumnNumbers(
+                      [formatters.weightValue(set.weightKg), '${set.reps}'],
+                      said:
+                          '${(set.percentage * 100).round()}%, '
+                          '${formatters.weight(set.weightKg)} × ${set.reps}',
+                      lead: Text(
+                        '${(set.percentage * 100).round()}%',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
+                      leadWidth: 56,
                     ),
+                ],
               ],
             ),
           ),

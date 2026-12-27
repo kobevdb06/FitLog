@@ -14,8 +14,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/number_columns.dart';
+import '../../../core/widgets/numeric_keypad.dart';
 import '../../chat/domain/coach_proposal.dart';
 import '../../chat/presentation/chat_providers.dart';
+import '../../../core/widgets/set_columns.dart';
 import '../data/plan_builder.dart';
 import 'plan_providers.dart';
 import 'plan_start_sheet.dart';
@@ -309,20 +312,6 @@ class _PlanSessionCardState extends ConsumerState<PlanSessionCard> {
     final row = sessions?.where((s) => s.id == session.routineId).firstOrNull;
     final threadId = widget.message.threadId;
 
-    String numbers(SessionExercise e) => [
-      if (e.warmups > 0)
-        Formatters.amount(e.warmups, 'warming-up', 'warming-ups'),
-      '${e.sets}'
-          '${e.reps != null
-              ? '×${e.reps}'
-              : e.seconds != null
-              ? '×${e.seconds} s'
-              : ' sets'}'
-          '${e.weightKg == null ? '' : ' @ ${format.weight(e.weightKg)}'}',
-      if (e.restSeconds case final rest?)
-        'rust ${rest >= 60 && rest % 60 == 0 ? '${rest ~/ 60} min' : '$rest s'}',
-    ].join(', ');
-
     final Widget footer;
     if (plan == null || sessions == null) {
       footer = const SizedBox.shrink();
@@ -396,23 +385,96 @@ class _PlanSessionCardState extends ConsumerState<PlanSessionCard> {
               Text(why, style: theme.textTheme.bodySmall),
             ],
             const SizedBox(height: AppSpacing.sm),
-            for (final exercise in session.exercises)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(exercise.name, style: theme.textTheme.titleSmall),
-                    Text(numbers(exercise), style: theme.textTheme.bodySmall),
-                    if (exercise.notes case final notes?)
-                      Text(notes, style: muted),
-                  ],
-                ),
-              ),
+            _SessionTable(exercises: session.exercises, formatters: format),
+            const SizedBox(height: AppSpacing.sm),
             footer,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// What the coach plans, in columns: the names once, and under each exercise
+/// its numbers. A column nobody fills in is not there.
+class _SessionTable extends StatelessWidget {
+  const _SessionTable({required this.exercises, required this.formatters});
+
+  final List<SessionExercise> exercises;
+  final Formatters formatters;
+
+  static String _rest(int seconds) => seconds >= 60 && seconds % 60 == 0
+      ? '${seconds ~/ 60} min'
+      : '$seconds s';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    String label(KeypadFieldKind kind) => columnLabel(kind, formatters);
+    final columns = <(String, String Function(SessionExercise))>[
+      ('Sets', (e) => '${e.sets}'),
+      if (exercises.any((e) => e.reps != null))
+        (label(KeypadFieldKind.reps), (e) => '${e.reps ?? '-'}'),
+      // A set for reps has no time, whatever else came along.
+      if (exercises.any((e) => e.reps == null && e.seconds != null))
+        (
+          label(KeypadFieldKind.duration),
+          (e) => e.reps == null && e.seconds != null ? '${e.seconds} s' : '-',
+        ),
+      if (exercises.any((e) => e.weightKg != null))
+        (
+          label(KeypadFieldKind.weight),
+          (e) => formatters.weightValue(e.weightKg),
+        ),
+      if (exercises.any((e) => e.restSeconds != null))
+        (
+          'Rust',
+          (e) => switch (e.restSeconds) {
+            final rest? => _rest(rest),
+            null => '-',
+          },
+        ),
+    ];
+    String said(SessionExercise e) => [
+      Formatters.amount(e.sets, 'set', 'sets'),
+      if (e.reps case final reps?)
+        '$reps keer'
+      else if (e.seconds case final seconds?)
+        '$seconds seconden',
+      if (e.weightKg case final kg?) formatters.weight(kg),
+      if (e.restSeconds case final rest?) 'rust ${_rest(rest)}',
+    ].join(', ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (exercises.isNotEmpty)
+          ColumnNames([for (final (name, _) in columns) name]),
+        for (final e in exercises) ...[
+          const Divider(height: AppSpacing.md + 1),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.md,
+            children: [
+              Text(e.name, style: theme.textTheme.titleSmall),
+              if (e.warmups > 0)
+                Text(
+                  Formatters.amount(e.warmups, 'warming-up', 'warming-ups'),
+                  style: muted,
+                ),
+            ],
+          ),
+          ColumnNumbers([
+            for (final (_, value) in columns) value(e),
+          ], said: said(e)),
+          if (e.notes case final notes?) Text(notes, style: muted),
+        ],
+      ],
     );
   }
 }

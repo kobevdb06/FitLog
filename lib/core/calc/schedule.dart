@@ -104,3 +104,19 @@ class WeekdaySet {
   @override
   String toString() => 'WeekdaySet($weekdays)';
 }
+
+/// [items] per month of the training day they fall on, in the order they come
+/// in: the newest first stays the newest first.
+List<(DateTime, List<T>)> byMonth<T>(
+  Iterable<T> items,
+  DateTime Function(T item) at,
+) {
+  final months = <(DateTime, List<T>)>[];
+  for (final item in items) {
+    final day = trainingDay(at(item));
+    final month = DateTime(day.year, day.month);
+    if (months.isEmpty || months.last.$1 != month) months.add((month, []));
+    months.last.$2.add(item);
+  }
+  return months;
+}

@@ -1,6 +1,6 @@
 import 'package:fitlog/core/db/enums.dart';
 import 'package:fitlog/core/widgets/numeric_keypad.dart';
-import 'package:fitlog/features/workout/domain/set_columns.dart';
+import 'package:fitlog/core/widgets/set_columns.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Which columns the set table offers for which exercise.

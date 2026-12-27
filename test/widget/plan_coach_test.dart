@@ -16,6 +16,7 @@ import 'package:fitlog/features/chat/presentation/coach_screen.dart';
 import 'package:fitlog/features/chat/presentation/coach_session.dart';
 import 'package:fitlog/features/plans/presentation/plan_coach_parts.dart';
 import 'package:fitlog/features/plans/presentation/plan_new_screen.dart';
+import 'package:fitlog/core/widgets/number_columns.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -760,10 +761,17 @@ void main() {
       }
 
       expect(tester.takeException(), isNull);
-      expect(
-        find.textContaining('2 warming-ups, 4×6 @ 102,5 kg, rust 3 min'),
-        findsOneWidget,
-      );
+      expect(find.text('2 warming-ups'), findsOneWidget);
+      expect(tester.widget<ColumnNames>(find.byType(ColumnNames)).names, [
+        'Sets',
+        'Keer',
+        'Kg',
+        'Rust',
+      ]);
+      final row = tester.widget<ColumnNumbers>(find.byType(ColumnNumbers));
+      expect(row.values, ['4', '6', '102,5', '3 min']);
+      expect(row.said, '4 sets, 6 keer, 102,5 kg, rust 3 min');
+      expect(find.textContaining('@'), findsNothing);
     });
 
     testWidgets('Goedkeuren op de opzet vraagt de coach de eerste sessie', (
@@ -824,7 +832,16 @@ void main() {
       await showThread(tester);
 
       expect(find.text('Sessie van je schema, woensdag'), findsOneWidget);
-      expect(find.textContaining('3×5 @ 90 kg'), findsNWidgets(2));
+      expect(
+        tester
+            .widgetList<ColumnNumbers>(find.byType(ColumnNumbers))
+            .map((row) => row.values),
+        // Without a rest there is no column for it.
+        [
+          ['3', '5', '90'],
+          ['3', '5', '90'],
+        ],
+      );
       await tester.tap(find.text('Goedkeuren'));
       await settle(tester);
 

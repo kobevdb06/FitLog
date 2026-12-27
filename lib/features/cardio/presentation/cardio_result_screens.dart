@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/cardio.dart';
 import '../../../core/calc/recovery.dart';
+import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
@@ -17,6 +18,7 @@ import '../../../core/widgets/appear.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/number_columns.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
@@ -528,7 +530,6 @@ class _CardioMachineScreenState extends ConsumerState<CardioMachineScreen> {
     if (machine == null || sessions == null) {
       return Scaffold(appBar: AppBar(), body: const PageLoading());
     }
-    final now = DateTime.now();
     final known = [
       for (final about in _About.values)
         if (sessions.any((s) => about.of(s) != null)) about,
@@ -592,25 +593,7 @@ class _CardioMachineScreenState extends ConsumerState<CardioMachineScreen> {
                         '${about.text(values.last)}',
                   ),
                 const SectionHeader('Eerdere keren'),
-                RowList(
-                  children: [
-                    for (final s in sessions)
-                      LooseRow(
-                        title: Formatters.capitalised(
-                          cardioDay(s.startedAt, now),
-                        ),
-                        subtitle: [
-                          if (s.km != null) cardioClock(s.time),
-                          if (s.kcal case final kcal?)
-                            '${Formatters.number(kcal)} kcal',
-                        ].join(', ').nullIfEmpty,
-                        value: s.km == null
-                            ? cardioClock(s.time)
-                            : '${cardioKm(s.km!)} km',
-                        onTap: () => context.push(Routes.cardioDetail(s.id)),
-                      ),
-                  ],
-                ),
+                _EarlierTimes(sessions: sessions),
               ],
             ),
       bottomNavigationBar: machine.row.isRemoved
@@ -628,6 +611,125 @@ class _CardioMachineScreenState extends ConsumerState<CardioMachineScreen> {
   }
 }
 
-extension on String {
-  String? get nullIfEmpty => isEmpty ? null : this;
+/// Every time on one machine, the newest first: a card per month, and the
+/// numbers in columns. What nobody filled in has no column.
+class _EarlierTimes extends StatelessWidget {
+  const _EarlierTimes({required this.sessions});
+
+  final List<CardioDetail> sessions;
+
+  static const double _dayWidth = 48;
+  static const double _arrowWidth = 20;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final far = sessions.any((s) => s.km != null);
+    final burned = sessions.any((s) => s.kcal != null);
+    // The first time you got that far; with one time there is no furthest.
+    CardioDetail? furthest;
+    if (sessions.length > 1) {
+      for (final s in sessions) {
+        if (s.km != null && s.km! >= (furthest?.km ?? 0)) furthest = s;
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md + AppSpacing.lg,
+            0,
+            AppSpacing.md + AppSpacing.md,
+            0,
+          ),
+          child: ColumnNames(
+            [if (far) 'Km', 'Tijd', if (burned) 'Kcal'],
+            lead: 'Dag',
+            leadWidth: _dayWidth,
+            afterWidth: _arrowWidth,
+          ),
+        ),
+        for (final (i, (month, times)) in byMonth(
+          sessions,
+          (s) => s.startedAt,
+        ).indexed) ...[
+          SectionHeader(
+            Formatters.monthHeading(month),
+            note: '${times.length} keer',
+            padding: EdgeInsets.fromLTRB(
+              kPageInset,
+              i == 0 ? AppSpacing.sm : AppSpacing.lg,
+              kPageInset,
+              AppSpacing.sm,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              child: RowList(
+                inset: 0,
+                children: [
+                  for (final s in times)
+                    InkWell(
+                      onTap: () => context.push(Routes.cardioDetail(s.id)),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: AppSpacing.lg,
+                          right: AppSpacing.md,
+                        ),
+                        child: ColumnNumbers(
+                          [
+                            if (far) s.km == null ? '-' : cardioKm(s.km!),
+                            cardioClock(s.time),
+                            if (burned)
+                              s.kcal == null ? '-' : Formatters.number(s.kcal!),
+                          ],
+                          said: [
+                            Formatters.dayMonthWords(trainingDay(s.startedAt)),
+                            if (s.km case final km?) '${cardioKm(km)} km',
+                            cardioClock(s.time),
+                            if (s.kcal case final kcal?)
+                              '${Formatters.number(kcal)} kcal',
+                            if (s == furthest) 'je verste',
+                          ].join(', '),
+                          height: AppSpacing.minTouch,
+                          best: s == furthest ? 0 : null,
+                          lead: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _day(s.startedAt),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          ),
+                          leadWidth: _dayWidth,
+                          after: Icon(
+                            Icons.chevron_right,
+                            size: 20,
+                            color: muted,
+                          ),
+                          afterWidth: _arrowWidth,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// `do 24`.
+  static String _day(DateTime at) {
+    final day = trainingDay(at);
+    return '${Formatters.weekdayShort(day.weekday)} ${day.day}';
+  }
 }

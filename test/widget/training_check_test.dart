@@ -16,6 +16,7 @@ import 'package:fitlog/features/progress/presentation/recovery_providers.dart';
 import 'package:fitlog/features/routines/presentation/routine_providers.dart';
 import 'package:fitlog/features/routines/presentation/routines_screen.dart';
 import 'package:fitlog/routing/routes.dart';
+import 'package:fitlog/core/widgets/number_columns.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -396,10 +397,7 @@ void main() {
     await tester.pump();
     expect(
       find.byWidgetPredicate(
-        // Read as it shows: the spaces in it do not break.
-        (w) =>
-            w is Text &&
-            w.data?.replaceAll('\u00a0', ' ') == 'Bench Press 4 × 8',
+        (w) => w is ColumnNumbers && w.said == 'Bench Press, 4 sets, 8 keer',
       ),
       findsOneWidget,
     );

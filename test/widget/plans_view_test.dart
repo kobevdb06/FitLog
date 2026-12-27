@@ -12,6 +12,7 @@ import 'package:fitlog/features/dashboard/presentation/today_providers.dart';
 import 'package:fitlog/features/routines/presentation/routine_providers.dart';
 import 'package:fitlog/features/chat/domain/coach_proposal.dart';
 import 'package:fitlog/features/routines/presentation/routines_screen.dart';
+import 'package:fitlog/core/widgets/number_columns.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -239,6 +240,64 @@ void main() {
     await tester.tap(find.text('Sessie 3'));
     await tester.pump();
     expect(find.text('Lichter'), findsNothing);
+  });
+
+  testWidgets('een open sessie zet haar oefeningen in kolommen', (
+    tester,
+  ) async {
+    final ids = await runningPlan();
+    for (final (id, name) in [('ex-a', 'Bankdrukken'), ('ex-b', 'Plank')]) {
+      await db.exercisesDao.insertExercise(
+        ExercisesTableCompanion.insert(
+          id: id,
+          name: name,
+          primaryMuscle: 'borst',
+          category: 'barbell',
+          createdAt: 0,
+        ),
+      );
+    }
+    await db.routinesDao.updateRoutine(
+      ids[2],
+      const RoutineDraft(
+        name: 'Sessie 3',
+        exercises: [
+          RoutineExerciseDraft(
+            exerciseId: 'ex-a',
+            sets: [
+              // A warm-up and a drop are no sets of their own.
+              RoutineSetDraft(setType: SetType.warmup, targetReps: 12),
+              RoutineSetDraft(targetReps: 8),
+              RoutineSetDraft(targetReps: 8),
+              RoutineSetDraft(setType: SetType.drop, targetReps: 10),
+            ],
+          ),
+          RoutineExerciseDraft(
+            exerciseId: 'ex-b',
+            sets: [RoutineSetDraft(targetDurationSeconds: 60)],
+          ),
+        ],
+      ),
+    );
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pump(tester, size: const Size(360, 1600));
+    await toPlans(tester);
+    await tester.tap(find.text('Sessie 3'));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<ColumnNames>(find.byType(ColumnNames)).names, [
+      'Sets',
+      'Keer',
+      'Tijd',
+    ]);
+    final rows = tester.widgetList<ColumnNumbers>(find.byType(ColumnNumbers));
+    expect(rows.map((r) => r.values), [
+      ['2', '8', '-'],
+      ['1', '-', '01:00'],
+    ]);
+    expect(rows.first.said, 'Bankdrukken, 2 sets, 8 keer');
   });
 
   testWidgets('onder ⋮: een nieuw schema, wat dit schema is, en stoppen', (

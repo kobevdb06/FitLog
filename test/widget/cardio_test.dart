@@ -12,6 +12,7 @@ import 'package:fitlog/features/cardio/presentation/cardio_start_screen.dart';
 import 'package:fitlog/features/cardio/presentation/cardio_view.dart';
 import 'package:fitlog/features/history/presentation/history_screen.dart';
 import 'package:fitlog/routing/routes.dart';
+import 'package:fitlog/core/widgets/number_columns.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -263,10 +264,37 @@ void main() {
     await done(m, now.subtract(const Duration(days: 2)), 32, 5.2);
     await pump(tester, at: Routes.cardioMachine(m.id));
     expect(find.text('Eerdere keren'), findsOneWidget);
-    await tap(tester, find.text('5,20 km').last);
+    // The dates may lie on both sides of the first of the month.
+    final rows = tester.widgetList<ColumnNumbers>(find.byType(ColumnNumbers));
+    expect(rows.map((r) => r.values), [
+      ['5,20', '32:00', '372'],
+      ['4,80', '30:00', '372'],
+    ]);
+    expect(rows.map((r) => r.best), [0, null]);
+    expect(rows.first.said, endsWith('5,20 km, 32:00, 372 kcal, je verste'));
+    for (final (name, value) in [('Km', '4,80'), ('Tijd', '30:00')]) {
+      expect(
+        tester.getCenter(find.text(value)).dx,
+        closeTo(tester.getCenter(find.text(name)).dx, 0.5),
+      );
+    }
+    await tap(tester, find.text('5,20').last);
     expect(find.text('Je verste op de loopband'), findsOneWidget);
     expect(find.text('Gemiddeld 9,5 km/u'), findsOneWidget);
     expect(find.text('6:09'), findsOneWidget);
+  });
+
+  testWidgets('eerdere keren: één keer heeft geen verste, en het past met '
+      'grote letters', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final m = await treadmill();
+    await done(m, DateTime.now().subtract(const Duration(days: 2)), 92, 15.2);
+    await pump(tester, at: Routes.cardioMachine(m.id));
+    expect(tester.takeException(), isNull);
+    final row = tester.widget<ColumnNumbers>(find.byType(ColumnNumbers));
+    expect(row.values, ['15,20', '1:32:00', '372']);
+    expect(row.best, isNull);
   });
 
   testWidgets('geschiedenis toont een sessie tussen de workouts', (

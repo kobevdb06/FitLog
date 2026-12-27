@@ -21,6 +21,8 @@ import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../share/presentation/share_routine_screen.dart';
+import '../../../core/widgets/set_columns.dart';
+import '../../workout/presentation/set_table.dart';
 import '../domain/plan_summary.dart';
 import 'coach_folder.dart';
 import 'favourite_star.dart';
@@ -602,7 +604,18 @@ class _ExerciseRowState extends State<_ExerciseRow> {
     final note = detail.routineExercise.notes?.trim() ?? '';
     final labels = labelSets(
       detail.sets.map((s) => SetType.fromWire(s.setType)),
-    ).toList();
+    );
+    final planned = <SetValues>[
+      for (final set in detail.sets)
+        (
+          weightKg: set.targetWeightKg,
+          reps: set.targetReps,
+          durationSeconds: set.targetDurationSeconds,
+          distanceM: set.targetDistanceM,
+          rpe: null,
+        ),
+    ];
+    final columns = filledColumns(planned);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -676,72 +689,64 @@ class _ExerciseRowState extends State<_ExerciseRow> {
           child: !_open
               ? const SizedBox(width: double.infinity)
               : Padding(
-                  // Under the name, past the picture.
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md + 44 + AppSpacing.md,
+                    AppSpacing.lg,
                     0,
-                    AppSpacing.md,
+                    AppSpacing.lg,
                     AppSpacing.xs,
                   ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Table(
-                        columnWidths: const {
-                          0: IntrinsicColumnWidth(),
-                          1: FlexColumnWidth(),
-                        },
-                        defaultVerticalAlignment:
-                            TableCellVerticalAlignment.middle,
-                        children: [
-                          for (final (i, set) in detail.sets.indexed)
-                            _line(
-                              context,
-                              setName(labels[i]),
-                              formatters.setSummary(
-                                weightKg: set.targetWeightKg,
-                                reps: set.targetReps,
-                                durationSeconds: set.targetDurationSeconds,
-                                distanceM: set.targetDistanceM,
-                              ),
-                            ),
-                          if (rest != null) _line(context, 'Rust', '$rest sec'),
-                        ],
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                        onPressed: () => context.push(
-                          Routes.exerciseDetail(detail.exercise.id),
+                      if (planned.isNotEmpty) ...[
+                        SetTableHeader(
+                          columns: columns,
+                          formatters: formatters,
+                          addedWeight:
+                              ExerciseCategory.fromWire(
+                                detail.exercise.category,
+                              ) ==
+                              ExerciseCategory.bodyweight,
+                          words: false,
                         ),
-                        child: const Text('Bekijk de oefening'),
+                        for (final (i, set) in planned.indexed)
+                          PlannedSetRow(
+                            values: set,
+                            label: labels[i],
+                            columns: columns,
+                            formatters: formatters,
+                          ),
+                      ],
+                      Padding(
+                        padding: const EdgeInsets.only(left: AppSpacing.sm),
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.md,
+                          children: [
+                            if (rest != null)
+                              Text(
+                                'Rust $rest sec',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                              ),
+                              onPressed: () => context.push(
+                                Routes.exerciseDetail(detail.exercise.id),
+                              ),
+                              child: const Text('Bekijk de oefening'),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
         ),
-      ],
-    );
-  }
-
-  TableRow _line(BuildContext context, String name, String value) {
-    final theme = Theme.of(context);
-    return TableRow(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            0,
-            AppSpacing.xs + 1,
-            AppSpacing.lg,
-            AppSpacing.xs + 1,
-          ),
-          child: Text(
-            name,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        Text(value, style: theme.textTheme.titleMedium),
       ],
     );
   }

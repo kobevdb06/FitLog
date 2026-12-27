@@ -6,9 +6,9 @@
 /// make sense; this turns that into the columns on screen.
 library;
 
-import '../../../core/db/enums.dart';
-import '../../../core/formatting/formatters.dart';
-import '../../../core/widgets/numeric_keypad.dart';
+import '../db/enums.dart';
+import '../formatting/formatters.dart';
+import 'numeric_keypad.dart';
 
 /// The four numbers a set can carry, whatever it is stored in.
 ///
@@ -84,6 +84,22 @@ String columnLabel(KeypadFieldKind kind, Formatters formatters) =>
       KeypadFieldKind.distance => _capital(formatters.distanceUnitLabel),
       KeypadFieldKind.rpe => 'RPE',
     };
+
+/// What [set] shows in the column of [kind].
+String columnValue(
+  KeypadFieldKind kind,
+  SetValues set,
+  Formatters formatters,
+) => switch (kind) {
+  KeypadFieldKind.weight => formatters.weightValue(set.weightKg),
+  KeypadFieldKind.distance => formatters.distanceValue(set.distanceM),
+  KeypadFieldKind.duration => switch (set.durationSeconds) {
+    final seconds? => Formatters.duration(seconds),
+    null => '-',
+  },
+  KeypadFieldKind.reps => '${set.reps ?? '-'}',
+  KeypadFieldKind.rpe => formatters.rpeValue(set.rpe),
+};
 
 String _capital(String unit) =>
     unit.isEmpty ? unit : unit[0].toUpperCase() + unit.substring(1);

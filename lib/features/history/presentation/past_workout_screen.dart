@@ -20,7 +20,7 @@ import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/numeric_keypad.dart';
 import '../../exercises/presentation/exercise_library_screen.dart';
-import '../../workout/domain/set_columns.dart';
+import '../../../core/widgets/set_columns.dart';
 import 'history_providers.dart';
 import '../../exercises/presentation/exercise_providers.dart';
 import '../../exercises/presentation/machines.dart';

@@ -111,6 +111,9 @@ void main() {
       wrapWithContainer(container, const RecordsScreen()),
     );
     await tester.pumpAndSettle();
+    // With all kinds at once the numbers take its room (DECISIONS 391).
+    await tester.tap(find.text('Zwaarste gewicht'));
+    await tester.pumpAndSettle();
 
     expect(find.byType(ExerciseThumb), findsWidgets);
   });

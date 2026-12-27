@@ -3,7 +3,7 @@ import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/db/models.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_providers.dart';
 import 'package:fitlog/core/widgets/numeric_keypad.dart';
-import 'package:fitlog/features/workout/domain/set_columns.dart';
+import 'package:fitlog/core/widgets/set_columns.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Keeping an RPE per set, and what it is worth.

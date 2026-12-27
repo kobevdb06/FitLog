@@ -13,6 +13,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/calc/schedule.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/number_columns.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../chat/presentation/chat_providers.dart';
@@ -777,27 +778,69 @@ class _WeekBars extends StatelessWidget {
   }
 }
 
-/// `Deadlift 3 × 5, Pull-up 4 × 8, Plank 3 sets`: what a session holds,
-/// in a line.
-String sessionSummary(RoutineDetail detail) {
-  String one(RoutineExerciseDetail exercise) {
-    final working = [
-      for (final set in exercise.sets)
-        if (SetType.fromWire(set.setType).isOwnSet) set,
-    ];
-    final name = exercise.exercise.name.replaceAll(' ', ' ');
-    if (working.isEmpty) return name;
-    final reps = working.first.targetReps;
-    // Hard spaces: a line breaks between exercises, not inside "Face Pull"
-    // or "3 × 15".
-    return reps == null
-        ? '$name ${working.length} '
-              '${working.length == 1 ? 'set' : 'sets'}'
-        : '$name ${working.length} × $reps';
-  }
+/// What a session holds: every exercise on a row, with how many sets and how
+/// often, or how long.
+class _SessionTable extends StatelessWidget {
+  const _SessionTable({required this.detail});
 
-  if (detail.exercises.isEmpty) return 'Nog geen oefeningen';
-  return [for (final exercise in detail.exercises) one(exercise)].join(', ');
+  final RoutineDetail detail;
+
+  static const double _numberWidth = 44;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final rows = [
+      for (final exercise in detail.exercises)
+        (
+          name: exercise.exercise.name,
+          sets: [
+            for (final set in exercise.sets)
+              if (SetType.fromWire(set.setType).isOwnSet) set,
+          ],
+        ),
+    ];
+    final timed = rows.any(
+      (r) => r.sets.firstOrNull?.targetDurationSeconds != null,
+    );
+    final counted =
+        !timed || rows.any((r) => r.sets.firstOrNull?.targetReps != null);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ColumnNames(
+          ['Sets', if (counted) 'Keer', if (timed) 'Tijd'],
+          lead: 'Oefening',
+          numberWidth: _numberWidth,
+        ),
+        for (final (:name, :sets) in rows)
+          ColumnNumbers(
+            [
+              '${sets.length}',
+              if (counted) '${sets.firstOrNull?.targetReps ?? '-'}',
+              if (timed)
+                switch (sets.firstOrNull?.targetDurationSeconds) {
+                  final seconds? => Formatters.duration(seconds),
+                  null => '-',
+                },
+            ],
+            said: [
+              name,
+              Formatters.amount(sets.length, 'set', 'sets'),
+              if (sets.firstOrNull?.targetReps case final reps?) '$reps keer',
+              if (sets.firstOrNull?.targetDurationSeconds case final seconds?)
+                Formatters.duration(seconds),
+            ].join(', '),
+            lead: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Text(name, style: theme.textTheme.bodyMedium),
+            ),
+            numberWidth: _numberWidth,
+          ),
+      ],
+    );
+  }
 }
 
 /// A session of this week: done, the next one with Start, or an arrow. A tap
@@ -920,15 +963,12 @@ class _SessionRow extends ConsumerWidget {
                 InkWell(
                   onTap: () => context.push(Routes.routineDetail(session.id)),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.sm,
+                    // Under the name of the session, past its day.
+                    padding: EdgeInsets.only(
+                      left: scaler.scale(26) + AppSpacing.md,
+                      bottom: AppSpacing.xs,
                     ),
-                    child: Text(
-                      sessionSummary(detail),
-                      maxLines: 6,
-                      overflow: TextOverflow.ellipsis,
-                      style: muted,
-                    ),
+                    child: _SessionTable(detail: detail),
                   ),
                 ),
               const SizedBox(height: AppSpacing.sm),

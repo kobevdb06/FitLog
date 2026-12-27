@@ -20,7 +20,7 @@ import '../../deload/data/plan_deload.dart';
 import '../data/workout_notice_channel.dart';
 import '../domain/next_set.dart';
 import '../domain/pr_ramp.dart';
-import '../domain/set_columns.dart';
+import '../../../core/widgets/set_columns.dart';
 import '../domain/rest_timer.dart';
 
 part 'workout_providers.g.dart';

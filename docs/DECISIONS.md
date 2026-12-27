@@ -8766,3 +8766,18 @@ stonden niet onder elkaar, en de @ zegt niet wat hij is.
   ochtendrapport bij Health Connect, en *Aanpassen* bij een voedingsvoorstel in het
   paneel van de coach.
 - **In een zin wordt het *100 kg × 5, RPE 8***, ook bij delen.
+
+## 391. Getallen in kolommen, ook buiten de geschiedenis
+
+Zes schermen zetten getallen nog in een zin: een opengeklapte routine, de warming-up, een
+sessie van de coach, een sessie van je schema, de records en de eerdere keren op een
+cardiotoestel. Ze delen nu één rij (`number_columns.dart`), ook met 390.
+
+- **De namen staan één keer bovenaan**, en een kolom die nergens ingevuld is, staat er niet.
+- **Wie de rij hoort in plaats van ziet**, krijgt een zin: *Set 1, 82,5 kg × 8*.
+- **Records: elke oefening één keer**, met alles naast elkaar en de dag van haar nieuwste
+  record. Oefeningen zonder gewicht staan apart, zodat meters en kilo's nooit onder elkaar
+  komen (368). *Hoogste waarde* sorteert binnen elke groep op de eerste kolom.
+- **Kies je één soort**, dan zie je per oefening de dag van dat ene record.
+- **Eerdere keren cardio per maand**. Je verste afstand is groen; bij gelijke afstand de
+  eerste keer dat je zo ver kwam.

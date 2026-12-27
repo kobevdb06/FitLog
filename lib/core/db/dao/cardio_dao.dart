@@ -79,7 +79,8 @@ class CardioDetail {
       if (v.isDuring && (changes[v.id]?.isNotEmpty ?? false)) v,
   ];
 
-  List<CardioChange> _speeds() {
+  /// The speeds you set, oldest first; empty on a machine without one.
+  List<CardioChange> get speeds {
     for (final v in machine.values) {
       if (v.what == CardioRole.speed && changes[v.id] != null) {
         return changes[v.id]!;
@@ -97,9 +98,9 @@ class CardioDetail {
   }
 
   /// How far that is by its speed, until [now].
-  double? reckonedKm(DateTime now) => cardioDistance(_speeds(), elapsedAt(now));
+  double? reckonedKm(DateTime now) => cardioDistance(speeds, elapsedAt(now));
 
-  double? get speedNow => _speeds().lastOrNull?.amount;
+  double? get speedNow => speeds.lastOrNull?.amount;
 
   double? get km => resultOf(CardioRole.distance);
   double? get kcal => resultOf(CardioRole.kcal);

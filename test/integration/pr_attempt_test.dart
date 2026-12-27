@@ -111,7 +111,7 @@ void main() {
     }
 
     // Unlike an ordinary warm-up, a ladder rung rests, and longer each time.
-    expect(rests, [90, 120, 180, 240, 300]);
+    expect(rests, [90, 120, 180, 240, 0]);
   });
 
   test('a warm-up rung never sets a record, the attempt does', () async {
@@ -135,7 +135,8 @@ void main() {
       AttemptAnswer.made,
     );
     expect(attempt!.isRecord, isTrue);
-    expect(attempt.restSeconds, 300);
+    expect(attempt.rest.seconds, 0, reason: 'nothing follows');
+    expect(attempt.rest.heldSeconds, 300);
 
     final bests = await db.recordsDao.currentBests('squat');
     expect(bests[PrType.maxWeight], 120);
@@ -167,7 +168,7 @@ void main() {
     final outcome = await controller.answerAttempt(id, AttemptAnswer.missed);
 
     expect(outcome!.isRecord, isFalse);
-    expect(outcome.restSeconds, 300, reason: 'it was just as heavy');
+    expect(outcome.rest.heldSeconds, 300, reason: 'it was just as heavy');
     final exercise = await running();
     expect(exercise.sets.last.isMissed, isTrue);
     expect(exercise.sets.last.isCompleted, isFalse);
@@ -239,7 +240,7 @@ void main() {
     );
 
     // The rest of the exercise, not the five minutes of an attempt.
-    expect(result!.restSeconds, exercise.restSeconds);
+    expect(result!.rest.heldSeconds, exercise.restSeconds);
     final after = await running();
     expect(after.sets.where((s) => s.isMissed).single.id, id);
     expect((await db.recordsDao.currentBests('squat'))[PrType.maxWeight], 80);

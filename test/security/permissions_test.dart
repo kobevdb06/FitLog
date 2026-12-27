@@ -52,18 +52,28 @@ void main() {
     expect(receiver, contains('android:exported="false"'));
   });
 
-  test('the morning report and the week review do not ask for the second', () {
-    // Without the permission an exact alarm is refused; a report a few
-    // minutes late is the same report.
-    for (final path in [
-      'lib/features/morning/data/morning_alarm.dart',
-      'lib/features/review/data/week_alarm.dart',
-    ]) {
-      final source = read(path);
-      expect(source, contains('exact: false'), reason: path);
-      expect(source, isNot(contains('exact: true')), reason: path);
-    }
-  });
+  test(
+    'the morning report and the week review are on time only when allowed',
+    () {
+      // Without the permission an exact alarm is refused and there would be no
+      // report at all: they ask first, and come a little late instead
+      // (DECISIONS 388).
+      for (final path in [
+        'lib/features/morning/data/morning_alarm.dart',
+        'lib/features/review/data/week_alarm.dart',
+      ]) {
+        final source = read(path);
+        expect(
+          source,
+          contains(
+            'exact: await NotificationService.instance.canTimeExactly()',
+          ),
+          reason: path,
+        );
+        expect(source, isNot(contains('exact: true')), reason: path);
+      }
+    },
+  );
 
   test('starting a workout does not open a system page for it', () {
     // requestPermissions runs at the start of every workout; asking for

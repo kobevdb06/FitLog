@@ -234,7 +234,8 @@ void main() {
     });
     await pump(tester, const WorkoutDetailScreen(workoutId: 'w-7'));
     expect(find.text('Katrol 2:1'), findsOneWidget);
-    expect(find.text('90 kg × 12'), findsOneWidget);
+    expect(find.text('90'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
     expect(find.text('telt als 45 kg'), findsOneWidget);
     await leave(tester);
   });

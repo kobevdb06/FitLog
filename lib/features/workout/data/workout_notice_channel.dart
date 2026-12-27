@@ -77,6 +77,20 @@ class WorkoutNoticeChannel {
 
   Future<void> cancel() => _channel.invokeMethod<void>('cancel');
 
+  /// Rust voorbij at [endsAt]: Android puts it up with the set the standing
+  /// notification shows by then, or else [exerciseName].
+  Future<void> scheduleRest({
+    required DateTime endsAt,
+    required String exerciseName,
+    required bool withSound,
+  }) => _channel.invokeMethod<void>('rest', {
+    'endsAt': endsAt.millisecondsSinceEpoch,
+    'exercise': exerciseName,
+    'sound': withSound,
+  });
+
+  Future<void> cancelRest() => _channel.invokeMethod<void>('restCancel');
+
   /// Whether Android lets the workout be a live notification; null before
   /// Android 16, which has no such switch.
   Future<bool?> canPromote() => _channel.invokeMethod<bool>('canPromote');

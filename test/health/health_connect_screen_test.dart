@@ -410,18 +410,18 @@ void main() {
         find.text('Aan- en uitzetten en het uur kiezen doe je bij Meldingen.'),
         findsOneWidget,
       );
-      expect(find.text('Elke ochtend een rapport'), findsNothing);
+      expect(find.byType(SwitchListTile), findsNothing);
     });
 
     testWidgets('de schakelaar zet het aan, standaard om zeven uur', (
       tester,
     ) async {
       await pumpMeldingen(tester);
-      await scrollTo(tester, find.text('Elke ochtend een rapport'));
-      expect(find.text('Om 07:00'), findsOneWidget);
+      await scrollTo(tester, find.text('Ochtendrapport'));
 
-      await tester.tap(find.text('Elke ochtend een rapport'));
+      await tester.tap(find.text('Ochtendrapport'));
       await tester.pumpAndSettle();
+      expect(find.text('07:00'), findsOneWidget);
 
       final settings = await db.settingsDao.getSettings();
       expect(settings.morningReportEnabled, isTrue);

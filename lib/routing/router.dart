@@ -519,6 +519,22 @@ GoRouter router(Ref ref) {
         ],
       ),
 
+      GoRoute(
+        path: '/training/:id',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => appPage(
+          state,
+          WorkoutDetailScreen(workoutId: state.pathParameters['id']!),
+        ),
+      ),
+
+      GoRoute(
+        path: Routes.notificationSettings,
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) =>
+            appPage(state, const NotificationSettingsScreen()),
+      ),
+
       // --- The four tabs -------------------------------------------------
       StatefulShellRoute(
         builder: (context, state, shell) => AppShell(shell: shell),

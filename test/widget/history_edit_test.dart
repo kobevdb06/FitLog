@@ -109,7 +109,8 @@ void main() {
     await tester.tap(find.text('01:00'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tijd'), findsOneWidget);
+    // The name of the column, and the question on the pad.
+    expect(find.text('Tijd'), findsNWidgets(2));
     expect(find.text('Gewicht'), findsNothing);
     expect(find.text('Reps'), findsNothing);
   });

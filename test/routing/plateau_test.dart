@@ -7,8 +7,12 @@ import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/features/chat/presentation/coach_screen.dart';
 import 'package:fitlog/core/widgets/charts.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_detail_screen.dart';
+import 'package:fitlog/features/health/presentation/health_connect_screen.dart';
+import 'package:fitlog/features/history/presentation/past_workout_screen.dart';
+import 'package:fitlog/features/history/presentation/workout_detail_screen.dart';
 import 'package:fitlog/features/progress/presentation/plateau_card.dart';
 import 'package:fitlog/features/progress/presentation/progress_screen.dart';
+import 'package:fitlog/features/settings/presentation/notification_settings_screen.dart';
 import 'package:fitlog/routing/routes.dart';
 import 'package:fitlog/routing/router.dart';
 import 'package:flutter/material.dart';
@@ -207,6 +211,85 @@ void main() {
     expect(find.text('Nog niet hersteld'), findsOneWidget);
     // Zonder sleutel geen coach om iets te vragen.
     expect(find.text('Vraag de coach'), findsNothing);
+  });
+
+  testWidgets('een dag in de geschiedenis opent die training, en weer verder', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Voortgang').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bench Press').first);
+    await tester.pumpAndSettle();
+
+    // The page of the exercise lies over the tabs, and the training belongs
+    // to one: pushed on top as such it left a red screen (DECISIONS 390).
+    await tester.tap(find.text('Geschiedenis').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.chevron_right).first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(WorkoutDetailScreen), findsOneWidget);
+
+    // Verbeteren, en van daar terug naar een oefening, kan er ook.
+    await tester.tap(find.byType(PopupMenuButton<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bewerken'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PastWorkoutScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bench Press').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(ExerciseDetailScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkoutDetailScreen), findsNothing);
+    expect(find.byType(ExerciseDetailScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // The streams of the pages that were left close a moment later.
+    await tester.pumpWidget(const SizedBox());
+    container!.dispose();
+    container = null;
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('van Health Connect naar het ochtendrapport bij Meldingen', (
+    tester,
+  ) async {
+    // Zonder toestel blijft er een wachtkringetje draaien.
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await pumpApp(tester);
+    container!.read(routerProvider).push(Routes.healthConnect);
+    await settle();
+    final report = find.widgetWithText(ListTile, 'Ochtendrapport');
+    await tester.scrollUntilVisible(
+      report,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(HealthConnectScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(report);
+    await settle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(NotificationSettingsScreen), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    container!.dispose();
+    container = null;
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('een hoofdoefening opent haar grafieken', (tester) async {

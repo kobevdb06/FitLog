@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'core/app/app_controller.dart';
 import 'core/app/app_state.dart';
@@ -16,6 +17,7 @@ import 'core/util/notification_service.dart';
 import 'core/widgets/field_focus.dart';
 import 'features/backup/data/auto_backup.dart';
 import 'features/backup/presentation/backup_providers.dart';
+import 'features/cardio/presentation/cardio_notice.dart';
 import 'features/chat/presentation/coach_session.dart';
 import 'features/dashboard/presentation/today_providers.dart';
 import 'features/health/presentation/health_providers.dart';
@@ -25,6 +27,7 @@ import 'features/morning/presentation/morning_providers.dart';
 import 'features/nutrition/presentation/day_plan_providers.dart';
 import 'features/prompts/data/prompt_alarm.dart';
 import 'features/prompts/presentation/prompt_notify.dart';
+import 'features/prompts/presentation/prompt_providers.dart';
 import 'features/readiness/presentation/check_providers.dart';
 import 'features/review/data/week_alarm.dart';
 import 'features/review/presentation/review_providers.dart';
@@ -77,6 +80,8 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
   @override
   void initState() {
     super.initState();
+    _router = ref.read(routerProvider);
+    _router.routerDelegate.addListener(_readNotifications);
     _scheduleDayTurn();
     WidgetsBinding.instance.addObserver(this);
 
@@ -152,6 +157,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
   void dispose() {
     _autoBackup?.cancel();
     _dayTurn?.cancel();
+    _router.routerDelegate.removeListener(_readNotifications);
     WidgetsBinding.instance.removeObserver(this);
     IsolateNameServer.removePortNameMapping(kMorningPortName);
     _morningPort.close();
@@ -212,6 +218,49 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     );
   }
 
+  late final GoRouter _router;
+  String? _readAt;
+
+  /// Whether alarms went to the second when they were last set.
+  bool? _exact;
+
+  /// Meldingen op tijd may have been switched in Android's settings: the
+  /// alarms that stand were set the old way.
+  Future<void> _syncExact() async {
+    final exact = await NotificationService.instance.canTimeExactly();
+    final before = _exact;
+    _exact = exact;
+    if (before == null || before == exact) return;
+    if (!mounted || ref.read(appControllerProvider) is! AppReady) return;
+    unawaited(ref.read(morningControllerProvider.notifier).syncAlarm());
+    unawaited(ref.read(weekNotifyProvider).syncAlarm());
+    _syncPrompts();
+  }
+
+  /// The page you look at now says what its notification said: that one goes.
+  void _readNotifications() {
+    final path = openPath(_router);
+    if (path == _readAt) return;
+    _readAt = path;
+    final id = switch (path) {
+      Routes.muscleRecovery => NotificationService.morningNotificationId,
+      Routes.weekReview => NotificationService.weekNotificationId,
+      Routes.monthReview => NotificationService.promptNotificationId(
+        CoachMoment.month.index,
+      ),
+      Routes.yearReview => NotificationService.promptNotificationId(
+        CoachMoment.year.index,
+      ),
+      _ => null,
+    };
+    if (id != null) unawaited(NotificationService.instance.dismiss(id));
+  }
+
+  void _syncPrompts() {
+    if (!mounted || ref.read(appControllerProvider) is! AppReady) return;
+    unawaited(ref.read(promptNotifyProvider).syncAlarm());
+  }
+
   void _openFromNotification(String payload) {
     if (payload == NotificationService.morningPayload) {
       _pendingRoute = Routes.muscleRecovery;
@@ -259,7 +308,9 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
         // The way of a home-screen shortcut: it waits for the unlock, and a
         // workout that already runs is opened instead.
         ref.read(pendingQuickStartProvider.notifier).request(routineId);
-      case ResumeWorkout() || OpenTrain():
+      case OpenCardio():
+        _openFromNotification(NotificationService.cardioPayload);
+      case ResumeWorkout() || OpenTrain() || StopCardio():
         _pendingWidget = target;
         _openPendingRoute();
     }
@@ -275,12 +326,23 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     await openWorkoutFromOutside(ref.read(routerProvider));
   }
 
+  /// Stop in the notification: paused until it is saved, as in FitLog itself.
+  Future<void> _stopCardio() async {
+    final dao = ref.read(databaseProvider).cardioDao;
+    final running = await dao.runningRow();
+    if (running == null) return;
+    await dao.pause(running.id);
+    if (mounted) openCardioEnd(ref.read(routerProvider));
+  }
+
   void _openPendingRoute() {
     if (ref.read(appControllerProvider) is! AppReady) return;
     if (_pendingWidget case final target?) {
       _pendingWidget = null;
       if (target is ResumeWorkout) {
         unawaited(_resumeWorkout());
+      } else if (target is StopCardio) {
+        unawaited(_stopCardio());
       } else {
         // Not over a page that is open: it may be a routine half filled in.
         final router = ref.read(routerProvider);
@@ -295,7 +357,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     final route = _pendingRoute;
     if (route == null) return;
     _pendingRoute = null;
-    ref.read(routerProvider).push(route);
+    openFromNotification(ref.read(routerProvider), route);
   }
 
   /// Right after the database opens: the alarm where the setting says, this
@@ -315,6 +377,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
       unawaited(prompts.syncAlarm().then((_) => prompts.catchUp()));
       _syncSupplements();
       _syncNutrition();
+      unawaited(_syncExact());
       _openPendingRoute();
       _scheduleAutoBackup();
     });
@@ -355,6 +418,10 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
         controller.onResumed();
         // A new day since you left: today's card and this week's numbers.
         _turnDay();
+        unawaited(_syncExact());
+        // Something may have come for the page that is still open.
+        _readAt = null;
+        _readNotifications();
         // In sight again: the app says when a rest is over (DECISIONS 285).
         unawaited(ref.read(restTimerProvider.notifier).foreground());
         // Away for a while: the coach starts afresh.
@@ -468,14 +535,26 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
       });
       // Listened to, not read: a provider nobody listens to is paused, and
       // with it the listeners that let it follow the workout while the app
-      // is out of sight.
+      // is out of sight. Here and not in the tabs: those are paused as well
+      // once a page lies over them.
       ref.listen(workoutLiveUpdateProvider, (_, _) {});
+      ref.listen(cardioNoticeProvider, (_, _) {});
       ref.listen(todayWidgetSyncProvider, (_, _) {});
       // A setting, the day, or today's first or last entry changed: the
       // reminder to log is planned anew (DECISIONS 333).
       ref.listen(nutritionReminderKeyProvider, (previous, next) {
         if (previous != null && previous != next) _syncNutrition();
       });
+      // Trained, or a coach to ask at last: when the nudge comes is counted
+      // anew (DECISIONS 387).
+      ref.listen(
+        lastFinishedWorkoutProvider.select((w) => w.value?.id),
+        (_, _) => _syncPrompts(),
+      );
+      ref.listen(
+        settingsProvider.select((s) => s.value?.anthropicApiKey != null),
+        (_, _) => _syncPrompts(),
+      );
       _syncQuickStart();
     }
     _handleQuickStart();

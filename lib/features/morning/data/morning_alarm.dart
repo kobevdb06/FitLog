@@ -59,8 +59,8 @@ class MorningSchedule {
   }
 }
 
-/// Android's AlarmManager, exact and allowed while the phone dozes: a
-/// report at "around seven" is not what was asked for.
+/// Android's AlarmManager, allowed while the phone dozes, and exact once you
+/// allowed that under Meldingen op tijd.
 class AndroidMorningAlarm implements MorningAlarm {
   const AndroidMorningAlarm();
 
@@ -85,10 +85,8 @@ class AndroidMorningAlarm implements MorningAlarm {
       at,
       id,
       morningAlarm,
-      // Not to the second: a report a few minutes after the hour is the same
-      // report, and an exact alarm needs a permission this app keeps for the
-      // rest timer.
-      exact: false,
+      // Asked for without the permission, the plugin sets no alarm at all.
+      exact: await NotificationService.instance.canTimeExactly(),
       wakeup: true,
       allowWhileIdle: true,
       rescheduleOnReboot: true,

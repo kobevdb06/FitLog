@@ -61,6 +61,20 @@ List<KeypadFieldKind> setColumnsFor(
   ];
 }
 
+/// The columns to look back on [sets] with: only those with a number in them.
+/// There is nothing to fill in there, so an empty one says nothing.
+List<KeypadFieldKind> filledColumns(Iterable<SetValues> sets) {
+  final rows = sets.toList(growable: false);
+  final columns = [
+    if (rows.any((s) => s.weightKg != null)) KeypadFieldKind.weight,
+    if (rows.any((s) => s.distanceM != null)) KeypadFieldKind.distance,
+    if (rows.any((s) => s.durationSeconds != null)) KeypadFieldKind.duration,
+    if (rows.any((s) => s.reps != null)) KeypadFieldKind.reps,
+    if (rows.any((s) => s.rpe != null)) KeypadFieldKind.rpe,
+  ];
+  return columns.isEmpty ? [KeypadFieldKind.reps] : columns;
+}
+
 /// What the header of a value column says.
 String columnLabel(KeypadFieldKind kind, Formatters formatters) =>
     switch (kind) {

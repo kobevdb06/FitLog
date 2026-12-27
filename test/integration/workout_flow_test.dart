@@ -138,8 +138,10 @@ void main() {
 
     final benchWorking = await controller.completeSet(setId: benchSets[1].id);
     expect(benchWorking!.records, hasLength(4));
-    // No explicit rest was set for this exercise, so it uses the default.
-    expect(benchWorking.restSeconds, 90);
+    // The last set: no rest. Had there been another, it would have been the
+    // default, as no explicit rest was set for this exercise.
+    expect(benchWorking.restSeconds, 0);
+    expect(benchWorking.rest.heldSeconds, 90);
 
     // --- 4. Finish ----------------------------------------------------------
     await controller.finish(workoutId, discardPending: false, notes: 'Goed');

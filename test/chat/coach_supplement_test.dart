@@ -405,7 +405,10 @@ void main() {
 
 class _Quiet implements SupplementNotices {
   @override
-  Future<void> cancelPlanned({bool Function(int id)? settled}) async {}
+  Future<void> cancelPlanned({
+    bool Function(int id)? settled,
+    bool Function(int id)? keepSnoozed,
+  }) async {}
 
   @override
   Future<void> plan(PlannedReminder reminder, {required bool pin}) async {}

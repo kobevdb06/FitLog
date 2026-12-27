@@ -32,7 +32,10 @@ class PromptNotify {
   /// change: an update, a force stop or a restore can all leave it missing.
   Future<void> syncAlarm({DateTime? now}) async {
     try {
-      final times = await PromptTimes.load(ref.read(databaseProvider));
+      final times = await PromptTimes.load(
+        ref.read(databaseProvider),
+        now: now,
+      );
       await ref.read(promptScheduleProvider).apply(times, now: now);
     } on Object {
       // Opening the app must never fail on an alarm; the next unlock tries

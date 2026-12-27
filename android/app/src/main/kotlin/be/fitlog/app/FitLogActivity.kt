@@ -104,6 +104,9 @@ class FitLogActivity : FlutterFragmentActivity() {
         val workout = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "be.fitlog.app/workout")
         workout.setMethodCallHandler(::onWorkoutCall)
         WorkoutLiveNotice.dart = workout
+        val cardio = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "be.fitlog.app/cardio")
+        cardio.setMethodCallHandler(::onCardioCall)
+        CardioNotice.dart = cardio
         val supplements =
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "be.fitlog.app/supplements")
         supplements.setMethodCallHandler(::onSupplementsCall)
@@ -161,6 +164,7 @@ class FitLogActivity : FlutterFragmentActivity() {
         // The engine goes with this window; a tap in the notification then has
         // nothing to write to, and says so.
         WorkoutLiveNotice.dart = null
+        CardioNotice.dart = null
         widgetsChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
@@ -184,6 +188,39 @@ class FitLogActivity : FlutterFragmentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        inSight = true
+    }
+
+    override fun onPause() {
+        inSight = false
+        super.onPause()
+    }
+
+    companion object {
+        /** Whether you are looking at FitLog: it then says itself what a
+         *  notification says otherwise. */
+        @Volatile
+        var inSight = false
+            private set
+    }
+
+    /** The notification of a cardio session, laid out by [CardioNotice]. */
+    private fun onCardioCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "show" -> {
+                CardioNotice.show(applicationContext, call.arguments as String)
+                result.success(null)
+            }
+            "cancel" -> {
+                CardioNotice.cancel(applicationContext)
+                result.success(null)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
     /** The workout notification, laid out by [WorkoutLiveNotice]. */
     private fun onWorkoutCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -200,6 +237,19 @@ class FitLogActivity : FlutterFragmentActivity() {
                 WorkoutLiveNotice.cancel(applicationContext)
                 result.success(null)
             }
+            "rest" -> {
+                RestOverNotice.schedule(
+                    applicationContext,
+                    endsAt = call.argument<Number>("endsAt")!!.toLong(),
+                    exercise = call.argument<String>("exercise")!!,
+                    sound = call.argument<Boolean>("sound") != false,
+                )
+                result.success(null)
+            }
+            "restCancel" -> {
+                RestOverNotice.cancel(applicationContext)
+                result.success(null)
+            }
             "panelEvent" -> {
                 WorkoutPanelActivity.event(call.arguments)
                 result.success(null)
@@ -214,6 +264,13 @@ class FitLogActivity : FlutterFragmentActivity() {
             )
             "openPromote" -> {
                 openPromoteSettings()
+                result.success(null)
+            }
+            "openNotifications" -> {
+                startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+                )
                 result.success(null)
             }
             else -> result.notImplemented()

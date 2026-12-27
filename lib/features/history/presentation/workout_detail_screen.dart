@@ -8,11 +8,9 @@ import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
-import '../../../core/widgets/drop_line.dart';
 import '../../../core/widgets/exercise_avatar.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
@@ -24,6 +22,7 @@ import '../../exercises/presentation/machines.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
 import '../../workout/domain/set_columns.dart';
 import '../../workout/presentation/pr_attempt_card.dart';
+import '../../workout/presentation/set_table.dart';
 import '../../workout/presentation/workout_providers.dart';
 import 'history_providers.dart';
 import 'history_screen.dart';
@@ -266,6 +265,7 @@ class _ExerciseBlock extends ConsumerWidget {
     final actions = ref.read(historyActionsProvider);
 
     final labels = labelsOf(detail.sets);
+    final columns = filledColumns(detail.sets.map(setValues));
     final notes = detail.workoutExercise.notes?.trim() ?? '';
 
     return Padding(
@@ -328,10 +328,25 @@ class _ExerciseBlock extends ConsumerWidget {
                   ),
                 ),
               ),
+            if (detail.sets.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sm,
+                  AppSpacing.xs,
+                  AppSpacing.lg,
+                  2,
+                ),
+                child: SetTableHeader(
+                  columns: columns,
+                  formatters: formatters,
+                  addedWeight: detail.category == ExerciseCategory.bodyweight,
+                ),
+              ),
             for (var i = 0; i < detail.sets.length; i++)
               _EditableSetRow(
                 row: detail.sets[i],
                 label: labels[i],
+                columns: columns,
                 formatters: formatters,
                 isRecord: recordSetIds.contains(detail.sets[i].id),
                 onEdit: () => detail.sets[i].isAttempt
@@ -513,6 +528,7 @@ class _EditableSetRow extends StatelessWidget {
   const _EditableSetRow({
     required this.row,
     required this.label,
+    required this.columns,
     required this.formatters,
     required this.isRecord,
     required this.onEdit,
@@ -521,123 +537,33 @@ class _EditableSetRow extends StatelessWidget {
 
   final WorkoutSetRow row;
   final SetLabel label;
+  final List<KeypadFieldKind> columns;
   final Formatters formatters;
   final bool isRecord;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final better = AppColors.successOf(context);
-
-    return Semantics(
-      button: true,
-      label: setName(label),
-      child: InkWell(
-        onTap: onEdit,
-        onLongPress: onDelete,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.xs,
-            ),
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: SizedBox(
-                    width: MediaQuery.textScalerOf(context).scale(30),
-                    child: label.isDrop
-                        ? SizedBox(
-                            height: AppSpacing.minTouch,
-                            child: DropLine(
-                              first: label.dropIndex == 0,
-                              rowHeight: AppSpacing.minTouch,
-                              stem: 5,
-                            ),
-                          )
-                        : label.isAttempt
-                        ? Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Icon(
-                              Icons.emoji_events_outlined,
-                              size: 18,
-                              color: muted,
-                            ),
-                          )
-                        : Text(
-                            label.text,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: muted,
-                            ),
-                          ),
-                  ),
-                ),
-                if (label.isDrop)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6, right: 8),
-                    child: Text(
-                      'Drop',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: AppColors.accentOf(context),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                Expanded(
-                  child: Text(
-                    label.isAttempt && row.weightKg != null
-                        ? formatters.weight(row.weightKg)
-                        : formatters.setSummary(
-                            weightKg: row.weightKg,
-                            reps: row.reps,
-                            durationSeconds: row.durationSeconds,
-                            distanceM: row.distanceM,
-                            rpe: row.rpe,
-                          ),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: isRecord
-                          ? better
-                          : row.isDone
-                          ? null
-                          : muted,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-                if (isRecord)
-                  Text(
-                    'Record',
-                    style: theme.textTheme.bodySmall?.copyWith(color: better),
-                  )
-                else if (label.isAttempt && row.isDone)
-                  Text(
-                    row.attemptAnswer.label,
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  )
-                else if (!row.isCompleted)
-                  Text(
-                    row.isSkipped
-                        ? 'Overgeslagen'
-                        : label.isAttempt
-                        ? 'Niet gedaan'
-                        : 'Niet afgevinkt',
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  )
-                else if (formatters.pulley != 1 && row.weightKg != null)
-                  Text(
-                    'telt als ${formatters.onPulley(1).weight(row.weightKg)}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  ),
-              ],
-            ),
-          ),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: InkWell(
+      onTap: onEdit,
+      onLongPress: onDelete,
+      child: Padding(
+        padding: const EdgeInsets.only(
+          left: AppSpacing.sm,
+          right: AppSpacing.lg,
+        ),
+        child: SetTableRow(
+          row: row,
+          label: label,
+          columns: columns,
+          formatters: formatters,
+          height: AppSpacing.minTouch,
+          isRecord: isRecord,
+          showPulled: true,
         ),
       ),
-    );
-  }
+    ),
+  );
 }

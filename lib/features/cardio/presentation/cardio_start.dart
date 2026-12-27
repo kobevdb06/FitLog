@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/cardio.dart';
 import '../../../core/db/dao/cardio_dao.dart';
+import '../../../core/util/notification_service.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../routing/routes.dart';
 
@@ -50,6 +53,8 @@ Future<void> startCardio(
       }
       return;
     }
+    // As at the start of a workout: without it Android shows nothing of it.
+    unawaited(NotificationService.instance.ensurePermission());
     await db.cardioDao.start(
       machineId: machineId,
       goal: goal,

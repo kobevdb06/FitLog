@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Which part of FitLog a tap on a home screen widget asked for. The words
-/// are the ones the widgets put on their taps (`HomeWidgets.kt`).
+/// Which part of FitLog a tap on a home screen widget, or on one of FitLog's
+/// own notifications, asked for. The words are the ones they put on their taps
+/// (`HomeWidgets.kt`).
 sealed class WidgetTarget {
   const WidgetTarget();
 
@@ -10,6 +11,8 @@ sealed class WidgetTarget {
     'supplements' => const OpenSupplements(),
     'resume' => const ResumeWorkout(),
     'train' => const OpenTrain(),
+    'cardio' => const OpenCardio(),
+    'cardio-stop' => const StopCardio(),
     final String t when t.startsWith(startPrefix) && t.length > 6 =>
       StartRoutine(t.substring(startPrefix.length)),
     _ => null,
@@ -29,6 +32,16 @@ class ResumeWorkout extends WidgetTarget {
 
 class OpenTrain extends WidgetTarget {
   const OpenTrain();
+}
+
+/// To the cardio session that is running.
+class OpenCardio extends WidgetTarget {
+  const OpenCardio();
+}
+
+/// Stop, in its notification: what the machine said is asked in FitLog.
+class StopCardio extends WidgetTarget {
+  const StopCardio();
 }
 
 class StartRoutine extends WidgetTarget {

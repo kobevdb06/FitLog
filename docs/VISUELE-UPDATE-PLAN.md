@@ -12,8 +12,8 @@ meldingen. Nog niet vastgelegd in een versie. Zie *Ronde 6*.
 
 ## Begin hier (nieuwe sessie)
 
-1. Dit plan is gebouwd tot en met ronde 13, de animaties (na versie 1.83.1). Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* en
-   *Ronde 6* staat wat er anders werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 379.
+1. Dit plan is gebouwd tot en met ronde 15, de meldingen (na versie 1.85.0). Bij elke stap in *Bouwvolgorde* en onderaan *Ronde 5* en
+   *Ronde 6* staat wat er anders werd dan getekend; de beslissingen staan in `docs/DECISIONS.md`, tot en met 389.
 2. Wil de eigenaar iets veranderen, pas het dan aan in de app en noteer het bij die stap.
 3. Terug naar het uiterlijk van voor de update: commit `082eccb`.
 
@@ -720,3 +720,50 @@ Ronde 14 is gebouwd (DECISIONS 382 tot 384, schema 77). Verschillen met de teken
 - Een gewone waarde kan je hernoemen, maar haar eenheid ligt vast: de app rekent ermee.
 - Afstand staat altijd in km, ook als je in de instellingen mi koos: je leest over wat het toestel toont.
 - Je sessies staan ook in *Geschiedenis*, tussen je workouts.
+
+## Ronde 15
+
+*(27 december 2026: getekend en gebouwd, na versie 1.85.0.)* De meldingen buiten de app. Android tekent de balk; van FitLog zijn de
+woorden, de knoppen en de voortgang.
+
+De tekeningen staan in `docs/ontwerp/ronde15/` (143 tot 151, donker en licht) en op het canvas, pagina `ronde15`. Opnieuw tekenen:
+`docs/ontwerp/bron/export15.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 143 | Rust voorbij | De set die volgt, en *Klaar* |
+| 144 | Daarna | Alleen de lopende training blijft staan |
+| 145 | De laatste set | Geen rust meer |
+| 146 | Cardio, tijd als doel | De balk, het uur waarop je klaar bent, *Pauze* en *Stop* |
+| 147 | Cardio, afstand als doel | Hetzelfde, gerekend met je snelheid |
+| 148 | Cardio, pauze | De tijd staat stil |
+| 149 | Doel gehaald | Een seintje |
+| 150 | Instellingen, Meldingen | Alles op één plek |
+| 151 | Meldingen staan uit | Een kaart met *Aanzetten* |
+
+De beslissingen staan in `docs/DECISIONS.md`, 385 tot 389. Anders dan getekend: bij *Ochtendrapport* staat het uur eronder als het
+aan is, om het te kunnen kiezen.
+
+## Ronde 16
+
+*(27 december 2026: getekend en gebouwd.)* De tab *Geschiedenis* van een oefening. Daar stond elke set als een zin in een kaart
+(*82,5 kg × 9 @8*): de getallen staan niet onder elkaar en de @ zegt niet wat hij is.
+
+De tekeningen staan in `docs/ontwerp/ronde16/` (152 tot 156, donker en licht) en op het canvas, pagina `ronde16`. Opnieuw tekenen:
+`docs/ontwerp/bron/export16.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 152 | De lijst | Dagen per maand, met de kolommen van de training: *Set*, *Kg*, *Keer*, *RPE* |
+| 153 | Alles erop | Opwarmsets grijs, tot falen, een drop aan de set erboven, een PR-poging, het toestel en je notitie |
+| 154 | Geen RPE | Een kolom die nergens ingevuld is, staat er niet |
+| 155 | Op tijd | Alleen *Tijd*; bij afstand komt *Afstand* erbij |
+| 156 | Een oude training | Dezelfde kolommen in de training zelf |
+
+- De namen van de kolommen staan één keer, onder de tabs, en blijven staan bij het scrollen.
+- Een tik op een dag opent die training.
+- Het record is groen, met het woord erbij.
+- De @ verdwijnt overal. Waar een set in een zin staat (delen, het weekoverzicht) wordt het *100 kg × 5, RPE 8*.
+
+De beslissing staat in `docs/DECISIONS.md`, 390. Anders dan getekend: in een oude training staan de kolomnamen in elke kaart, want
+een plank en een bankdruk hebben andere kolommen, en de rijen zijn er hoger omdat je erop tikt om ze te verbeteren.

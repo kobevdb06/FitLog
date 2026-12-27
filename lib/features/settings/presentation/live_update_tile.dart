@@ -56,7 +56,7 @@ LiveUpdateSettings liveUpdateSettings(Ref ref) => Platform.isAndroid
 Future<bool?> liveUpdatesAllowed(Ref ref) =>
     ref.watch(liveUpdateSettingsProvider).allowed();
 
-/// Workout in het eiland: whether Android lets the running workout into the
+/// Training in het eiland: whether Android lets the running workout into the
 /// status bar and the island, and the way to its switch.
 ///
 /// A OnePlus has it off for an app until you switch it on, and nothing asks:
@@ -100,10 +100,10 @@ class _LiveUpdateTileState extends ConsumerState<LiveUpdateTile>
       leading: Icon(
         allowed ? Icons.notifications_active : Icons.notifications_none,
       ),
-      title: const Text('Workout in het eiland'),
+      title: const Text('Training in het eiland'),
       subtitle: Text(
         allowed
-            ? 'Aan: je workout staat bovenaan, met wat je moet tillen.'
+            ? 'Aan: je training of cardio staat bovenaan.'
             : 'Uit. Tik om het aan te zetten bij Android.',
       ),
       trailing: const Icon(Icons.chevron_right),

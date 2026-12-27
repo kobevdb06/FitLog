@@ -451,7 +451,7 @@ final class RestTimerProvider
   }
 }
 
-String _$restTimerHash() => r'3cd4bd1d3b5e41ee6ec850f473809369eb4d54a8';
+String _$restTimerHash() => r'5edf85ad1cc916366896c5c73b14ccded1dd882e';
 
 /// Drives the rest timer. Kept alive so it survives navigation between the
 /// workout screen and the full screen countdown.

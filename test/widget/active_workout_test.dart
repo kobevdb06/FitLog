@@ -227,11 +227,16 @@ void main() {
   testWidgets('checking a set off writes it and starts the rest timer', (
     tester,
   ) async {
+    // One more to come: after the last set there is no rest (DECISIONS 385).
+    final exercise = (await db.workoutsDao.getWorkoutDetail(workoutId))!
+        .exercises
+        .single;
+    await db.workoutsDao.addSet(exercise.workoutExercise.id);
     final container = await pumpScreen(tester);
 
     expect(container.read(restTimerProvider).isActive, isFalse);
 
-    await tester.tap(find.bySemanticsLabel('Set afvinken'));
+    await tester.tap(find.bySemanticsLabel('Set afvinken').first);
     await settle(tester);
 
     final stored = await db.workoutsDao.getSet(setId);

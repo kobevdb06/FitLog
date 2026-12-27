@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/db/database.dart';
+import 'package:fitlog/core/util/notification_service.dart';
 import 'package:fitlog/core/util/supplement_ticks.dart';
 import 'package:fitlog/features/supplements/data/supplement_reminders.dart';
 import 'package:fitlog/features/supplements/data/supplement_widget.dart';
@@ -60,6 +61,58 @@ void main() {
       (await db.supplementsDao.moments())
           .firstWhere((m) => m.supplementId == id)
           .id;
+
+  group('Over 30 min', () {
+    test('outlasts opening FitLog, until the dose is taken', () async {
+      final id = await creatine();
+      final notice = NotificationService.supplementNotificationId(
+        DateTime(2026, 11, 30),
+        480,
+      );
+      // Past its hour: it was put off to half past.
+      now = DateTime(2026, 11, 30, 8, 10);
+      await reminders().sync();
+      expect(notices.lastKeep!(notice), isTrue);
+
+      await db.supplementsDao.take(
+        supplementId: id,
+        momentId: await momentOf(id),
+        day: 20261130,
+        amount: 5,
+        at: now,
+      );
+      await reminders().sync();
+      expect(notices.lastKeep!(notice), isFalse);
+    });
+
+    test('goes when the reminders are switched off', () async {
+      await creatine();
+      await db.settingsDao.updateSettings(
+        const AppSettingsTableCompanion(supplementReminders: Value(false)),
+      );
+      now = DateTime(2026, 11, 30, 8, 10);
+      await reminders().sync();
+      expect(
+        notices.lastKeep!(
+          NotificationService.supplementNotificationId(
+            DateTime(2026, 11, 30),
+            480,
+          ),
+        ),
+        isFalse,
+      );
+    });
+
+    test('the mark is on the first line, once, and leaves the words', () {
+      const payload = 'supplements:20261130:480:1\nTitel\nTekst';
+      expect(NotificationService.isSnoozed(payload), isFalse);
+      final later = NotificationService.snoozed(payload);
+      expect(NotificationService.isSnoozed(later), isTrue);
+      expect(NotificationService.snoozed(later), later);
+      expect(later.split('\n').skip(1), ['Titel', 'Tekst']);
+      expect(later.split('\n').first.split(':')[3], '1');
+    });
+  });
 
   group('the logbook', () {
     test('a dose taken comes off the stock, and back when undone', () async {
@@ -330,11 +383,16 @@ class _Notices implements SupplementNotices {
   final warned = <String>[];
   var cancels = 0;
   bool Function(int id)? lastSettled;
+  bool Function(int id)? lastKeep;
 
   @override
-  Future<void> cancelPlanned({bool Function(int id)? settled}) async {
+  Future<void> cancelPlanned({
+    bool Function(int id)? settled,
+    bool Function(int id)? keepSnoozed,
+  }) async {
     cancels++;
     lastSettled = settled;
+    lastKeep = keepSnoozed;
     planned.clear();
     pins.clear();
   }

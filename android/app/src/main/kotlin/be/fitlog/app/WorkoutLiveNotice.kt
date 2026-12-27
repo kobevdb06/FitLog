@@ -41,7 +41,7 @@ object WorkoutLiveNotice {
     /** How long "Set 3 van 4 afgevinkt" stays before the next set comes. */
     private const val CONFIRM_MS = 1200L
 
-    private val ACCENT = Color.parseColor("#3D7DFF")
+    val ACCENT = Color.parseColor("#3D7DFF")
     private val DONE = Color.parseColor("#1F9D55")
     private val SKIPPED = Color.parseColor("#7A808A")
 
@@ -50,7 +50,8 @@ object WorkoutLiveNotice {
     var dart: MethodChannel? = null
 
     /** The last notice Dart sent, kept to redraw it without asking again. */
-    private var latest: Map<*, *>? = null
+    var latest: Map<*, *>? = null
+        private set
 
     /** Until when a confirmation stays up; a newer notice waits for it. */
     private var holdUntil = 0L
@@ -60,6 +61,7 @@ object WorkoutLiveNotice {
 
     fun show(context: Context, notice: Map<*, *>) {
         latest = notice
+        RestOverNotice.follow(context, notice)
         val wait = holdUntil - SystemClock.uptimeMillis()
         if (wait > 0) {
             later(context, wait)
@@ -184,10 +186,10 @@ object WorkoutLiveNotice {
     }
 
     /** The parts that are there, with a dot between them. */
-    private fun line(vararg parts: Any?): String =
+    fun line(vararg parts: Any?): String =
         parts.mapNotNull { (it as? String)?.takeIf(String::isNotBlank) }.joinToString(" · ")
 
-    private fun base(context: Context): Notification.Builder {
+    fun base(context: Context): Notification.Builder {
         channel(context)
         return Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_fitlog)
@@ -230,23 +232,10 @@ object WorkoutLiveNotice {
         }
     }
 
-    /**
-     * With a PIN on FitLog, a button asks for the phone to be unlocked
-     * first: from the lock screen anyone could tick a set off or change it
-     * otherwise (DECISIONS 263). Without one, a set is ticked off from the
-     * lock screen, between two of them.
-     */
-    private fun Notification.Action.Builder.guarded(behindPin: Boolean): Notification.Action =
-        apply {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setAuthenticationRequired(behindPin)
-            }
-        }.build()
-
     /** Coach, for every set: a question needs no values to go with it. */
     private fun coach(context: Context, behindPin: Boolean): Notification.Action =
-        Notification.Action.Builder(
-            Icon.createWithResource(context, R.drawable.ic_stat_fitlog),
+        NoticeSignal.button(
+            context,
             "Coach",
             PendingIntent.getActivity(
                 context,
@@ -254,7 +243,19 @@ object WorkoutLiveNotice {
                 WorkoutPanelActivity.intent(context, WorkoutPanelActivity.MODE_COACH),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             ),
-        ).guarded(behindPin)
+            behindPin,
+        )
+
+    /** Ticks the set off; the notices it stands in each have a [code]. */
+    fun tickIntent(context: Context, code: Int, setId: String): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            code,
+            Intent(context, WorkoutActionReceiver::class.java)
+                .setAction(ACTION_TICK)
+                .putExtra(EXTRA_SET_ID, setId),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     private fun actions(
         context: Context,
@@ -267,8 +268,8 @@ object WorkoutLiveNotice {
             return
         }
         builder.addAction(
-            Notification.Action.Builder(
-                Icon.createWithResource(context, R.drawable.ic_stat_fitlog),
+            NoticeSignal.button(
+                context,
                 // Short: three buttons share the width of a phone with
                 // large text, and Android cuts what does not fit.
                 "Wijzig",
@@ -278,31 +279,18 @@ object WorkoutLiveNotice {
                     WorkoutPanelActivity.intent(context, WorkoutPanelActivity.MODE_EDIT),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 ),
-            ).guarded(behindPin),
-        )
-        val tick = PendingIntent.getBroadcast(
-            context,
-            1,
-            Intent(context, WorkoutActionReceiver::class.java)
-                .setAction(ACTION_TICK)
-                .putExtra(EXTRA_SET_ID, set["id"] as String),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                behindPin,
+            ),
         )
         builder.addAction(
-            Notification.Action.Builder(
-                Icon.createWithResource(context, R.drawable.ic_stat_fitlog),
-                "Klaar",
-                tick,
-            ).guarded(behindPin),
+            NoticeSignal.button(context, "Klaar", tickIntent(context, 1, set["id"] as String), behindPin),
         )
         builder.addAction(coach(context, behindPin))
     }
 
     /**
      * Wakes the receiver when the rest is over, so the island stops at zero
-     * and shows the set again even while the app is frozen. To the second
-     * when that is allowed (Rusttimer op de seconde), otherwise when Android
-     * gets round to it.
+     * and shows the set again even while the app is frozen.
      */
     private fun restAlarm(context: Context, endsAt: Long?) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
@@ -322,12 +310,7 @@ object WorkoutLiveNotice {
             intent.putExtra(EXTRA_REST_ENDS_AT, endsAt),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-        if (exact) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt, pending)
-        } else {
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt, pending)
-        }
+        NoticeSignal.alarm(context, endsAt, pending)
     }
 
     private fun openApp(context: Context): PendingIntent {

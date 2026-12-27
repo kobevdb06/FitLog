@@ -98,7 +98,7 @@ class Formatters {
   /// Not every exercise is weight times reps: a plank is a time, a run is a
   /// distance and a time. Those are read off the values that are actually
   /// there, so the same summary works for all of them.
-  /// An [rpe] is written the way it is said in a gym: 100 kg × 5 @8.
+  /// An [rpe] is written out: `100 kg × 5, RPE 8`.
   ///
   /// It is what the numbers cannot say. The same 100 kg for 5 is a warm-up on
   /// one day and everything you had on another, and looking back at a row of
@@ -110,7 +110,7 @@ class Formatters {
     double? distanceM,
     double? rpe,
   }) {
-    final effort = rpe == null ? '' : ' @${rpeValue(rpe)}';
+    final effort = rpe == null ? '' : ', RPE ${rpeValue(rpe)}';
     if (distanceM != null) {
       final run = distance(distanceM);
       return durationSeconds == null
@@ -121,7 +121,7 @@ class Formatters {
       return '${duration(durationSeconds)}$effort';
     }
     if (weightKg == null && reps == null) {
-      return rpe == null ? '-' : '@${rpeValue(rpe)}';
+      return rpe == null ? '-' : 'RPE ${rpeValue(rpe)}';
     }
     if (weightKg == null) return '$reps reps$effort';
     if (reps == null) return '${weight(weightKg)}$effort';

@@ -11,6 +11,7 @@ import '../../../core/calc/set_numbering.dart';
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
+import 'next_set.dart';
 
 /// Where a working set of the exercise stands: one segment of the bar.
 enum SetMark { done, skipped, open }
@@ -210,6 +211,7 @@ WorkoutNotice? workoutNoticeFor(
 }) {
   if (detail == null) return null;
   if (detail.workout.endedAt != null) return null;
+  final next = nextSetOf(detail);
 
   return WorkoutNotice(
     title: detail.workout.isLight
@@ -217,102 +219,96 @@ WorkoutNotice? workoutNoticeFor(
         : detail.workout.isDeload
         ? '${detail.workout.name} · deload'
         : detail.workout.name,
-    body: _whereYouAre(detail),
+    body: _whereYouAre(detail, next),
     startedAt: DateTime.fromMillisecondsSinceEpoch(detail.workout.startedAt),
     restEndsAt: restEndsAt,
-    current: _nextSet(detail, previous, platesKg, pounds: pounds),
+    current: next == null
+        ? null
+        : _noticeSet(next, previous, platesKg, pounds: pounds),
     behindPin: behindPin,
   );
 }
 
-/// The first set still to do, with its values and its exercise's bar.
-NoticeSet? _nextSet(
-  WorkoutDetail detail,
+/// The set that comes next, with its values and its exercise's bar.
+NoticeSet _noticeSet(
+  NextSet next,
   PreviousSession previous,
   List<double> platesKg, {
   bool pounds = false,
 }) {
-  for (final exercise in detail.exercises) {
-    final labels = labelsOf(exercise.sets);
-    // An attempt is a segment of the bar, though it has no number.
-    final working = [
-      for (var i = 0; i < exercise.sets.length; i++)
-        if (!labels[i].isDrop &&
-            (labels[i].workingIndex != null || labels[i].isAttempt))
-          i,
-    ];
+  final exercise = next.exercise;
+  final i = next.index;
+  final labels = labelsOf(exercise.sets);
+  // An attempt is a segment of the bar, though it has no number.
+  final working = [
+    for (var i = 0; i < exercise.sets.length; i++)
+      if (!labels[i].isDrop &&
+          (labels[i].workingIndex != null || labels[i].isAttempt))
+        i,
+  ];
 
-    for (var i = 0; i < exercise.sets.length; i++) {
-      final row = exercise.sets[i];
-      // A drop goes along with the set above it.
-      if (row.isSettled || labels[i].isDrop) continue;
-
-      final label = labels[i];
-      final side = SetSide.fromWire(row.side);
-      final sameSide = [
-        for (final j in working)
-          if (labels[j].side == side) j,
-      ];
-      final last = label.workingIndex == null
-          ? null
-          : _lastTime(previous, exercise, label);
-      // Nothing there and no history: the same again as the set just done.
-      // From the island you cannot type, and starting from nothing every set
-      // would be a lot of plus.
-      WorkoutSetRow? before;
-      for (var j = i - 1; j >= 0; j--) {
-        final done = exercise.sets[j];
-        if (done.isCompleted &&
-            !done.isAttempt &&
-            !done.isDrop &&
-            SetSide.fromWire(done.side) == side) {
-          before = done;
-          break;
-        }
-      }
-      final category = exercise.category;
-      final numbered = sameSide.where((j) => !labels[j].isAttempt).length;
-      final named = switch (label.type) {
-        _ when label.isAttempt => 'Poging',
-        SetType.warmup => 'Warming-up',
-        _ => 'Set ${label.workingIndex! + 1} van $numbered',
-      };
-
-      return NoticeSet(
-        setId: row.id,
-        exerciseName: exercise.exercise.name,
-        label: side == null ? named : '$named · ${side.label}',
-        marks: [
-          for (final j in sameSide)
-            exercise.sets[j].isDone
-                ? SetMark.done
-                : exercise.sets[j].isSkipped
-                ? SetMark.skipped
-                : SetMark.open,
-        ],
-        position: label.isWarmup ? null : sameSide.indexOf(i),
-        category: category,
-        weightStepKg:
-            previous.weightSteps[exercise.exercise.id] ??
-            defaultWeightStep(
-              category,
-              platesKg: platesKg,
-              pounds: pounds,
-              pulley: exercise.pulley,
-            ),
-        weightKg: row.weightKg ?? last?.weightKg ?? before?.weightKg,
-        reps: row.reps ?? last?.reps ?? before?.reps,
-        durationSeconds:
-            row.durationSeconds ??
-            last?.durationSeconds ??
-            before?.durationSeconds,
-        distanceM: row.distanceM ?? last?.distanceM ?? before?.distanceM,
-        pulley: exercise.pulley,
-        isPrAttempt: row.isAttempt,
-      );
+  final row = exercise.sets[i];
+  final label = labels[i];
+  final side = SetSide.fromWire(row.side);
+  final sameSide = [
+    for (final j in working)
+      if (labels[j].side == side) j,
+  ];
+  final last = label.workingIndex == null
+      ? null
+      : _lastTime(previous, exercise, label);
+  // Nothing there and no history: the same again as the set just done.
+  // From the island you cannot type, and starting from nothing every set
+  // would be a lot of plus.
+  WorkoutSetRow? before;
+  for (var j = i - 1; j >= 0; j--) {
+    final done = exercise.sets[j];
+    if (done.isCompleted &&
+        !done.isAttempt &&
+        !done.isDrop &&
+        SetSide.fromWire(done.side) == side) {
+      before = done;
+      break;
     }
   }
-  return null;
+  final category = exercise.category;
+  final numbered = sameSide.where((j) => !labels[j].isAttempt).length;
+  final named = switch (label.type) {
+    _ when label.isAttempt => 'Poging',
+    SetType.warmup => 'Warming-up',
+    _ => 'Set ${label.workingIndex! + 1} van $numbered',
+  };
+
+  return NoticeSet(
+    setId: row.id,
+    exerciseName: exercise.exercise.name,
+    label: side == null ? named : '$named · ${side.label}',
+    marks: [
+      for (final j in sameSide)
+        exercise.sets[j].isDone
+            ? SetMark.done
+            : exercise.sets[j].isSkipped
+            ? SetMark.skipped
+            : SetMark.open,
+    ],
+    position: label.isWarmup ? null : sameSide.indexOf(i),
+    category: category,
+    weightStepKg:
+        previous.weightSteps[exercise.exercise.id] ??
+        defaultWeightStep(
+          category,
+          platesKg: platesKg,
+          pounds: pounds,
+          pulley: exercise.pulley,
+        ),
+    weightKg: row.weightKg ?? last?.weightKg ?? before?.weightKg,
+    reps: row.reps ?? last?.reps ?? before?.reps,
+    durationSeconds:
+        row.durationSeconds ?? last?.durationSeconds ?? before?.durationSeconds,
+    distanceM: row.distanceM ?? last?.distanceM ?? before?.distanceM,
+    pulley: exercise.pulley,
+    isPrAttempt: row.isAttempt,
+  );
 }
 
 /// Last time's set in this one's place, the way the previous column and
@@ -329,36 +325,27 @@ WorkoutSetRow? _lastTime(
   return match == null || match.isSkipped ? null : match;
 }
 
-/// The first set still to be done, named the way the set column names it.
-String _whereYouAre(WorkoutDetail detail) {
+/// The set that comes next, named the way the set column names it.
+String _whereYouAre(WorkoutDetail detail, NextSet? next) {
   if (detail.exercises.isEmpty) return 'Nog geen oefeningen';
+  if (next == null) return 'Alle sets gedaan';
 
-  for (final exercise in detail.exercises) {
-    final labels = labelSetsWithSides(
-      [for (final s in exercise.sets) (SetType.fromWire(s.setType), null)],
-      attempts: {
-        for (final (i, s) in exercise.sets.indexed)
-          if (s.isAttempt) i,
-      },
-    );
-    final workingTotal = labels
-        .where((l) => l.workingIndex != null && !l.isDrop)
-        .length;
-
-    for (var i = 0; i < exercise.sets.length; i++) {
-      // Done and skipped are both settled: the notification names the first
-      // set you still have to do something about.
-      if (exercise.sets[i].isSettled || labels[i].isDrop) continue;
-
-      final label = labels[i];
-      final where = switch (label.type) {
-        _ when label.isAttempt => 'poging',
-        SetType.warmup => 'warming-up',
-        _ => 'set ${label.workingIndex! + 1} van $workingTotal',
-      };
-      return '${exercise.exercise.name} · $where';
-    }
-  }
-
-  return 'Alle sets gedaan';
+  final sets = next.exercise.sets;
+  final labels = labelSetsWithSides(
+    [for (final s in sets) (SetType.fromWire(s.setType), null)],
+    attempts: {
+      for (final (i, s) in sets.indexed)
+        if (s.isAttempt) i,
+    },
+  );
+  final workingTotal = labels
+      .where((l) => l.workingIndex != null && !l.isDrop)
+      .length;
+  final label = labels[next.index];
+  final where = switch (label.type) {
+    _ when label.isAttempt => 'poging',
+    SetType.warmup => 'warming-up',
+    _ => 'set ${label.workingIndex! + 1} van $workingTotal',
+  };
+  return '${next.exercise.exercise.name} · $where';
 }

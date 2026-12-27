@@ -57,14 +57,15 @@ class FeedbackService {
     await HapticFeedback.heavyImpact();
   });
 
-  /// The rest timer ran out while the app is in the foreground.
+  /// The rest is over, or the cardio goal reached, while you look at FitLog.
   Future<void> restFinished() => _guarded(() async {
     if (hapticsEnabled) {
       await HapticFeedback.heavyImpact();
       await Future<void>.delayed(const Duration(milliseconds: 140));
       await HapticFeedback.lightImpact();
     }
-    await SystemSound.play(SystemSoundType.alert);
+    // The switch is for this sound too: it went off with it off.
+    if (setCheckSoundEnabled) await SystemSound.play(SystemSoundType.alert);
   });
 
   /// A number changed on the keypad.

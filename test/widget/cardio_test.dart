@@ -238,6 +238,9 @@ void main() {
     // It stands still from the moment you stopped.
     expect((await db.cardioDao.runningRow())!.pausedAt, isNotNull);
     await tap(tester, find.byType(CardioField).first);
+    // After two seconds there is an estimate in it already, and digits go
+    // on behind that.
+    await tap(tester, find.byTooltip('Leegmaken').last);
     for (final digit in ['5', '2']) {
       await tester.tap(find.widgetWithText(InkWell, digit).last);
       await tester.pump();

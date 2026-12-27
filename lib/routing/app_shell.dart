@@ -10,7 +10,6 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/widgets/line_icon.dart';
 import '../features/cardio/domain/cardio_text.dart';
-import '../features/cardio/presentation/cardio_notice.dart';
 import '../features/cardio/presentation/cardio_providers.dart';
 import '../features/chat/presentation/chat_providers.dart';
 import '../features/workout/presentation/workout_providers.dart';
@@ -309,7 +308,6 @@ class _ActiveWorkoutBarState extends ConsumerState<_ActiveWorkoutBar> {
   Widget build(BuildContext context) {
     final async = ref.watch(activeWorkoutProvider);
     final cardios = ref.watch(runningCardioProvider);
-    ref.watch(cardioNoticeProvider);
     final workout = async.value;
     // One of the two at most: they do not run together (DECISIONS 384).
     final cardio = workout == null ? cardios.value : null;

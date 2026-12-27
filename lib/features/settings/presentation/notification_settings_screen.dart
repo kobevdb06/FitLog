@@ -1,22 +1,31 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/util/notification_service.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../morning/presentation/morning_settings.dart';
+import '../../prompts/domain/coach_moments.dart';
+import '../../prompts/presentation/prompt_providers.dart';
 import '../../review/presentation/review_providers.dart';
 import '../../supplements/presentation/supplement_providers.dart';
 import 'exact_timer_tile.dart';
 import 'live_update_tile.dart';
 import 'settings_tiles.dart';
 import '../../../core/widgets/appear.dart';
+import '../../../routing/routes.dart';
 
-/// Everything that sounds or notifies, in one place: during a session, in
-/// the morning, and on Sunday evening.
+String _clock(int minutes) =>
+    '${(minutes ~/ 60).toString().padLeft(2, '0')}:'
+    '${(minutes % 60).toString().padLeft(2, '0')}';
+
+/// Everything that sounds or notifies, in one place: during a session, and at
+/// the times you set.
 class NotificationSettingsScreen extends ConsumerWidget {
   const NotificationSettingsScreen({super.key});
 
@@ -38,10 +47,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
           const NotificationsOffBanner(),
           const SectionHeader('Tijdens een training'),
           SwitchListTile(
-            title: const Text('Geluid bij einde rust'),
-            subtitle: const Text(
-              'De melding gebruikt het systeemgeluid van je toestel.',
-            ),
+            title: const Text('Geluid bij einde rust en cardiodoel'),
+            subtitle: const Text('Uit: alleen trillen.'),
             value: settings.restSoundEnabled,
             onChanged: (value) => update(
               AppSettingsTableCompanion(restSoundEnabled: Value(value)),
@@ -61,36 +68,56 @@ class NotificationSettingsScreen extends ConsumerWidget {
                 update(AppSettingsTableCompanion(prAlertEnabled: Value(value))),
           ),
           const LiveUpdateTile(),
+          const SectionHeader('Op vaste tijden'),
           const ExactTimerTile(),
-          const SectionHeader('Ochtendrapport'),
           const MorningReportSettings(),
-          const SectionHeader('Weekoverzicht'),
           SwitchListTile(
-            title: const Text('Melding op zondagavond'),
-            subtitle: const Text(
-              'Om 20:00, met je week op een rij. Het overzicht zelf staat '
-              'altijd onder Voortgang.',
-            ),
+            title: const Text('Weekoverzicht'),
+            subtitle: const Text('Zondag vanaf 20:00, met je week op een rij.'),
             value: settings.weekReviewNotify,
             onChanged: (value) => value
                 ? ref.read(weekNotifyProvider).enable()
                 : ref.read(weekNotifyProvider).disable(),
           ),
-          const SectionHeader('Supplementen'),
           SwitchListTile(
-            title: const Text('Herinnering op het uur'),
+            title: const Text('Supplementen'),
             subtitle: const Text(
-              'Met Genomen en Over 30 min. Wat je al afvinkte, komt niet. '
-              'Je supplementen staan bij Profiel.',
+              'Op het uur, met Genomen en Over 30 min. Wat je al afvinkte, '
+              'komt niet.',
             ),
             value: settings.supplementReminders,
             onChanged: (value) async {
               await update(
                 AppSettingsTableCompanion(supplementReminders: Value(value)),
               );
+              if (value) await NotificationService.instance.ensurePermission();
               await ref.read(supplementRemindersProvider).sync();
             },
           ),
+          ListTile(
+            title: const Text('Voeding'),
+            subtitle: Text(
+              settings.nutritionReminder
+                  ? 'Vanaf ${_clock(settings.nutritionReminderMinute)}, als je '
+                        'die dag nog niets invulde.'
+                  : 'Uit.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Routes.nutritionSettings),
+          ),
+          if (ref.watch(momentPromptsProvider).value case final prompts?)
+            ListTile(
+              title: const Text('Coach'),
+              subtitle: Text(switch (prompts
+                  .where((p) => p.enabled && p.moment.notifies)
+                  .length) {
+                0 => 'Geen geplande prompts met een melding.',
+                1 => '1 geplande prompt met een melding.',
+                final n => '$n geplande prompts met een melding.',
+              }),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.coachPrompts),
+            ),
         ],
       ),
     );

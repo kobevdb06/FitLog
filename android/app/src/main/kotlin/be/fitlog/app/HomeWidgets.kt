@@ -26,4 +26,9 @@ object HomeWidgets {
     const val CODE_SUPPLEMENTS = 0
     const val CODE_TODAY = 1
     const val CODE_TODAY_BUTTON = 2
+
+    // Notifications open the app the same way.
+    const val CODE_REST = 10
+    const val CODE_CARDIO = 11
+    const val CODE_CARDIO_STOP = 12
 }

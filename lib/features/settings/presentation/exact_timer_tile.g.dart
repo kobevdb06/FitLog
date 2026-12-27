@@ -8,7 +8,7 @@ part of 'exact_timer_tile.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Whether Android lets the rest timer's notification come on the second.
+/// Whether Android lets notifications come on the second.
 ///
 /// A provider so a test can say either, and the screen can ask again when
 /// the user comes back from the system page where it is switched on.
@@ -16,7 +16,7 @@ part of 'exact_timer_tile.dart';
 @ProviderFor(exactRestTimer)
 final exactRestTimerProvider = ExactRestTimerProvider._();
 
-/// Whether Android lets the rest timer's notification come on the second.
+/// Whether Android lets notifications come on the second.
 ///
 /// A provider so a test can say either, and the screen can ask again when
 /// the user comes back from the system page where it is switched on.
@@ -24,7 +24,7 @@ final exactRestTimerProvider = ExactRestTimerProvider._();
 final class ExactRestTimerProvider
     extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
     with $FutureModifier<bool>, $FutureProvider<bool> {
-  /// Whether Android lets the rest timer's notification come on the second.
+  /// Whether Android lets notifications come on the second.
   ///
   /// A provider so a test can say either, and the screen can ask again when
   /// the user comes back from the system page where it is switched on.

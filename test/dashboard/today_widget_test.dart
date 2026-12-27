@@ -350,6 +350,8 @@ void main() {
     expect(WidgetTarget.parse('supplements'), isA<OpenSupplements>());
     expect(WidgetTarget.parse('resume'), isA<ResumeWorkout>());
     expect(WidgetTarget.parse('train'), isA<OpenTrain>());
+    expect(WidgetTarget.parse('cardio'), isA<OpenCardio>());
+    expect(WidgetTarget.parse('cardio-stop'), isA<StopCardio>());
     expect(
       WidgetTarget.parse('start:abc'),
       isA<StartRoutine>().having((t) => t.routineId, 'routineId', 'abc'),

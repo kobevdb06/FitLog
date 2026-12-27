@@ -1,5 +1,7 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/db/database.dart';
+import 'package:fitlog/core/providers/core_providers.dart';
 import 'package:fitlog/features/workout/presentation/rest_timer_bar.dart';
 import 'package:fitlog/features/workout/presentation/workout_providers.dart';
 import 'package:flutter/material.dart';
@@ -73,6 +75,35 @@ void main() {
 
     expect(sounds, hasLength(1));
     expect(c.read(restTimerProvider).finishedHandled, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('with the sound off it only shakes', (tester) async {
+    await db.settingsDao.updateSettings(
+      const AppSettingsTableCompanion(restSoundEnabled: Value(false)),
+    );
+    final c = container();
+    // The setting, read before the rest is over.
+    c.listen(settingsProvider, (_, _) {});
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    expect(c.read(settingsProvider).value?.restSoundEnabled, isFalse);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: const MaterialApp(home: RestSignal(child: SizedBox())),
+      ),
+    );
+    await c.read(restTimerProvider.notifier).start(seconds: 1);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 1200)),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(c.read(restTimerProvider).finishedHandled, isTrue);
+    expect(sounds, isEmpty);
     await tester.pumpWidget(const SizedBox());
   });
 

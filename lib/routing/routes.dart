@@ -92,6 +92,10 @@ abstract final class Routes {
   // History
   static const history = '/voortgang/geschiedenis';
   static String workoutDetail(String id) => '/voortgang/geschiedenis/$id';
+
+  /// The same page, over the tabs: for a page that lies over them itself,
+  /// such as an exercise. The tabs cannot be laid on top a second time.
+  static String workoutLookBack(String id) => '/training/$id';
   static String workoutEdit(String id) =>
       '/voortgang/geschiedenis/$id/bewerken';
   static String workoutAdd({String? routineId}) =>
@@ -190,6 +194,10 @@ abstract final class Routes {
   static const settingsDeload = '/profiel/instellingen/training/deload';
   static const settingsPulleys = '/profiel/instellingen/training/katrollen';
   static const settingsNotifications = '/profiel/instellingen/meldingen';
+
+  /// The same page at the root, for a page that lies over the tabs itself:
+  /// Health Connect. The tabs cannot be laid on top a second time.
+  static const notificationSettings = '/meldingen';
   static const settingsRecovery = '/profiel/instellingen/herstel';
   static const settingsNutrition = '/profiel/instellingen/voeding';
   static const settingsDisplay = '/profiel/instellingen/weergave';

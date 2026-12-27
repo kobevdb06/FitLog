@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/formatting/formatters.dart';
@@ -14,6 +17,8 @@ import '../../../core/util/notification_service.dart';
 import '../../deload/data/deload_standing.dart';
 import '../../health/presentation/health_providers.dart';
 import '../../deload/data/plan_deload.dart';
+import '../data/workout_notice_channel.dart';
+import '../domain/next_set.dart';
 import '../domain/pr_ramp.dart';
 import '../domain/set_columns.dart';
 import '../domain/rest_timer.dart';
@@ -92,19 +97,41 @@ abstract interface class RestNotices {
 class _SystemRestNotices implements RestNotices {
   const _SystemRestNotices();
 
+  /// FitLog's own on Android, with the next set and Klaar (DECISIONS 388).
+  static const _android = WorkoutNoticeChannel();
+
   @override
   Future<void> schedule({
     required DateTime endsAt,
     required String exerciseName,
     required bool withSound,
-  }) => NotificationService.instance.scheduleRestFinished(
-    endsAt: endsAt,
-    exerciseName: exerciseName,
-    withSound: withSound,
-  );
+  }) => Platform.isAndroid
+      ? _guarded(
+          () => _android.scheduleRest(
+            endsAt: endsAt,
+            exerciseName: exerciseName,
+            withSound: withSound,
+          ),
+        )
+      : NotificationService.instance.scheduleRestFinished(
+          endsAt: endsAt,
+          exerciseName: exerciseName,
+          withSound: withSound,
+        );
 
   @override
-  Future<void> cancel() => NotificationService.instance.cancelRestFinished();
+  Future<void> cancel() => Platform.isAndroid
+      ? _guarded(_android.cancelRest)
+      : NotificationService.instance.cancelRestFinished();
+
+  /// A set must never fail to be ticked off because of a notification.
+  Future<void> _guarded(Future<void> Function() call) async {
+    try {
+      await call();
+    } on Object catch (error) {
+      debugPrint('FitLog: rustmelding niet gepland ($error)');
+    }
+  }
 }
 
 @Riverpod(keepAlive: true)
@@ -121,8 +148,53 @@ class RestTimer extends _$RestTimer {
   bool _outOfSight = false;
   bool _withSound = true;
 
+  /// The set the rest follows, and a rest that was not counted down because
+  /// it came after the last open set: see [RestAfter].
+  String? _setId;
+  RestTimerState? _held;
+
   @override
   RestTimerState build() => const RestTimerState.idle();
+
+  /// What a set ticked off does to the rest: a new one, or - after a warm-up,
+  /// between two exercises of a superset, after the last set - none. The one
+  /// still running belongs to the set before, so it goes either way
+  /// (DECISIONS 385).
+  Future<void> after(RestAfter rest, {bool withSound = true}) async {
+    if (rest.seconds > 0) {
+      await start(
+        seconds: rest.seconds,
+        exerciseName: rest.exerciseName,
+        withSound: withSound,
+      );
+    } else {
+      await skip();
+      _withSound = withSound;
+      if (rest.heldSeconds > 0) {
+        _held = RestTimerState.start(
+          seconds: rest.heldSeconds,
+          from: DateTime.now(),
+        );
+      }
+    }
+    _setId = rest.setId;
+  }
+
+  /// The rest held back after the last set, now that there is one more: what
+  /// is left of it.
+  Future<void> resumeHeld(String exerciseName) async {
+    final held = _held;
+    _held = null;
+    if (held == null || held.hasElapsed()) return;
+    state = held.copyWith(exerciseName: exerciseName);
+    await _scheduleIfOutOfSight();
+  }
+
+  /// Whether there is a rest to take back, running or held.
+  bool get isPending => state.isActive || _held != null;
+
+  /// Whether the rest is the one after one of [setIds].
+  bool follows(Set<String> setIds) => setIds.contains(_setId);
 
   Future<void> start({
     required int seconds,
@@ -130,6 +202,8 @@ class RestTimer extends _$RestTimer {
     bool withSound = true,
   }) async {
     if (seconds <= 0) return;
+    _held = null;
+    _setId = null;
     _withSound = withSound;
     state = RestTimerState.start(
       seconds: seconds,
@@ -147,6 +221,8 @@ class RestTimer extends _$RestTimer {
   }
 
   Future<void> skip() async {
+    _held = null;
+    _setId = null;
     state = const RestTimerState.idle();
     await ref.read(restNoticesProvider).cancel();
   }
@@ -187,29 +263,41 @@ class RestTimer extends _$RestTimer {
   }
 }
 
-/// The result of checking a set off, so the UI knows whether to celebrate.
-class SetCompletionResult {
-  const SetCompletionResult({
-    required this.records,
-    required this.restSeconds,
+/// The rest that follows [setId]: how long, and before which exercise.
+///
+/// [heldSeconds] is the rest there would have been when it was the last open
+/// set: nothing follows, so nothing is counted down - unless you add a set
+/// after all (DECISIONS 385).
+class RestAfter {
+  const RestAfter({
+    required this.setId,
     required this.exerciseName,
+    this.seconds = 0,
+    this.heldSeconds = 0,
   });
 
+  final String setId;
+  final String exerciseName;
+  final int seconds;
+  final int heldSeconds;
+}
+
+/// The result of checking a set off, so the UI knows whether to celebrate.
+class SetCompletionResult {
+  const SetCompletionResult({required this.records, required this.rest});
+
   final List<PrCandidate> records;
+  final RestAfter rest;
 
   /// 0 when no rest should start (a warm-up set, or mid-superset).
-  final int restSeconds;
-  final String exerciseName;
+  int get restSeconds => rest.seconds;
+  String get exerciseName => rest.exerciseName;
 
   bool get hasRecord => records.isNotEmpty;
 }
 
 /// What answering an attempt at a record led to.
-typedef AttemptOutcome = ({
-  bool isRecord,
-  int restSeconds,
-  String exerciseName,
-});
+typedef AttemptOutcome = ({bool isRecord, RestAfter rest});
 
 /// Every write the active workout screen performs.
 ///
@@ -382,6 +470,7 @@ class WorkoutController {
       warmupSets: settings.defaultWarmupSets,
     );
     await _stallSteps(workoutId, only: created.toSet());
+    await _restForAdded();
   }
 
   /// Takes an exercise out of the session, and with it whatever record its
@@ -394,6 +483,7 @@ class WorkoutController {
     await _db.workoutsDao.removeExercise(workoutExerciseId);
     await _recalculate();
     await _rebuildRecords([?exercise]);
+    await _dropRest();
   }
 
   /// Another exercise in its place: the sets ticked off belong to the new
@@ -442,9 +532,14 @@ class WorkoutController {
       .updateWorkoutExercise(workoutExerciseId, supersetGroup: Value(group));
 
   /// Returns the id of the new set, so callers can act on it right away.
-  Future<String> addSet(String workoutExerciseId, {SetType? setType}) => _db
-      .workoutsDao
-      .addSet(workoutExerciseId, setType: setType ?? SetType.normal);
+  Future<String> addSet(String workoutExerciseId, {SetType? setType}) async {
+    final id = await _db.workoutsDao.addSet(
+      workoutExerciseId,
+      setType: setType ?? SetType.normal,
+    );
+    await _restForAdded();
+    return id;
+  }
 
   /// Hangs a drop from [setId]: the same sets of last time stand in it in
   /// grey, and without those it starts a fifth lighter (DECISIONS 382). On a
@@ -494,7 +589,13 @@ class WorkoutController {
   });
 
   /// Returns what went - a set takes its drops along - for [restoreSets].
-  Future<List<WorkoutSetRow>> deleteSet(String setId) =>
+  Future<List<WorkoutSetRow>> deleteSet(String setId) async {
+    final deleted = await _deleteSet(setId);
+    await _dropRest({setId});
+    return deleted;
+  }
+
+  Future<List<WorkoutSetRow>> _deleteSet(String setId) =>
       _db.transaction(() async {
         final row = await _db.workoutsDao.getSet(setId);
         final exercise = row != null && row.isCompleted
@@ -768,8 +869,7 @@ class WorkoutController {
 
     return SetCompletionResult(
       records: records,
-      restSeconds: _restFor(workout, owner, row, SetType.fromWire(row.setType)),
-      exerciseName: _nextExerciseName(workout, owner, row),
+      rest: _restAfter(workout, owner, row),
     );
   });
 
@@ -890,8 +990,9 @@ class WorkoutController {
           isRecord:
               answer == AttemptAnswer.made &&
               (await _db.recordsDao.recordSetIds(running.id)).contains(setId),
-          restSeconds: answer == AttemptAnswer.open ? 0 : kAttemptRestSeconds,
-          exerciseName: _nextExerciseName(workout, owner, row),
+          rest: answer == AttemptAnswer.open
+              ? RestAfter(setId: setId, exerciseName: owner.exercise.name)
+              : _restAfter(workout, owner, row),
         );
       });
 
@@ -933,6 +1034,18 @@ class WorkoutController {
   Future<int> setExerciseSkipped(
     String workoutExerciseId, {
     required bool skipped,
+  }) async {
+    final changed = await _setExerciseSkipped(
+      workoutExerciseId,
+      skipped: skipped,
+    );
+    await _dropRest();
+    return changed;
+  }
+
+  Future<int> _setExerciseSkipped(
+    String workoutExerciseId, {
+    required bool skipped,
   }) => _db.transaction(() async {
     final changed = await _db.workoutsDao.setExerciseSkipped(
       workoutExerciseId,
@@ -954,7 +1067,12 @@ class WorkoutController {
   /// The values that were typed stay where they are: skipping is reversible,
   /// and clearing them would make going back lose work. Nothing counts them,
   /// because everything that counts keys on `is_completed`.
-  Future<void> skipSet(String setId) => _db.transaction(() async {
+  Future<void> skipSet(String setId) async {
+    await _skipSet(setId);
+    await _dropRest({setId});
+  }
+
+  Future<void> _skipSet(String setId) => _db.transaction(() async {
     for (final row in await _db.workoutsDao.setWithDrops(setId)) {
       await _db.workoutsDao.updateSet(
         row.id,
@@ -971,7 +1089,12 @@ class WorkoutController {
   });
 
   /// Back to an ordinary empty set, from either of the other two states.
-  Future<void> uncompleteSet(String setId) => _db.transaction(() async {
+  Future<void> uncompleteSet(String setId) async {
+    await _uncompleteSet(setId);
+    await _dropRest({setId});
+  }
+
+  Future<void> _uncompleteSet(String setId) => _db.transaction(() async {
     for (final row in await _db.workoutsDao.setWithDrops(setId)) {
       await _db.workoutsDao.updateSet(
         row.id,
@@ -1007,7 +1130,7 @@ class WorkoutController {
       return exercise.hasAttempt ? restForReps(row.reps ?? 1) : 0;
     }
 
-    if (_otherArmOpen(exercise, row)) return 0;
+    if (otherArmOpen(exercise, row)) return 0;
 
     final group = exercise.workoutExercise.supersetGroup;
     if (group != null) {
@@ -1020,45 +1143,57 @@ class WorkoutController {
     return exercise.workoutExercise.restSeconds;
   }
 
-  /// Whether the other arm of the set [row] is still to be done.
-  static bool _otherArmOpen(WorkoutExerciseDetail exercise, WorkoutSetRow row) {
-    if (row.side == null) return false;
-    final labels = labelsOf(exercise.sets);
-    final at = exercise.sets.indexWhere((s) => s.id == row.id);
-    if (at < 0) return false;
-    for (final (i, set) in exercise.sets.indexed) {
-      if (set.side != null &&
-          set.side != row.side &&
-          !set.isSettled &&
-          labels[i].workingIndex != null &&
-          labels[i].workingIndex == labels[at].workingIndex) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /// The name shown on the rest screen: the next exercise in a superset that
-  /// still has something to do besides [row], or the current one.
-  String _nextExerciseName(
+  /// The rest after [row], and the exercise it is for: the one that really
+  /// comes next, also when this one is finished.
+  RestAfter _restAfter(
     WorkoutDetail workout,
     WorkoutExerciseDetail exercise,
     WorkoutSetRow row,
   ) {
-    final group = exercise.workoutExercise.supersetGroup;
-    if (group != null) {
-      final members = workout.supersetMembers(group);
-      final index = members.indexWhere(
-        (m) => m.workoutExercise.id == exercise.workoutExercise.id,
-      );
-      for (var step = 1; index >= 0 && step <= members.length; step++) {
-        final member = members[(index + step) % members.length];
-        if (member.ownSets.any((s) => !s.isSettled && s.id != row.id)) {
-          return member.exercise.name;
-        }
-      }
+    final seconds = _restFor(
+      workout,
+      exercise,
+      row,
+      SetType.fromWire(row.setType),
+    );
+    final next = nextSetOf(workout, afterSetId: row.id);
+    return RestAfter(
+      setId: row.id,
+      exerciseName: (next?.exercise ?? exercise).exercise.name,
+      seconds: next == null ? 0 : seconds,
+      heldSeconds: next == null ? seconds : 0,
+    );
+  }
+
+  /// After a set or an exercise came in: the rest of the last set, if it was
+  /// not counted because nothing was left to do.
+  Future<void> _restForAdded() async {
+    final workout = await _running();
+    if (workout == null) return;
+    final next = nextSetOf(workout);
+    if (next == null) return;
+    await ref
+        .read(restTimerProvider.notifier)
+        .resumeHeld(next.exercise.exercise.name);
+  }
+
+  /// After a set was taken back, left out or thrown away: no rest any more
+  /// when it was the rest of that set, or when nothing is left to rest for.
+  Future<void> _dropRest([Set<String> setIds = const {}]) async {
+    final timer = ref.read(restTimerProvider.notifier);
+    if (!timer.isPending) return;
+    final workout = await _running();
+    if (workout == null) return;
+    if (timer.follows(setIds) || nextSetOf(workout) == null) {
+      await timer.skip();
     }
-    return exercise.exercise.name;
+  }
+
+  Future<WorkoutDetail?> _running() async {
+    final running = await _db.workoutsDao.getActiveWorkoutRow();
+    return running == null
+        ? null
+        : _db.workoutsDao.getWorkoutDetail(running.id);
   }
 
   Future<void> _recalculate() async {

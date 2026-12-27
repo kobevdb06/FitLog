@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/util/notification_service.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -457,6 +461,11 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
         'Kies voor elk uur minstens één dag',
       );
       return;
+    }
+    // An hour is a reminder, and Android shows none without asking first.
+    if (_moments.any((m) => m.kind == MomentKind.time) &&
+        (ref.read(settingsProvider).value?.supplementReminders ?? false)) {
+      unawaited(NotificationService.instance.ensurePermission());
     }
     final note = _note.text.trim();
     final id = await ref

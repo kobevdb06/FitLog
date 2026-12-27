@@ -19,25 +19,25 @@ void main() {
     expect(formatters.setSummary(), '-');
   });
 
-  test('en met RPE staat het erachter, zoals het gezegd wordt', () {
+  test('en met RPE staat het erachter, voluit', () {
     expect(
       formatters.setSummary(weightKg: 100, reps: 5, rpe: 8),
-      '100 kg × 5 @8',
+      '100 kg × 5, RPE 8',
     );
     // Halve punten bestaan; hele getallen krijgen geen komma-nul.
     expect(
       formatters.setSummary(weightKg: 100, reps: 5, rpe: 8.5),
-      '100 kg × 5 @8,5',
+      '100 kg × 5, RPE 8,5',
     );
   });
 
   test('ook bij een set die in tijd of afstand telt', () {
-    expect(formatters.setSummary(durationSeconds: 60, rpe: 9), '01:00 @9');
-    expect(formatters.setSummary(distanceM: 5000, rpe: 7), '5 km @7');
+    expect(formatters.setSummary(durationSeconds: 60, rpe: 9), '01:00, RPE 9');
+    expect(formatters.setSummary(distanceM: 5000, rpe: 7), '5 km, RPE 7');
   });
 
   test('en een set zonder getallen valt niet terug op een streepje', () {
     // Er staat dan iets: dat je hem zwaar vond is ook iets.
-    expect(formatters.setSummary(rpe: 9), '@9');
+    expect(formatters.setSummary(rpe: 9), 'RPE 9');
   });
 }

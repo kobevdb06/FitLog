@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/calc/recovery.dart' show bodyLoadKg;
+import '../../../core/calc/schedule.dart' show trainingDay;
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
@@ -17,13 +18,17 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/exercise_image.dart';
+import '../../../core/widgets/numeric_keypad.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../../progress/presentation/plateau_card.dart';
 import '../../progress/presentation/progress_providers.dart';
 import '../../prompts/data/moment_facts.dart';
 import '../../prompts/presentation/moment_answer_card.dart';
+import '../../workout/domain/set_columns.dart';
 import '../../workout/presentation/pr_attempt_screen.dart';
+import '../../workout/presentation/set_table.dart';
+import '../../workout/presentation/workout_providers.dart' show setValues;
 import 'custom_exercise_screen.dart';
 import 'exercise_providers.dart';
 import 'machines.dart';
@@ -197,7 +202,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
               return TabBarView(
                 children: [
                   _InfoTab(exercise: row),
-                  _HistoryTab(exerciseId: exerciseId),
+                  _HistoryTab(exercise: row),
                   _ChartsTab(
                     exerciseId: exerciseId,
                     category: ExerciseCategory.fromWire(row.category),
@@ -460,21 +465,42 @@ class _Machines extends ConsumerWidget {
 }
 
 class _HistoryTab extends ConsumerWidget {
-  const _HistoryTab({required this.exerciseId});
+  const _HistoryTab({required this.exercise});
 
-  final String exerciseId;
+  final ExerciseRow exercise;
+
+  /// Every month with a session in it, the newest first. A session after
+  /// midnight belongs to the evening before.
+  static List<(DateTime, List<ExerciseSession>)> _months(
+    List<ExerciseSession> sessions,
+  ) {
+    final months = <(DateTime, List<ExerciseSession>)>[];
+    for (final session in sessions) {
+      final day = trainingDay(session.date);
+      final month = DateTime(day.year, day.month);
+      if (months.isEmpty || months.last.$1 != month) months.add((month, []));
+      months.last.$2.add(session);
+    }
+    return months;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sessions = ref.watch(exerciseSessionsProvider(exerciseId));
+    final sessions = ref.watch(exerciseSessionsProvider(exercise.id));
     final formatters = ref.watch(formattersProvider);
+    final recordSetIds = {
+      for (final record
+          in ref.watch(exerciseRecordsProvider(exercise.id)).value ??
+              const <PersonalRecordRow>[])
+        ?record.workoutSetId,
+    };
 
     return Arriving(
       child: sessions.when(
         loading: () => const PageLoading(),
         error: (error, _) => ErrorState(
           error: error,
-          onRetry: () => ref.invalidate(exerciseSessionsProvider(exerciseId)),
+          onRetry: () => ref.invalidate(exerciseSessionsProvider(exercise.id)),
         ),
         data: (list) {
           if (list.isEmpty) {
@@ -485,109 +511,162 @@ class _HistoryTab extends ConsumerWidget {
             );
           }
 
-          return ListView.builder(
-            padding: _underButtonWide,
-            itemCount: list.length,
-            itemBuilder: (context, index) {
-              final session = list[index];
-              final stack = formatters.onPulley(session.workoutExercise.pulley);
-              return Padding(
+          final columns = filledColumns(
+            list.expand((s) => s.sets).map(setValues),
+          );
+          // A heading per month, then its days: one flat list, so only what
+          // is in sight is built.
+          final items = <Object>[
+            for (final month in _months(list)) ...[month, ...month.$2],
+          ];
+
+          return Column(
+            children: [
+              // Said once, and it stays while the days scroll under it.
+              Padding(
                 padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md + AppSpacing.sm,
                   AppSpacing.md,
-                  0,
-                  AppSpacing.md,
-                  AppSpacing.sm,
+                  AppSpacing.md + AppSpacing.lg,
+                  AppSpacing.xs,
                 ),
-                child: AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        Formatters.date(session.date),
-                        style: Theme.of(context).textTheme.titleSmall,
+                child: SetTableHeader(
+                  columns: columns,
+                  formatters: formatters,
+                  addedWeight:
+                      ExerciseCategory.fromWire(exercise.category) ==
+                      ExerciseCategory.bodyweight,
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 96),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) => switch (items[index]) {
+                    (final DateTime month, final List<ExerciseSession> days) =>
+                      SectionHeader(
+                        month.year == DateTime.now().year
+                            ? Formatters.monthName(month)
+                            : Formatters.monthYear(month),
+                        note: '${days.length} keer',
+                        padding: EdgeInsets.fromLTRB(
+                          kPageInset,
+                          index == 0 ? AppSpacing.sm : AppSpacing.lg,
+                          kPageInset,
+                          AppSpacing.sm,
+                        ),
                       ),
-                      if (machineOf(
-                            session.machine,
-                            session.workoutExercise.pulley,
-                          )
-                          case final machine?)
-                        Text(
-                          machine,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                        ),
-                      if (session.workoutExercise.notes != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.xs),
-                          child: Text(
-                            session.workoutExercise.notes!,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                          ),
-                        ),
-                      const SizedBox(height: AppSpacing.sm),
-                      for (var i = 0; i < session.sets.length; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 2),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                // Room for "Drop".
-                                width: MediaQuery.textScalerOf(context)
-                                    .scale(36),
-                                child: Text(
-                                  labelsOf(session.sets)[i].text,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
-                                ),
-                              ),
-                              Text(
-                                stack.setSummary(
-                                  weightKg: session.sets[i].weightKg,
-                                  reps: session.sets[i].reps,
-                                  durationSeconds:
-                                      session.sets[i].durationSeconds,
-                                  distanceM: session.sets[i].distanceM,
-                                  rpe: session.sets[i].rpe,
-                                ),
-                              ),
-                              if (session.sets[i].isMissed)
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    left: AppSpacing.sm,
-                                  ),
-                                  child: Text(
-                                    AttemptAnswer.missed.label,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                        ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
+                    final ExerciseSession session => _SessionCard(
+                      session: session,
+                      columns: columns,
+                      formatters: formatters.onPulley(
+                        session.workoutExercise.pulley,
+                      ),
+                      recordSetIds: recordSetIds,
+                    ),
+                    _ => const SizedBox.shrink(),
+                  },
                 ),
-              );
-            },
+              ),
+            ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// One day of this exercise: when, what it was done on, and its sets.
+class _SessionCard extends StatelessWidget {
+  const _SessionCard({
+    required this.session,
+    required this.columns,
+    required this.formatters,
+    required this.recordSetIds,
+  });
+
+  final ExerciseSession session;
+  final List<KeypadFieldKind> columns;
+  final Formatters formatters;
+  final Set<String> recordSetIds;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final day = trainingDay(session.date);
+    final labels = labelsOf(session.sets);
+    final about = [
+      ?machineOf(session.machine, session.workoutExercise.pulley),
+      if (session.workoutExercise.notes?.trim() case final notes?
+          when notes.isNotEmpty)
+        notes,
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      child: AppCard(
+        onTap: () => context.push(Routes.workoutLookBack(session.workout.id)),
+        padding: const EdgeInsets.only(
+          left: AppSpacing.sm,
+          right: AppSpacing.lg,
+          bottom: AppSpacing.sm,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.md,
+                0,
+                AppSpacing.xs,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          Formatters.capitalised(
+                            '${Formatters.weekday(day)} ${day.day}',
+                          ),
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        for (final line in about)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              line,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, size: 20, color: muted),
+                ],
+              ),
+            ),
+            for (final (i, set) in session.sets.indexed)
+              SetTableRow(
+                row: set,
+                label: labels[i],
+                columns: columns,
+                formatters: formatters,
+                height: kReadSetHeight,
+                isRecord: recordSetIds.contains(set.id),
+              ),
+          ],
+        ),
       ),
     );
   }

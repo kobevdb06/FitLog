@@ -94,8 +94,12 @@ extension CoachMomentText on CoachMoment {
   bool get onByDefault =>
       this == CoachMoment.morning || this == CoachMoment.week;
 
-  /// Whether the answer comes as a message in the chat, with a notification,
-  /// rather than on a screen.
+  /// Whether it comes at its own time, with a notification.
+  bool get notifies =>
+      inChat || this == CoachMoment.month || this == CoachMoment.year;
+
+  /// Whether the answer comes as a message in the chat, rather than on a
+  /// screen.
   bool get inChat => this == CoachMoment.idle || this == CoachMoment.free;
 
   /// What the switch does. Off, the morning and the week are still there,

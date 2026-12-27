@@ -161,7 +161,7 @@ class HealthConnectScreen extends ConsumerWidget {
               'Aan- en uitzetten en het uur kiezen doe je bij Meldingen.',
             ),
             trailing: const RowArrow(),
-            onTap: () => context.push(Routes.settingsNotifications),
+            onTap: () => context.push(Routes.notificationSettings),
           ),
           const Padding(
             padding: EdgeInsets.fromLTRB(

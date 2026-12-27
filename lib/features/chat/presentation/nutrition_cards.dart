@@ -154,7 +154,7 @@ class _NutritionProposalCardState extends ConsumerState<NutritionProposalCard> {
                         if (card is TargetsProposal)
                           OutlinedButton(
                             onPressed: () =>
-                                context.push(Routes.settingsNutrition),
+                                context.push(Routes.nutritionSettings),
                             child: const Text('Aanpassen'),
                           ),
                       ],

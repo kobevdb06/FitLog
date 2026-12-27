@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -62,6 +63,21 @@ class NotificationService {
   /// show it again from a button without the database.
   static const String supplementPayloadPrefix = 'supplements:';
 
+  /// What "Over 30 min" adds to the first line, so planning the reminders
+  /// again leaves it standing (DECISIONS 386).
+  static const String _snoozedMark = ':later';
+
+  static bool isSnoozed(String? payload) =>
+      payload != null &&
+      payload.startsWith(supplementPayloadPrefix) &&
+      payload.split('\n').first.endsWith(_snoozedMark);
+
+  static String snoozed(String payload) {
+    if (isSnoozed(payload)) return payload;
+    final lines = payload.split('\n');
+    return ['${lines.first}$_snoozedMark', ...lines.skip(1)].join('\n');
+  }
+
   /// A supplement reminder per training day and hour: 16 days around, so
   /// two days two weeks apart never share one (DECISIONS 315).
   static const int supplementIdBase = 100000;
@@ -100,7 +116,6 @@ class NotificationService {
   static const String takenAction = 'supplement_taken';
   static const String laterAction = 'supplement_later';
 
-  static const _channelId = 'fitlog_rest_timer';
   static const _workoutChannelId = 'fitlog_workout';
   static const _morningChannelId = 'fitlog_morning';
   static const _weekChannelId = 'fitlog_week';
@@ -136,7 +151,7 @@ class NotificationService {
 
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_stat_fitlog'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
@@ -182,7 +197,7 @@ class NotificationService {
           at: DateTime.now().add(const Duration(minutes: 30)),
           title: lines[1],
           body: lines.sublist(2).join('\n'),
-          payload: payload,
+          payload: snoozed(payload),
           opensApp: parts.length > 2 && parts[2] == '1',
         );
         return true;
@@ -236,7 +251,7 @@ class NotificationService {
   /// Asked when a workout starts rather than at launch: that is the moment it
   /// is obvious what it is for.
   Future<bool> ensurePermission() async {
-    if (_permissionAsked) return true;
+    if (_permissionAsked) return isAllowed;
     _permissionAsked = true;
     try {
       return await requestPermissions();
@@ -257,6 +272,21 @@ class NotificationService {
       return await android?.areNotificationsEnabled() ?? false;
     } on Object {
       return false;
+    }
+  }
+
+  /// Asks Android to let the notifications through: its own question, or -
+  /// when it does not ask any more - its page for FitLog.
+  Future<void> switchOn() async {
+    try {
+      final asked = Stopwatch()..start();
+      if (await requestPermissions() || !Platform.isAndroid) return;
+      // You just said no to Android's question: that is an answer.
+      if (asked.elapsedMilliseconds > 800) return;
+      await const MethodChannel('be.fitlog.app/workout')
+          .invokeMethod<void>('openNotifications');
+    } on Object catch (error) {
+      debugPrint('FitLog: meldingen niet aangezet ($error)');
     }
   }
 
@@ -319,26 +349,6 @@ class NotificationService {
     return false;
   }
 
-  NotificationDetails get _restDetails => const NotificationDetails(
-    android: AndroidNotificationDetails(
-      _channelId,
-      'Rusttimer',
-      channelDescription: 'Meldt wanneer je rustpauze voorbij is.',
-      importance: Importance.high,
-      priority: Priority.high,
-      category: AndroidNotificationCategory.alarm,
-      playSound: true,
-      enableVibration: true,
-      ongoing: false,
-      autoCancel: true,
-    ),
-    iOS: DarwinNotificationDetails(
-      presentAlert: true,
-      presentSound: true,
-      interruptionLevel: InterruptionLevel.timeSensitive,
-    ),
-  );
-
   /// Shows, or updates, the notification that stands while a workout runs.
   ///
   /// Silent and low importance: it is a place to look, not an interruption -
@@ -399,40 +409,17 @@ class NotificationService {
     }
   }
 
-  /// Shows, or updates, the notification of a running cardio session. The time
-  /// counts from [since], or stands still when that is null.
-  Future<void> showCardio({
-    required String title,
-    required String body,
-    required DateTime? since,
-  }) async {
+  /// The notification of a running cardio session where FitLog has none of
+  /// its own: on Android `CardioNotice.kt` draws it.
+  Future<void> showCardio({required String title, required String body}) async {
     try {
       await _plugin.show(
         id: cardioNotificationId,
         title: title,
         body: body,
         payload: cardioPayload,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            _workoutChannelId,
-            'Lopende workout',
-            channelDescription:
-                'Blijft staan zolang je workout bezig is, met je oefening, '
-                'je set en je resterende rust.',
-            importance: Importance.low,
-            priority: Priority.low,
-            category: AndroidNotificationCategory.workout,
-            playSound: false,
-            enableVibration: false,
-            silent: true,
-            onlyAlertOnce: true,
-            ongoing: true,
-            autoCancel: false,
-            showWhen: since != null,
-            when: since?.millisecondsSinceEpoch,
-            usesChronometer: since != null,
-          ),
-          iOS: const DarwinNotificationDetails(
+        notificationDetails: const NotificationDetails(
+          iOS: DarwinNotificationDetails(
             presentAlert: false,
             presentSound: false,
             presentBanner: false,
@@ -612,15 +599,21 @@ class NotificationService {
   }
 
   /// Takes back every supplement reminder still to come, and those in the
-  /// shade that [settled] says are no longer needed.
+  /// shade that [settled] says are no longer needed. One you put off half an
+  /// hour stays while [keepSnoozed] says there is still something to take:
+  /// opening FitLog in between took it away for good.
   Future<void> cancelSupplementReminders({
     bool Function(int id)? settled,
+    bool Function(int id)? keepSnoozed,
   }) async {
     try {
       for (final request in await _plugin.pendingNotificationRequests()) {
-        if (isSupplementReminder(request.id)) {
-          await _plugin.cancel(id: request.id);
+        if (!isSupplementReminder(request.id)) continue;
+        if (isSnoozed(request.payload) &&
+            (keepSnoozed?.call(request.id) ?? false)) {
+          continue;
         }
+        await _plugin.cancel(id: request.id);
       }
       if (!Platform.isAndroid || settled == null) return;
       final android = _plugin
@@ -667,7 +660,9 @@ class NotificationService {
           ),
           iOS: DarwinNotificationDetails(presentAlert: true),
         ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: await canTimeExactly()
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
       );
     } on Object catch (error) {
       debugPrint('FitLog: voedingsmelding niet gepland ($error)');
@@ -771,33 +766,18 @@ class NotificationService {
   }
 
   /// Whether the weekly review is in the notification shade right now.
-  Future<bool> get weekReviewShowing async {
-    if (!Platform.isAndroid) return false;
-    try {
-      final android = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      final active = await android?.getActiveNotifications() ?? const [];
-      return active.any((n) => n.id == weekNotificationId);
-    } on Object {
-      return false;
-    }
-  }
+  Future<bool> get weekReviewShowing => isShowing(weekNotificationId);
 
   /// Whether a morning report is in the notification shade right now - the
   /// one that says it waits for an unlock, most likely.
-  Future<bool> get morningReportShowing async {
-    if (!Platform.isAndroid) return false;
+  Future<bool> get morningReportShowing => isShowing(morningNotificationId);
+
+  /// Takes [id] out of the shade: you are looking at what it was about.
+  Future<void> dismiss(int id) async {
     try {
-      final android = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      final active = await android?.getActiveNotifications() ?? const [];
-      return active.any((n) => n.id == morningNotificationId);
-    } on Object {
-      return false;
+      await _plugin.cancel(id: id);
+    } on Object catch (_) {
+      // Nothing showing.
     }
   }
 
@@ -809,10 +789,8 @@ class NotificationService {
     }
   }
 
-  /// Schedules the "rest is over" notification for [endsAt].
-  ///
-  /// The countdown itself is derived from the stored end timestamp, so this is
-  /// only the nudge for when the app is not on screen.
+  /// Plans "Rust voorbij" where FitLog has none of its own: on Android
+  /// `RestOverNotice.kt` does it, with the next set and Klaar.
   Future<void> scheduleRestFinished({
     required DateTime endsAt,
     required String exerciseName,
@@ -828,26 +806,14 @@ class NotificationService {
         scheduledDate: tz.TZDateTime.from(endsAt, tz.local),
         title: 'Rust voorbij',
         body: 'Tijd voor je volgende set: $exerciseName',
-        notificationDetails: withSound
-            ? _restDetails
-            : const NotificationDetails(
-                android: AndroidNotificationDetails(
-                  _channelId,
-                  'Rusttimer',
-                  channelDescription: 'Meldt wanneer je rustpauze voorbij is.',
-                  importance: Importance.high,
-                  priority: Priority.high,
-                  playSound: false,
-                  enableVibration: true,
-                ),
-                iOS: DarwinNotificationDetails(presentSound: false),
-              ),
-        // On the second when the user allowed it; otherwise Android picks
-        // the moment, close to it. Asking for exact without the permission
-        // throws, and then nothing would come at all.
-        androidScheduleMode: await canTimeExactly()
-            ? AndroidScheduleMode.exactAllowWhileIdle
-            : AndroidScheduleMode.inexactAllowWhileIdle,
+        notificationDetails: NotificationDetails(
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: withSound,
+            interruptionLevel: InterruptionLevel.timeSensitive,
+          ),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     } on Object catch (error) {
       // The in-app timer still works.

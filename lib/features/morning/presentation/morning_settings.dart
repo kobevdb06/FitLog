@@ -7,6 +7,7 @@ import '../../../core/security/key_manager.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/settings_list.dart';
 import 'morning_providers.dart';
 import '../../../core/widgets/appear.dart';
 
@@ -42,12 +43,11 @@ class MorningReportSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SwitchListTile(
-          secondary: const Icon(Icons.wb_twilight_outlined),
-          title: const Text('Elke ochtend een rapport'),
-          subtitle: const Text(
-            'Op het uur hieronder haalt FitLog zelf je nacht op, stelt het '
-            'rapport op en stuurt je een melding. Het rapport staat ook onder '
-            'Herstel.',
+          title: const Text('Ochtendrapport'),
+          subtitle: Text(
+            on
+                ? 'Elke ochtend vanaf $clock: je nacht en wat er nog herstelt.'
+                : 'Elke ochtend je nacht en wat er nog herstelt.',
           ),
           value: on,
           onChanged: (value) {
@@ -59,13 +59,10 @@ class MorningReportSettings extends ConsumerWidget {
             }
           },
         ),
-        const Divider(height: 1),
-        ListTile(
-          leading: const Icon(Icons.schedule),
-          title: Text('Om $clock'),
-          subtitle: const Text('Tik om het uur te kiezen'),
-          enabled: on,
-          onTap: on ? pickTime : null,
+        Reveal(
+          child: on
+              ? ValueRow(title: 'Uur', value: clock, onTap: pickTime)
+              : null,
         ),
         Reveal(
           child: on && pin

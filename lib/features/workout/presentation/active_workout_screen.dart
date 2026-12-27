@@ -469,15 +469,9 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       result.hasRecord ? feedback.personalRecord() : feedback.setCompleted(),
     );
 
-    if (result.restSeconds > 0) {
-      await ref
-          .read(restTimerProvider.notifier)
-          .start(
-            seconds: result.restSeconds,
-            exerciseName: result.exerciseName,
-            withSound: settings?.restSoundEnabled ?? true,
-          );
-    }
+    await ref
+        .read(restTimerProvider.notifier)
+        .after(result.rest, withSound: settings?.restSoundEnabled ?? true);
 
     if (!mounted) return;
     setState(() => _target = null);
@@ -535,15 +529,9 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     unawaited(
       outcome.isRecord ? feedback.personalRecord() : feedback.setCompleted(),
     );
-    if (outcome.restSeconds > 0) {
-      await ref
-          .read(restTimerProvider.notifier)
-          .start(
-            seconds: outcome.restSeconds,
-            exerciseName: outcome.exerciseName,
-            withSound: settings?.restSoundEnabled ?? true,
-          );
-    }
+    await ref
+        .read(restTimerProvider.notifier)
+        .after(outcome.rest, withSound: settings?.restSoundEnabled ?? true);
   }
 
   /// "Wijzig" beside an answer. No rest and no buzz: the lift was a while ago.

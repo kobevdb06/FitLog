@@ -121,15 +121,12 @@ void main() {
   });
 
   group('wanneer de wekker afgaat', () {
-    test('een tijd niet getraind: elke dag om 18:00, een vrij moment op zijn '
+    test('een tijd niet getraind: op de avond zelf, een vrij moment op zijn '
         'dag en uur, de maand op de eerste om 9:00 - de eerste van die', () {
       final friday = DateTime(2026, 10, 30, 12); // vrijdag
-      const idle = PromptTimes(idle: true);
+      final idle = PromptTimes(idleAt: DateTime(2026, 10, 30, 18));
       expect(idle.nextAfter(friday), DateTime(2026, 10, 30, 18));
-      expect(
-        idle.nextAfter(DateTime(2026, 10, 30, 19)),
-        DateTime(2026, 10, 31, 18),
-      );
+      expect(idle.nextAfter(DateTime(2026, 10, 30, 19)), isNull);
 
       const free = PromptTimes(free: (weekday: DateTime.monday, hour: 7));
       expect(free.nextAfter(friday), DateTime(2026, 11, 2, 7));
@@ -138,8 +135,8 @@ void main() {
       expect(month.nextAfter(friday), DateTime(2026, 11, 1, 9));
 
       expect(
-        const PromptTimes(
-          idle: true,
+        PromptTimes(
+          idleAt: DateTime(2026, 11, 3, 18),
           month: true,
         ).nextAfter(DateTime(2026, 10, 31, 19)),
         DateTime(2026, 11, 1, 9),
@@ -149,12 +146,13 @@ void main() {
 
     test('de wekker draagt zijn tijden mee, zodat een pincode niet in de '
         'weg staat', () {
-      const times = PromptTimes(
-        idle: true,
+      final evening = DateTime(2026, 10, 30, 18);
+      final times = PromptTimes(
+        idleAt: evening,
         free: (weekday: DateTime.friday, hour: 18),
       );
       final back = PromptTimes.fromParams(times.toParams());
-      expect(back.idle, isTrue);
+      expect(back.idleAt, evening);
       expect(back.free, (weekday: DateTime.friday, hour: 18));
       expect(back.month, isFalse);
     });
@@ -401,6 +399,46 @@ void main() {
     expect(await milestoneReachedBy(db, second), isNull);
   });
 
+  group('wanneer het duwtje komt', () {
+    final noon = DateTime(2026, 10, 27, 12);
+    Future<DateTime?> due([DateTime? at]) async =>
+        (await PromptTimes.load(db, now: at ?? noon)).idleAt;
+
+    setUp(() async {
+      await db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg');
+      await on(CoachMoment.idle, option: '5');
+    });
+
+    test('zoveel dagen na je laatste training, en opnieuw geteld na een '
+        'nieuwe', () async {
+      expect(await due(), isNull, reason: 'nog niets om van te tellen');
+      await session(DateTime(2026, 10, 24, 20));
+      expect(await due(), DateTime(2026, 10, 29, 18));
+      await session(DateTime(2026, 10, 27, 9));
+      expect(await due(), DateTime(2026, 11, 1, 18));
+    });
+
+    test('voorbij maar niet gevraagd: de eerstvolgende avond', () async {
+      await session(DateTime(2026, 10, 10, 20));
+      expect(await due(), DateTime(2026, 10, 27, 18));
+      expect(await due(DateTime(2026, 10, 27, 19)), DateTime(2026, 10, 28, 18));
+    });
+
+    test('eens gevraagd: niet meer', () async {
+      final now = DateTime(2026, 10, 27, 18, 5);
+      await session(DateTime(2026, 10, 10, 20));
+      await runDuePrompts(db, now: now, clientFactory: client);
+      expect(await due(now), isNull);
+    });
+
+    test('zonder sleutel wekt niets de telefoon', () async {
+      await session(DateTime(2026, 10, 10, 20));
+      await on(CoachMoment.month);
+      await db.settingsDao.setApiKey(null);
+      expect((await PromptTimes.load(db, now: noon)).any, isFalse);
+    });
+  });
+
   group('de wekker zelf', () {
     late _Alarm alarm;
     late _Notices notices;
@@ -415,26 +453,42 @@ void main() {
       opened = null;
     });
 
-    PromptAlarmHandler handler({bool handedOff = false}) => PromptAlarmHandler(
-      times: const PromptTimes(idle: true),
-      schedule: PromptSchedule(alarm),
-      handOff: () async => handedOff,
-      keys: keys,
-      openDatabase: (key) async => opened = db,
-      notices: notices,
-      clientFactory: client,
-      clock: () => evening,
-    );
+    PromptAlarmHandler handler({bool handedOff = false, PromptTimes? times}) =>
+        PromptAlarmHandler(
+          times: times ?? PromptTimes(idleAt: evening),
+          schedule: PromptSchedule(alarm),
+          handOff: () async => handedOff,
+          keys: keys,
+          openDatabase: (key) async => opened = db,
+          notices: notices,
+          clientFactory: client,
+          clock: () => evening,
+        );
 
     test('met een pincode blijft het logboek dicht, en de volgende staat '
         'toch', () async {
       await keys.setPin(dek: Uint8List(32), pin: '1234');
 
-      expect(await handler().handle(), PromptOutcome.locked);
+      final times = PromptTimes(idleAt: evening, month: true);
+      expect(await handler(times: times).handle(), PromptOutcome.locked);
       expect(opened, isNull);
       expect(notices.locked, 1);
-      expect(alarm.at, DateTime(2026, 10, 31, 18));
+      // Once, and not again tomorrow evening (DECISIONS 387).
+      expect(alarm.at, DateTime(2026, 11, 1, 9));
     });
+
+    test(
+      'een wekker zonder iets te melden zwijgt achter een pincode',
+      () async {
+        await keys.setPin(dek: Uint8List(32), pin: '1234');
+
+        expect(
+          await handler(times: const PromptTimes(month: true)).handle(),
+          PromptOutcome.nothing,
+        );
+        expect(notices.locked, 0);
+      },
+    );
 
     test('is de app open, dan doet die het', () async {
       await keys.setDirectKey(Uint8List(32));

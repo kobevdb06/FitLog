@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/notification_service.dart';
-import '../../../core/widgets/common.dart';
+import '../../../core/widgets/appear.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
+
+part 'settings_tiles.g.dart';
 
 /// A setting whose choices sit under its name instead of beside it.
 ///
@@ -73,37 +77,89 @@ class ChoiceRow<T> extends StatelessWidget {
   }
 }
 
-/// Says so when notifications are switched off for the app.
+/// Says so when Android keeps FitLog's notifications back, with the way to
+/// let them through.
 ///
 /// Without them the rest timer stays silent when the phone is away and no
 /// standing notification appears during a workout - and nothing else in the
 /// app would ever mention it, which is how it went unnoticed for a fortnight.
 class NotificationsOffBanner extends OnPage {
-  const NotificationsOffBanner({super.key}) : super(child: const SizedBox());
+  const NotificationsOffBanner({super.key})
+    : super(child: const _NotificationsOff());
+}
+
+/// Whether Android lets FitLog's notifications through.
+@riverpod
+Future<bool> notificationsAllowed(Ref ref) =>
+    NotificationService.instance.isAllowed;
+
+class _NotificationsOff extends ConsumerStatefulWidget {
+  const _NotificationsOff();
+
+  @override
+  ConsumerState<_NotificationsOff> createState() => _NotificationsOffState();
+}
+
+class _NotificationsOffState extends ConsumerState<_NotificationsOff>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back from Android's page: they may have been switched on there.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(notificationsAllowedProvider);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<bool>(
-      future: NotificationService.instance.isAllowed,
-      builder: (context, snapshot) {
-        if (snapshot.data != false) return const SizedBox.shrink();
-        return const Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            0,
-            AppSpacing.md,
-            AppSpacing.sm,
-          ),
-          child: InfoBanner(
-            icon: Icons.notifications_off_outlined,
-            message:
-                'Meldingen staan uit voor FitLog. De rusttimer laat dan niets '
-                'zien als je je telefoon weglegt, en tijdens een workout komt '
-                'er geen melding met je oefening en je set. Aan te zetten bij '
-                'de app-instellingen van je toestel.',
-          ),
-        );
-      },
+    final theme = Theme.of(context);
+    return Reveal(
+      child: ref.watch(notificationsAllowedProvider).value == false
+          ? SettingsCard(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Meldingen staan uit',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Android houdt alles van FitLog tegen: je rust, je '
+                        'lopende training en je herinneringen.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      FilledButton(
+                        onPressed: () async {
+                          await NotificationService.instance.switchOn();
+                          ref.invalidate(notificationsAllowedProvider);
+                        },
+                        child: const Text('Aanzetten'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : null,
     );
   }
 }

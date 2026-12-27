@@ -12,6 +12,7 @@ import 'package:fitlog/features/settings/presentation/live_update_tile.dart';
 import 'package:fitlog/features/settings/presentation/notification_settings_screen.dart';
 import 'package:fitlog/features/settings/presentation/recovery_settings_screen.dart';
 import 'package:fitlog/features/settings/presentation/settings_screen.dart';
+import 'package:fitlog/features/settings/presentation/settings_tiles.dart';
 import 'package:fitlog/features/settings/presentation/training_settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -262,11 +263,14 @@ void main() {
       await pump(tester, screen: const NotificationSettingsScreen());
 
       for (final title in [
-        'Geluid bij einde rust',
+        'Geluid bij einde rust en cardiodoel',
         'Klik bij het afvinken van een set',
         'Melding bij een nieuw record',
-        'Elke ochtend een rapport',
-        'Melding op zondagavond',
+        'Ochtendrapport',
+        'Weekoverzicht',
+        'Supplementen',
+        'Voeding',
+        'Coach',
       ]) {
         expect(find.text(title), findsOneWidget, reason: title);
       }
@@ -296,7 +300,7 @@ void main() {
         return live;
       }
 
-      final tile = find.widgetWithText(ListTile, 'Workout in het eiland');
+      final tile = find.widgetWithText(ListTile, 'Training in het eiland');
 
       testWidgets('uit: zegt het, en een tik opent de pagina van Android', (
         tester,
@@ -324,10 +328,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(
-          find.textContaining('Aan: je workout staat bovenaan'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('staat bovenaan'), findsOneWidget);
       });
 
       testWidgets('zonder die schakelaar bij Android: geen regel', (
@@ -364,9 +365,9 @@ void main() {
           'aanzet', (tester) async {
         await pumpAsking(tester, [false]);
 
-        final tile = find.widgetWithText(ListTile, 'Rusttimer op de seconde');
+        final tile = find.widgetWithText(ListTile, 'Meldingen op tijd');
         expect(tile, findsOneWidget);
-        expect(find.textContaining('Uit.'), findsOneWidget);
+        expect(find.textContaining('Uit. Android'), findsOneWidget);
         expect(tester.widget<ListTile>(tile).onTap, isNotNull);
         expect(tester.takeException(), isNull);
       });
@@ -374,7 +375,7 @@ void main() {
       testWidgets('met toestemming is er niets meer te doen', (tester) async {
         await pumpAsking(tester, [true]);
 
-        final tile = find.widgetWithText(ListTile, 'Rusttimer op de seconde');
+        final tile = find.widgetWithText(ListTile, 'Meldingen op tijd');
         expect(find.textContaining('Aan.'), findsOneWidget);
         expect(tester.widget<ListTile>(tile).onTap, isNull);
       });
@@ -383,7 +384,7 @@ void main() {
         tester,
       ) async {
         await pumpAsking(tester, [false, true]);
-        expect(find.textContaining('Uit.'), findsOneWidget);
+        expect(find.textContaining('Uit. Android'), findsOneWidget);
 
         tester.binding.handleAppLifecycleStateChanged(
           AppLifecycleState.resumed,
@@ -394,15 +395,40 @@ void main() {
       });
     });
 
+    testWidgets('houdt Android ze tegen, dan staat er een knop', (
+      tester,
+    ) async {
+      var allowed = false;
+      container.dispose();
+      container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          secretStoreProvider.overrideWithValue(InMemorySecretStore()),
+          notificationsAllowedProvider.overrideWith((ref) async => allowed),
+        ],
+      );
+      await pump(
+        tester,
+        screen: const NotificationSettingsScreen(),
+        textScale: 1.4,
+      );
+      expect(find.text('Meldingen staan uit'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Aanzetten'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Back from Android's page, switched on.
+      allowed = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Meldingen staan uit'), findsNothing);
+    });
+
     testWidgets('de melding van het weekoverzicht staat aan, en gaat uit', (
       tester,
     ) async {
       await pump(tester, screen: const NotificationSettingsScreen());
 
-      final week = find.widgetWithText(
-        SwitchListTile,
-        'Melding op zondagavond',
-      );
+      final week = find.widgetWithText(SwitchListTile, 'Weekoverzicht');
       await tester.ensureVisible(week);
       expect(tester.widget<SwitchListTile>(week).value, isTrue);
 

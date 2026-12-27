@@ -106,7 +106,8 @@ void main() {
       for (final set in (await exercises(workout)).single.sets)
         (await controller.completeSet(setId: set.id))!.restSeconds > 0,
     ];
-    expect(rests, [false, true, false, true]);
+    // After the very last one there is nothing left to rest for.
+    expect(rests, [false, true, false, false]);
   });
 
   test('the longer half of a superset rests once the other is done', () async {
@@ -130,7 +131,8 @@ void main() {
       expect(second.exerciseName, 'a');
     }
     final last = await controller.completeSet(setId: a.sets.last.id);
-    expect(last!.restSeconds, greaterThan(0));
+    expect(last!.restSeconds, 0, reason: 'nothing is left');
+    expect(last.rest.heldSeconds, greaterThan(0));
   });
 
   test('a goal stays until you take it away', () async {

@@ -80,7 +80,7 @@ class WeekSchedule {
   }
 }
 
-/// Android's AlarmManager, exact, as for the morning report.
+/// Android's AlarmManager, as for the morning report.
 class AndroidWeekAlarm implements WeekAlarm {
   const AndroidWeekAlarm();
 
@@ -98,8 +98,7 @@ class AndroidWeekAlarm implements WeekAlarm {
       at,
       id,
       weekAlarm,
-      // Not to the second, for the same reason as the morning report.
-      exact: false,
+      exact: await NotificationService.instance.canTimeExactly(),
       wakeup: true,
       allowWhileIdle: true,
       rescheduleOnReboot: true,

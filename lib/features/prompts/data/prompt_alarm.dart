@@ -21,22 +21,19 @@ import 'moment_facts.dart';
 /// which a PIN keeps shut.
 class PromptTimes {
   const PromptTimes({
-    this.idle = false,
+    this.idleAt,
     this.free,
     this.month = false,
     this.year = false,
   });
 
-  factory PromptTimes.of(Iterable<MomentPrompt> prompts) {
-    var idle = false;
+  factory PromptTimes.of(Iterable<MomentPrompt> prompts, {DateTime? idleAt}) {
     FreeTime? free;
     var month = false;
     var year = false;
     for (final prompt in prompts) {
       if (!prompt.enabled) continue;
       switch (prompt.moment) {
-        case CoachMoment.idle:
-          idle = true;
         case CoachMoment.free:
           free = prompt.freeTime;
         case CoachMoment.month:
@@ -46,14 +43,17 @@ class PromptTimes {
         default:
       }
     }
-    return PromptTimes(idle: idle, free: free, month: month, year: year);
+    return PromptTimes(idleAt: idleAt, free: free, month: month, year: year);
   }
 
   factory PromptTimes.fromParams(Map<String, dynamic> params) {
     final weekday = params['freeWeekday'];
     final hour = params['freeHour'];
     return PromptTimes(
-      idle: params['idle'] == true,
+      idleAt: switch (params['idleAt']) {
+        final int at => DateTime.fromMillisecondsSinceEpoch(at),
+        _ => null,
+      },
       free: weekday is int && hour is int
           ? (weekday: weekday, hour: hour)
           : null,
@@ -62,26 +62,56 @@ class PromptTimes {
     );
   }
 
-  static Future<PromptTimes> load(AppDatabase db) async => PromptTimes.of([
-    for (final moment in const [
-      CoachMoment.idle,
-      CoachMoment.free,
-      CoachMoment.month,
-      CoachMoment.year,
-    ])
-      await MomentPrompt.load(db, moment),
-  ]);
+  /// What is on, and for the nudge the evening it is due. Without a coach to
+  /// ask nothing comes, so nothing wakes the phone either.
+  static Future<PromptTimes> load(AppDatabase db, {DateTime? now}) async {
+    final key = (await db.settingsDao.getSettings()).anthropicApiKey;
+    if (key == null || key.isEmpty) return const PromptTimes();
+    return PromptTimes.of([
+      for (final moment in const [
+        CoachMoment.free,
+        CoachMoment.month,
+        CoachMoment.year,
+      ])
+        await MomentPrompt.load(db, moment),
+    ], idleAt: await _idleAt(db, now ?? DateTime.now()));
+  }
 
-  /// Whether a day without training is looked at, every day at [kIdleHour].
-  final bool idle;
+  /// The evening you will have been away long enough for the nudge: tonight
+  /// or tomorrow when that went by without an answer, null when it was given,
+  /// is off, or there is no workout to count from.
+  ///
+  /// It used to be every evening. With a PIN the alarm cannot look whether
+  /// there is anything to say, so it said every evening that there was
+  /// (DECISIONS 387).
+  static Future<DateTime?> _idleAt(AppDatabase db, DateTime now) async {
+    final idle = await MomentPrompt.load(db, CoachMoment.idle);
+    if (!idle.enabled) return null;
+    final last = await db.workoutsDao.watchLastFinished().first;
+    if (last == null) return null;
+    if (!await MomentAnswerer(db).isDue(CoachMoment.idle, last.id, now: now)) {
+      return null;
+    }
+    final day = DateTime.fromMillisecondsSinceEpoch(last.startedAt);
+    final due = DateTime(
+      day.year,
+      day.month,
+      day.day + idle.idleDays,
+      kIdleHour,
+    );
+    return due.isAfter(now) ? due : _nextDaily(now, kIdleHour);
+  }
+
+  /// When a nudge is due after days without training.
+  final DateTime? idleAt;
   final FreeTime? free;
   final bool month;
   final bool year;
 
-  bool get any => idle || free != null || month || year;
+  bool get any => idleAt != null || free != null || month || year;
 
   Map<String, dynamic> toParams() => {
-    'idle': idle,
+    'idleAt': ?idleAt?.millisecondsSinceEpoch,
     'freeWeekday': ?free?.weekday,
     'freeHour': ?free?.hour,
     'month': month,
@@ -92,13 +122,20 @@ class PromptTimes {
   /// none is on.
   DateTime? nextAfter(DateTime now) {
     final candidates = <DateTime>[
-      if (idle) _nextDaily(now, kIdleHour),
+      if (idleAt case final at? when at.isAfter(now)) at,
       if (free case final time?) _nextWeekly(now, time),
       if (month) _nextMonthly(now),
       if (year) _nextYearly(now),
     ];
     if (candidates.isEmpty) return null;
     return candidates.reduce((a, b) => a.isBefore(b) ? a : b);
+  }
+
+  /// Whether one of them came due just before [now]: what an alarm may say
+  /// without looking in the logbook.
+  bool wasDue(DateTime now) {
+    final next = nextAfter(now.subtract(kPromptCatchUp));
+    return next != null && !next.isAfter(now);
   }
 }
 
@@ -266,7 +303,7 @@ class AndroidPromptAlarm implements PromptAlarm {
       at,
       id,
       promptAlarm,
-      exact: false,
+      exact: await NotificationService.instance.canTimeExactly(),
       wakeup: true,
       allowWhileIdle: true,
       rescheduleOnReboot: true,
@@ -393,6 +430,7 @@ class PromptAlarmHandler {
     if (!status.initialised) return PromptOutcome.nothing;
     final key = status.mode == LockMode.pin ? null : await keys.readDirectKey();
     if (key == null) {
+      if (!times.wasDue(now)) return PromptOutcome.nothing;
       await notices.showLocked();
       return PromptOutcome.locked;
     }
@@ -408,6 +446,12 @@ class PromptAlarmHandler {
       for (final run in runs) {
         await notices.show(run);
       }
+      // As the logbook has it now: trained since, or a nudge that found no
+      // connection and tries again tomorrow.
+      await schedule.apply(
+        await PromptTimes.load(db, now: now),
+        now: now.add(const Duration(minutes: 1)),
+      );
       return runs.isEmpty ? PromptOutcome.nothing : PromptOutcome.asked;
     } finally {
       await db.close();

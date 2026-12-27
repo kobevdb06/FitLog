@@ -11,7 +11,10 @@ import 'supplement_widget.dart';
 /// What the reminders are shown with: the notification service in the app,
 /// a recorder in the tests.
 abstract interface class SupplementNotices {
-  Future<void> cancelPlanned({bool Function(int id)? settled});
+  Future<void> cancelPlanned({
+    bool Function(int id)? settled,
+    bool Function(int id)? keepSnoozed,
+  });
 
   Future<void> plan(PlannedReminder reminder, {required bool pin});
 
@@ -26,8 +29,13 @@ class NotificationSupplementNotices implements SupplementNotices {
   const NotificationSupplementNotices();
 
   @override
-  Future<void> cancelPlanned({bool Function(int id)? settled}) =>
-      NotificationService.instance.cancelSupplementReminders(settled: settled);
+  Future<void> cancelPlanned({
+    bool Function(int id)? settled,
+    bool Function(int id)? keepSnoozed,
+  }) => NotificationService.instance.cancelSupplementReminders(
+    settled: settled,
+    keepSnoozed: keepSnoozed,
+  );
 
   @override
   Future<void> plan(PlannedReminder reminder, {required bool pin}) =>
@@ -123,6 +131,10 @@ class SupplementReminders {
       settled: (id) =>
           !settings.supplementReminders ||
           (todayIds[id] ?? false) && !open.contains(id),
+      // Put off half an hour: it comes, unless it was taken meanwhile, the
+      // supplement is gone or the reminders were switched off.
+      keepSnoozed: (id) =>
+          settings.supplementReminders && todayIds[id] == false,
     );
     final pin = plan.isNotEmpty || widget != null ? await hasPin() : false;
     for (final reminder in plan) {

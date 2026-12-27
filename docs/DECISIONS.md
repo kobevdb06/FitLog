@@ -8693,3 +8693,76 @@ kan die niet uitlezen; je zegt zelf wat er op hun scherm staat.
   je het aanzet.
 - Een eigen toestel zegt niet welke spieren het vermoeit; het telt dus niet voor het
   herstel.
+
+## 385. De rust hoort bij de set die erna komt
+
+*Rust voorbij* kwam op momenten dat er niets te rusten viel: na de allerlaatste set,
+en midden in een warming-up, van de oefening ervoor.
+
+- **Eén functie zegt welke set de volgende is** (`nextSetOf`), en zowel de rust als de
+  melding gebruiken haar: de partner in een superset, dan dezelfde oefening, dan de
+  volgende, en pas dan wat eerder openbleef. Een warming-up onder je werksets die je
+  oversloeg, telt niet meer als volgende.
+- **Na de laatste set begint er geen rust.** Voeg je daarna toch een set toe, dan loopt
+  de rust die er zou geweest zijn, met wat er nog van over is.
+- **Een set zonder rust stopt de rust die nog liep**: die hoorde bij de set ervoor.
+- Zet je de set terug, sla je hem over of haal je hem weg, dan gaat zijn rust mee.
+- Een warming-up heeft nog altijd geen eigen rust (27).
+
+## 386. Wat je uitstelt, blijft uitgesteld
+
+*Over 30 min* bij een supplement verdween zodra je FitLog opende: dan worden de
+herinneringen opnieuw gepland. Een uitgestelde herinnering draagt nu een merk en blijft
+staan, tenzij je het supplement intussen nam.
+
+## 387. Het zetje van de coach kijkt nog eens op het moment zelf
+
+De wekker werd gezet op de dag dat je te lang niet trainde, en ging ook af als je
+intussen wel getraind had. Hij wordt nu opnieuw gezet na elke training, en controleert
+bij het afgaan of het zetje nog klopt. Zonder sleutel voor de coach is er geen wekker.
+
+## 388. De meldingen buiten de app zijn van FitLog zelf
+
+*Rust voorbij* en cardio liepen via een plug-in: zonder knoppen, en de schakelaar voor
+het geluid deed niets, want Android legt het geluid van een kanaal vast als het gemaakt
+wordt.
+
+- **Rust voorbij zegt welke set volgt en heeft een knop Klaar** (`RestOverNotice.kt`).
+  Haar tekst zit in de wekker en gaat mee met de lopende melding. Na twee minuten
+  verdwijnt ze.
+- **Twee kanalen: met en zonder geluid** (`NoticeSignal.kt`). Wie het oude kanaal bij
+  Android had uitgezet, houdt het uit. Ook in de app zelf zwijgt het geluid nu als de
+  schakelaar uit staat.
+- **Cardio krijgt een balk, Pauze en Stop** (`CardioNotice.kt`). Android schuift de balk
+  zelf op, elke minuut en alleen met het scherm aan. Zonder *Meldingen op tijd* zou hij
+  stilstaan: dan is er geen balk, alleen het uur waarop je klaar bent.
+- **Een seintje als je cardiodoel gehaald is.** Kijk je naar FitLog, dan doet de app het
+  zelf.
+- **Met een pincode** vraagt elke knop eerst om de gsm te ontgrendelen (263).
+- **Meldingen op tijd** geldt voor alles op een vast uur, niet alleen voor je rust.
+- **Alle meldingen staan samen in Instellingen**, ook voeding en de coach, en er staat een
+  knop als Android ze tegenhoudt.
+
+## 389. Een melding opent haar pagina één keer, en is dan gelezen
+
+Een tik zette dezelfde pagina soms een tweede keer bovenop. Nu blijf je waar je bent als
+je er al bent. En open je het weekoverzicht, het herstel, de maand of het jaar in de app
+zelf, dan gaat de melding erover weg.
+
+## 390. Terugkijken in kolommen, en geen @ meer
+
+In de geschiedenis van een oefening stond elke set als een zin: *82,5 kg × 9 @7*. De getallen
+stonden niet onder elkaar, en de @ zegt niet wat hij is.
+
+- **Dezelfde kolommen als tijdens de training** (`set_table.dart`), bij de oefening en in een
+  oude training: Set, Kg, Keer, RPE, of Tijd en Afstand.
+- **Een kolom die nergens ingevuld is, staat er niet** (`filledColumns`). Bij het loggen
+  staat ze er wel: daar vul je haar in.
+- **Per maand**, met het jaar erbij als het niet dit jaar is. Een sessie na middernacht
+  hoort bij de avond ervoor (371). Een tik op een dag opent de training.
+- **Die training heeft daar een eigen adres** (`/training/:id`). De bladzijde van een
+  oefening ligt over de tabs heen, en de gewone training hoort bij een tab: die er nog eens
+  bovenop leggen gaf een rood scherm. Twee oudere knoppen hadden hetzelfde: het
+  ochtendrapport bij Health Connect, en *Aanpassen* bij een voedingsvoorstel in het
+  paneel van de coach.
+- **In een zin wordt het *100 kg × 5, RPE 8***, ook bij delen.

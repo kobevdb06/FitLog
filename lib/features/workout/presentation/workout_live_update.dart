@@ -210,15 +210,11 @@ class WorkoutLiveUpdate extends _$WorkoutLiveUpdate {
               (shown.hasDuration ? shown.durationSeconds : null),
           distanceM: shown.distanceM,
         );
-    if (result != null && result.restSeconds > 0) {
+    if (result != null) {
       final settings = ref.read(settingsProvider).value;
       await ref
           .read(restTimerProvider.notifier)
-          .start(
-            seconds: result.restSeconds,
-            exerciseName: result.exerciseName,
-            withSound: settings?.restSoundEnabled ?? true,
-          );
+          .after(result.rest, withSound: settings?.restSoundEnabled ?? true);
     }
     // Before answering: Android may freeze the app again once it has its
     // answer, and the notification should show the next set by then.

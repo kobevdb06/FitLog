@@ -76,13 +76,17 @@ class FigureMovement(bytes: ByteArray, bones: Int) {
         }
     }
 
-    /** Down, a moment there, up again, a moment at the top. */
+    /**
+     * Down, a moment there, up again, a moment at the top. One number means it
+     * goes round, like walking: the last step is the first one again.
+     */
     private val seconds = header.getJSONArray("seconds").floats()
     private val loop = seconds.sum()
 
     /** How far down the movement is at [time]: 0 is the top, 1 the bottom. */
     fun depthAt(time: Float): Float {
         var left = time % loop
+        if (seconds.size == 1) return left / loop
         if (left < seconds[0]) return ease(left / seconds[0])
         left -= seconds[0]
         if (left < seconds[1]) return 1f

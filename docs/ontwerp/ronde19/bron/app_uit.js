@@ -17,9 +17,10 @@ zet('equipment.bin', Buffer.concat([Buffer.from(G.f.buffer), Buffer.from(G.i.buf
 const om = (s) => s.replace('huid(p,n,b,w,P,N)', 'huid(p/16000.,n,b,w,P,N)').replace('vZ=p.y', 'vZ=uKind==0?p.y/16000.:p.y');
 zet('shaders.json', Buffer.from(JSON.stringify({ ...Object.fromEntries(Object.entries(F.GLSL).map(([k, s]) => [k, om(s)])), DF: '#version 300 es\nprecision highp float; void main(){}' })));
 
-const N = 32, M = globalThis.FitBewegingen(info, B.maak(info)), rond = (x) => +x.toFixed(5);
+const M = globalThis.FitBewegingen(info, B.maak(info)), rond = (x) => +x.toFixed(5);
 for (const [naam, m] of Object.entries(M)) {
-  const K = [], vast = [], dingen = [];
+  // Een lange ronde (om de beurt links en rechts) heeft twee keer zoveel standen nodig.
+  const N = m.tijd.length === 1 && m.duur > 2 ? 64 : 32, K = [], vast = [], dingen = [];
   for (let i = 0; i <= N; i++) { const S = m.pose(i / N); K.push(info.bot.map((b, j) => { let q = S.q[b]; if (i && B.dot(q, K[i - 1][j]) + q[3] * K[i - 1][j][3] < 0) q = q.map((x) => -x); return q; })); vast.push(S.p.pelvis); S.ding.forEach((t, j) => { let q = t.q; const v = dingen[j] = dingen[j] || { shape: t.v, at: [] }, w = v.at[i - 1]; if (w && q.reduce((a, x, c) => a + x * w[3 + c], 0) < 0) q = q.map((x) => -x); v.at.push([...t.p, ...q, t.s || 1].map(rond)); }); }
   for (const t of dingen) if (t.at.every((v) => v.every((x, c) => Math.abs(x - t.at[0][c]) < 1e-5))) t.at = [t.at[0]];
   const I = new Int16Array((N + 1) * info.bot.length * 4); let k = 0;

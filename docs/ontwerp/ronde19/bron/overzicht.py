@@ -1,5 +1,5 @@
 # Alle bewegingen naast elkaar, per twintig: bewegend in een geanimeerde webp.
-#   python overzicht.py <map voor losse beelden> <uitvoermap> [donker licht]
+#   python overzicht.py <map voor losse beelden> <uitvoermap> [donker licht]      (VAN=100 slaat de eerste honderd over)
 import json
 import os
 import subprocess
@@ -50,11 +50,12 @@ def blad(t, nr, ids):
 
 
 if __name__ == '__main__':
+    van = int(os.environ.get('VAN', 0))
+    ids = list(NAAM)[van:]
     themas = sys.argv[3:] or list(THEMA)
-    jobs = [dict(name=f'{m}-{t}-{k}', move=m, theme=t, s=duur(m) * k / N, w=W, h=H) for m in NAAM for t in themas for k in range(N)]
+    jobs = [dict(name=f'{m}-{t}-{k}', move=m, theme=t, s=duur(m) * k / N, w=W, h=H) for m in ids for t in themas for k in range(N)]
     lijst = os.path.join(LOS, 'jobs.txt')
     open(lijst, 'w', encoding='utf-8').write('\n'.join(map(json.dumps, jobs)))
     print(subprocess.run([sys.executable, os.path.join(HIER, 'render.py'), LOS, 'proef', lijst], capture_output=True, text=True).stdout)
-    ids = list(NAAM)
     with ThreadPoolExecutor(5) as p:
-        list(p.map(lambda a: blad(*a), [(t, i // PER + 1, ids[i:i + PER]) for t in themas for i in range(0, len(ids), PER)]))
+        list(p.map(lambda a: blad(*a), [(t, (van + i) // PER + 1, ids[i:i + PER]) for t in themas for i in range(0, len(ids), PER)]))

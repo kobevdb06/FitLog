@@ -35,15 +35,26 @@ void main() {
       (e as Map)['id'] as String: e,
   };
 
-  test('the hundred best known exercises have a figure of their own', () {
-    expect(kExerciseFigures, hasLength(100));
-    expect(kExerciseFigures.values.toSet(), hasLength(100));
+  final movements = {...kExerciseFigures.values, ...kFiguresByName.values};
+
+  test('every exercise with a figure is one of the app, and has its own', () {
+    expect(kExerciseFigures, hasLength(121));
+    expect(kExerciseFigures.values.toSet(), hasLength(121));
     for (final id in kExerciseFigures.keys) {
       expect(exercises, contains(id));
     }
   });
 
-  for (final MapEntry(key: id, value: name) in kExerciseFigures.entries) {
+  test('no movement is carried along that no exercise shows', () {
+    final files = Directory(kFigureAssetDir)
+        .listSync()
+        .map((f) => f.uri.pathSegments.last)
+        .where((name) => name.endsWith('.move'))
+        .map((name) => name.substring(0, name.length - 5));
+    expect(files.toSet(), movements);
+  });
+
+  for (final name in movements) {
     test('$name has a pose for every bone, at every step', () {
       final (header, poses) = movement(name);
       final bones = (figure['parent'] as List).length;
@@ -67,6 +78,24 @@ void main() {
       }
     });
 
+    test('$name goes down and up, or round and round', () {
+      final (header, _) = movement(name);
+      expect(header['seconds'], hasLength(anyOf(1, 4)));
+    });
+
+    test('$name has its stills, for dark and light', () {
+      for (final brightness in Brightness.values) {
+        for (final path in [
+          figureStill(name, brightness),
+          figureThumb(name, brightness),
+        ]) {
+          expect(File(path).existsSync(), isTrue, reason: path);
+        }
+      }
+    });
+  }
+
+  for (final MapEntry(key: id, value: name) in kExerciseFigures.entries) {
     test('$name lights the muscles the exercise trains', () {
       const figureNames = {'bilspieren': 'bil', 'kuiten': 'kuit'};
       final (header, _) = movement(name);
@@ -82,17 +111,6 @@ void main() {
         for (final m in exercise['secondary_muscles'] as List) known(m),
       });
       expect(lit[known(exercise['primary_muscle'])], 1);
-    });
-
-    test('$name has its stills, for dark and light', () {
-      for (final brightness in Brightness.values) {
-        for (final path in [
-          figureStill(name, brightness),
-          figureThumb(name, brightness),
-        ]) {
-          expect(File(path).existsSync(), isTrue, reason: path);
-        }
-      }
     });
   }
 

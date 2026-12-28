@@ -12,9 +12,16 @@ export 'exercise_movements.dart';
 /// of it is made in `docs/ontwerp/ronde19/bron` (DECISIONS 393).
 const String kFigureAssetDir = 'assets/figure';
 
-/// The movement of [exercise], or null when it has none.
-String? exerciseMovement(ExerciseRow exercise) =>
-    exercise.isCustom ? null : kExerciseFigures[exercise.id];
+/// The movement of [exercise], or null when it has none. An own exercise is
+/// known by its name only: capitals, spaces and a remark in brackets do not
+/// matter.
+String? exerciseMovement(ExerciseRow exercise) => exercise.isCustom
+    ? kFiguresByName[exercise.name
+          .replaceAll(RegExp(r'\(.*?\)'), ' ')
+          .trim()
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .toLowerCase()]
+    : kExerciseFigures[exercise.id];
 
 /// The first picture of [movement], as large as the page shows it.
 String figureStill(String movement, Brightness brightness) =>

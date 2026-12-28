@@ -1,6 +1,6 @@
 # Plan: video's bij de oefeningen (ronde 19)
 
-*28 december 2026. Goedgekeurd als live 3D (weg B). De 100 bekendste oefeningen zijn in de app gebouwd (DECISIONS 393).*
+*28 december 2026. Goedgekeurd als live 3D (weg B). De 100 bekendste oefeningen zijn in de app gebouwd (DECISIONS 393), daarna nog 29 bewegingen (DECISIONS 394).*
 
 Bij het bekijken van een oefening wisselen nu twee foto's elkaar af, elk 0,7 seconde. In de plaats komt een korte 3D-video die
 de hele beweging toont, met de werkende spieren in het blauw.
@@ -207,7 +207,7 @@ Ik ben geen kinesist. Voor de app in Google Play komt, is het verstandig dat een
 
 - Zonder video blijft alles zoals nu: de twee foto's, in hetzelfde vak.
 - Een eigen oefening houdt je eigen foto's. Die gaan altijd voor.
-- Later kan een eigen oefening een video van een gelijke beweging lenen. Dat zit niet in dit plan.
+- Heeft een eigen oefening geen foto's, dan krijgt ze de figuur als haar naam bekend is (DECISIONS 394).
 
 ## Gebouwd
 
@@ -225,6 +225,15 @@ Op 28 december 2026, voor de **100 bekendste oefeningen** (Kobe's vraag, na de p
 ### De 100
 
 Air Bike, Arnold Dumbbell Press, Barbell Bench Press - Medium Grip, Barbell Curl, Barbell Deadlift, Barbell Hip Thrust, Barbell Incline Bench Press - Medium Grip, Barbell Lunge, Barbell Shoulder Press, Barbell Shrug, Barbell Squat, Bench Dips, Bent Over Barbell Row, Bent Over Two-Dumbbell Row, Bent-Arm Dumbbell Pullover, Bodyweight Squat, Butt Lift (Bridge), Butterfly, Cable Crossover, Cable Crunch, Cable Hammer Curls - Rope Attachment, Chin-Up, Close-Grip Barbell Bench Press, Close-Grip Standing Barbell Curl, Concentration Curls, Crunches, Decline Barbell Bench Press, Decline Push-Up, Dips - Chest Version, Dips - Triceps Version, Dumbbell Bench Press, Dumbbell Bicep Curl, Dumbbell Flyes, Dumbbell Lunges, Dumbbell Rear Lunge, Dumbbell Shoulder Press, Dumbbell Shrug, Dumbbell Side Bend, Dumbbell Squat, EZ-Bar Curl, EZ-Bar Skullcrusher, Face Pull, Floor Press, Front Barbell Squat, Front Two-Dumbbell Raise, Goblet Squat, Good Morning, Hack Squat, Hammer Curls, Hanging Leg Raise, Hyperextensions (Back Extensions), Incline Dumbbell Curl, Incline Dumbbell Flyes, Incline Dumbbell Press, Incline Push-Up, Leg Extensions, Leg Press, Low Cable Crossover, Lying Leg Curls, Mountain Climbers, One-Arm Dumbbell Row, Plank, Preacher Curl, Pullups, Push Press, Push-Ups - Close Triceps Position, Pushups, Reverse Crunch, Reverse Flyes, Reverse Grip Bent-Over Rows, Romanian Deadlift, Russian Twist, Seated Cable Rows, Seated Calf Raise, Seated Leg Curl, Side Bridge, Side Lateral Raise, Sit-Up, Split Squat with Dumbbells, Standing Barbell Calf Raise, Standing Biceps Cable Curl, Standing Calf Raises, Standing Dumbbell Press, Standing Dumbbell Triceps Extension, Standing Military Press, Stiff-Legged Barbell Deadlift, Stiff-Legged Dumbbell Deadlift, Straight-Arm Pulldown, Sumo Deadlift, Thigh Abductor, Thigh Adductor, Tricep Dumbbell Kickback, Triceps Overhead Extension with Rope, Triceps Pushdown, Triceps Pushdown - Rope Attachment, Underhand Cable Pulldowns, Upright Barbell Row, V-Bar Pulldown, Wide-Grip Barbell Bench Press, Wide-Grip Lat Pulldown.
+
+### Nog 29 bewegingen
+
+Ook op 28 december 2026. Drie ervan zijn in de app zelf bekeken, op de emulator; de andere als losse beelden.
+
+- **21 oefeningen van de app**: Ab Crunch Machine, Alternate Hammer Curl, Barbell Full Squat, Cable One Arm Tricep Extension, Cable Preacher Curl, Cable Rear Delt Fly, Cable Rope Overhead Triceps Extension, Full Range-Of-Motion Lat Pulldown, Incline Cable Flye, Kneeling Single-Arm High Pulley Row, Leverage Incline Chest Press, One Arm Dumbbell Preacher Curl, Palms-Up Barbell Wrist Curl Over A Bench, Reverse Barbell Curl, Rope Straight-Arm Pulldown, Seated Dumbbell Curl, Smith Machine Close-Grip Bench Press, Smith Machine Overhead Shoulder Press, Standing One-Arm Cable Curl, Walking, Treadmill, Weighted Pull Ups.
+- **8 die niet in de lijst van de app staan** en mensen zelf toevoegen: Cable Chest Fly, Cable Lateral Raise, Cable Overhead Triceps Extension with V-Bar, Diverging Seated Row, Larsen Press, Plate Loaded Seated Row, Rear Delt Machine Fly, Seated Cable Face Pull on Floor. Ze zijn te vinden op naam, net als gewone namen voor bewegingen die er al waren (pec fly, triceps pushdown).
+- Nieuw materiaal: Smith-machine, loopband, hefboomtoestellen met schijven, gordel met gewicht.
+- Wandelen en om de beurt curlen lopen rond, zonder begin of einde. De andere gaan heen en terug.
 
 ## Hierna
 

@@ -1,6 +1,5 @@
-/// Which exercises move in 3D, and which movement they show: the hundred best
-/// known ones (DECISIONS 393). An exercise that is not here keeps its two
-/// photos. The same list, by name, is in
+/// Which exercises move in 3D, and which movement they show (DECISIONS 393).
+/// An exercise that is not here keeps its two photos. The same list, by name, is in
 /// `docs/ontwerp/ronde19/bron/oefeningen.json`.
 const Map<String, String> kExerciseFigures = {
   // Barbell Squat
@@ -203,4 +202,68 @@ const Map<String, String> kExerciseFigures = {
   'bc724077-691d-5330-8e70-8a52d7d0a34c': 'back_extension',
   // Air Bike
   'fe2bd77d-64b5-539b-ba8e-b5350eb9ac80': 'air_bike',
+  // Barbell Full Squat
+  'f7913e97-7a53-591f-bf22-5f864fe3b9e2': 'full_squat',
+  // Reverse Barbell Curl
+  '510d81fa-a337-5dcb-ac5e-dcbeba9dfe4a': 'reverse_curl',
+  // Seated Dumbbell Curl
+  '9b00239f-3ef6-593a-8093-4463161ccad7': 'seated_dumbbell_curl',
+  // Alternate Hammer Curl
+  '68d289a4-8cdc-5471-823b-c2ca9fd61424': 'alternate_hammer_curl',
+  // One Arm Dumbbell Preacher Curl
+  '9ac168d8-c118-5eaa-b32e-434477d4f34d': 'one_arm_preacher_curl',
+  // Palms-Up Barbell Wrist Curl Over A Bench
+  'a29cf1ce-f1d7-52cd-b7a4-048552144373': 'wrist_curl',
+  // Weighted Pull Ups
+  '87361933-9bf9-5511-9cfb-30f174c1c179': 'weighted_pullup',
+  // Smith Machine Overhead Shoulder Press
+  '75b030a2-16fd-5178-b1b7-7d4f23459453': 'smith_shoulder_press',
+  // Smith Machine Close-Grip Bench Press
+  '1fc303d1-23d8-5e7a-aaaf-5f94c4a190e7': 'smith_close_bench',
+  // Full Range-Of-Motion Lat Pulldown
+  'afb4979b-85a9-5ee9-b4c4-220f6c2c747f': 'full_pulldown',
+  // Rope Straight-Arm Pulldown
+  'f2b1d360-e5a1-55a5-acbd-8206c26291f0': 'rope_straight_pulldown',
+  // Cable One Arm Tricep Extension
+  '4c264e57-40a6-5bcb-b155-caafcba00220': 'one_arm_pushdown',
+  // Standing One-Arm Cable Curl
+  '94170f9a-e399-53be-98fc-d5967e901352': 'one_arm_cable_curl',
+  // Cable Preacher Curl
+  'c9294010-1432-5fa6-80e7-e82f2c40885f': 'cable_preacher_curl',
+  // Cable Rope Overhead Triceps Extension
+  'bc6eeace-e0b2-51f8-98ae-4003decab3de': 'rope_overhead',
+  // Cable Rear Delt Fly
+  'c34148e7-ef18-5917-98ce-ff1a7b009766': 'cable_rear_fly',
+  // Incline Cable Flye
+  'a5ef07ed-c382-50aa-9eb8-e35a3f6427da': 'incline_cable_fly',
+  // Kneeling Single-Arm High Pulley Row
+  '74edd340-7b5f-57c4-be4c-25bea0297891': 'kneeling_row',
+  // Leverage Incline Chest Press
+  'bb943bca-06c6-53b8-ac0f-4aa83b00058a': 'machine_incline_press',
+  // Ab Crunch Machine
+  '397448ec-a9fc-5372-93c2-07d27554d257': 'ab_machine',
+  // Walking, Treadmill
+  '3deee490-d3dd-530b-845b-3e75e447fadb': 'treadmill',
+};
+
+/// The movement of an exercise the app does not know, by the name people give
+/// it when they add it themselves (DECISIONS 394). In small letters, without
+/// what stands in brackets.
+const Map<String, String> kFiguresByName = {
+  'pec fly': 'butterfly',
+  'high to low cable fly': 'crossover',
+  'low to high cable fly': 'low_crossover',
+  'cable chest fly': 'cable_chest_fly',
+  'triceps pushdown': 'pushdown',
+  'triceps pushdown single arm': 'one_arm_pushdown',
+  'cable overhead triceps extension with v-bar': 'vbar_overhead',
+  'cable lateral raise': 'cable_lateral_raise',
+  'rear delt machine fly': 'rear_delt_machine',
+  'seated cable face pull on floor': 'floor_face_pull',
+  'diverging seated row': 'diverging_row',
+  'plate loaded seated row': 'plate_row',
+  'larsen press': 'larsen_press',
+  'larsen bench press': 'larsen_press',
+  'larson press': 'larsen_press',
+  'larson bench press': 'larsen_press',
 };

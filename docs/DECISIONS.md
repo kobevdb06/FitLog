@@ -8833,3 +8833,17 @@ oefeningen houden hun foto's, tot ze een beweging krijgen.
 - Figuur, bewegingen en beelden komen uit `docs/ontwerp/ronde19/bron` (`app_uit.js`,
   `app_stil.py`). `test/exercises/exercise_figure_assets_test.dart` bewaakt dat ze passen bij
   de oefening en bij de tekencode.
+
+## 394. De figuur ook bij eigen oefeningen, op naam
+
+Er kwamen 29 bewegingen bij: 21 voor oefeningen van de app, 8 voor oefeningen die mensen zelf
+toevoegen omdat ze niet in de lijst staan.
+
+- **Een eigen oefening is te herkennen aan haar naam**, want haar id is op elke telefoon anders.
+  `kFiguresByName` zegt welke naam welke beweging toont. Hoofdletters, spaties en wat tussen
+  haakjes staat, tellen niet mee. De naam moet verder precies kloppen: een verkeerde figuur is
+  erger dan geen.
+- **Eigen foto's gaan voor.** Wie een foto toevoegde, blijft die zien.
+- **Een oefening van de app gaat op haar id**, nooit op haar naam.
+- **Een beweging kan ook rondlopen**, zoals wandelen: dan heeft ze één tijd in plaats van vier
+  (`depthAt` in `FigureFiles.kt`).

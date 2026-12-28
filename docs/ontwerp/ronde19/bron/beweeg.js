@@ -108,7 +108,7 @@
       S.stang = V(0, by, bz); return S;
     }
     const zacht = (t) => t * t * t * (t * (t * 6 - 15) + 10);
-    function fase(s, T) { const [a, b, c] = T; if (s < a) return zacht(s / a); s -= a; if (s < b) return 1; s -= b; return s < c ? 1 - zacht(s / c) : 0; }
+    function fase(s, T) { const [a, b, c] = T; if (T.length === 1) return s / a; if (s < a) return zacht(s / a); s -= a; if (s < b) return 1; s -= b; return s < c ? 1 - zacht(s / c) : 0; }
     const M = {
       squat: { naam: 'Barbell Squat', pose: squat, tijd: [1.5, .2, 1.1, .4], spier: { quadriceps: 1, bil: .4, hamstrings: .4, kuit: .4, onderrug: .4 }, cam: { yaw: 42, pitch: 9, at: [0, .85, -.02], fov: 22.4, dist: 5.2 }, vloer: [0, .02, 1.02] },
       bench: { naam: 'Barbell Bench Press', pose: bench, tijd: [1.4, .2, 1, .4], spier: { borst: 1, triceps: .4, schouders: .4 }, cam: { yaw: 40, pitch: 27, at: [0, .53, .14], fov: 22.6, dist: 5.2 }, vloer: [0, .16, 1.22], bank: true },

@@ -66,7 +66,7 @@ def schermen(t, thema):
         ('177', 'zonder-video', 'Een oefening zonder video: de foto\'s van nu', 800, blad(800, head('Ab Roller') + tabs + oud + wat('Ab Roller', 'Lichaamsgewicht') + spieren('Buik', ['Schouders']) + uitleg(P) + pr)),
         ('178', 'lijst', 'In de lijst: een stilstaand beeld uit de video', 420, blad(420, lijst)),
         # De beelden komen uit overzicht.py.
-        ('179', 'de-honderd', 'Alle bewegingen', 18480, f'<div style="max-width: 1200px; background: {g("s")}">' + ''.join(f'<img src="honderd-{i}-{thema}.webp" alt="Twintig oefeningen die bewegen, deel {i} van 21" style="display: block; width: 100%">' for i in range(1, 22)) + '</div>'),
+        ('179', 'de-honderd', 'Alle bewegingen', 22000, f'<div style="max-width: 1200px; background: {g("s")}">' + ''.join(f'<img src="honderd-{i}-{thema}.webp" alt="Twintig oefeningen die bewegen, deel {i} van 25" style="display: block; width: 100%">' for i in range(1, 26)) + '</div>'),
     ]
 
 

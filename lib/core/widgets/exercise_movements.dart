@@ -844,6 +844,206 @@ const Map<String, String> kExerciseFigures = {
   '2295fd31-45c7-5bc7-b4d8-e3998fdc50e6': 'strap_row',
   // Seated Flat Bench Leg Pull-In
   'a35550b3-ac14-57b6-a818-400496e82e2a': 'seated_leg_tuck',
+  // Bench Press - With Bands
+  'f30b0685-425b-54db-901e-e02a4c5e907b': 'band_bench',
+  // Bench Press with Chains
+  'ec12ee68-2521-5f3a-8b75-5d18585b6451': 'chain_bench',
+  // Box Squat with Bands
+  'da52838a-6924-52c9-94fb-b0252ade8dc8': 'band_box_squat',
+  // Box Squat with Chains
+  'ff0c2a8c-b09a-599f-857b-b3e5770239a3': 'chain_box_squat',
+  // Deadlift with Bands
+  'fc6ddd02-5ba4-5300-8e60-7fece00f181b': 'band_deadlift',
+  // Deadlift with Chains
+  '178624b5-aeca-5fbe-83b5-cdcf81f46de9': 'chain_deadlift',
+  // Floor Press with Chains
+  '5ac18eb1-4c1b-501b-bc74-aa4f0e9bd4d9': 'chain_floor_press',
+  // Rack Pull with Bands
+  'c3414387-ea5e-529d-96b5-6cee750d0d03': 'band_rack_pull',
+  // Reverse Band Bench Press
+  '24e0f4b2-87f5-5f79-a00d-c26bb48e83f8': 'reverse_band_bench',
+  // Reverse Band Box Squat
+  '3a88bb2e-49a4-5075-9abb-e56e84c02355': 'reverse_band_box_squat',
+  // Reverse Band Deadlift
+  '73809c95-ceef-5df0-a8f1-9852a0030dcd': 'reverse_band_deadlift',
+  // Reverse Band Power Squat
+  '1db2b956-84af-5d78-a07b-d0ae6012be3f': 'reverse_band_squat',
+  // Reverse Band Sumo Deadlift
+  '7285ce97-4f98-526b-a2b9-4ce6a339e02a': 'reverse_band_sumo',
+  // Squat with Bands
+  'ed33af1e-94fe-5b9e-9bd9-f2183167faf4': 'band_barbell_squat',
+  // Squat with Chains
+  'b0ac90c7-1a4b-59a8-ac01-5c68f7bf973c': 'chain_squat',
+  // Sumo Deadlift with Bands
+  'c66eb674-7651-5b32-95d3-dcfe2c21e47b': 'band_sumo',
+  // Sumo Deadlift with Chains
+  '4a606b22-7bef-57ad-895a-edad770f416f': 'chain_sumo',
+  // Bench Press - Powerlifting
+  'd5a2b317-111c-5ba5-8deb-d3ba4b5acbf7': 'power_bench',
+  // Pin Presses
+  '98927f60-189a-56f6-8e08-dfd40ad4ef39': 'pin_press',
+  // Clean Deadlift
+  '8ba8400f-1720-5b48-94d3-6c0ba9dd59cf': 'clean_deadlift',
+  // Hang Clean - Below the Knees
+  '6eaee8cb-e550-5e16-ac90-f060442606e9': 'hang_clean_low',
+  // Hang Snatch - Below Knees
+  'ae5d2e27-6a55-58cd-8b7b-3c9b4bdefe04': 'hang_snatch_low',
+  // Muscle Snatch
+  '944195ae-7dbd-54e8-826e-54ac06268d5b': 'muscle_snatch',
+  // Power Clean from Blocks
+  '5c2e253d-478f-54e2-8eff-d3fa76d32a37': 'block_power_clean',
+  // Power Snatch from Blocks
+  'ab392f58-f6b6-52ab-a2c4-1fd140decfc9': 'block_power_snatch',
+  // Clean from Blocks
+  '85adef9c-3dd4-5910-b3a5-4ba65b697257': 'block_clean',
+  // Snatch from Blocks
+  'f2546e68-ada2-5ba4-b2df-dcb258686ebb': 'block_snatch',
+  // Snatch Balance
+  '561fc5bc-718a-5a3c-b255-a71a427783b3': 'snatch_balance',
+  // Squat Jerk
+  '89856307-f88a-5a72-8f8a-050765886998': 'squat_jerk',
+  // Jerk Balance
+  'd9c79a49-6948-5897-8368-3ff7612f2d82': 'jerk_balance',
+  // Jerk Dip Squat
+  'ae1676e9-1a18-553a-8c45-b69c042ee0c7': 'jerk_dip_squat',
+  // Split Clean
+  'dd60c6e7-bdeb-51e7-acf6-ef331cf26da9': 'split_clean',
+  // Split Snatch
+  '38bb5894-f144-5c37-a74d-b9fee90207f0': 'split_snatch',
+  // One Arm Floor Press
+  '06c7063c-ebc6-50e1-8520-23193cc42dc8': 'one_arm_barbell_floor_press',
+  // Elevated Back Lunge
+  '0ceae779-0550-571a-a261-767ea850cb63': 'elevated_back_lunge',
+  // Barbell Incline Shoulder Raise
+  '8a5dcfc4-7c55-5b21-9de5-fac219bbfc29': 'incline_shoulder_raise',
+  // Smith Incline Shoulder Raise
+  'ea1b512e-aa5e-5532-919c-84a5f9c60856': 'smith_incline_raise',
+  // Dumbbell Incline Shoulder Raise
+  'c5e2b7cc-1844-5d0f-96e8-731793a2adc4': 'db_incline_raise',
+  // Front Raise And Pullover
+  '27e71777-8f23-5d52-8776-3053b65f3829': 'front_raise_pullover',
+  // Wide-Grip Decline Barbell Pullover
+  'a66d3dc0-eafd-5ea0-86dc-204528121d6e': 'decline_pullover',
+  // Straight Raises on Incline Bench
+  '084f7020-82a3-586a-b4a1-57c9943ca89e': 'incline_straight_raise',
+  // Kneeling Squat
+  '5fe7a2b2-7a1f-5747-b1fb-2db825e23ec1': 'kneeling_squat',
+  // Landmine Linear Jammer
+  '50263e60-d0d8-5ce3-974c-ffc9ec8d241a': 'landmine_jammer',
+  // Lying High Bench Barbell Curl
+  'febe6daa-7df2-5c8f-822f-f3c815699728': 'high_bench_curl',
+  // Lying Cambered Barbell Row
+  '3dd75829-9957-531a-bda8-d0f339615c5c': 'cambered_row',
+  // Barbell Curls Lying Against An Incline
+  '057f09e9-3ab4-596a-a457-4a96e4c7149c': 'incline_lying_curl',
+  // Lying Close-Grip Barbell Triceps Extension Behind The Head
+  'bed88b14-0487-5ccd-9ccc-113602aaf679': 'behind_head_extension',
+  // Lying Close-Grip Barbell Triceps Press To Chin
+  '71713bd7-bbc4-5cb6-a73f-9cf9a5382fb0': 'press_to_chin',
+  // Bradford/Rocky Presses
+  '6b69a41f-3438-5a4d-b8b2-d69e67651422': 'seated_bradford',
+  // Alternating Hang Clean
+  '729b33c8-6d49-5f5e-b7e6-a4ea2a51e1e1': 'alternating_hang_clean',
+  // Alternating Kettlebell Press
+  'c8660663-f630-50a5-b898-4d9a564e1056': 'alternating_kb_press',
+  // Double Kettlebell Push Press
+  'b0632ef8-6ee4-552c-975f-84484a413c04': 'double_kb_push_press',
+  // Double Kettlebell Jerk
+  '5f47975f-88d7-568f-b9ab-aec5fab5af3a': 'double_kb_jerk',
+  // One-Arm Kettlebell Jerk
+  'd062e902-55e2-5bbf-9391-7b0d7936ffdf': 'one_arm_kb_jerk',
+  // One-Arm Kettlebell Clean and Jerk
+  '78b824ca-afdb-529f-9c7c-1b26e5eda62c': 'one_arm_kb_clean_jerk',
+  // Double Kettlebell Snatch
+  'a349a412-a83a-5086-978f-225a5598b89b': 'double_kb_snatch',
+  // Two-Arm Kettlebell Clean
+  '892895bb-6b72-5826-805f-ff3e49a60061': 'two_arm_kb_clean',
+  // Kettlebell Dead Clean
+  'ccad1a90-3e50-58be-8199-7df834e55217': 'kb_dead_clean',
+  // Kettlebell Hang Clean
+  'dc62e402-29ad-5cab-b7e2-3f7653eebd2e': 'kb_hang_clean',
+  // One-Arm Kettlebell Military Press To The Side
+  'c150a333-45aa-58c2-a553-0b998a105cbc': 'kb_side_press',
+  // One-Arm Kettlebell Split Jerk
+  '4c67f606-9e98-51f3-be5a-4bd074dbe56b': 'one_arm_kb_split_jerk',
+  // One-Arm Overhead Kettlebell Squats
+  '06296525-bcd3-506c-928f-38e1d8688868': 'kb_overhead_squat',
+  // Kettlebell Windmill
+  'aadf36f1-5312-573b-91ce-6e88de5fdda7': 'kb_windmill',
+  // Dumbbell Lying Rear Lateral Raise
+  '54646e57-7714-576a-b4f2-4b26702cc8d1': 'lying_rear_lateral',
+  // Dumbbell Seated One-Leg Calf Raise
+  'a5e20032-24d3-561a-b863-ed5116d93f7f': 'one_leg_seated_calf',
+  // Iron Cross
+  '7705ac5e-f59a-52d3-b8d0-c8bdf517ffde': 'iron_cross',
+  // Middle Back Shrug
+  'a77efb1d-25cf-5ca5-a770-6dd529108703': 'middle_back_shrug',
+  // Power Partials
+  '63a6e175-8dba-5954-8ada-e8533ccab660': 'power_partials',
+  // Seated Bent-Over One-Arm Dumbbell Triceps Extension
+  '3d82ba49-91cd-5047-a97b-01ce997f710d': 'one_arm_seated_kickback',
+  // Seated One-Arm Dumbbell Palms-Up Wrist Curl
+  '44c48d7c-9333-569e-ae8e-259ed9003dc0': 'one_arm_wrist_curl',
+  // Seated One-Arm Dumbbell Palms-Down Wrist Curl
+  '8b91108b-d5a8-564f-a1e4-8bf9b34d2eec': 'one_arm_reverse_wrist',
+  // See-Saw Press (Alternating Side Press)
+  '4a781115-634b-552f-ab91-64ef55b600d8': 'seesaw_press',
+  // Standing Dumbbell Straight-Arm Front Delt Raise Above Head
+  'ced5c3c9-fae9-5ce8-b145-e46481a4e4e7': 'db_straight_raise',
+  // Vertical Swing
+  'b090e84a-a0f1-5d72-b9f2-4360ae719542': 'vertical_swing',
+  // Cable Deadlifts
+  '9d6f26f5-b503-5554-bb03-952b2f73c80a': 'cable_deadlift',
+  // Cable Incline Pushdown
+  '20a6b2e3-3fd7-5052-a0f4-c13791ced854': 'cable_incline_pushdown',
+  // Pallof Press With Rotation
+  '7efd47cc-933f-5ea9-afc0-bb9f8fd60467': 'pallof_rotation',
+  // One-Arm High-Pulley Cable Side Bends
+  '624ac5ce-b424-534f-9d30-07b2a3f7d962': 'high_pulley_side_bend',
+  // Narrow Stance Hack Squats
+  'e3c61b89-2cf6-5f72-8520-d00400cf0de1': 'narrow_hack_squat',
+  // Smith Machine Reverse Calf Raises
+  '8fa20ffd-be0f-5ae7-abac-07792ce90b4a': 'smith_reverse_calf',
+  // Internal Rotation with Band
+  'd8e3dae3-22e4-5e7f-b9a4-7078aa81bb75': 'band_internal_rotation',
+  // Back Flyes - With Bands
+  'b8a77d3a-1316-53b9-b4d1-6a1e76ed6513': 'band_back_fly',
+  // Calf Raises - With Bands
+  '0b30b92a-c46f-56b8-9e2c-2a2c9d0601e7': 'band_calf_raise',
+  // Hip Extension with Bands
+  '33cd33b5-768f-5f56-af50-765fab96bc09': 'band_hip_extension',
+  // Svend Press
+  'ac912649-f4a7-5962-a70b-4fb5cebda0c8': 'svend_press',
+  // Chain Press
+  'dda340ea-87e7-5cbd-b47d-7c71d16f136a': 'chain_press',
+  // Knee Tuck Jump
+  '253168d5-8f66-5723-b1e5-585b7949af1a': 'knee_tuck_jump',
+  // Rocket Jump
+  '2b5681b0-9e29-5679-9eec-9abfe2ede7b3': 'rocket_jump',
+  // Speed Squats
+  '407a6080-7f59-57af-9b02-d51c4965b2ff': 'squat',
+  // Olympic Squat
+  '416e9bd2-6072-5ed9-981c-22f0838c7044': 'full_squat',
+  // Clean Shrug
+  'dd3cf4a4-f33c-5fb9-a395-58ee0f13e132': 'barbell_shrug',
+  // Lying Triceps Press
+  'aeedc18a-ce6f-507f-a060-c31e87ef7ebc': 'skullcrusher',
+  // Seated Two-Arm Palms-Up Low-Pulley Wrist Curl
+  '027e71da-3687-579d-a573-b0f44a3a9eb8': 'cable_wrist_curl',
+  // Two-Arm Kettlebell Jerk
+  '708d0473-9faa-5834-80be-bbe86baa22df': 'double_kb_jerk',
+  // Double Kettlebell Alternating Hang Clean
+  '67b2c0d5-b2af-5dc5-b51e-5e58550d3eef': 'alternating_hang_clean',
+  // Speed Box Squat
+  '4bcce60e-144c-5ba8-8e2e-edc155fcd282': 'band_box_squat',
+  // Standing One-Arm Dumbbell Triceps Extension
+  'd7c591de-beee-5b72-8f3e-9c9d35aff7d0': 'one_arm_extension',
+  // Low Cable Triceps Extension
+  'd6dd7ba6-2177-5878-b503-14e86b111393': 'cable_lying_extension',
+  // Heaving Snatch Balance
+  '87f58fd9-fd33-5eeb-8073-80e4ee8a2de0': 'snatch_balance',
+  // Flexor Incline Dumbbell Curls
+  '0e20d8ea-1336-5960-a41d-bae727aa4569': 'incline_curl',
 };
 
 /// The movement of an exercise the app does not know, by the name people give

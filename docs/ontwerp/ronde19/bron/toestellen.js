@@ -155,6 +155,12 @@
     vorm('roeier', () => { doos([0, .345, -.18], [.026, .030, .66], .006, 4); balk([0, .32, -.80], [0, .05, -.80], .024, 5); doos([0, .026, -.80], [.24, .024, .028], .007, 5); balk([0, .33, .44], [0, .05, .62], .026, 5); balk([0, .32, .40], [0, .40, .80], .028, 5); doos([0, .026, .80], [.24, .024, .028], .007, 5); op([0, .34, .84], [0, 0, 0, 1], () => draai([[-.075, 0], [-.075, .235], [-.060, .255], [.060, .255], [.075, .235], [.075, 0]], 5, 56)); op([0, .34, .84], [0, 0, 0, 1], () => draai([[-.080, 0], [-.080, .09], [.080, .09], [.080, 0]], 4, 36)); spiegel((s) => op([s * .12, .25, .43], X(-51.5), () => doos([0, -.004, .045], [.060, .010, .150], .004, 5))); balk([-.12, .24, .46], [.12, .24, .46], .014, 5); balk([0, .55, .84], [0, .98, .72], .016, 5); op([0, 1.0, .70], X(-20), () => doos([0, 0, 0], [.09, .06, .014], .008, 5)); });
     vorm('roeizit', () => { doos([0, .393, 0], [.16, .024, .13], .018, 6); });
     // De fitnessbal: glad genoeg voor een grote bol, met zo weinig mogelijk punten.
+    // Een band die boven uit het rek komt en dus buiten beeld mag beginnen.
+    vorm('hoogband', () => draai([[0, 0], [0, .0085], [1, .0085], [1, 0]], 6, 12));
+    // Een stuk ketting van vier schakels, om en om gedraaid; in de lengte geschaald zoals een kabel.
+    vorm('ketting', () => { const v0 = V.length, D = .20, n = 4, w = D / n; for (let i = 0; i < n; i++) { const P = [[-.010, 0], [.004, .017], [w - .004, .017], [w + .010, 0], [w - .004, -.017], [.004, -.017]].map(([x, r]) => [i * w + x, i % 2 ? 0 : r, i % 2 ? r : 0]); for (let k = 0; k < 6; k++) buis(P[k], P[(k + 1) % 6], .0060, 4, 8); } for (let i = v0; i < V.length; i++) V[i][0][0] /= D; });
+    // Een bank die zo hoog is dat de armen vrij hangen als je erop ligt.
+    vorm('hoogbank', () => { const H = .84; doos([0, H - .034, -.42], [.145, .034, .56], .016, 6); doos([0, H - .092, -.42], [.026, .026, .50], .006, 5); for (const z of [-.02, -.82]) { balk([0, H - .10, z], [0, .05, z], .026, 5); doos([0, .026, z], [.26, .024, .028], .007, 5); } balk([0, .16, -.82], [0, .16, -.02], .018, 5); });
     vorm('bal', () => bol([0, 0, 0], .27, KUSSEN));
     vorm('roeigreep', () => draai([[-.25, 0], [-.25, .0145], [.25, .0145], [.25, 0]], 5, 18));
 

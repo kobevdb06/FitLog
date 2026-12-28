@@ -38,8 +38,8 @@ void main() {
   final movements = {...kExerciseFigures.values, ...kFiguresByName.values};
 
   test('every exercise with a figure is one of the app, and shows one', () {
-    expect(kExerciseFigures, hasLength(321));
-    expect(kExerciseFigures.values.toSet(), hasLength(310));
+    expect(kExerciseFigures, hasLength(421));
+    expect(kExerciseFigures.values.toSet(), hasLength(406));
     for (final id in kExerciseFigures.keys) {
       expect(exercises, contains(id));
     }

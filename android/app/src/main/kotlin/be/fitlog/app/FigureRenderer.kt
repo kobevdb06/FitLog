@@ -488,7 +488,7 @@ class FigureRenderer(
         glUniform3fv(place(bodyProgram, "uEye"), 1, eye, 0)
         glUniform3fv(place(bodyProgram, "uRt"), 1, right, 0)
         for ((name, key) in LIGHTS) glUniform1f(place(bodyProgram, name), number(colours, key))
-        glUniform1fv(place(bodyProgram, "uAct[0]"), move.muscles.size, move.muscles, 0)
+        glUniform1fv(place(bodyProgram, "uAct[0]"), figure.muscles, move.muscles.copyOf(figure.muscles), 0)
         shapes(bodyProgram)
 
         val error = glGetError()

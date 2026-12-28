@@ -31,6 +31,9 @@ class FigureFiles(read: (String) -> ByteArray) {
     val parent = info.getJSONArray("parent").ints()
     val order = info.getJSONArray("order").ints()
 
+    /** How many muscles the figure can light up. */
+    val muscles = info.getJSONArray("muscles").length()
+
     /** Where each bone starts when the figure stands still. */
     val rest = info.getJSONArray("rest").rows()
 
@@ -53,7 +56,10 @@ class FigureMovement(bytes: ByteArray, bones: Int) {
 
     val steps = header.getInt("steps")
 
-    /** How hard each muscle works, 0 to 1. */
+    /**
+     * How hard each muscle works, 0 to 1. The list stops after the last one that
+     * matters: a muscle the figure got later is only in the files that light it.
+     */
     val muscles = header.getJSONArray("muscles").floats()
     val floor = header.getJSONArray("floor").floats()
     val pelvis = header.getJSONArray("pelvis").rows()

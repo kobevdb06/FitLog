@@ -25,7 +25,9 @@ for (const [naam, m] of Object.entries(M)) {
   for (const t of dingen) if (t.at.every((v) => v.every((x, c) => Math.abs(x - t.at[0][c]) < 1e-5))) t.at = [t.at[0]];
   const I = new Int16Array((N + 1) * info.bot.length * 4); let k = 0;
   for (let j = 0; j < info.bot.length; j++) for (let c = 0; c < 4; c++) for (let i = 0; i <= N; i++) I[k++] = Math.round(K[i][j][c] * 32000);
-  const kopje = Buffer.from(JSON.stringify({ name: m.naam, steps: N + 1, seconds: m.tijd, muscles: info.spieren.map((s) => m.spier[s] || 0), camera: m.cam, floor: m.vloer, things: dingen, pelvis: vast.map((v) => v.map(rond)) }));
+  // De nekspier kwam er later bij: ze staat alleen in de bestanden die haar gebruiken, dan blijven de andere gelijk.
+  const werk = info.spieren.map((s) => m.spier[s] || 0); while (werk.length > 16 && !werk[werk.length - 1]) werk.pop();
+  const kopje = Buffer.from(JSON.stringify({ name: m.naam, steps: N + 1, seconds: m.tijd, muscles: werk, camera: m.cam, floor: m.vloer, things: dingen, pelvis: vast.map((v) => v.map(rond)) }));
   const l = Buffer.alloc(4); l.writeUInt32LE(kopje.length + (kopje.length % 2)); zet(naam + '.move', Buffer.concat([l, kopje, Buffer.from(kopje.length % 2 ? ' ' : ''), Buffer.from(I.buffer)]));
   // Hoe ver wijkt de versie voor de app af van de regels zelf?
   let ergst = [0]; for (let t = 0; t <= 200; t++) { const d = t / 200, S = m.pose(d), f = Math.min(N - 1, Math.floor(d * N)), u = d * N - f, q = info.bot.map((b, j) => { const v = K[f][j].map((x, c) => x * (1 - u) + K[f + 1][j][c] * u), l = Math.hypot(...v); return v.map((x) => x / l); }), p = {};

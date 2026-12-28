@@ -38,8 +38,8 @@ void main() {
   final movements = {...kExerciseFigures.values, ...kFiguresByName.values};
 
   test('every exercise with a figure is one of the app, and shows one', () {
-    expect(kExerciseFigures, hasLength(521));
-    expect(kExerciseFigures.values.toSet(), hasLength(494));
+    expect(kExerciseFigures, hasLength(649));
+    expect(kExerciseFigures.values.toSet(), hasLength(614));
     for (final id in kExerciseFigures.keys) {
       expect(exercises, contains(id));
     }
@@ -114,16 +114,13 @@ void main() {
       for (final exercise in shown) {
         expect(lit[known(exercise['primary_muscle'])], 1);
       }
-      expect(
-        [
-          for (final exercise in shown)
-            {
-              known(exercise['primary_muscle']),
-              for (final m in exercise['secondary_muscles'] as List) known(m),
-            },
-        ],
-        contains(equals(lit.keys.toSet())),
-      );
+      expect([
+        for (final exercise in shown)
+          {
+            known(exercise['primary_muscle']),
+            for (final m in exercise['secondary_muscles'] as List) known(m),
+          },
+      ], contains(equals(lit.keys.toSet())));
     });
   }
 
@@ -139,6 +136,28 @@ void main() {
     expect(background('dark'), AppTheme.dark.colorScheme.surface);
     expect(background('light'), AppTheme.light.colorScheme.surface);
   });
+
+  test(
+    'the shader has room for every muscle, and every muscle is on the body',
+    () {
+      final muscles = figure['muscles'] as List;
+      final body = json('shaders.json')['VS'] as String;
+      expect(body, contains('uAct[${muscles.length}]'));
+
+      final points = asset('figure.bin').readAsBytesSync();
+      final stride = figure['stride'] as int;
+      final seen = <int>{
+        for (
+          var at = 0;
+          at < (figure['vertices'] as int) * stride;
+          at += stride
+        )
+          for (final slot in [0, 1])
+            if (points[at + 22 + slot] > 200) points[at + 20 + slot],
+      };
+      expect(seen, {for (var i = 0; i < muscles.length; i++) i});
+    },
+  );
 
   test('the files are as long as the figure says they are', () {
     int of(String key) => figure[key] as int;

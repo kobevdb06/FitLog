@@ -161,6 +161,13 @@
     vorm('ketting', () => { const v0 = V.length, D = .20, n = 4, w = D / n; for (let i = 0; i < n; i++) { const P = [[-.010, 0], [.004, .017], [w - .004, .017], [w + .010, 0], [w - .004, -.017], [.004, -.017]].map(([x, r]) => [i * w + x, i % 2 ? 0 : r, i % 2 ? r : 0]); for (let k = 0; k < 6; k++) buis(P[k], P[(k + 1) % 6], .0060, 4, 8); } for (let i = v0; i < V.length; i++) V[i][0][0] /= D; });
     // Een bank die zo hoog is dat de armen vrij hangen als je erop ligt.
     vorm('hoogbank', () => { const H = .84; doos([0, H - .034, -.42], [.145, .034, .56], .016, 6); doos([0, H - .092, -.42], [.026, .026, .50], .006, 5); for (const z of [-.02, -.82]) { balk([0, H - .10, z], [0, .05, z], .026, 5); doos([0, .026, z], [.26, .024, .028], .007, 5); } balk([0, .16, -.82], [0, .16, -.02], .018, 5); });
+    // ---- voor de zevende reeks
+    // Een turnring: het nulpunt is de onderkant, waar de hand zit; de riem komt samen op +y.
+    vorm('ring', () => { const r0 = .105, r1 = .0145, N = 22, K = 8, b = V.length; for (let i = 0; i <= N; i++) for (let k = 0; k <= K; k++) { const a = i / N * 2 * Math.PI, c = k / K * 2 * Math.PI, u = [Math.sin(a), -Math.cos(a), 0], n = add(mul(u, Math.cos(c)), [0, 0, Math.sin(c)]); punt(add([0, r0, 0], add(mul(u, r0), mul(n, r1))), n, 6); } for (let i = 0; i < N; i++) for (let k = 0; k < K; k++) { const q = b + i * (K + 1) + k; I.push(q, q + 1, q + K + 1, q + 1, q + K + 2, q + K + 1); } });
+    // Een band om het hoofd voor nekoefeningen, een plank voor op de borst, en een vlak kussen.
+    vorm('hoofdband', () => { const N = 24, p = (i) => { const a = i / N * 2 * Math.PI; return [.096 * Math.sin(a), 0, .110 * Math.cos(a)]; }; for (let i = 0; i < N; i++) { const b = V.length, h = .020; for (const j of [i, i + 1]) for (const y of [h, -h]) punt([p(j)[0], y, p(j)[2]], nrm([p(j)[0] / .098 ** 2, 0, p(j)[2] / .118 ** 2]), 5); I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } });
+    vorm('plankje', () => doos([0, 0, 0], [.060, .038, .17], .004, 6));
+    vorm('kussen', () => doos([0, 0, 0], [.16, .034, .16], .016, 6));
     vorm('bal', () => bol([0, 0, 0], .27, KUSSEN));
     vorm('roeigreep', () => draai([[-.25, 0], [-.25, .0145], [.25, .0145], [.25, 0]], 5, 18));
 

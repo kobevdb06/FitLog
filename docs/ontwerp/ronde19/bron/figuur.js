@@ -17,7 +17,7 @@ void huid(vec3 p, vec3 n, uvec4 b, vec4 w, out vec3 P, out vec3 N){
 }`;
   const VS = `#version 300 es
 precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in uvec4 b; layout(location=3) in vec4 w; layout(location=4) in uvec2 mi; layout(location=5) in vec2 mw; layout(location=6) in float ao; layout(location=7) in uint mt;
-uniform mat4 uV, uL; uniform float uAct[16]; uniform int uKind; uniform vec4 uTurn; uniform vec4 uPlace; ${SKIN}
+uniform mat4 uV, uL; uniform float uAct[17]; uniform int uKind; uniform vec4 uTurn; uniform vec4 uPlace; ${SKIN}
 out vec3 vP, vN; out vec4 vL; out float vM, vA, vZ; flat out int vT;
 void main(){ vec3 P,N; if(uKind==0) huid(p,n,b,w,P,N); else { P=qr(uTurn,vec3(p.x*uPlace.w,p.yz))+uPlace.xyz; N=qr(uTurn,n); } vP=P; vN=N; vL=uL*vec4(P,1.); vA=ao; vZ=p.y; vT=int(mt); vM=uKind==0?max(uAct[mi.x]*mw.x,uAct[mi.y]*mw.y)*(vT==1?.55:1.):0.; gl_Position=uV*vec4(P,1.); }`;
   const SH = `uniform highp sampler2DShadow uS;

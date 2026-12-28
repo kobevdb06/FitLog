@@ -34,11 +34,9 @@ class ExerciseFilterController extends _$ExerciseFilterController {
 
   void setQuery(String query) => state = state.copyWith(query: query);
 
-  void toggleMuscle(String muscle) {
-    final next = Set<String>.from(state.muscles);
-    next.contains(muscle) ? next.remove(muscle) : next.add(muscle);
-    state = state.copyWith(muscles: next);
-  }
+  /// Only exercises for one of [muscles]; none means every muscle.
+  void setMuscles(Iterable<String> muscles) =>
+      state = state.copyWith(mainMuscles: muscles.toSet());
 
   void toggleEquipment(String equipment) {
     final next = Set<String>.from(state.equipment);
@@ -61,10 +59,17 @@ class ExerciseFilterController extends _$ExerciseFilterController {
     state = state.copyWith(customCategories: next);
   }
 
-  void setCustomOnly(bool value) => state = state.copyWith(customOnly: value);
+  /// Which of the tabs above the list is open. "Recent" is not a filter: it
+  /// is another order of the same list.
+  void setTab({bool favourites = false, bool own = false}) =>
+      state = state.copyWith(favouritesOnly: favourites, customOnly: own);
 
-  void setFavouritesOnly(bool value) =>
-      state = state.copyWith(favouritesOnly: value);
+  /// Every kind of kit again.
+  void clearKit() => state = state.copyWith(
+    equipment: const {},
+    categories: const {},
+    customCategories: const {},
+  );
 
   void clear() => state = const ExerciseFilter();
 }
@@ -78,12 +83,6 @@ Stream<List<ExerciseRow>> filteredExercises(Ref ref) {
 @riverpod
 Stream<ExerciseRow?> exerciseById(Ref ref, String id) =>
     ref.watch(databaseProvider).exercisesDao.watchById(id);
-
-/// Whether any exercise carries a star, which is when the filter for them
-/// earns its place among the others.
-@riverpod
-Stream<bool> hasFavouriteExercises(Ref ref) =>
-    ref.watch(databaseProvider).exercisesDao.watchHasFavourites();
 
 /// Watched rather than read once: adding a muscle group from the picker has to
 /// show up in the list you are looking at.
@@ -122,11 +121,11 @@ Stream<List<CategoryChoice>> categoryOptions(Ref ref) => ref
       ],
     );
 
-/// The exercises used most recently, shown at the top of the picker.
+/// The exercises used most recently, newest first: the tab Recent.
 @riverpod
 Future<List<ExerciseRow>> recentExercises(Ref ref) async {
   final dao = ref.watch(databaseProvider).exercisesDao;
-  final ids = await dao.recentExerciseIds();
+  final ids = await dao.recentExerciseIds(limit: 30);
   if (ids.isEmpty) return const [];
   final rows = await dao.getByIds(ids);
   final byId = {for (final r in rows) r.id: r};

@@ -8781,3 +8781,25 @@ cardiotoestel. Ze delen nu één rij (`number_columns.dart`), ook met 390.
 - **Kies je één soort**, dan zie je per oefening de dag van dat ene record.
 - **Eerdere keren cardio per maand**. Je verste afstand is groen; bij gelijke afstand de
   eerste keer dat je zo ver kwam.
+
+## 392. Een oefening zoek je op je lichaam
+
+Achter een knop stonden twee rijen woorden, met spieren en materiaal door elkaar, en
+*Barbell* naast *halterstang*. Nu staat er een rij tegels met een lichaam erop, naar een
+voorbeeld van de eigenaar.
+
+- **Eerst de groep, dan de spier.** Borst, Rug, Schouders, Armen, Benen, Buik
+  (`muscle_groups.dart`), en *Andere* als je zelf spieren toevoegde. Een groep met één spier
+  heeft geen tweede rij.
+- **Alleen de hoofdspier telt** (`mainMuscles`). Wie iets voor de rug zoekt, wil geen
+  oefening waar de rug bij meehelpt. De coach zoekt nog wel op allebei (`muscles`).
+- **Materiaal is één lijst** (`kitOfCategory`). De categorieën die alleen zeggen waarmee je
+  traint, zijn daarin opgegaan. Een oefening zonder materiaal telt volgens haar categorie,
+  anders vielen eigen oefeningen weg.
+- **Recent, Favorieten en Eigen zijn tabs.** Ze staan er altijd en zeggen, als ze leeg zijn,
+  hoe er iets in komt.
+- **Gescrold blijft er één rij woorden over**, en de kop blijft nooit halverwege staan.
+- **Vervangen (344) opent op de spier van de oude oefening.** Bovenaan staat wat je het
+  laatste jaar zelf deed, het vaakst eerst. Hetzelfde materiaal telt daar niet meer mee: daar
+  is de knop voor.
+- **Bij een eigen oefening** kies je de spier met dezelfde plaatjes (`muscle_figure.dart`).

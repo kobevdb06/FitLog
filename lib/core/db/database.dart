@@ -27,7 +27,7 @@ export 'dao/coach_notes_dao.dart'
 export 'dao/deload_dao.dart' show DeloadWeekDays;
 export 'dao/nutrition_dao.dart'
     show EntryDraft, FoodDraft, FoodEntryMacros, NutritionDao;
-export 'dao/exercises_dao.dart' show ExerciseFilter;
+export 'dao/exercises_dao.dart' show ExerciseFilter, kitOfCategory;
 export 'dao/plans_dao.dart'
     show TrainingPlanWeeks, PlanSessionRow, planComplete;
 export 'dao/routines_dao.dart'

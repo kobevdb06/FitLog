@@ -798,3 +798,46 @@ Bij het bouwen anders geworden dan de tekening, of erbij gekomen:
 - Is er maar één cardiokeer, dan is er geen verste en dus ook geen groen.
 
 Gedeeld in de code: `lib/core/widgets/number_columns.dart`. Ook de geschiedenis van ronde 16 gebruikt het nu.
+
+## Ronde 18
+
+*(27 december 2026: getekend, goedgekeurd en gebouwd, DECISIONS 392.)* De filter bij het kiezen van een oefening, naar een
+voorbeeld van de eigenaar. Nu staan er achter een knop twee rijen woorden om door te vegen, met spieren en materiaal door elkaar
+en *Barbell* naast *halterstang*.
+
+De tekeningen staan in `docs/ontwerp/ronde18/` (164 tot 173, donker en licht) en op het canvas, pagina `ronde18`. Opnieuw tekenen:
+`docs/ontwerp/bron/export18.py`, vanuit de hoofdmap van het project.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 164 | Alle oefeningen | Tabs *Alle*, *Recent*, *Favorieten*, *Eigen*; zoeken; een rij tegels met een lichaam per spiergroep |
+| 165 | Rug aangetikt | Een tweede rij met de spieren van de rug, en hoeveel oefeningen er zijn |
+| 166 | Lats, met kabel | Het gekozen materiaal staat boven de lijst en gaat daar ook weer weg |
+| 167 | Benen aangetikt | De rij opgeschoven, met *Armen*, *Benen* en *Buik* |
+| 168 | Materiaal | Eén lijst achter de knop naast het zoekveld, meer dan één mag |
+| 169 | Naar beneden gescrold | De tegels worden een smalle rij woorden, de tabs gaan mee naar boven |
+| 170 | Vervangen door | De spier van de oude oefening staat al aan; wat je al eens deed staat eerst |
+| 171 | Favorieten | De sterren als tab |
+| 172 | Niets gevonden | Zegt bij welke spier je zocht, met *Zoek bij alle spieren* |
+| 173 | Eigen oefening, spier kiezen | Voorstel: dezelfde plaatjes in plaats van de letters |
+
+- De groepen: *Borst* (borst), *Rug* (lats, bovenrug, trapezius, onderrug, nek), *Schouders* (schouders), *Armen* (biceps, triceps,
+  onderarmen), *Benen* (quadriceps, hamstrings, bilspieren, kuiten, adductoren, abductoren), *Buik* (buik). Een groep met één spier
+  krijgt geen tweede rij. Eigen spiergroepen komen in een laatste tegel *Andere*, die er alleen staat als je er hebt.
+- Er is één groep tegelijk aan. Nog eens tikken zet hem uit.
+- Het gaat om hetzelfde scherm bij het bladeren, een routine, een lopende workout, een oude training en het vervangen.
+- *Barbell*, *Dumbbell*, *Machine*, *Kabel* en *Lichaamsgewicht* bestonden als categorie en als materiaal. Dat wordt één keuze.
+  *Op tijd*, *Cardio*, *Geassisteerd* en je eigen categorieën staan eronder, bij *Soort*.
+- De lijst zelf verandert niet: geen varianten onder één naam zoals in het voorbeeld.
+- Bij grote letters worden de tegels hoger en breder, en schuiven de tabs.
+
+Anders dan getekend, of erbij gekomen:
+
+- **Een spiergroep toont de oefeningen waarvan dat de hoofdspier is.** De oude filter nam ook alles mee waar de spier maar
+  meehielp; zo stond bij *Rug* ook een halve benentraining.
+- Tijdens het typen, met het toetsenbord open, is er alleen de rij woorden: anders blijft er geen plaats voor wat je vindt.
+- Stop je halverwege met scrollen, dan schuift de kop door naar tegels of naar woorden.
+- De knop bij *Niets gevonden* heet *Zoek in alle oefeningen*. Hij zet ook het materiaal en de tab terug, want ook daar kan het
+  aan liggen. Of er elders echt iets is, zegt de tekst niet.
+- Bij het vervangen heet de tweede kop *Andere voor borst*. Deed je er nog geen, dan staan er geen koppen.
+- *Favorieten*, *Recent* en *Eigen* staan er altijd, en zeggen als ze leeg zijn hoe er iets in komt.

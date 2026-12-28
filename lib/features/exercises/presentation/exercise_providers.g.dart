@@ -48,7 +48,7 @@ final class ExerciseFilterControllerProvider
 }
 
 String _$exerciseFilterControllerHash() =>
-    r'2b07e1f761af5c48e2ef9f045f5e3ba34bbf4c6f';
+    r'85af5be5e5b9405296e94650923afc773d9a0006';
 
 /// The filter the exercise list is showing. Lives above the list so the search
 /// field and the chips stay in sync.
@@ -186,48 +186,6 @@ final class ExerciseByIdFamily extends $Family
   @override
   String toString() => r'exerciseByIdProvider';
 }
-
-/// Whether any exercise carries a star, which is when the filter for them
-/// earns its place among the others.
-
-@ProviderFor(hasFavouriteExercises)
-final hasFavouriteExercisesProvider = HasFavouriteExercisesProvider._();
-
-/// Whether any exercise carries a star, which is when the filter for them
-/// earns its place among the others.
-
-final class HasFavouriteExercisesProvider
-    extends $FunctionalProvider<AsyncValue<bool>, bool, Stream<bool>>
-    with $FutureModifier<bool>, $StreamProvider<bool> {
-  /// Whether any exercise carries a star, which is when the filter for them
-  /// earns its place among the others.
-  HasFavouriteExercisesProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'hasFavouriteExercisesProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$hasFavouriteExercisesHash();
-
-  @$internal
-  @override
-  $StreamProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
-
-  @override
-  Stream<bool> create(Ref ref) {
-    return hasFavouriteExercises(ref);
-  }
-}
-
-String _$hasFavouriteExercisesHash() =>
-    r'c1222ae8160d92b61be0212dc73f5f3af042eba5';
 
 /// Watched rather than read once: adding a muscle group from the picker has to
 /// show up in the list you are looking at.
@@ -489,12 +447,12 @@ final class CategoryOptionsProvider
 
 String _$categoryOptionsHash() => r'717ca1b8b7e0be7185bbe72582d54bb83ffebb84';
 
-/// The exercises used most recently, shown at the top of the picker.
+/// The exercises used most recently, newest first: the tab Recent.
 
 @ProviderFor(recentExercises)
 final recentExercisesProvider = RecentExercisesProvider._();
 
-/// The exercises used most recently, shown at the top of the picker.
+/// The exercises used most recently, newest first: the tab Recent.
 
 final class RecentExercisesProvider
     extends
@@ -506,7 +464,7 @@ final class RecentExercisesProvider
     with
         $FutureModifier<List<ExerciseRow>>,
         $FutureProvider<List<ExerciseRow>> {
-  /// The exercises used most recently, shown at the top of the picker.
+  /// The exercises used most recently, newest first: the tab Recent.
   RecentExercisesProvider._()
     : super(
         from: null,
@@ -533,7 +491,7 @@ final class RecentExercisesProvider
   }
 }
 
-String _$recentExercisesHash() => r'd7ddb79eb4e0081cb8e7a8aebbc4e1bdaf8c781b';
+String _$recentExercisesHash() => r'c797693d5e50f34829a717d4f02567fa564ad59f';
 
 @ProviderFor(exerciseSessions)
 final exerciseSessionsProvider = ExerciseSessionsFamily._();

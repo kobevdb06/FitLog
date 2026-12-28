@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../calc/muscle_groups.dart';
 import '../calc/rpe.dart';
 import '../calc/schedule.dart';
 import '../db/database.dart';
@@ -13,6 +14,7 @@ import '../theme/app_spacing.dart';
 import 'ask_sheet.dart';
 import 'common.dart';
 import 'drop_line.dart';
+import 'muscle_figure.dart';
 import 'photo_image.dart';
 import '../theme/app_motion.dart';
 
@@ -718,10 +720,8 @@ IconData exerciseCategoryIcon(ExerciseCategory category) => switch (category) {
 
 /// Which muscle an exercise works hardest.
 ///
-/// The names come from the catalogue rather than from an enum, so there is no
-/// drawing to put next to them - but the app already gives every muscle a
-/// colour and two letters, on every exercise row there is. The same mark here
-/// means the thing you pick looks like the thing you will see afterwards.
+/// Taken together the way you look for an exercise, each with the part of the
+/// body it is in; the ones you added yourself have no picture.
 Future<String?> pickMuscle(
   BuildContext context, {
   required String? current,
@@ -732,22 +732,44 @@ Future<String?> pickMuscle(
   return showAppSheet<String>(
     context: context,
     title: title,
+    large: true,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final muscle in muscles)
-          ListTile(
-            leading: MuscleAvatar(muscle: muscle, size: 32),
-            title: Text(Formatters.muscle(muscle)),
-            selected: muscle == current,
-            onTap: () => Navigator.of(context).pop(muscle),
-          ),
+        for (final group in MuscleGroup.values)
+          if (group.of(muscles).where(muscles.contains).toList()
+              case final inGroup when inGroup.isNotEmpty) ...[
+            // One muscle needs no name above it that says the same.
+            if (inGroup.length > 1 || group == MuscleGroup.other)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.xs,
+                ),
+                child: Text(
+                  group == MuscleGroup.other ? 'Zelf toegevoegd' : group.label,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            for (final muscle in inGroup)
+              ListTile(
+                leading: MusclePicture(muscle: muscle),
+                title: Text(Formatters.muscle(muscle)),
+                selected: muscle == current,
+                onTap: () => Navigator.of(context).pop(muscle),
+              ),
+          ],
         // Right here rather than only in the settings: you notice a group is
         // missing while you are making the exercise that needs it.
         if (onAddNew != null) ...[
           const Divider(height: 1),
           ListTile(
-            leading: const SizedBox(width: 32, child: Icon(Icons.add)),
+            leading: const SizedBox(width: 60, child: Icon(Icons.add)),
             title: const Text('Nieuwe spiergroep'),
             onTap: () {
               Navigator.of(context).pop();

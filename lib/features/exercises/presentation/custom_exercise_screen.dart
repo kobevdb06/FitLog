@@ -12,6 +12,7 @@ import '../../../core/util/paths.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/muscle_figure.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../chat/data/ai_client.dart';
@@ -460,7 +461,7 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
             label: 'Primaire spiergroep',
             leading: _primaryMuscle == null
                 ? null
-                : MuscleAvatar(muscle: _primaryMuscle, size: 28),
+                : MusclePicture(muscle: _primaryMuscle!, height: 30),
             text: _primaryMuscle == null
                 ? 'Kies een spiergroep'
                 : Formatters.muscle(_primaryMuscle!),

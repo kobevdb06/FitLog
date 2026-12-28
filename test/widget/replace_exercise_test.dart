@@ -13,8 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
 
-/// Replacing an exercise offers the ones for the same muscle first
-/// (DECISIONS 344).
+/// Replacing an exercise opens the list on its muscle, with what you did
+/// before on top (DECISIONS 344, 392).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(initialiseTestLocale);
@@ -98,7 +98,7 @@ void main() {
     String id, {
     Set<String> exclude = const {},
   }) async => [
-    for (final e in await db.exercisesDao.alternativesFor(
+    for (final e in await db.exercisesDao.doneInsteadOf(
       id,
       exclude: exclude,
       now: now,
@@ -107,20 +107,20 @@ void main() {
   ];
 
   group('de volgorde', () {
-    test('zonder geschiedenis: hetzelfde materiaal, dan op naam', () async {
-      expect(await alternatives('bench'), ['incline', 'fly', 'dips']);
+    test('zonder geschiedenis: niets', () async {
+      expect(await alternatives('bench'), isEmpty);
     });
 
     test('wat je het vaakst deed, gaat voor', () async {
       await did('dips');
       await did('dips', daysAgo: 10);
       await did('fly');
-      expect(await alternatives('bench'), ['dips', 'fly', 'incline']);
+      expect(await alternatives('bench'), ['dips', 'fly']);
     });
 
     test('langer dan een jaar geleden telt niet', () async {
       await did('dips', daysAgo: 400);
-      expect(await alternatives('bench'), ['incline', 'fly', 'dips']);
+      expect(await alternatives('bench'), isEmpty);
     });
 
     test('een oefening zonder afgevinkte set telt niet als gedaan', () async {
@@ -140,7 +140,7 @@ void main() {
         isCompleted: const Value(true),
       );
       await db.workoutsDao.finishWorkout(id, discardPending: false);
-      expect(await alternatives('bench'), ['incline', 'fly', 'dips']);
+      expect(await alternatives('bench'), isEmpty);
     });
 
     test('meer sets in één training is nog altijd één keer', () async {
@@ -162,24 +162,19 @@ void main() {
       );
       await did('dips');
       await did('dips', daysAgo: 9);
-      expect(await alternatives('bench'), ['dips', 'fly', 'incline']);
-    });
-
-    test('zonder materiaal beslist het type', () async {
-      await add('zitup', 'Zz push-up', equipment: null, category: 'bodyweight');
-      await add('aband', 'Aa band', equipment: null, category: 'other');
-      expect((await alternatives('dips')).first, 'zitup');
+      expect(await alternatives('bench'), ['dips', 'fly']);
     });
   });
 
   test('niet wat er al in zit of verborgen is, en hoogstens tien', () async {
-    await add('oud', 'Aa oud', archived: true);
-    expect(await alternatives('bench', exclude: {'bench', 'incline'}), [
-      'fly',
-      'dips',
-    ]);
+    await did('incline');
+    await did('fly');
+    await did('dips');
+    await db.exercisesDao.setArchived('dips', archived: true);
+    expect(await alternatives('bench', exclude: {'bench', 'incline'}), ['fly']);
     for (var i = 0; i < 12; i++) {
       await add('x$i', 'Extra $i');
+      await did('x$i');
     }
     expect(await alternatives('bench', exclude: {'x0'}), hasLength(10));
     expect(await alternatives('squat'), isEmpty);
@@ -213,38 +208,55 @@ void main() {
       replacingId: replacing,
     );
 
-    testWidgets('staat Zelfde spier bovenaan, tot je zoekt', (tester) async {
+    testWidgets('staat de spier al aan, met bovenaan wat je al deed', (
+      tester,
+    ) async {
+      await did('fly');
       await pump(tester, picker(replacing: 'bench'));
-      expect(find.text('Zelfde spier'), findsOneWidget);
-      expect(find.text('Alle oefeningen'), findsOneWidget);
-      // In the block and in the whole list.
-      expect(find.text('Incline Press'), findsNWidgets(2));
-      expect(find.text('Squat'), findsOneWidget);
-
-      await tester.enterText(find.byType(TextField), 'fly');
-      await settle(tester);
-      expect(find.text('Zelfde spier'), findsNothing);
+      expect(find.text('In plaats van Bench Press'), findsOneWidget);
+      expect(find.text('Deed je al eens'), findsOneWidget);
+      expect(find.text('Andere voor borst'), findsOneWidget);
+      // Each once: what you did is not in the rest as well.
       expect(find.text('Cable Fly'), findsOneWidget);
+      expect(find.text('Incline Press'), findsOneWidget);
+      expect(find.text('Squat'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Cable Fly')).dy,
+        lessThan(tester.getTopLeft(find.text('Incline Press')).dy),
+      );
+      // One tap is the choice, so there is nothing to tick.
+      expect(find.byIcon(Icons.circle_outlined), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('staat een recente niet ook nog bij Recent', (tester) async {
+    testWidgets('zijn de koppen weg zodra je zoekt', (tester) async {
       await did('fly');
       await pump(tester, picker(replacing: 'bench'));
-      expect(find.text('Recent gebruikt'), findsOneWidget);
-      expect(find.text('Cable Fly'), findsNWidgets(2));
-      expect(find.text('Squat'), findsNWidgets(2));
+      await tester.enterText(find.byType(TextField), 'fly');
+      await settle(tester);
+      expect(find.text('Deed je al eens'), findsNothing);
+      expect(find.text('Cable Fly'), findsOneWidget);
     });
 
-    testWidgets('is er geen kop zonder passende oefening', (tester) async {
-      await pump(tester, picker(replacing: 'squat'));
-      expect(find.text('Zelfde spier'), findsNothing);
-      expect(find.text('Incline Press'), findsOneWidget);
+    testWidgets('kan je naar een andere spier', (tester) async {
+      await pump(tester, picker(replacing: 'bench'));
+      expect(find.text('Squat'), findsNothing);
+      await tester.tap(find.text('Alles'));
+      await settle(tester);
+      expect(find.text('Squat'), findsOneWidget);
     });
 
-    testWidgets('en gewoon toevoegen toont het niet', (tester) async {
+    testWidgets('is er geen kop als je er nog geen deed', (tester) async {
+      await pump(tester, picker(replacing: 'bench'));
+      expect(find.text('Deed je al eens'), findsNothing);
+      expect(find.text('3 oefeningen'), findsOneWidget);
+    });
+
+    testWidgets('en gewoon toevoegen toont alles', (tester) async {
+      await did('fly');
       await pump(tester, picker());
-      expect(find.text('Zelfde spier'), findsNothing);
+      expect(find.text('Deed je al eens'), findsNothing);
+      expect(find.text('Squat'), findsOneWidget);
     });
 
     testWidgets('in een routine', (tester) async {
@@ -266,7 +278,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Oefening vervangen'));
       await settle(tester);
-      expect(find.text('Zelfde spier'), findsOneWidget);
+      expect(find.text('In plaats van Bench Press'), findsOneWidget);
       await tester.tap(find.text('Incline Press').first);
       await settle(tester);
       expect(find.text('Incline Press'), findsOneWidget);
@@ -283,7 +295,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Oefening vervangen'));
       await settle(tester);
-      expect(find.text('Zelfde spier'), findsOneWidget);
+      expect(find.text('In plaats van Bench Press'), findsOneWidget);
       await tester.tap(find.text('Incline Press').first);
       await settle(tester);
       expect(

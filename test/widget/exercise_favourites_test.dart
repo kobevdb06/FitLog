@@ -14,9 +14,8 @@ import 'helpers.dart';
 /// Starring an exercise, and finding your starred ones back.
 ///
 /// The catalogue has hundreds of exercises and most people do a dozen. A star
-/// marks the dozen; a filter shows only them. The filter is not there until
-/// there is something to filter on - a chip that can only ever produce an
-/// empty list is clutter.
+/// marks the dozen; the tab Favorieten shows only them, and says how to get
+/// there while it is still empty (DECISIONS 392).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(initialiseTestLocale);
@@ -72,23 +71,6 @@ void main() {
 
       expect(starred.map((e) => e.id), ['ex-fly']);
     });
-
-    test('en weet of er iets is om op te filteren', () async {
-      final has = db.exercisesDao.watchHasFavourites();
-      expect(await has.first, isFalse);
-
-      await db.exercisesDao.setFavourite('ex-bench', favourite: true);
-      expect(await db.exercisesDao.watchHasFavourites().first, isTrue);
-    });
-
-    test('een verborgen oefening telt daar niet voor', () async {
-      // Een oefening die je verwijderde maar die in je geschiedenis staat,
-      // blijft verborgen; haar ster zou een filter tonen dat niets oplevert.
-      await db.exercisesDao.setFavourite('ex-dip', favourite: true);
-      await db.exercisesDao.setArchived('ex-dip', archived: true);
-
-      expect(await db.exercisesDao.watchHasFavourites().first, isFalse);
-    });
   });
 
   group('in de catalogus', () {
@@ -103,8 +85,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> openFilters(WidgetTester tester) async {
-      await tester.tap(find.byTooltip('Filters'));
+    Future<void> openTab(WidgetTester tester, String name) async {
+      await tester.tap(find.widgetWithText(Tab, name));
       await tester.pumpAndSettle();
     }
 
@@ -113,25 +95,28 @@ void main() {
       matching: find.byTooltip('Als favoriet bewaren'),
     );
 
-    testWidgets('zonder favorieten is er geen filter voor', (tester) async {
-      await pumpLibrary(tester);
-      await openFilters(tester);
-
-      expect(find.widgetWithText(FilterChip, 'Eigen'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Favoriet'), findsNothing);
-    });
-
-    testWidgets('een ster zetten bewaart hem, en dan staat het filter er', (
+    testWidgets('zonder favorieten zegt de tab hoe je er een maakt', (
       tester,
     ) async {
       await pumpLibrary(tester);
-      await openFilters(tester);
+      await openTab(tester, 'Favorieten');
 
+      expect(find.text('Nog geen favorieten'), findsOneWidget);
+      expect(find.byType(ListTile), findsNothing);
+    });
+
+    testWidgets('een ster zetten bewaart hem, en dan staat hij in de tab', (
+      tester,
+    ) async {
+      await pumpLibrary(tester);
       await tester.tap(starOf('Cable Fly'));
       await tester.pumpAndSettle();
-
       expect((await db.exercisesDao.getById('ex-fly'))!.isFavourite, isTrue);
-      expect(find.widgetWithText(FilterChip, 'Favoriet'), findsOneWidget);
+
+      await openTab(tester, 'Favorieten');
+      expect(find.widgetWithText(ListTile, 'Cable Fly'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Bench Press'), findsNothing);
+      expect(find.text('1 oefening'), findsOneWidget);
     });
 
     testWidgets('ook bij recent gebruikt vult de ster meteen in', (
@@ -168,10 +153,10 @@ void main() {
         () => container.read(recentExercisesProvider.future),
       );
       await pumpLibrary(tester);
-      expect(find.text('Recent gebruikt'), findsOneWidget);
+      await openTab(tester, 'Recent');
+      expect(find.byType(ListTile), findsOneWidget);
 
-      // De eerste Cable Fly is die bij recent gebruikt.
-      await tester.tap(starOf('Cable Fly').first);
+      await tester.tap(starOf('Cable Fly'));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
@@ -182,33 +167,16 @@ void main() {
           of: find.widgetWithText(ListTile, 'Cable Fly'),
           matching: find.byTooltip('Uit je favorieten halen'),
         ),
-        findsNWidgets(2),
+        findsOneWidget,
       );
-    });
-
-    testWidgets('en het filter toont alleen je favorieten', (tester) async {
-      await db.exercisesDao.setFavourite('ex-fly', favourite: true);
-      await pumpLibrary(tester);
-      await openFilters(tester);
-
-      await tester.tap(find.widgetWithText(FilterChip, 'Favoriet'));
-      await tester.pumpAndSettle();
-
-      expect(find.widgetWithText(ListTile, 'Cable Fly'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Bench Press'), findsNothing);
-      expect(find.widgetWithText(ListTile, 'Dips'), findsNothing);
     });
 
     testWidgets('de laatste ster weghalen laat je niet vastzitten', (
       tester,
     ) async {
-      // Met het filter aan en de laatste ster eraf zou het filter
-      // verdwijnen en de lijst leeg blijven, zonder weg terug.
       await db.exercisesDao.setFavourite('ex-fly', favourite: true);
       await pumpLibrary(tester);
-      await openFilters(tester);
-      await tester.tap(find.widgetWithText(FilterChip, 'Favoriet'));
-      await tester.pumpAndSettle();
+      await openTab(tester, 'Favorieten');
 
       await tester.tap(
         find.descendant(
@@ -218,18 +186,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final chip = find.widgetWithText(FilterChip, 'Favoriet');
-      expect(chip, findsOneWidget);
-
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-
-      // Uit, en dan verdwijnt het pas: er is niets meer om op te filteren.
+      expect(find.text('Nog geen favorieten'), findsOneWidget);
+      await openTab(tester, 'Alle');
       expect(find.widgetWithText(ListTile, 'Bench Press'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Favoriet'), findsNothing);
     });
 
-    testWidgets('bij het kiezen voor een routine werkt het filter ook', (
+    testWidgets('bij het kiezen voor een routine werkt de tab ook', (
       tester,
     ) async {
       await db.exercisesDao.setFavourite('ex-bench', favourite: true);
@@ -243,10 +205,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await openFilters(tester);
-
-      await tester.tap(find.widgetWithText(FilterChip, 'Favoriet'));
-      await tester.pumpAndSettle();
+      await openTab(tester, 'Favorieten');
 
       expect(find.widgetWithText(ListTile, 'Bench Press'), findsOneWidget);
       expect(find.widgetWithText(ListTile, 'Dips'), findsNothing);

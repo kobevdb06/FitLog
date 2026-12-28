@@ -10,6 +10,7 @@ class ExerciseFilter {
   const ExerciseFilter({
     this.query = '',
     this.muscles = const {},
+    this.mainMuscles = const {},
     this.equipment = const {},
     this.categories = const {},
     this.customCategories = const {},
@@ -19,7 +20,16 @@ class ExerciseFilter {
   });
 
   final String query;
+
+  /// Trained by the exercise, as main muscle or along with it.
   final Set<String> muscles;
+
+  /// What the exercise is for. Looking for something for your back, you do
+  /// not want everything that happens to touch it.
+  final Set<String> mainMuscles;
+
+  /// An exercise without kit on record counts by its category
+  /// ([kitOfCategory]).
   final Set<String> equipment;
   final Set<String> categories;
 
@@ -35,6 +45,7 @@ class ExerciseFilter {
   bool get isEmpty =>
       query.trim().isEmpty &&
       muscles.isEmpty &&
+      mainMuscles.isEmpty &&
       equipment.isEmpty &&
       categories.isEmpty &&
       customCategories.isEmpty &&
@@ -44,6 +55,7 @@ class ExerciseFilter {
   ExerciseFilter copyWith({
     String? query,
     Set<String>? muscles,
+    Set<String>? mainMuscles,
     Set<String>? equipment,
     Set<String>? categories,
     Set<String>? customCategories,
@@ -54,6 +66,7 @@ class ExerciseFilter {
     return ExerciseFilter(
       query: query ?? this.query,
       muscles: muscles ?? this.muscles,
+      mainMuscles: mainMuscles ?? this.mainMuscles,
       equipment: equipment ?? this.equipment,
       categories: categories ?? this.categories,
       customCategories: customCategories ?? this.customCategories,
@@ -63,6 +76,16 @@ class ExerciseFilter {
     );
   }
 }
+
+/// The categories that say no more than which kit you use, and that kit as the
+/// catalogue names it. The filter had both, so a barbell stood in it twice.
+const Map<ExerciseCategory, String> kitOfCategory = {
+  ExerciseCategory.barbell: 'halterstang',
+  ExerciseCategory.dumbbell: 'dumbbells',
+  ExerciseCategory.cable: 'kabel',
+  ExerciseCategory.machine: 'machine',
+  ExerciseCategory.bodyweight: 'lichaamsgewicht',
+};
 
 @DriftAccessor(
   tables: [
@@ -137,14 +160,29 @@ class ExercisesDao extends DatabaseAccessor<AppDatabase>
                 .reduce((a, b) => a | b),
       );
     }
+    if (filter.mainMuscles.isNotEmpty) {
+      q.where((t) => t.primaryMuscle.isIn(filter.mainMuscles));
+    }
     if (filter.equipment.isNotEmpty) {
-      q.where((t) => t.equipment.isIn(filter.equipment));
+      final kit = {for (final name in filter.equipment) name.toLowerCase()};
+      final categories = {
+        for (final MapEntry(:key, :value) in kitOfCategory.entries)
+          if (kit.contains(value)) key.wire,
+      };
+      q.where(
+        (t) =>
+            t.equipment.lower().isIn(kit) |
+            (t.equipment.isNull() & t.category.isIn(categories)),
+      );
     }
-    if (filter.categories.isNotEmpty) {
-      q.where((t) => t.category.isIn(filter.categories));
-    }
-    if (filter.customCategories.isNotEmpty) {
-      q.where((t) => t.customCategory.isIn(filter.customCategories));
+    // One question, "what kind": your own categories and the built-in ones
+    // are answers to it side by side.
+    if (filter.categories.isNotEmpty || filter.customCategories.isNotEmpty) {
+      q.where(
+        (t) =>
+            t.category.isIn(filter.categories) |
+            t.customCategory.isIn(filter.customCategories),
+      );
     }
     if (filter.customOnly) {
       q.where((t) => t.isCustom.equals(true));
@@ -346,13 +384,10 @@ class ExercisesDao extends DatabaseAccessor<AppDatabase>
     return rows.map((r) => r.read<String>('id')).toList();
   }
 
-  /// What can stand in for [exerciseId]: the same primary muscle, and not in
-  /// [exclude] or archived.
-  ///
-  /// First what you did in the most sessions of the last year, then what
-  /// uses the same kit, then by name. Without kit on record, the type decides
-  /// whether it is the same (DECISIONS 344).
-  Future<List<ExerciseRow>> alternativesFor(
+  /// What you did yourself for the same main muscle as [exerciseId] in the
+  /// last year, and could do in its place: most sessions first, then by name.
+  /// Not what is in [exclude] or archived (DECISIONS 344, 392).
+  Future<List<ExerciseRow>> doneInsteadOf(
     String exerciseId, {
     Set<String> exclude = const {},
     required DateTime now,
@@ -363,7 +398,7 @@ class ExercisesDao extends DatabaseAccessor<AppDatabase>
     final rows = await customSelect(
       'SELECT e.* FROM exercises e '
       'JOIN exercises old ON old.id = ? '
-      'LEFT JOIN ('
+      'JOIN ('
       '  SELECT we.exercise_id AS id, COUNT(DISTINCT w.id) AS times '
       '  FROM workouts w '
       '  JOIN workout_exercises we ON we.workout_id = w.id '
@@ -374,10 +409,7 @@ class ExercisesDao extends DatabaseAccessor<AppDatabase>
       ') done ON done.id = e.id '
       'WHERE e.primary_muscle = old.primary_muscle AND e.is_archived = 0 '
       'AND e.id NOT IN (${List.filled(out.length, '?').join(', ')}) '
-      'ORDER BY COALESCE(done.times, 0) DESC, '
-      '(e.equipment IS old.equipment '
-      ' AND (e.equipment IS NOT NULL OR e.category = old.category)) DESC, '
-      'e.name COLLATE NOCASE LIMIT ?',
+      'ORDER BY done.times DESC, e.name COLLATE NOCASE LIMIT ?',
       variables: [
         Variable.withString(exerciseId),
         Variable.withInt(yearAgo.millisecondsSinceEpoch),
@@ -524,22 +556,6 @@ class ExercisesDao extends DatabaseAccessor<AppDatabase>
     await (update(exercisesTable)..where((t) => t.id.equals(id))).write(
       ExercisesTableCompanion(isFavourite: Value(favourite)),
     );
-  }
-
-  /// Whether any exercise that is still in use carries a star.
-  ///
-  /// What decides whether the filter for them is worth a place: a chip that
-  /// can only ever show an empty list is clutter.
-  Stream<bool> watchHasFavourites() {
-    final count = exercisesTable.id.count();
-    return (selectOnly(exercisesTable)
-          ..addColumns([count])
-          ..where(
-            exercisesTable.isFavourite.equals(true) &
-                exercisesTable.isArchived.equals(false),
-          ))
-        .watchSingle()
-        .map((row) => (row.read(count) ?? 0) > 0);
   }
 
   Future<void> setArchived(String id, {required bool archived}) async {

@@ -11,10 +11,10 @@ import '../../../core/util/paths.dart';
 import '../../../core/widgets/app_hero.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/exercise_image.dart';
-import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/step_page.dart';
 import '../../../routing/routes.dart';
 import 'custom_exercise_screen.dart';
+import 'exercise_filter.dart';
 import 'exercise_preview_sheet.dart';
 import 'exercise_providers.dart';
 import '../../../core/formatting/formatters.dart';
@@ -36,8 +36,8 @@ class ExerciseLibraryScreen extends ConsumerStatefulWidget {
 
   /// Opens the catalogue as a picker and returns the chosen ids.
   ///
-  /// [replacingId] is the exercise the choice comes in place of: what trains
-  /// the same muscle then stands on top (DECISIONS 344).
+  /// [replacingId] is the exercise the choice comes in place of: the list then
+  /// opens on its muscle, with what you did before on top (DECISIONS 392).
   static Future<List<String>?> pick(
     BuildContext context, {
     Set<String> excludeIds = const {},
@@ -69,49 +69,102 @@ class ExerciseLibraryScreen extends ConsumerStatefulWidget {
       _ExerciseLibraryScreenState();
 }
 
-class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
+class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen>
+    with SingleTickerProviderStateMixin {
   final _searchController = TextEditingController();
+  final _scroll = ScrollController();
+  late final _tabs = TabController(
+    length: ExerciseTab.values.length,
+    vsync: this,
+  );
   final _selected = <String>{};
-  bool _showFilters = false;
 
-  /// What can stand in for the exercise being replaced. Null while it is
-  /// being looked up: the list waits for it, or it would jump away from under
-  /// your thumb.
-  List<ExerciseRow>? _alternatives;
+  /// The exercise that is being replaced, and what you did before for the same
+  /// muscle. Null while they are being looked up: the list waits for them, or
+  /// it would jump away from under your thumb.
+  ({ExerciseRow? old, List<ExerciseRow> done})? _replacing;
+
+  ExerciseTab get _tab => ExerciseTab.values[_tabs.index];
+
+  ExerciseFilterController get _filter =>
+      ref.read(exerciseFilterControllerProvider.notifier);
 
   @override
   void initState() {
     super.initState();
+    if (widget.replacingId == null) _replacing = (old: null, done: const []);
     // The filter is shared state; entering the screen always starts clean.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(exerciseFilterControllerProvider.notifier).clear();
+      _filter.clear();
+      _findReplacements();
     });
-    _findAlternatives();
   }
 
-  Future<void> _findAlternatives() async {
+  Future<void> _findReplacements() async {
     final id = widget.replacingId;
-    if (id == null) {
-      _alternatives = const [];
-      return;
-    }
-    List<ExerciseRow> found;
+    if (id == null) return;
+    ExerciseRow? old;
+    var done = const <ExerciseRow>[];
     try {
-      found = await ref
-          .read(databaseProvider)
-          .exercisesDao
-          .alternativesFor(id, exclude: widget.excludeIds, now: DateTime.now());
+      final dao = ref.read(databaseProvider).exercisesDao;
+      old = await dao.getById(id);
+      done = await dao.doneInsteadOf(
+        id,
+        exclude: widget.excludeIds,
+        now: DateTime.now(),
+      );
     } on Object {
       // A suggestion that fails must not keep you from choosing.
-      found = const [];
     }
-    if (mounted) setState(() => _alternatives = found);
+    if (!mounted) return;
+    if (old != null) _filter.setMuscles([old.primaryMuscle]);
+    setState(() => _replacing = (old: old, done: done));
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _scroll.dispose();
+    _tabs.dispose();
     super.dispose();
+  }
+
+  void _onTab(int index) {
+    final tab = ExerciseTab.values[index];
+    _filter.setTab(
+      favourites: tab == ExerciseTab.favourites,
+      own: tab == ExerciseTab.own,
+    );
+    // Recent is the same list in another order, so the filter does not say.
+    setState(() {});
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  Future<void> _create() async {
+    final created = await CustomExerciseScreen.open(context);
+    if (created == null || !widget.selectionMode || !mounted) return;
+    if (widget.singleSelection) {
+      Navigator.of(context).pop([created]);
+    } else {
+      setState(() => _selected.add(created));
+    }
+  }
+
+  /// What the open tab shows of [list], the exercises the filter lets through.
+  List<ExerciseRow> _shown(List<ExerciseRow> list, List<ExerciseRow> recent) {
+    if (_tab != ExerciseTab.recent) {
+      return [
+        for (final e in list)
+          if (!widget.excludeIds.contains(e.id)) e,
+      ];
+    }
+    // Which exercises were used recently is read once; what they look like
+    // comes from the live list, so a star set on one of them shows at once.
+    final live = {for (final e in list) e.id: e};
+    return [
+      for (final e in recent)
+        if (!widget.excludeIds.contains(e.id)) ?live[e.id],
+    ];
   }
 
   /// A quick look without leaving the picker.
@@ -146,165 +199,89 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filter = ref.watch(exerciseFilterControllerProvider);
     final exercises = ref.watch(filteredExercisesProvider);
     final recent = ref.watch(recentExercisesProvider).value ?? const [];
-    final images = ref.watch(exerciseImagesProvider).value;
-    final paths = ref.watch(appPathsProvider).value;
-    final alternatives = _alternatives;
+    final old = _replacing?.old;
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Scaffold(
       appBar: AppBar(
+        // The page scrolls under it in the same colour.
+        scrolledUnderElevation: 0,
         title: Text(widget.title ?? 'Oefeningen'),
         actions: [
           IconButton(
-            tooltip: 'Filters',
-            onPressed: () => setState(() => _showFilters = !_showFilters),
-            icon: Badge(
-              isLabelVisible:
-                  filter.muscles.isNotEmpty ||
-                  filter.equipment.isNotEmpty ||
-                  filter.categories.isNotEmpty ||
-                  filter.customOnly ||
-                  filter.favouritesOnly,
-              child: const Icon(Icons.tune),
-            ),
-          ),
-          IconButton(
             tooltip: 'Eigen oefening',
-            onPressed: () async {
-              final created = await CustomExerciseScreen.open(context);
-              if (created != null && widget.selectionMode && mounted) {
-                if (widget.singleSelection) {
-                  if (context.mounted) Navigator.of(context).pop([created]);
-                } else {
-                  setState(() => _selected.add(created));
-                }
-              }
-            },
+            onPressed: _create,
             icon: const Icon(Icons.add),
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: Size.fromHeight(_showFilters ? 168 : 60),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.sm,
-            ),
-            child: Column(
-              children: [
-                SearchField(
-                  controller: _searchController,
-                  hint: 'Zoek een oefening',
-                  onChanged: ref
-                      .read(exerciseFilterControllerProvider.notifier)
-                      .setQuery,
-                ),
-                Reveal(
-                  child: _showFilters
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const SizedBox(height: AppSpacing.sm),
-                            const _FilterChips(),
-                          ],
-                        )
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
       body: Arriving(
-        child: exercises.when(
-          // Every letter is another query: the list stays until it answers.
-          skipLoadingOnReload: true,
-          loading: () => const PageLoading(),
-          error: (error, _) => ErrorState(
-            error: error,
-            onRetry: () => ref.invalidate(filteredExercisesProvider),
+        child: ExerciseFilterBar(
+          controller: _searchController,
+          scroll: _scroll,
+          typing: typing,
+          onKit: () => showKitSheet(
+            context,
+            count: (list) => _shown(list, recent).length,
           ),
-          data: (list) {
-            if (alternatives == null) {
-              return const PageLoading();
-            }
-            final visible = list
-                .where((e) => !widget.excludeIds.contains(e.id))
-                .toList();
-            // Which exercises were used recently is read once; what they look
-            // like comes from the live list, so a star set on one of them
-            // shows at once and not only after leaving the screen. Without a
-            // filter that list holds every exercise.
-            final live = {for (final e in list) e.id: e};
-            final sameMuscle = filter.isEmpty
-                ? alternatives
-                : const <ExerciseRow>[];
-            final above = {
-              ...widget.excludeIds,
-              for (final e in sameMuscle) e.id,
-            };
-            final recentRows = [
-              if (filter.isEmpty)
-                for (final e in recent)
-                  if (!above.contains(e.id)) live[e.id] ?? e,
-            ];
-
-            if (visible.isEmpty && recentRows.isEmpty) {
-              return EmptyState(
-                icon: Icons.search_off,
-                title: 'Niets gevonden',
-                message: 'Geen oefening past bij deze zoekopdracht of filters.',
-                actionLabel: 'Filters wissen',
-                onAction: () {
-                  _searchController.clear();
-                  ref.read(exerciseFilterControllerProvider.notifier).clear();
-                },
-              );
-            }
-
-            return ListView(
-              padding: const EdgeInsets.only(bottom: 96),
-              children: [
-                for (final (title, rows) in [
-                  ('Zelfde spier', sameMuscle),
-                  ('Recent gebruikt', recentRows),
-                ])
-                  if (rows.isNotEmpty) ...[
-                    SectionHeader(title),
-                    for (final exercise in rows)
-                      _ExerciseTile(
-                        exercise: exercise,
-                        manifest: images,
-                        paths: paths,
-                        selected: _selected.contains(exercise.id),
-                        selectable: widget.selectionMode,
-                        onTap: () => _onTapExercise(exercise),
-                        onPreview: () => _preview(exercise, images, paths),
-                      ),
-                  ],
-                if (sameMuscle.isNotEmpty || recentRows.isNotEmpty)
-                  const SectionHeader('Alle oefeningen'),
-                for (final exercise in visible)
-                  _ExerciseTile(
-                    exercise: exercise,
-                    manifest: images,
-                    paths: paths,
-                    selected: _selected.contains(exercise.id),
-                    selectable: widget.selectionMode,
-                    onTap: () => _onTapExercise(exercise),
-                    onPreview: () => _preview(exercise, images, paths),
-                    // Here only: in a block above it can stand a second
-                    // time, and two heroes the same on a screen is an error.
-                    hero: true,
+          above: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (old != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    72,
+                    0,
+                    AppSpacing.lg,
+                    AppSpacing.xs,
                   ),
-              ],
-            );
-          },
+                  child: Text(
+                    'In plaats van ${old.name}',
+                    style: TextStyle(color: muted),
+                  ),
+                ),
+              TabBar(
+                controller: _tabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                labelPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                ),
+                onTap: _onTab,
+                tabs: [
+                  for (final tab in ExerciseTab.values) Tab(text: tab.label),
+                ],
+              ),
+            ],
+          ),
+          slivers: exercises.when(
+            // Every letter is another query: the list stays until it answers.
+            skipLoadingOnReload: true,
+            loading: () => const [
+              SliverFillRemaining(hasScrollBody: false, child: PageLoading()),
+            ],
+            error: (error, _) => [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorState(
+                  error: error,
+                  onRetry: () => ref.invalidate(filteredExercisesProvider),
+                ),
+              ),
+            ],
+            data: (list) => _replacing == null
+                ? const [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: PageLoading(),
+                    ),
+                  ]
+                : _list(_shown(list, recent)),
+          ),
         ),
       ),
       bottomNavigationBar: widget.selectionMode && _selected.isNotEmpty
@@ -320,102 +297,169 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
           : null,
     );
   }
-}
 
-class _FilterChips extends ConsumerWidget {
-  const _FilterChips();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  List<Widget> _list(List<ExerciseRow> shown) {
+    if (shown.isEmpty) {
+      return [SliverFillRemaining(hasScrollBody: false, child: _nothing())];
+    }
     final filter = ref.watch(exerciseFilterControllerProvider);
-    final notifier = ref.read(exerciseFilterControllerProvider.notifier);
-    final muscles = ref.watch(muscleOptionsProvider).value ?? const [];
-    final equipment = ref.watch(equipmentOptionsProvider).value ?? const [];
-    // Shown once there is a star to filter on - and kept while the filter is
-    // on, so unstarring the last one never strands you in an empty list with
-    // no way back out.
-    final showFavourites =
-        (ref.watch(hasFavouriteExercisesProvider).value ?? false) ||
-        filter.favouritesOnly;
-    final ownCategories = [
-      for (final choice in ref.watch(categoryOptionsProvider).value ?? const [])
-        if (choice.isOwn) choice,
+    final images = ref.watch(exerciseImagesProvider).value;
+    final paths = ref.watch(appPathsProvider).value;
+    final (:old, :done) = _replacing!;
+
+    // Only on the list it opened with: once you look for something else, you
+    // want that.
+    final before =
+        old != null &&
+            _tab == ExerciseTab.all &&
+            filter.query.trim().isEmpty &&
+            filter.equipment.isEmpty &&
+            filter.categories.isEmpty &&
+            filter.customCategories.isEmpty &&
+            filter.mainMuscles.length == 1 &&
+            filter.mainMuscles.contains(old.primaryMuscle)
+        ? [
+            for (final e in done)
+              ?shown.where((live) => live.id == e.id).firstOrNull,
+          ]
+        : const <ExerciseRow>[];
+    final top = {for (final e in before) e.id};
+    final rest = [
+      for (final e in shown)
+        if (!top.contains(e.id)) e,
     ];
 
-    // As high as the chips are at this text size: at 1,4 a row of 40 cut
-    // them off (DECISIONS 294).
-    final scale = MediaQuery.textScalerOf(context);
-    return SizedBox(
-      height: scale.scale(104),
-      child: ListView(
-        children: [
-          SizedBox(
-            height: scale.scale(40),
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                if (showFavourites) ...[
-                  FilterChip(
-                    avatar: const Icon(Icons.star, size: 18),
-                    label: const Text('Favoriet'),
-                    selected: filter.favouritesOnly,
-                    onSelected: notifier.setFavouritesOnly,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                FilterChip(
-                  label: const Text('Eigen'),
-                  selected: filter.customOnly,
-                  onSelected: notifier.setCustomOnly,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                for (final category in ExerciseCategory.values) ...[
-                  FilterChip(
-                    label: Text(category.label),
-                    selected: filter.categories.contains(category.wire),
-                    onSelected: (_) => notifier.toggleCategory(category.wire),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                // Your own categories after the eight, and filtering on one
-                // asks for that name rather than for what it counts as.
-                for (final own in ownCategories) ...[
-                  FilterChip(
-                    label: Text(own.name!),
-                    selected: filter.customCategories.contains(own.name),
-                    onSelected: (_) => notifier.toggleCustomCategory(own.name!),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-              ],
-            ),
+    Widget tile(ExerciseRow exercise) => _ExerciseTile(
+      key: ValueKey(exercise.id),
+      exercise: exercise,
+      manifest: images,
+      paths: paths,
+      selected: _selected.contains(exercise.id),
+      selectable: widget.selectionMode,
+      single: widget.singleSelection,
+      onTap: () => _onTapExercise(exercise),
+      onPreview: () => _preview(exercise, images, paths),
+    );
+    Widget rows(List<ExerciseRow> exercises) => SliverList.builder(
+      itemCount: exercises.length,
+      itemBuilder: (context, index) => tile(exercises[index]),
+    );
+
+    return [
+      if (before.isEmpty)
+        SliverToBoxAdapter(child: _CountRow(count: shown.length))
+      else ...[
+        const SliverToBoxAdapter(child: SectionHeader('Deed je al eens')),
+        rows(before),
+        if (rest.isNotEmpty)
+          SliverToBoxAdapter(
+            child: SectionHeader('Andere voor ${old!.primaryMuscle}'),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          SizedBox(
-            height: scale.scale(40),
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final muscle in muscles) ...[
-                  FilterChip(
-                    label: Text(Formatters.muscle(muscle)),
-                    selected: filter.muscles.contains(muscle),
-                    onSelected: (_) => notifier.toggleMuscle(muscle),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                for (final item in equipment) ...[
-                  FilterChip(
-                    label: Text(item),
-                    selected: filter.equipment.contains(item),
-                    onSelected: (_) => notifier.toggleEquipment(item),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-              ],
+      ],
+      rows(rest),
+      const SliverToBoxAdapter(child: SizedBox(height: 96)),
+    ];
+  }
+
+  /// Why there is nothing, and the way out of it.
+  Widget _nothing() {
+    final filter = ref.watch(exerciseFilterControllerProvider);
+    final query = filter.query.trim();
+    final choice = muscleChoiceOf(filter);
+    final muscle = switch (choice) {
+      (group: _, :final String muscle) => Formatters.muscle(muscle),
+      (:final group?, muscle: _) => group.label,
+      _ => null,
+    };
+    final narrowed =
+        muscle != null ||
+        filter.equipment.isNotEmpty ||
+        filter.categories.isNotEmpty ||
+        filter.customCategories.isNotEmpty;
+
+    if (query.isEmpty && !narrowed) {
+      return switch (_tab) {
+        ExerciseTab.recent => const EmptyState(
+          icon: Icons.history,
+          title: 'Nog niets gedaan',
+          message: 'De oefeningen van je laatste trainingen komen hier.',
+        ),
+        ExerciseTab.favourites => const EmptyState(
+          icon: Icons.star_border,
+          title: 'Nog geen favorieten',
+          message:
+              'Tik bij Oefeningen op de ster van een oefening om ze hier '
+              'te bewaren.',
+        ),
+        ExerciseTab.own => EmptyState(
+          icon: Icons.add,
+          title: 'Nog geen eigen oefeningen',
+          message: 'Staat een oefening er niet bij? Maak ze zelf.',
+          actionLabel: 'Eigen oefening maken',
+          onAction: _create,
+        ),
+        ExerciseTab.all => const EmptyState(
+          icon: Icons.search_off,
+          title: 'Niets gevonden',
+          message: 'Er zijn geen oefeningen om uit te kiezen.',
+        ),
+      };
+    }
+
+    // Looking for a curl among the exercises for your back: what is in the way
+    // is the muscle, not the word.
+    final wider = query.isNotEmpty && (narrowed || _tab != ExerciseTab.all);
+    return EmptyState(
+      icon: Icons.search_off,
+      title: [
+        query.isEmpty ? 'Niets gevonden' : 'Geen "$query"',
+        if (muscle != null) 'bij $muscle',
+      ].join(' '),
+      message: wider
+          ? 'Misschien wel bij een andere spier of met ander materiaal.'
+          : 'Geen oefening past bij wat je zoekt.',
+      actionLabel: wider ? 'Zoek in alle oefeningen' : 'Filters wissen',
+      onAction: () {
+        if (!wider) _searchController.clear();
+        _tabs.index = 0;
+        _filter.clear();
+        if (wider) _filter.setQuery(query);
+        setState(() {});
+      },
+    );
+  }
+}
+
+/// How many exercises there are, and with which kit.
+class _CountRow extends StatelessWidget {
+  const _CountRow({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: AppSpacing.xl, right: AppSpacing.sm),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
+        child: Row(
+          children: [
+            Text(
+              exerciseCount(count),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.sm),
+            const Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: ChosenKit(),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -423,24 +467,25 @@ class _FilterChips extends ConsumerWidget {
 
 class _ExerciseTile extends ConsumerWidget {
   const _ExerciseTile({
+    super.key,
     required this.exercise,
     required this.manifest,
     required this.paths,
     required this.selected,
     required this.selectable,
+    required this.single,
     required this.onTap,
     required this.onPreview,
-    this.hero = false,
   });
 
   final ExerciseRow exercise;
   final ExerciseImageManifest? manifest;
   final AppPaths? paths;
-
-  /// Whether its picture flies to the exercise's page.
-  final bool hero;
   final bool selected;
   final bool selectable;
+
+  /// Whether a tap is the whole choice: there is nothing to tick then.
+  final bool single;
   final VoidCallback onTap;
 
   /// Opens the quick look. Only offered while picking: browsing the library,
@@ -451,7 +496,7 @@ class _ExerciseTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Browsing, the star sits on every row: that is where you see the one
     // you want to find back. Picking, the row already has two controls, and
-    // the filter chip is the way to your starred ones.
+    // the tab is the way to your starred ones.
     final star = IconButton(
       tooltip: exercise.isFavourite
           ? 'Uit je favorieten halen'
@@ -472,7 +517,7 @@ class _ExerciseTile extends ConsumerWidget {
     );
     return ListTile(
       onTap: onTap,
-      leading: hero && hasExerciseImage(exercise, manifest, paths)
+      leading: hasExerciseImage(exercise, manifest, paths)
           ? AppHero(tag: exerciseHeroTag(exercise.id), child: thumb)
           : thumb,
       title: Text(exercise.name),
@@ -491,12 +536,13 @@ class _ExerciseTile extends ConsumerWidget {
                   onPressed: onPreview,
                   icon: const Icon(Icons.info_outline),
                 ),
-                Icon(
-                  selected ? Icons.check_circle : Icons.circle_outlined,
-                  color: selected
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
-                ),
+                if (!single)
+                  Icon(
+                    selected ? Icons.check_circle : Icons.circle_outlined,
+                    color: selected
+                        ? Theme.of(context).colorScheme.primary
+                        : null,
+                  ),
               ],
             )
           : Row(

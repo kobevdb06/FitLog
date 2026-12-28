@@ -6,6 +6,7 @@ import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/features/chat/presentation/chat_providers.dart';
 import 'package:fitlog/core/util/paths.dart';
 import 'package:fitlog/core/widgets/common.dart';
+import 'package:fitlog/core/widgets/muscle_figure.dart';
 import 'package:fitlog/features/exercises/presentation/custom_exercise_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -399,7 +400,7 @@ void main() {
       expect(
         find.descendant(
           of: find.widgetWithText(ListTile, 'Biceps'),
-          matching: find.byType(MuscleAvatar),
+          matching: find.byType(MusclePicture),
         ),
         findsOneWidget,
       );
@@ -425,7 +426,7 @@ void main() {
       expect(
         find.descendant(
           of: field('Primaire spiergroep'),
-          matching: find.byType(MuscleAvatar),
+          matching: find.byType(MusclePicture),
         ),
         findsOneWidget,
       );

@@ -861,7 +861,7 @@ De tekeningen staan in `docs/ontwerp/ronde20/` (180 tot 182, donker en licht) en
 
 ## Ronde 21
 
-*(28 december 2026: getekend, goedgekeurd en gebouwd, DECISIONS 396.)* Het menu *Waarmee train je?* bij het kiezen van een
+*(28 december 2026: getekend, goedgekeurd en gebouwd, uitgebracht in 1.89.1, DECISIONS 396.)* Het menu *Waarmee train je?* bij het kiezen van een
 oefening, in de stijl van de spiertegels uit ronde 18. Het waren nog losse woorden.
 
 De tekeningen staan in `docs/ontwerp/ronde21/` (183 tot 185, donker en licht) en op het canvas, pagina `ronde21`. Opnieuw tekenen:

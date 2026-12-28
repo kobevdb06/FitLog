@@ -162,6 +162,44 @@ void main() {
     expect(find.byType(Texture), findsOneWidget);
   });
 
+  // Android fits the whole height of the figure in a lower frame, such as the
+  // sheet during a workout. A still that fills it would be cut off, and would
+  // jump as soon as the figure starts to move.
+  testWidgets('the still is as large as the figure that moves', (tester) async {
+    android.wait = Completer();
+    await tester.pumpWidget(
+      appFrame(
+        Material(
+          child: ListView(
+            children: [
+              ExerciseAnimation(
+                exercise: exercise(),
+                manifest: manifest,
+                height: 180,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final still = find.byType(Image);
+    final frame = tester.getSize(still);
+    expect(frame.height, 180);
+    expect(frame.width, greaterThan(240));
+    final fitted = applyBoxFit(
+      tester.widget<Image>(still).fit!,
+      const Size(1080, 810),
+      frame,
+    );
+    expect(fitted.source, const Size(1080, 810), reason: 'nothing cut off');
+    expect(fitted.destination, const Size(240, 180));
+
+    android.wait!.complete();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a tap holds it still, and a tap lets it move on', (
     tester,
   ) async {

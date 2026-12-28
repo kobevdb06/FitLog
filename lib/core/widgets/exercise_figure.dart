@@ -27,14 +27,20 @@ String figureThumb(String movement, Brightness brightness) =>
 /// [movement] standing still: until the first picture is drawn, and while it
 /// flies in from a list.
 class FigureStill extends StatelessWidget {
-  const FigureStill({super.key, required this.movement});
+  const FigureStill({
+    super.key,
+    required this.movement,
+    this.fit = BoxFit.cover,
+  });
 
   final String movement;
+
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) => Image.asset(
     figureStill(movement, Theme.of(context).brightness),
-    fit: BoxFit.cover,
+    fit: fit,
     gaplessPlayback: true,
     excludeFromSemantics: true,
     errorBuilder: (context, error, stack) => const SizedBox.expand(),
@@ -225,7 +231,9 @@ class _ExerciseFigureState extends State<ExerciseFigure> {
         return Stack(
           fit: StackFit.expand,
           children: [
-            FigureStill(movement: widget.movement),
+            // As large as Android draws it: in a lower frame all of it stays in
+            // sight, with the card on both sides.
+            FigureStill(movement: widget.movement, fit: BoxFit.contain),
             if (id != null) Texture(textureId: id),
           ],
         );

@@ -12,7 +12,9 @@
 <script>
 // Rendert wat render.py vraagt en stuurt elk beeld terug als PNG. Dubbel zo groot getekend, dan verkleind.
 (async () => {
-  const log = (t) => fetch('/log', { method: 'POST', body: t });
+  // De verbinding valt soms weg bij honderden beelden na elkaar: dan nog eens.
+  const stuur = async (naar, body, keer = 5) => { try { return await fetch(naar, { method: 'POST', body }); } catch (e) { if (!keer) throw e; await new Promise((r) => setTimeout(r, 50)); return stuur(naar, body, keer - 1); } };
+  const log = (t) => stuur('/log', t);
   try {
     const c = document.getElementById('c'), info = await (await fetch('figuur.json')).json(), buf = await (await fetch('figuur.bin')).arrayBuffer(), f = FitFiguur.create(c, info, buf);
     for (const j of await (await fetch('/jobs')).json()) {
@@ -20,7 +22,7 @@
       f.draw(j.move, j.theme, j.s || 0, j);
       const e = f.gl.getError(); if (e) await log('GL-fout ' + e);
       const o = new OffscreenCanvas(j.w, j.h), x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, j.w, j.h);
-      await fetch('/beeld/' + j.name, { method: 'POST', body: await o.convertToBlob({ type: 'image/png' }) });
+      await stuur('/beeld/' + j.name, await o.convertToBlob({ type: 'image/png' }));
     }
   } catch (e) { await log('FOUT ' + (e.stack || e)); }
   await fetch('/klaar', { method: 'POST' });

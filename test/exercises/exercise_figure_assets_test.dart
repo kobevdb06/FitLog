@@ -37,9 +37,9 @@ void main() {
 
   final movements = {...kExerciseFigures.values, ...kFiguresByName.values};
 
-  test('every exercise with a figure is one of the app, and has its own', () {
-    expect(kExerciseFigures, hasLength(121));
-    expect(kExerciseFigures.values.toSet(), hasLength(121));
+  test('every exercise with a figure is one of the app, and shows one', () {
+    expect(kExerciseFigures, hasLength(321));
+    expect(kExerciseFigures.values.toSet(), hasLength(310));
     for (final id in kExerciseFigures.keys) {
       expect(exercises, contains(id));
     }
@@ -95,7 +95,9 @@ void main() {
     });
   }
 
-  for (final MapEntry(key: id, value: name) in kExerciseFigures.entries) {
+  // Exercises that go the same way share a movement. The list does not always
+  // give them the same helping muscles; the figure then follows one of them.
+  for (final name in kExerciseFigures.values.toSet()) {
     test('$name lights the muscles the exercise trains', () {
       const figureNames = {'bilspieren': 'bil', 'kuiten': 'kuit'};
       final (header, _) = movement(name);
@@ -105,12 +107,23 @@ void main() {
       };
       String known(Object? muscle) => figureNames[muscle] ?? '$muscle';
 
-      final exercise = exercises[id]!;
-      expect(lit.keys, {
-        known(exercise['primary_muscle']),
-        for (final m in exercise['secondary_muscles'] as List) known(m),
-      });
-      expect(lit[known(exercise['primary_muscle'])], 1);
+      final shown = [
+        for (final MapEntry(key: id, value: move) in kExerciseFigures.entries)
+          if (move == name) exercises[id]!,
+      ];
+      for (final exercise in shown) {
+        expect(lit[known(exercise['primary_muscle'])], 1);
+      }
+      expect(
+        [
+          for (final exercise in shown)
+            {
+              known(exercise['primary_muscle']),
+              for (final m in exercise['secondary_muscles'] as List) known(m),
+            },
+        ],
+        contains(equals(lit.keys.toSet())),
+      );
     });
   }
 

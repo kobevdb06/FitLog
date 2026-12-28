@@ -147,6 +147,110 @@ void main() {
     });
   });
 
+  group('the explanations in Dutch (DECISIONS 395)', () {
+    const english =
+        'Facing a high pulley with a rope or dual handles attached, pull the '
+        'weight directly towards your face, separating your hands as you do '
+        'so. Keep your upper arms parallel to the ground.';
+
+    Future<ExerciseRow> facePull() async => (await db.exercisesDao.getExercises(
+      const ExerciseFilter(query: 'Face Pull'),
+    )).firstWhere((e) => e.name == 'Face Pull');
+
+    /// The database the way an install from before the translation holds it,
+    /// with [text] as the explanation of the face pull.
+    Future<ExerciseSeeder> olderInstall(String? text) async {
+      final seeder = ExerciseSeeder(db);
+      await seeder.seedIfNeeded();
+      await db.exercisesDao.updateExercise(
+        (await facePull()).id,
+        ExercisesTableCompanion(instructions: Value(text)),
+      );
+      await db.settingsDao.updateSettings(
+        const AppSettingsTableCompanion(seedVersion: Value(1)),
+      );
+      return seeder;
+    }
+
+    test('a new install has them at once', () async {
+      await ExerciseSeeder(db).seedIfNeeded();
+
+      expect(
+        (await facePull()).instructions,
+        startsWith('Ga met je gezicht naar een hoge katrol'),
+      );
+      expect((await db.settingsDao.getSettings()).seedVersion, kSeedVersion);
+    });
+
+    test('an older install gets them, and nothing else changes', () async {
+      final seeder = await olderInstall(english);
+      final before = await facePull();
+
+      expect(await seeder.refreshIfNeeded(), 1);
+
+      final after = await facePull();
+      expect(
+        after.instructions,
+        startsWith('Ga met je gezicht naar een hoge katrol'),
+      );
+      expect(
+        after,
+        before.copyWith(instructions: Value(after.instructions)),
+        reason: 'alleen de uitleg verandert',
+      );
+    });
+
+    test('a second start does nothing', () async {
+      final seeder = await olderInstall(english);
+      await seeder.refreshIfNeeded();
+      // Put back by hand: a second pass would translate it again.
+      await db.exercisesDao.updateExercise(
+        (await facePull()).id,
+        const ExercisesTableCompanion(instructions: Value(english)),
+      );
+
+      expect(await seeder.refreshIfNeeded(), 0);
+      expect((await facePull()).instructions, english);
+    });
+
+    test('a text you changed stays, by however little', () async {
+      for (final mine in ['$english ', 'Trek naar je neus.', '', null]) {
+        final seeder = await olderInstall(mine);
+
+        expect(await seeder.refreshIfNeeded(), 0);
+        expect((await facePull()).instructions, mine);
+      }
+    });
+
+    test('an exercise of your own stays, even with that very text', () async {
+      final seeder = await olderInstall('iets anders');
+      await db.exercisesDao.updateExercise(
+        (await facePull()).id,
+        const ExercisesTableCompanion(
+          instructions: Value(english),
+          isCustom: Value(true),
+        ),
+      );
+
+      expect(await seeder.refreshIfNeeded(), 0);
+      expect((await facePull()).instructions, english);
+    });
+
+    test('a type you picked stays while the text is translated', () async {
+      final seeder = await olderInstall(english);
+      await db.exercisesDao.setCategory(
+        (await facePull()).id,
+        const CategoryChoice(ExerciseCategory.bodyweight),
+      );
+
+      expect(await seeder.refreshIfNeeded(), 1);
+
+      final after = await facePull();
+      expect(after.category, 'bodyweight');
+      expect(after.instructions, isNot(english));
+    });
+  });
+
   test('muscle groups and equipment are in Dutch', () async {
     await ExerciseSeeder(db).seedIfNeeded();
 

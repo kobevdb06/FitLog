@@ -841,3 +841,20 @@ Anders dan getekend, of erbij gekomen:
   aan liggen. Of er elders echt iets is, zegt de tekst niet.
 - Bij het vervangen heet de tweede kop *Andere voor borst*. Deed je er nog geen, dan staan er geen koppen.
 - *Favorieten*, *Recent* en *Eigen* staan er altijd, en zeggen als ze leeg zijn hoe er iets in komt.
+
+## Ronde 20
+
+*(28 december 2026: getekend, goedgekeurd en gebouwd, DECISIONS 395.)* De uitleg van de oefeningen in het Nederlands. Aan het
+scherm zelf verandert niets.
+
+De tekeningen staan in `docs/ontwerp/ronde20/` (180 tot 182, donker en licht) en op het canvas, pagina `ronde20`. Opnieuw tekenen:
+`docs/ontwerp/ronde20/teken20.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 180 | Zoals het was | De uitleg in het Engels |
+| 181 | In het Nederlands | Hetzelfde scherm met de vertaling |
+| 182 | Tien voorbeelden | Om de toon te keuren, voor de rest vertaald werd |
+
+- De namen van de oefeningen blijven Engels.
+- Wie de app al heeft, krijgt de vertaling bij de eerste start na de update. Eigen oefeningen en zelf aangepaste teksten blijven.

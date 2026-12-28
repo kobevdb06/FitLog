@@ -2,6 +2,10 @@
 // fields FitLog stores, translates muscle groups and equipment to Dutch, and
 // writes assets/data/exercises.json.
 //
+// The explanations in that file are Dutch, translated apart from this tool; the
+// source only has English. So the file is read first, and every explanation
+// in it is kept (DECISIONS 395).
+//
 // Run with:  dart run tool/build_exercise_seed.dart
 //
 // This script is the ONLY place in the repository that touches the network,
@@ -11,6 +15,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fitlog/core/db/instructions_mark.dart';
 import 'package:uuid/uuid.dart';
 
 const _sourceUrl =
@@ -96,6 +101,38 @@ String deriveCategory(String? equipment, String? sourceCategory, String? force) 
   }
 }
 
+/// Puts the Dutch explanations of the [shipped] catalogue back into [fresh],
+/// which came from the source and has them in English.
+///
+/// `instructions_was` goes along unchanged: it marks the English an older
+/// install may still hold, not whatever the source says today. Returns the
+/// names of the exercises that still need a look: without a translation, or
+/// whose English has changed since it was translated.
+({List<String> untranslated, List<String> changed}) keepDutchInstructions(
+  List<Map<String, dynamic>> fresh,
+  List<Map<String, dynamic>> shipped,
+) {
+  final byId = {for (final e in shipped) e['id'] as String: e};
+  final untranslated = <String>[];
+  final changed = <String>[];
+  for (final exercise in fresh) {
+    final english = exercise['instructions'] as String?;
+    if (english == null) continue;
+    final known = byId[exercise['id']];
+    final was = known?['instructions_was'] as String?;
+    if (known == null || was == null) {
+      untranslated.add(exercise['name'] as String);
+      continue;
+    }
+    if (instructionsMark(english) != was) {
+      changed.add(exercise['name'] as String);
+    }
+    exercise['instructions'] = known['instructions'];
+    exercise['instructions_was'] = was;
+  }
+  return (untranslated: untranslated, changed: changed);
+}
+
 Future<String> _download(String url) async {
   final client = HttpClient();
   try {
@@ -168,6 +205,9 @@ Future<void> main(List<String> args) async {
       'instructions': (instructions == null || instructions.isEmpty)
           ? null
           : instructions,
+      // Filled in by keepDutchInstructions; here to keep its place.
+      if (instructions != null && instructions.isNotEmpty)
+        'instructions_was': null,
       // Kept verbatim from the source so tool/build_exercise_images.dart can
       // fetch exactly these frames instead of guessing file names from the
       // exercise title. The app itself ignores this field.
@@ -189,6 +229,23 @@ Future<void> main(List<String> args) async {
   }
 
   final output = File(_outputPath);
+  final shipped = await output.exists()
+      ? ((jsonDecode(await output.readAsString())
+                    as Map<String, dynamic>)['exercises']
+                as List)
+            .cast<Map<String, dynamic>>()
+      : const <Map<String, dynamic>>[];
+  final open = keepDutchInstructions(exercises, shipped);
+  if (open.untranslated.isNotEmpty) {
+    stderr.writeln('Uitleg nog in het Engels: ${open.untranslated.join(', ')}');
+  }
+  if (open.changed.isNotEmpty) {
+    stderr.writeln(
+      'Uitleg in de bron gewijzigd, kijk de vertaling na: '
+      '${open.changed.join(', ')}',
+    );
+  }
+
   await output.parent.create(recursive: true);
   await output.writeAsString(
     const JsonEncoder.withIndent('  ').convert({

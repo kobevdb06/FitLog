@@ -8847,3 +8847,26 @@ toevoegen omdat ze niet in de lijst staan.
 - **Een oefening van de app gaat op haar id**, nooit op haar naam.
 - **Een beweging kan ook rondlopen**, zoals wandelen: dan heeft ze één tijd in plaats van vier
   (`depthAt` in `FigureFiles.kt`).
+
+## 395. De uitleg van de oefeningen in het Nederlands
+
+De 871 oefeningen met een uitleg hadden die in het Engels, terwijl de rest van de app Nederlands
+is. Alles is vertaald, na een voorbeeld van tien dat is goedgekeurd.
+
+- **Gewoon Nederlands, met *je***, kort en niet woord voor woord. De volgorde, de alinea's, links
+  en rechts en de waarschuwingen zijn gebleven. Duim, voet en pond zijn cm, meter en kg, afgerond.
+- **De namen blijven Engels**: zo heten ze in de zaal. Ook woorden
+  als *squat*, *lunge* en *hook grip* blijven.
+- **Duidelijke fouten in de bron zijn verbeterd**: ademen op het verkeerde moment, *dumbbells* bij
+  een stang, een verwijzing naar een stap of hoofdstuk dat niet in de app staat.
+- **Een bestaande installatie krijgt ze bij de eerste start** (`kSeedVersion` 2). Een uitleg wordt
+  alleen vervangen als ze nog letter voor letter de oude Engelse is. Wat jij of de coach
+  veranderde, blijft, en eigen oefeningen ook.
+- **De oude teksten zitten niet in de app.** Bij elke oefening staat een kort kenmerk van de oude
+  tekst (`instructions_was`, zestien tekens van de SHA-256). Dat is genoeg om te zien of ze
+  veranderd is.
+- **Een oude back-up** heeft nog de Engelse teksten. Na het terugzetten start de app op de gewone
+  manier, en dan worden ze alsnog vervangen.
+- **De catalogus opnieuw maken gooit de vertaling niet weg.** `tool/build_exercise_seed.dart` leest
+  eerst het bestand dat er staat, houdt de vertaling en meldt welke uitleg nieuw of gewijzigd is.
+- `test/exercises/exercise_instructions_test.dart` bewaakt dat er geen Engels terugkomt.

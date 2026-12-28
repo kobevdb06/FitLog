@@ -103,7 +103,7 @@ class AboutScreen extends ConsumerWidget {
             '(github.com/yuhonas/free-exercise-db), vrijgegeven onder de '
             'Unlicense en dus publiek domein. De oefeningsnamen zijn in het '
             'Engels gelaten omdat die in de zaal ingeburgerd zijn; de '
-            'spiergroepen en materiaalnamen zijn vertaald.',
+            'spiergroepen, de materiaalnamen en de uitleg zijn vertaald.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.md),

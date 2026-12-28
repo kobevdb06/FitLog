@@ -86,6 +86,9 @@ void main() {
     testWidgets('alternates between the two frames', (tester) async {
       await pumpAnimation(tester);
       expect(frameOf(tester), 0);
+      // The words over the picture are gone (DECISIONS 393).
+      expect(find.byType(PlayButton), findsNothing);
+      expect(find.text('Tik om te pauzeren'), findsNothing);
 
       await tester.pump(ExerciseAnimation.frameDuration);
       expect(frameOf(tester), 1);
@@ -101,7 +104,7 @@ void main() {
 
       await tester.tap(find.byType(ExerciseAnimation));
       await tester.pump();
-      expect(find.text('Gepauzeerd'), findsOneWidget);
+      expect(find.byType(PlayButton), findsOneWidget);
 
       await tester.pump(ExerciseAnimation.frameDuration * 3);
       expect(frameOf(tester), 1);
@@ -119,7 +122,7 @@ void main() {
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
       await pumpAnimation(tester);
-      expect(find.text('Gepauzeerd'), findsOneWidget);
+      expect(find.byType(PlayButton), findsOneWidget);
 
       await tester.pump(ExerciseAnimation.frameDuration * 2);
       expect(frameOf(tester), 0);
@@ -132,7 +135,9 @@ void main() {
     testWidgets('one photo is a still picture, not a loop', (tester) async {
       await pumpAnimation(tester, end: null);
 
-      expect(find.text('Tik om te pauzeren'), findsNothing);
+      await tester.tap(find.byType(ExerciseAnimation));
+      await tester.pump();
+      expect(find.byType(PlayButton), findsNothing);
       await tester.pump(ExerciseAnimation.frameDuration * 2);
       expect(frameOf(tester), 0);
     });

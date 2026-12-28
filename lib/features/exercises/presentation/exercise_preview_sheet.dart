@@ -11,13 +11,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/paths.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/exercise_image.dart';
-import 'exercise_providers.dart';
-import '../../../core/formatting/formatters.dart';
+import 'muscle_chips.dart';
 import '../../../core/widgets/appear.dart';
 
 Future<void> showExercisePreview(
@@ -88,17 +86,7 @@ class _Preview extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              _MuscleChip(muscle: exercise.primaryMuscle, primary: true),
-              for (final muscle in decodeSecondaryMuscles(
-                exercise.secondaryMuscles,
-              ))
-                _MuscleChip(muscle: muscle, primary: false),
-            ],
-          ),
+          MuscleChips(exercise: exercise),
           Reveal(
             child: instructions != null && instructions.isNotEmpty
                 ? Column(
@@ -128,29 +116,6 @@ class _Preview extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _MuscleChip extends StatelessWidget {
-  const _MuscleChip({required this.muscle, required this.primary});
-
-  final String muscle;
-  final bool primary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Chip(
-      visualDensity: VisualDensity.compact,
-      avatar: CircleAvatar(
-        backgroundColor: AppColors.forMuscle(muscle),
-        radius: 6,
-      ),
-      label: Text(
-        primary
-            ? '${Formatters.muscle(muscle)} (primair)'
-            : Formatters.muscle(muscle),
       ),
     );
   }

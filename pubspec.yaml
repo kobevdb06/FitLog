@@ -103,6 +103,7 @@ flutter:
     - assets/data/exercises.json
     - assets/data/foods.json
     - assets/exercises/
+    - assets/figure/
     - assets/fonts/OFL.txt
 
   # Geist, SIL Open Font License 1.1 (assets/fonts/OFL.txt). Static files:

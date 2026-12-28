@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../db/database.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 import '../util/paths.dart';
 import 'appear.dart';
 import 'common.dart';
+import 'exercise_figure.dart';
 import 'photo_image.dart';
 
 /// Where `tool/build_exercise_images.dart` writes its output.
@@ -103,13 +105,15 @@ List<File> exerciseFrames(ExerciseRow exercise, AppPaths? paths) {
 String exerciseHeroTag(String exerciseId) => 'exercise-image-$exerciseId';
 
 /// Whether [exercise] has a picture, decided the way [ExerciseThumb] and
-/// [ExerciseAnimation] decide it: frames the user made, or a bundled one.
+/// [ExerciseAnimation] decide it: frames the user made, a movement, or a
+/// bundled one.
 bool hasExerciseImage(
   ExerciseRow exercise,
   ExerciseImageManifest? manifest,
   AppPaths? paths,
 ) =>
     exerciseFrames(exercise, paths).isNotEmpty ||
+    exerciseMovement(exercise) != null ||
     (!exercise.isCustom && manifest != null && manifest.hasImage(exercise.id));
 
 class ExerciseThumb extends StatelessWidget {
@@ -153,16 +157,22 @@ class ExerciseThumb extends StatelessWidget {
       );
     }
 
-    if (exercise.isCustom ||
-        manifest == null ||
-        !manifest.hasImage(exercise.id)) {
+    final movement = exerciseMovement(exercise);
+    final String asset;
+    if (movement != null) {
+      asset = figureThumb(movement, Theme.of(context).brightness);
+    } else if (!exercise.isCustom &&
+        manifest != null &&
+        manifest.hasImage(exercise.id)) {
+      asset = manifest.thumbFor(exercise.id);
+    } else {
       return fallback;
     }
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(size / 4),
       child: Image.asset(
-        manifest.thumbFor(exercise.id),
+        asset,
         width: size,
         height: size,
         fit: BoxFit.cover,
@@ -176,14 +186,16 @@ class ExerciseThumb extends StatelessWidget {
   }
 }
 
-/// The looping two-frame illustration on the exercise detail screen.
+/// How an exercise is done, on its own page and in the quick look.
 ///
-/// Two sources feed it. A catalogue exercise has a bundled animation, which
-/// Flutter decodes and loops itself. An exercise the user made has two plain
-/// JPEGs instead, so the loop is driven here - same 700ms beat, so the two
-/// look alike side by side.
+/// Three sources feed it. An exercise with a movement shows the 3D figure
+/// ([ExerciseFigure]), with its photos to fall back on. The others in the
+/// catalogue have a bundled animation of two photos, which Flutter decodes
+/// and loops itself. An exercise the user made has two plain JPEGs instead,
+/// so the loop is driven here - same 700ms beat, so the two look alike side
+/// by side.
 ///
-/// Tapping pauses either of them on the frame that is showing, because a loop
+/// Tapping pauses any of them on the frame that is showing, because a loop
 /// is distracting while you are reading the instructions underneath.
 class ExerciseAnimation extends StatefulWidget {
   const ExerciseAnimation({
@@ -191,7 +203,7 @@ class ExerciseAnimation extends StatefulWidget {
     required this.exercise,
     required this.manifest,
     this.paths,
-    this.height = 200,
+    this.height,
   });
 
   final ExerciseRow exercise;
@@ -200,7 +212,8 @@ class ExerciseAnimation extends StatefulWidget {
   /// Needed only to resolve the frames of a user-made exercise.
   final AppPaths? paths;
 
-  final double height;
+  /// How high it is; four wide and three high without it.
+  final double? height;
 
   /// How long one frame is held. The bundled animations are built at this
   /// interval, so the two kinds run at the same speed.
@@ -213,6 +226,9 @@ class ExerciseAnimation extends StatefulWidget {
 class _ExerciseAnimationState extends State<ExerciseAnimation> {
   bool _paused = false;
   int _frame = 0;
+
+  /// This phone could not draw the figure: the photos it is.
+  bool _figureFailed = false;
   Timer? _timer;
 
   List<File> get _frames => exerciseFrames(widget.exercise, widget.paths);
@@ -243,6 +259,7 @@ class _ExerciseAnimationState extends State<ExerciseAnimation> {
   @override
   void didUpdateWidget(ExerciseAnimation old) {
     super.didUpdateWidget(old);
+    if (old.exercise.id != widget.exercise.id) _figureFailed = false;
     _syncTimer();
   }
 
@@ -276,6 +293,24 @@ class _ExerciseAnimationState extends State<ExerciseAnimation> {
     final frames = _frames;
     if (frames.isNotEmpty) return _buildOwnFrames(frames);
 
+    final movement = exerciseMovement(widget.exercise);
+    if (movement != null && !_figureFailed) {
+      return _Frame(
+        label: widget.exercise.name,
+        height: widget.height,
+        paused: _paused,
+        onTap: _togglePause,
+        // The figure brings its own background: that of a card.
+        card: true,
+        child: ExerciseFigure(
+          key: ValueKey(movement),
+          movement: movement,
+          playing: !_paused,
+          onFailed: () => setState(() => _figureFailed = true),
+        ),
+      );
+    }
+
     final manifest = widget.manifest;
     if (widget.exercise.isCustom ||
         manifest == null ||
@@ -292,7 +327,6 @@ class _ExerciseAnimationState extends State<ExerciseAnimation> {
     return _Frame(
       label: widget.exercise.name,
       height: widget.height,
-      animated: animated,
       paused: _paused,
       onTap: animated ? _togglePause : null,
       // Both frames stay built, so switching between them is a repaint rather
@@ -300,11 +334,11 @@ class _ExerciseAnimationState extends State<ExerciseAnimation> {
       child: IndexedStack(
         index: animated ? _frame : 0,
         alignment: Alignment.center,
+        sizing: StackFit.expand,
         children: [
           for (final file in frames)
             photoImage(
               file,
-              height: widget.height,
               fit: BoxFit.contain,
               cacheWidth: (360 * devicePixelRatio).round(),
               gaplessPlayback: true,
@@ -323,7 +357,6 @@ class _ExerciseAnimationState extends State<ExerciseAnimation> {
     return _Frame(
       label: widget.exercise.name,
       height: widget.height,
-      animated: animated,
       paused: _paused,
       onTap: animated ? _togglePause : null,
       // Flutter pauses a multi-frame image when TickerMode is off, which is
@@ -332,7 +365,6 @@ class _ExerciseAnimationState extends State<ExerciseAnimation> {
         enabled: !_paused,
         child: Image.asset(
           manifest.assetFor(widget.exercise.id),
-          height: widget.height,
           fit: BoxFit.contain,
           cacheWidth: (360 * devicePixelRatio).round(),
           gaplessPlayback: true,
@@ -345,78 +377,103 @@ class _ExerciseAnimationState extends State<ExerciseAnimation> {
   }
 }
 
-/// The card the illustration sits in, with the pause hint over it.
+/// The box a picture stands in: as high as asked, or four wide and three
+/// high.
+class _Box extends StatelessWidget {
+  const _Box({required this.height, required this.child});
+
+  final double? height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => height == null
+      ? AspectRatio(aspectRatio: 4 / 3, child: child)
+      : SizedBox(height: height, width: double.infinity, child: child);
+}
+
+/// The card the illustration sits in, with the button to play it on over it
+/// once it is paused.
 class _Frame extends StatelessWidget {
   const _Frame({
     required this.label,
     required this.height,
-    required this.animated,
     required this.paused,
     required this.onTap,
     required this.child,
+    this.card = false,
   });
 
   final String label;
-  final double height;
-  final bool animated;
+  final double? height;
   final bool paused;
+
+  /// Holds it still or plays it on; null when it is a still picture.
   final VoidCallback? onTap;
+
+  /// Whether it stands on the colour of a card, with a card's shadow.
+  final bool card;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final corners = BorderRadius.circular(AppSpacing.radiusLg);
+    final moves = onTap != null;
     return Semantics(
-      label: 'Illustratie van $label',
+      label: 'Zo doe je een $label',
+      value: moves && paused ? 'Gepauzeerd' : null,
+      onTapHint: !moves
+          ? null
+          : paused
+          ? 'afspelen'
+          : 'pauzeren',
       child: GestureDetector(
         onTap: onTap,
-        child: Stack(
-          alignment: Alignment.bottomRight,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-              child: Container(
-                height: height,
-                width: double.infinity,
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: child,
-              ),
+        child: _Box(
+          height: height,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: card ? colors.surface : colors.surfaceContainerHighest,
+              borderRadius: corners,
+              boxShadow: card ? AppColors.cardShadowOf(context) : null,
             ),
-            if (animated)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ClipRRect(borderRadius: corners, child: child),
+                if (moves && paused)
+                  const Positioned(
+                    right: AppSpacing.md,
+                    bottom: AppSpacing.md,
+                    child: PlayButton(),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: 2,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          paused ? Icons.play_arrow : Icons.pause,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          paused ? 'Gepauzeerd' : 'Tik om te pauzeren',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Shows that a picture is paused, and where to play it on. The whole
+/// picture takes the tap.
+class PlayButton extends StatelessWidget {
+  const PlayButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: AppSpacing.minTouch,
+      height: AppSpacing.minTouch,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: theme.colorScheme.onSurface,
+      ),
+      child: Icon(
+        Icons.play_arrow_rounded,
+        color: theme.scaffoldBackgroundColor,
       ),
     );
   }
@@ -426,19 +483,21 @@ class _Fallback extends StatelessWidget {
   const _Fallback({required this.exercise, required this.height});
 
   final ExerciseRow exercise;
-  final double height;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return _Box(
       height: height,
-      width: double.infinity,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        ),
+        child: Center(
+          child: MuscleAvatar(muscle: exercise.primaryMuscle, size: 80),
+        ),
       ),
-      child: MuscleAvatar(muscle: exercise.primaryMuscle, size: height * 0.4),
     );
   }
 }

@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>render</title>
+<canvas id="c"></canvas>
+<script src="beweeg.js"></script>
+<script src="toestellen.js"></script>
+<script src="houding.js"></script>
+<script src="oefeningen.js"></script>
+<script src="spieren.js"></script>
+<script src="bewegingen.js"></script>
+<script src="figuur.js"></script>
+<script>
+// Rendert wat render.py vraagt en stuurt elk beeld terug als PNG. Dubbel zo groot getekend, dan verkleind.
+(async () => {
+  const log = (t) => fetch('/log', { method: 'POST', body: t });
+  try {
+    const c = document.getElementById('c'), info = await (await fetch('figuur.json')).json(), buf = await (await fetch('figuur.bin')).arrayBuffer(), f = FitFiguur.create(c, info, buf);
+    for (const j of await (await fetch('/jobs')).json()) {
+      c.width = j.w * 2; c.height = j.h * 2;
+      f.draw(j.move, j.theme, j.s || 0, j);
+      const e = f.gl.getError(); if (e) await log('GL-fout ' + e);
+      const o = new OffscreenCanvas(j.w, j.h), x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, j.w, j.h);
+      await fetch('/beeld/' + j.name, { method: 'POST', body: await o.convertToBlob({ type: 'image/png' }) });
+    }
+  } catch (e) { await log('FOUT ' + (e.stack || e)); }
+  await fetch('/klaar', { method: 'POST' });
+})();
+</script>

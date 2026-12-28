@@ -8803,3 +8803,33 @@ voorbeeld van de eigenaar.
   laatste jaar zelf deed, het vaakst eerst. Hetzelfde materiaal telt daar niet meer mee: daar
   is de knop voor.
 - **Bij een eigen oefening** kies je de spier met dezelfde plaatjes (`muscle_figure.dart`).
+
+## 393. Een figuur in 3D die de oefening voordoet
+
+Bij een oefening wisselden twee foto's elkaar af. Bij de 100 bekendste oefeningen staat er nu
+een figuur die de hele beweging doet, met de werkende spieren in het blauw. De andere
+oefeningen houden hun foto's, tot ze een beweging krijgen.
+
+- **Live getekend, geen video.** De figuur en de toestellen zitten één keer in de app (3 MB,
+  1,3 MB ingepakt), een beweging is 16 tot 24 kB (ongeveer 8 kB ingepakt) en haar stilstaande
+  beelden 31 kB. Samen maken de 100 de app ongeveer 5 MB groter. Als video zou het 30 MB zijn:
+  300 kB per oefening, voor donker en licht samen.
+- **Elke beweging is nagerekend** (`meet.js`): handen op de greep, niets door de vloer, geen
+  schokken. Of de techniek klopt, moet een mens zeggen; wat niet goed is, gaat er met één regel
+  uit en krijgt haar foto's terug.
+- **Eigen Android-code** (`FigureRenderer.kt`, OpenGL ES 3) in een gewoon Flutter-vak, zonder
+  extra pakket. `kExerciseFigures` in `exercise_movements.dart` zegt welke oefening wat toont.
+- **Hoogstens 30 beelden per seconde, en geen enkel als je het niet ziet**: een ander tabblad,
+  een andere bladzijde erover, een andere app, of weggescrold. Zo spaart het batterij. Hoeveel
+  het verbruikt, is niet gemeten.
+- **De foto's zijn de weg terug.** Lukt het tekenen niet, dan staan ze er gewoon.
+- **Een stilstaand beeld vult de eerste tel**, en ook de vlucht vanuit de lijst: anders maakte de
+  app de figuur twee keer. In een lijst beweegt niets.
+- **De camera staat vast.** Ronddraaien kan, maar niemand vroeg erom.
+- ***Tik om te pauzeren* is weg**, ook bij de foto's. Een tik zet stil, en dan staat rechtsonder
+  een knop om verder te spelen. Een schermlezer hoort wat een tik doet.
+- **Het beeld is vier op drie**, en het kleine plaatje eronder is weg: dat toonde hetzelfde nog
+  eens. *Spieren* heeft de twee blauwen van de figuur, vol voor de hoofdspier.
+- Figuur, bewegingen en beelden komen uit `docs/ontwerp/ronde19/bron` (`app_uit.js`,
+  `app_stil.py`). `test/exercises/exercise_figure_assets_test.dart` bewaakt dat ze passen bij
+  de oefening en bij de tekencode.

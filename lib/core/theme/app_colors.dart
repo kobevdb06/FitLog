@@ -72,6 +72,11 @@ abstract final class AppColors {
   static Color onSuccessOf(BuildContext context) =>
       _light(context) ? const Color(0xFFFFFFFF) : darkBackground;
 
+  /// The dot of a muscle that helps along, next to the [accentOf] of the one
+  /// that does the work: the two blues of the figure (DECISIONS 393).
+  static Color helpingMuscleOf(BuildContext context) =>
+      _light(context) ? const Color(0xFF93B1F5) : const Color(0xFF5A6F9F);
+
   /// The bars of a chart that are behind you, next to the one of now.
   static Color pastBarOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark

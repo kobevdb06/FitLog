@@ -9,14 +9,29 @@ import '../theme/app_motion.dart';
 /// next screen. [tag] must be unique on a screen; two the same is an error,
 /// so a picture that can show twice gets a hero in one place only.
 class AppHero extends StatelessWidget {
-  const AppHero({super.key, required this.tag, required this.child});
+  const AppHero({
+    super.key,
+    required this.tag,
+    required this.child,
+    this.inFlight,
+  });
 
   final Object tag;
   final Widget child;
 
+  /// What flies towards [child] and back, where a second [child] would cost
+  /// too much: a figure that Android draws (DECISIONS 393).
+  final Widget? inFlight;
+
   @override
   Widget build(BuildContext context) => HeroMode(
     enabled: !AppMotion.reduced(context),
-    child: Hero(tag: tag, child: child),
+    child: Hero(
+      tag: tag,
+      flightShuttleBuilder: inFlight == null
+          ? null
+          : (context, animation, direction, from, to) => inFlight!,
+      child: child,
+    ),
   );
 }

@@ -17,6 +17,7 @@ import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
+import '../../../core/widgets/exercise_figure.dart';
 import '../../../core/widgets/exercise_image.dart';
 import '../../../core/widgets/numeric_keypad.dart';
 import '../../../core/widgets/number_columns.dart';
@@ -33,6 +34,7 @@ import '../../workout/presentation/workout_providers.dart' show setValues;
 import 'custom_exercise_screen.dart';
 import 'exercise_providers.dart';
 import 'machines.dart';
+import 'muscle_chips.dart';
 import '../../../core/widgets/appear.dart';
 
 /// The eight the app comes with, for the moment the list of your own has not
@@ -42,16 +44,9 @@ final _builtInCategories = [
 ];
 
 /// The padding of every tab: room at the bottom to scroll the last of it
-/// out from under the PR button, which floats over all four.
-const _underButton = EdgeInsets.fromLTRB(
-  kPageInset,
-  AppSpacing.lg,
-  kPageInset,
-  96,
-);
-
-/// The same for a tab of cards, or of rows that reach both edges.
-const _underButtonWide = EdgeInsets.only(top: AppSpacing.sm, bottom: 96);
+/// out from under the PR button, which floats over all four. Cards and rows
+/// keep their own distance from the edges.
+const _underButton = EdgeInsets.only(top: AppSpacing.sm, bottom: 96);
 
 /// Info, history, charts and records for one exercise.
 class ExerciseDetailScreen extends ConsumerWidget {
@@ -227,114 +222,101 @@ class _InfoTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final secondary = decodeSecondaryMuscles(exercise.secondaryMuscles);
     final images = ref.watch(exerciseImagesProvider).value;
     final paths = ref.watch(appPathsProvider).value;
+    final movement = exerciseFrames(exercise, paths).isEmpty
+        ? exerciseMovement(exercise)
+        : null;
 
     return ListView(
       padding: _underButton,
       children: [
         // From the library's list it flies here (DECISIONS 311).
-        AppHero(
-          tag: exerciseHeroTag(exercise.id),
-          child: ExerciseAnimation(
-            exercise: exercise,
-            manifest: images,
-            paths: paths,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Row(
-          children: [
-            ExerciseThumb(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: AppHero(
+            tag: exerciseHeroTag(exercise.id),
+            inFlight: movement == null
+                ? null
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                    child: FigureStill(movement: movement),
+                  ),
+            child: ExerciseAnimation(
               exercise: exercise,
               manifest: images,
               paths: paths,
-              size: 56,
             ),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(exercise.name, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    exercise.categoryAndEquipment,
-                    style: theme.textTheme.bodySmall?.copyWith(
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kPageInset,
+            AppSpacing.lg,
+            kPageInset,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(exercise.name, style: theme.textTheme.titleMedium),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                exercise.categoryAndEquipment,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              _PlateauMark(exerciseId: exercise.id),
+              // Such a drawing looks like a photograph of a real machine
+              // and is regularly wrong about how one works. Nobody
+              // remembers months later which picture came from where, so
+              // the app remembers it for them.
+              if (exercise.imagesGenerated) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome,
+                      size: 14,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
-                  ),
-                  _PlateauMark(exerciseId: exercise.id),
-                  // Such a drawing looks like a photograph of a real machine
-                  // and is regularly wrong about how one works. Nobody
-                  // remembers months later which picture came from where, so
-                  // the app remembers it for them.
-                  if (exercise.imagesGenerated) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.auto_awesome,
-                          size: 14,
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        'Afbeelding getekend door AI, geen foto van de '
+                        'uitvoering',
+                        style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            'Afbeelding getekend door AI, geen foto van de '
-                            'uitvoering',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
-                ],
-              ),
-            ),
-          ],
-        ),
-        _Machines(exercise: exercise),
-        const SectionHeader(
-          'Spiergroepen',
-          padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
-        ),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            Chip(
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              avatar: CircleAvatar(
-                backgroundColor: AppColors.forMuscle(exercise.primaryMuscle),
-                radius: 6,
-              ),
-              label: Text(
-                '${Formatters.muscle(exercise.primaryMuscle)} (primair)',
-              ),
-            ),
-            for (final muscle in secondary)
-              Chip(
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                avatar: CircleAvatar(
-                  backgroundColor: AppColors.forMuscle(muscle),
-                  radius: 6,
                 ),
-                label: Text(Formatters.muscle(muscle)),
+              ],
+              _Machines(exercise: exercise),
+              const SectionHeader(
+                'Spieren',
+                padding: EdgeInsets.only(
+                  top: AppSpacing.xl,
+                  bottom: AppSpacing.sm,
+                ),
               ),
-          ],
-        ),
-        if (exercise.instructions != null &&
-            exercise.instructions!.trim().isNotEmpty) ...[
-          const SectionHeader(
-            'Uitvoering',
-            padding: EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+              MuscleChips(exercise: exercise),
+              if (exercise.instructions != null &&
+                  exercise.instructions!.trim().isNotEmpty) ...[
+                const SectionHeader(
+                  'Uitvoering',
+                  padding: EdgeInsets.only(
+                    top: AppSpacing.xl,
+                    bottom: AppSpacing.sm,
+                  ),
+                ),
+                Text(exercise.instructions!, style: theme.textTheme.bodyMedium),
+              ],
+            ],
           ),
-          Text(exercise.instructions!, style: theme.textTheme.bodyMedium),
-        ],
+        ),
       ],
     );
   }
@@ -727,7 +709,7 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
         : points.reduce((a, b) => b.value > a.value ? b : a);
 
     return ListView(
-      padding: _underButtonWide,
+      padding: _underButton,
       children: [
         StallCard(exerciseId: widget.exerciseId),
         Reveal(
@@ -927,7 +909,7 @@ class _RecordsTab extends ConsumerWidget {
                   ExerciseCategory.assistedBodyweight;
 
           return ListView(
-            padding: _underButtonWide,
+            padding: _underButton,
             children: [
               if (hasGoal)
                 _Goal(

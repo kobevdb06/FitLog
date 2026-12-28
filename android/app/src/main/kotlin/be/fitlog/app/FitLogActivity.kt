@@ -114,7 +114,11 @@ class FitLogActivity : FlutterFragmentActivity() {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "be.fitlog.app/widgets")
         widgets.setMethodCallHandler(::onWidgetsCall)
         widgetsChannel = widgets
+        figures = ExerciseFigures(this, flutterEngine)
     }
+
+    /** The 3D figures on the page of an exercise. */
+    private var figures: ExerciseFigures? = null
 
     /** Where FitLog hears it was opened from a widget. */
     private var widgetsChannel: MethodChannel? = null
@@ -166,6 +170,8 @@ class FitLogActivity : FlutterFragmentActivity() {
         WorkoutLiveNotice.dart = null
         CardioNotice.dart = null
         widgetsChannel = null
+        figures?.close()
+        figures = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

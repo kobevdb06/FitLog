@@ -37,12 +37,10 @@ void main() {
 
   final movements = {...kExerciseFigures.values, ...kFiguresByName.values};
 
-  test('every exercise with a figure is one of the app, and shows one', () {
-    expect(kExerciseFigures, hasLength(649));
-    expect(kExerciseFigures.values.toSet(), hasLength(614));
-    for (final id in kExerciseFigures.keys) {
-      expect(exercises, contains(id));
-    }
+  test('every exercise of the app moves, and nothing else does', () {
+    expect(kExerciseFigures.keys.toSet(), exercises.keys.toSet());
+    expect(kExerciseFigures, hasLength(876));
+    expect(kExerciseFigures.values.toSet(), hasLength(840));
   });
 
   test('no movement is carried along that no exercise shows', () {
@@ -167,7 +165,7 @@ void main() {
     );
     expect(
       asset('equipment.bin').lengthSync(),
-      of('equipmentVertices') * 28 + of('equipmentIndices') * 2,
+      of('equipmentVertices') * 28 + of('equipmentIndices') * 4,
     );
     for (final MapEntry(:key, :value) in (figure['shapes'] as Map).entries) {
       final [from as int, count as int] = value as List;

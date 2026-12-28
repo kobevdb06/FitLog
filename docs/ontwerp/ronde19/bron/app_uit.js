@@ -18,9 +18,13 @@ const om = (s) => s.replace('huid(p,n,b,w,P,N)', 'huid(p/16000.,n,b,w,P,N)').rep
 zet('shaders.json', Buffer.from(JSON.stringify({ ...Object.fromEntries(Object.entries(F.GLSL).map(([k, s]) => [k, om(s)])), DF: '#version 300 es\nprecision highp float; void main(){}' })));
 
 const M = globalThis.FitBewegingen(info, B.maak(info)), rond = (x) => +x.toFixed(5);
-for (const [naam, m] of Object.entries(M)) {
+// Snelle sprongen en wissels: met 32 standen gaan de handen of voeten er merkbaar naast.
+const FIJN = new Set('alternate_leg_bound atlas_trainer bear_crawl_sled bench_jump bench_sprint box_jump_multi box_shuffle box_skip carioca circus_bell clock_pushup db_seated_box_jump depth_jump_leap double_leg_butt_kick drop_push frog_hops front_box_jump front_cone_hops hurdle_hops inchworm incline_depth_jump kb_pass_legs keg_load kipping_muscle_up kneeling_jump_squat lateral_bound lateral_box_jump lateral_cone_hops linear_depth_jump london_bridges looking_at_ceiling lunge_pass_through lunge_sprint med_kneeling_push one_arm_open_palm_clean open_palm_clean plyo_kb_pushup quick_leap rope_climb sandbag_load scissors_jump side_hop_sprint side_long_jump single_leg_butt_kick single_leg_hop single_leg_lateral_hop single_leg_pushoff sled_overhead_walk sledgehammer split_jump split_squat_jumps standing_long_jump step_mill stride_jump stride_jump_crossover tire_flip turkish_getup_lunge turkish_getup_squat'.split(' '));
+// Met een derde woord als 1/4 maakt hij alleen dat deel van de bewegingen; zo kunnen er vier naast elkaar lopen.
+const [deel, delen] = (process.argv[3] || '1/1').split('/').map(Number);
+for (const [naam, m] of Object.entries(M).filter((_, i) => i % delen === deel - 1)) {
   // Een lange ronde (om de beurt links en rechts) heeft twee keer zoveel standen nodig.
-  const N = m.tijd.length === 1 && m.duur > 2 ? 64 : 32, K = [], vast = [], dingen = [];
+  const N = FIJN.has(naam) || (m.tijd.length === 1 && m.duur > 2) ? 64 : 32, K = [], vast = [], dingen = [];
   for (let i = 0; i <= N; i++) { const S = m.pose(i / N); K.push(info.bot.map((b, j) => { let q = S.q[b]; if (i && B.dot(q, K[i - 1][j]) + q[3] * K[i - 1][j][3] < 0) q = q.map((x) => -x); return q; })); vast.push(S.p.pelvis); S.ding.forEach((t, j) => { let q = t.q; const v = dingen[j] = dingen[j] || { shape: t.v, at: [] }, w = v.at[i - 1]; if (w && q.reduce((a, x, c) => a + x * w[3 + c], 0) < 0) q = q.map((x) => -x); v.at.push([...t.p, ...q, t.s || 1].map(rond)); }); }
   for (const t of dingen) if (t.at.every((v) => v.every((x, c) => Math.abs(x - t.at[0][c]) < 1e-5))) t.at = [t.at[0]];
   const I = new Int16Array((N + 1) * info.bot.length * 4); let k = 0;

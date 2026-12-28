@@ -383,7 +383,9 @@ De twee foto's die de bron per oefening heeft - startpositie en eindpositie -
 worden door `tool/build_exercise_images.dart` verkleind en samengevoegd tot een
 geanimeerde WebP van twee beelden, plus een statische thumbnail. Lijsten tonen
 alleen de thumbnail; het oefeningdetail toont de animatie, met tik-om-te-
-pauzeren. Oefeningen zonder beeld en zelfgemaakte oefeningen vallen terug op het
+pauzeren. Dat is de terugval: elke oefening van de app heeft een figuur dat ze
+voordoet (`docs/OEFENVIDEO-PLAN.md`), en de foto's verschijnen alleen op een
+telefoon die dat niet kan tekenen. Oefeningen zonder beeld en zelfgemaakte oefeningen vallen terug op het
 gekleurde spiergroep-icoon.
 
 Bron en licentie staan ook in de app, op het scherm "Over".

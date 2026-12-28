@@ -530,7 +530,7 @@ class FigureRenderer(
             val (from, count) = ranges[i]
             glUniform4f(place(program, "uPlace"), at[0], at[1], at[2], at[7])
             glUniform4f(place(program, "uTurn"), at[3], at[4], at[5], at[6])
-            glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_SHORT, from * 2)
+            glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT, from * 4)
         }
     }
 

@@ -1,6 +1,6 @@
 /// Which exercises move in 3D, and which movement they show (DECISIONS 393).
-/// An exercise that is not here keeps its two photos. The same list, by name, is in
-/// `docs/ontwerp/ronde19/bron/oefeningen.json`.
+/// Every exercise of the app is here; the photos are for phones that cannot draw. The
+/// same list, by name, is in `docs/ontwerp/ronde19/bron/oefeningen.json`.
 const Map<String, String> kExerciseFigures = {
   // Barbell Squat
   '4ccd959a-eb77-57f5-81d1-6e7d73a2859c': 'squat',
@@ -1300,6 +1300,460 @@ const Map<String, String> kExerciseFigures = {
   'f4ab1094-a1d8-5201-b86c-516def508180': 'wide_pushup',
   // Sit Squats
   '0a89ff1f-768d-57f9-876d-39ce80995550': 'air_squat',
+  // Ankle Circles
+  '827d9e86-b297-560f-820b-c0f85a5518c1': 'ankle_circles',
+  // Arm Circles
+  '3c963b51-b246-58a9-aab3-7cfb689e9f7e': 'arm_circles',
+  // Calf Stretch Hands Against Wall
+  '73fefe05-9a06-5103-9135-64da1e98ae96': 'calf_wall_hands',
+  // Calf Stretch Elbows Against Wall
+  'ef0c2f8c-9d00-59bb-a354-d6fa9182b8e3': 'calf_wall_elbows',
+  // Chest And Front Of Shoulder Stretch
+  '236aa824-1d42-5f90-9ec3-4d2fba075930': 'chest_shoulder_stretch',
+  // Round The World Shoulder Stretch
+  '4e8b1bb8-15be-5a9d-bd7b-4246fb5a99fe': 'round_the_world',
+  // Dynamic Back Stretch
+  'f3ea9619-de06-52bd-aa14-649fd97fe64a': 'dynamic_back',
+  // Dynamic Chest Stretch
+  'c00aaa26-abc3-503c-92f5-de9e0c6b78ba': 'dynamic_chest',
+  // Elbow Circles
+  '2fc4de70-7d84-5634-b86b-cb0cd72145c8': 'elbow_circles',
+  // Elbows Back
+  'f5f693d6-49e3-562c-9e16-a916d2221402': 'elbows_back',
+  // Knee Circles
+  'aca0f4c6-8b6d-5ed9-947d-383676ccb577': 'knee_circles',
+  // Middle Back Stretch
+  'cbcd8f2c-81b0-5d02-bd86-8695c0e0bb21': 'middle_back_stretch',
+  // One Arm Against Wall
+  'b5cd74f1-dae5-59e4-a8f6-22db43a57707': 'lat_wall_stretch',
+  // One Handed Hang
+  '1528d9c9-3b5b-58b3-a4d5-9be493064847': 'one_handed_hang',
+  // Overhead Stretch
+  '785ec72c-db97-57a7-ac4b-143e85ba66cd': 'overhead_stretch',
+  // Shoulder Circles
+  '06383ffc-ec89-554f-a64c-dde5376f648f': 'shoulder_circles',
+  // Shoulder Stretch
+  'b1320178-56cf-5a44-b6ae-64dd1953d770': 'shoulder_stretch',
+  // Side Neck Stretch
+  '2d46a798-b73e-54f3-88c8-8c76011a0f5e': 'side_neck_stretch',
+  // Side Wrist Pull
+  'a41cd463-9323-5e7e-94f7-3945a7b9b5d5': 'side_wrist_pull',
+  // Standing Biceps Stretch
+  '9eb142c9-05c6-5d49-93e3-f6128fca7486': 'standing_biceps_stretch',
+  // Standing Gastrocnemius Calf Stretch
+  'aeb90e68-9ed7-51d5-9bd0-149d88833945': 'gastroc_step',
+  // Standing Hamstring and Calf Stretch
+  'cf30d0d4-c003-5dc9-bb94-ede7aafabd32': 'hamstring_calf_band',
+  // Standing Hip Circles
+  '23a714ec-82d6-53e7-b0cf-d804e16bf0e1': 'standing_hip_circles',
+  // Standing Lateral Stretch
+  '8e71baee-b1fe-5875-bb38-db891fec8d07': 'standing_lateral_stretch',
+  // Standing Pelvic Tilt
+  'acfa9ff2-6499-5309-9161-a69c53389fc1': 'pelvic_tilt',
+  // Standing Soleus And Achilles Stretch
+  'b50b8289-fa43-5bfd-9cca-cb3c966e5352': 'soleus_stretch',
+  // Standing Toe Touches
+  '4d47e8f2-19f4-5082-af62-0556a2e00f72': 'standing_toe_touch',
+  // Stomach Vacuum
+  'd86c87e7-f5be-5ab9-9e90-530e5a1364d8': 'stomach_vacuum',
+  // Tricep Side Stretch
+  '32194dc0-1fab-56de-9fe3-132a40978311': 'tricep_side_stretch',
+  // Triceps Stretch
+  '0b8e0e7a-61bf-5515-a8a2-36036f64d39f': 'triceps_stretch',
+  // Upper Back Stretch
+  '976c7a7f-41e7-55f9-82a1-f592e1fc25f7': 'upper_back_stretch',
+  // Upward Stretch
+  '83a06ec8-322b-589e-971b-4d4f634b4496': 'upward_stretch',
+  // Wrist Circles
+  '41e3456f-15ec-553b-a5de-35901319bd01': 'wrist_circles',
+  // Isometric Chest Squeezes
+  '9c92fcb2-f90a-5a16-a987-1e85108e86e2': 'chest_squeeze',
+  // Isometric Neck Exercise - Front And Back
+  '1f20256d-956c-53a8-81a0-693163ff0e8a': 'neck_front_back',
+  // Isometric Neck Exercise - Sides
+  'fb490531-c1d1-5cc0-ae76-e4fab929a463': 'neck_sides',
+  // 90/90 Hamstring
+  'a37d45f4-d5e6-52d7-92e2-11c9d35374f7': 'hamstring_9090',
+  // Leg-Up Hamstring Stretch
+  '0a8d6d0c-ecaa-5c96-96fb-32c62089c905': 'leg_up_hamstring',
+  // Lying Hamstring
+  'e61fa141-9dbd-5f8e-9364-dc340c7f87a0': 'lying_hamstring_partner',
+  // Hamstring Stretch
+  '8554085e-9c7e-5a9e-9b4d-e7298c87ef1a': 'hamstring_band',
+  // Intermediate Groin Stretch
+  'b0fe4c8b-d236-565b-9b7e-1790a0fd9cf4': 'groin_band',
+  // IT Band and Glute Stretch
+  '61218bf5-2b16-54ff-9f3a-baba8573f9ae': 'it_band_glute',
+  // Knee Across The Body
+  '72b5c479-265b-500b-8867-95c0830f2bf8': 'knee_across_body',
+  // Lying Crossover
+  '38a93a36-948a-5476-a146-8da4ba098d99': 'lying_crossover',
+  // Windmills
+  '82627f7c-e2b6-56c3-9102-00afd72850b5': 'windmills',
+  // Hug Knees To Chest
+  'edb52060-3840-576b-b6e9-7ecab1030c4d': 'hug_knees',
+  // One Knee To Chest
+  'eb588660-6a8d-5571-97a2-f1efd8b81f67': 'one_knee_to_chest',
+  // Ankle On The Knee
+  '3310bc5b-6e19-5848-aaa9-a83be5c95437': 'ankle_on_knee',
+  // Lying Glute
+  'caf680de-06dd-5859-974f-29f1e37d7232': 'lying_glute',
+  // Adductor/Groin
+  '04b93637-5dc6-5840-a762-3556cae85f1b': 'adductor_groin',
+  // Lying Bent Leg Groin
+  '194713c6-9c39-502e-93d6-d1d4363b7528': 'bent_leg_groin',
+  // Platform Hamstring Slides
+  '9962c56e-5f6f-5dd9-9cb1-0528ac10f525': 'hamstring_slide',
+  // On Your Side Quad Stretch
+  'e0c891aa-e817-50ff-be45-1d36f500739e': 'side_quad_stretch',
+  // Quad Stretch
+  '08ac76c6-86dc-5cd1-98e7-4216672a3cf6': 'quad_stretch_band',
+  // Side Lying Groin Stretch
+  '28bbad58-bebb-5ea1-9664-0e2a197575aa': 'side_groin_stretch',
+  // Side-Lying Floor Stretch
+  '0bdca46c-bb3f-510c-8fb7-a63d88f5ae75': 'side_floor_stretch',
+  // Lying Prone Quadriceps
+  '1e65e771-d299-577a-aae0-e28bc001f96a': 'prone_quad',
+  // Prone Manual Hamstring
+  '6013812a-adf3-5c4a-877f-99c64d0258d5': 'prone_manual_hamstring',
+  // Intermediate Hip Flexor and Quad Stretch
+  'd1c9af73-3d48-5eb9-9516-b95f4e38cc4e': 'hip_flexor_quad_band',
+  // One Half Locust
+  '8bbc2a21-fdec-5780-ab52-b2f8b1378bb1': 'one_half_locust',
+  // Iron Crosses (stretch)
+  '7d8961b3-483e-5356-966d-bd2999ee8887': 'iron_crosses',
+  // On-Your-Back Quad Stretch
+  '5ca36ed6-c7d4-5865-a58e-c0277cfa5e45': 'back_quad_stretch',
+  // Quadriceps-SMR
+  '8a0280d5-33a9-5d32-af92-f6e555cf0c68': 'smr_quads',
+  // Adductor
+  'b1e8ef1c-43c9-5660-b64c-01ebf2a19bca': 'smr_adductor',
+  // Calves-SMR
+  'a31d4717-549f-51b4-9bf8-fb6671c7a5c1': 'smr_calves',
+  // Hamstring-SMR
+  'f36fd7f8-869b-5a0e-9244-a49b0baf8c94': 'smr_hamstrings',
+  // Piriformis-SMR
+  '11dd9fc6-e6da-5d8e-8d19-d04edd8adade': 'smr_piriformis',
+  // Lower Back-SMR
+  'd489a139-132b-5633-86e6-88b9631204be': 'smr_lower_back',
+  // Rhomboids-SMR
+  '27d3456f-4db4-5210-b02d-9465b5fcc37d': 'smr_rhomboids',
+  // Iliotibial Tract-SMR
+  '5ae758f6-5a6f-5c6f-94ed-3bd5bb7e3c1b': 'smr_it_band',
+  // Peroneals-SMR
+  'ed1910bc-8471-58b6-a818-62b5dc0406d7': 'smr_peroneals',
+  // Latissimus Dorsi-SMR
+  '3c04cff5-107b-5b80-80e6-e4f41e9ce430': 'smr_lats',
+  // Brachialis-SMR
+  '314e4f52-e81a-5162-863b-79a392a31dd5': 'smr_brachialis',
+  // Anterior Tibialis-SMR
+  'f14beba4-2a37-5635-a664-e20dd601736b': 'smr_shin',
+  // Foot-SMR
+  '69c51b0c-14d6-513d-8892-eb3a3a9bfde5': 'smr_foot',
+  // Neck-SMR
+  '6a0d4329-0ac6-543c-a2ae-645eddb71a29': 'smr_neck',
+  // Chin To Chest Stretch
+  '9342a0e3-0d07-5252-bab4-90956ec271d0': 'chin_to_chest',
+  // Dancer's Stretch
+  'c32b24fe-4e8c-5c77-982d-0c69a9981c7b': 'dancer_stretch',
+  // Peroneals Stretch
+  '4ffcd599-f201-5720-ab8e-3ff2baf2d8ed': 'peroneals_stretch',
+  // Posterior Tibialis Stretch
+  'a8c96caa-a1c1-5973-aa5e-fe42d81a235a': 'posterior_tibialis_stretch',
+  // Seated Calf Stretch
+  'f9b13691-f8d5-5137-9231-d4e660796cd3': 'seated_calf_stretch',
+  // Seated Hamstring and Calf Stretch
+  'b02983b3-403d-5980-97f5-3182dd402d4c': 'hamstring_calf_seated',
+  // Seated Hamstring
+  '993398bc-6bc3-5d57-82c0-ef3b9d516649': 'seated_hamstring_partner',
+  // Seated Floor Hamstring Stretch
+  'c92bf642-dd6a-5a0f-9015-ded025f2b7d6': 'seated_floor_hamstring',
+  // The Straddle
+  '2a9dc1df-d500-5d3f-b0a7-131f7e11c8e0': 'straddle',
+  // Upper Back-Leg Grab
+  '463feb0d-022b-5c77-90a6-37f7f1d25be4': 'leg_grab_stretch',
+  // Seated Overhead Stretch
+  '20ef684e-08f6-5b6b-a626-6dc5087ae246': 'seated_overhead_stretch',
+  // Groin and Back Stretch
+  '00f036d6-4294-5e4c-89b4-8de7ef7a5d49': 'groin_back_stretch',
+  // Hug A Ball
+  'c321ab7b-47a2-5f66-bc11-46f31b9ff954': 'hug_a_ball',
+  // Behind Head Chest Stretch
+  '9818628d-9567-5930-b274-3122ab2a66f8': 'behind_head_chest',
+  // Overhead Lat
+  '32fca6ee-98f6-533e-9543-efbbe6bfd1f8': 'overhead_lat_partner',
+  // Overhead Triceps
+  '75f18bc0-c908-56f4-83f7-9a856b220ca0': 'overhead_triceps_partner',
+  // Seated Biceps
+  '87c6d7ea-2744-53e2-a8a0-382db8ced481': 'seated_biceps_partner',
+  // Seated Front Deltoid
+  'cf0c8c60-1173-5153-9fe7-788c0831562e': 'seated_front_deltoid',
+  // Seated Glute
+  '7682b4e2-4acc-5bfe-958b-03f8a9618630': 'seated_glute_partner',
+  // Standing Towel Triceps Extension
+  'a97ae850-2b53-5a66-92b8-cbb3805191a0': 'towel_triceps',
+  // Cat Stretch
+  '49cb9ff9-5bdc-5cd7-a4bc-47b9623f1447': 'cat_stretch',
+  // Child's Pose
+  '8b6732df-b500-5677-a138-4bf71a85facd': 'childs_pose',
+  // Kneeling Forearm Stretch
+  '0b57cdea-50f6-5189-9828-c8ff1af242be': 'kneeling_forearm_stretch',
+  // Hip Circles (prone)
+  'bb76a648-96bd-5c0a-a2a2-5af68499d95a': 'prone_hip_circles',
+  // All Fours Quad Stretch
+  'cb26bbad-ca4d-50ae-b27e-e3860378c55e': 'all_fours_quad',
+  // Kneeling Hip Flexor
+  '43048930-f8ae-55e1-a13b-41650c72b1b6': 'kneeling_hip_flexor',
+  // Looking At Ceiling
+  '18c67024-b2e8-55ae-bb78-eb5e69c18b38': 'looking_at_ceiling',
+  // Kneeling Arm Drill
+  '6ff1dc7b-d16f-53b2-8bc8-0257a15c608d': 'kneeling_arm_drill',
+  // Groiners
+  '7233804e-895a-5c07-a0d1-db7c8b31b7e7': 'groiners',
+  // Inchworm
+  'eabbf5fd-d4eb-507f-bfdb-c1d4e04be64e': 'inchworm',
+  // Runner's Stretch
+  '0c41cfd6-f1c7-5b6f-a4ed-5a1d9a7abe15': 'runners_stretch',
+  // World's Greatest Stretch
+  'f1a9358e-620b-5025-906a-17028cdfe40a': 'worlds_greatest',
+  // Standing Hip Flexors
+  'd0edc234-5c8e-5cb2-93e9-da394c62190d': 'standing_hip_flexors',
+  // Standing Elevated Quad Stretch
+  '458584f6-1b01-5455-ad23-b529bcecc684': 'elevated_quad_stretch',
+  // Chair Leg Extended Stretch
+  '1107982a-e9b2-504d-9055-9634d506bdb7': 'chair_leg_extended',
+  // Chair Lower Back Stretch
+  '0f2a93b8-8651-5a59-a472-0c6c628a1ebe': 'chair_lower_back',
+  // Chair Upper Body Stretch
+  'ef24988a-a941-53fa-8f42-a8e75d3e4ca9': 'chair_upper_body',
+  // Spinal Stretch
+  '70380a2c-4c01-541a-8fae-cd9e59b5a6a0': 'spinal_stretch',
+  // Chest Stretch on Stability Ball
+  '23103fe1-f7f3-51e9-b0d7-071f43782b9a': 'ball_chest_stretch',
+  // Downward Facing Balance
+  '5ab82f28-f3e8-50fb-b344-6c839c280fe3': 'downward_balance',
+  // Pyramid
+  'e88e6c03-e60d-5c52-9817-c51c3881191a': 'pyramid',
+  // Front Cone Hops (or hurdle hops)
+  '51bc6138-2287-5c82-8352-ebb4b0f49bb5': 'front_cone_hops',
+  // Hurdle Hops
+  'ae2fabc9-c097-56db-ad4a-a4920453b2b0': 'hurdle_hops',
+  // Lateral Cone Hops
+  '75c58384-f09a-5ac4-9d17-525358ddc415': 'lateral_cone_hops',
+  // Side Hop-Sprint
+  '1b6e25a8-92e9-5ae4-8f93-efa14542bb84': 'side_hop_sprint',
+  // Single-Leg Hop Progression
+  'a42dc5f4-ec7e-5e57-a335-2af6c4294967': 'single_leg_hop',
+  // Single-Leg Lateral Hop
+  'd0e21b8a-65d4-5546-ad87-218e89644bf1': 'single_leg_lateral_hop',
+  // Double Leg Butt Kick
+  '3bc388ad-66ce-5790-86ce-9def8efe728f': 'double_leg_butt_kick',
+  // Single Leg Butt Kick
+  '88062f15-8082-576c-8512-5c848e7ec554': 'single_leg_butt_kick',
+  // Frog Hops
+  'fb02600d-1e90-528a-81ff-f6595608b82a': 'frog_hops',
+  // Standing Long Jump
+  '5ee496c1-369b-5528-8eeb-15ca6f544c50': 'standing_long_jump',
+  // Side Standing Long Jump
+  '2f5aa641-7099-5697-815a-6e4318b9052b': 'side_long_jump',
+  // Bench Jump
+  '3e38fa1a-accd-50fb-abf5-f05bf1b257cf': 'bench_jump',
+  // Front Box Jump
+  'acdf913a-d6f0-551b-aed8-eed27cf3f304': 'front_box_jump',
+  // Box Jump (Multiple Response)
+  '8529fc8b-f924-5c14-8e8f-d8cfdd906565': 'box_jump_multi',
+  // Lateral Box Jump
+  'cdd89d9b-e7d7-5f0e-98cd-07b17b6f4abb': 'lateral_box_jump',
+  // Linear Depth Jump
+  '83be11b4-2579-5b83-9798-02afe9443578': 'linear_depth_jump',
+  // Depth Jump Leap
+  '2cee9e6e-4229-5bd7-8c3a-b952892afc99': 'depth_jump_leap',
+  // Quick Leap
+  '1e22b1c0-5aeb-51d9-be3f-b1894d005ad5': 'quick_leap',
+  // Dumbbell Seated Box Jump
+  '72392bb2-1f04-54ac-acfe-e0ddc3dd9302': 'db_seated_box_jump',
+  // Scissors Jump
+  'c4b48040-724c-53aa-ad2e-c1bd333eb50d': 'scissors_jump',
+  // Split Jump
+  '3895bf01-d3ba-5aea-83e4-10da63a67210': 'split_jump',
+  // Split Squats
+  '1dcb8d19-26d4-5e82-a270-510c09d370bc': 'split_squat_jumps',
+  // Lunge Sprint
+  '1225f8ee-cd8a-5a9c-8fcf-ebc7f68dd621': 'lunge_sprint',
+  // Lateral Bound
+  '816f7fbe-681f-5610-9bd0-f82ab8813d95': 'lateral_bound',
+  // Alternate Leg Diagonal Bound
+  '2d17131a-04a9-5e57-8b2e-a129c9101472': 'alternate_leg_bound',
+  // Bench Sprint
+  'e41f4921-cc55-5aa7-9dba-0c5818d89065': 'bench_sprint',
+  // Single Leg Push-off
+  '4b8b5ad7-8a58-51bd-877e-bef0156b9b07': 'single_leg_pushoff',
+  // Single-Leg Stride Jump
+  '290bcd0b-ca72-5943-8139-0400c9670c50': 'stride_jump',
+  // Stride Jump Crossover
+  '33868bfc-9cfa-55e8-b364-51b9c68c12d4': 'stride_jump_crossover',
+  // Side to Side Box Shuffle
+  '2454e52d-6f32-59e5-b6d4-90547cc19fc0': 'box_shuffle',
+  // Box Skip
+  '0e7768f6-103c-56c4-bf2c-e0a2a0775684': 'box_skip',
+  // Kneeling Jump Squat
+  '5f9b9eea-26a5-50c0-9f8a-be0e6aad15a6': 'kneeling_jump_squat',
+  // Trail Running/Walking
+  'cc786461-a8ac-5db9-ab19-fd36d424e51b': 'trail_running',
+  // Moving Claw Series
+  '9467eb28-0924-5abe-9f2e-36fd198c4a66': 'moving_claw',
+  // Fast Skipping
+  'cd6abd36-1021-5f03-a5fe-4fc721654b7d': 'fast_skipping',
+  // Single-Cone Sprint Drill
+  '5cb5285e-1024-554b-b2e6-df9c7b4ffab0': 'cone_sprint_drill',
+  // Linear Acceleration Wall Drill
+  '12e41924-d454-566b-9106-2cfd951f6988': 'wall_drill',
+  // Linear 3-Part Start Technique
+  'd99bc0d1-b55a-5763-8e52-57ea94de83b4': 'sprint_start',
+  // Carioca Quick Step
+  '9ae97937-8d3b-5dc2-9b4e-cd999cd5259c': 'carioca',
+  // Wind Sprints
+  '43218c3f-716b-54e6-a167-fa62cecb243c': 'wind_sprints',
+  // Skating
+  '0f1f859e-631a-54b9-afbb-fb4936b08392': 'skating',
+  // Bicycling
+  '3c93f5e7-8498-5397-8e51-720554afbc16': 'bicycling',
+  // Recumbent Bike
+  'a360ea83-0eee-5e2a-bf8e-c55dac453196': 'recumbent_bike',
+  // Elliptical Trainer
+  '13da4afa-dbc1-50f9-9415-c78ebc9f2401': 'elliptical',
+  // Stairmaster
+  'd4c03d19-2edf-5ff4-a32c-340447ac11fa': 'stairmaster',
+  // Step Mill
+  'dee830fc-4a29-501a-823f-0419b28317e7': 'step_mill',
+  // Balance Board
+  '69ca4e3b-11da-5acc-903b-415bf6289480': 'balance_board',
+  // Medicine Ball Chest Pass
+  '5fb6435e-c897-5921-9113-0b9bb019a895': 'med_chest_pass',
+  // Return Push from Stance
+  'f8adf7f7-3ab7-5c4c-960a-04decb533fbe': 'med_return_push',
+  // Chest Push (single response)
+  'abc1437b-0546-5074-a3fe-735313072f4a': 'med_kneeling_push',
+  // Chest Push with Run Release
+  '9ff94a95-f113-56e8-bfa5-56aee712c9a3': 'med_run_release',
+  // Chest Push from 3 point stance
+  '447ca496-0086-5dbd-a1ac-27e2fa7d5740': 'med_three_point',
+  // Medicine Ball Scoop Throw
+  'a6c619ed-c485-5560-b4dc-b624b086ed58': 'med_scoop_throw',
+  // Backward Medicine Ball Throw
+  'a9341ff9-54ef-5a68-a8fe-966433dbbb81': 'med_backward_throw',
+  // Standing Two-Arm Overhead Throw
+  '270b9ff7-85e8-554a-8eb5-14cb27746e64': 'med_overhead_throw',
+  // Catch and Overhead Throw
+  '598a7902-bcc7-59e1-8d5e-25a4bc41382f': 'med_catch_throw',
+  // Overhead Slam
+  'b7d2391d-1558-5535-bbf7-779827dceed3': 'med_slam',
+  // One-Arm Medicine Ball Slam
+  'bfbc09eb-2c97-5f72-af24-255931ee4cd5': 'med_one_arm_slam',
+  // Medicine Ball Full Twist
+  'd2321e26-6564-54a5-a056-6feb9baabf6c': 'med_full_twist',
+  // Supine Chest Throw
+  '1b2f4867-a551-5455-ac7d-5f78ab31bb57': 'med_supine_chest_throw',
+  // Supine Two-Arm Overhead Throw
+  '93f36b81-2d0e-5fc6-8f20-e6ea32bea332': 'med_supine_throw',
+  // Supine One-Arm Overhead Throw
+  '030c9aba-e2a3-5a97-87bd-03af7c55c3a5': 'med_supine_one_arm',
+  // Atlas Stones
+  'aa346896-264f-5ab5-baa7-d3560275e89e': 'atlas_stones',
+  // Atlas Stone Trainer
+  '917e4049-1663-526f-9b4e-ecfc8c365a6a': 'atlas_trainer',
+  // Keg Load
+  '38cc0ded-6950-5e10-a13f-5fce831a6954': 'keg_load',
+  // Sandbag Load
+  '634cccae-6b1e-514a-bfb6-a621abe8e06c': 'sandbag_load',
+  // Car Deadlift
+  '8f41c636-aa5d-5644-9786-61c3bcb7c252': 'car_deadlift',
+  // Rickshaw Deadlift
+  'e55a78a5-234a-5155-8abe-edc5bccfcc2c': 'rickshaw_deadlift',
+  // Rickshaw Carry
+  '6a2d8d63-d1d1-55f9-acc5-b4b984f4408b': 'rickshaw_carry',
+  // Yoke Walk
+  '4da67105-8d72-5e9c-8c62-09109f90a32a': 'yoke_walk',
+  // Conan's Wheel
+  '64bf2d98-2c7e-5616-8165-d60d6de3ac86': 'conans_wheel',
+  // Sled Push
+  '97b9686f-7808-5aa7-8c6a-cce7362b080a': 'sled_push',
+  // Prowler Sprint
+  '35316d3f-e381-5f86-a486-d0cd92564aad': 'prowler_sprint',
+  // Sled Drag - Harness
+  '7e7d9f15-66a3-52c8-92e3-12e693a33e37': 'sled_harness_drag',
+  // Backward Drag
+  'b2f26b76-1f4b-5130-96f9-e5cab4c57dd2': 'backward_drag',
+  // Sled Overhead Backward Walk
+  '97d91e49-26f2-55e6-a4b2-2d77cfd9e5fc': 'sled_overhead_walk',
+  // Bear Crawl Sled Drags
+  'f14392b1-4ecb-591d-903e-3d49ad4b9087': 'bear_crawl_sled',
+  // Forward Drag with Press
+  '1210727a-1a32-51bc-a77b-e4d6bcf407b9': 'forward_drag_press',
+  // Sled Overhead Triceps Extension
+  '37d6b860-bfbb-5bfb-8e23-90f1b2f25255': 'sled_overhead_triceps',
+  // Sled Row
+  '8c60e007-b1af-5fad-874f-48675e7bd067': 'sled_row',
+  // Sled Reverse Flye
+  'e758243f-f5fc-56b4-b7c5-9b1d88f0e233': 'sled_reverse_fly',
+  // Heavy Bag Thrust
+  'c02b9cfa-6d82-5b7b-a863-aa244e59d37b': 'heavy_bag_thrust',
+  // Log Lift
+  'b4ab06a2-341a-5584-8199-a17d8ef0b36b': 'log_lift',
+  // Circus Bell
+  'd23c666c-18b6-5736-ba67-338c028c1ac1': 'circus_bell',
+  // Power Stairs
+  'c9e0a7d6-7aec-52ff-b2cd-513a4ebef22a': 'power_stairs',
+  // Sledgehammer Swings
+  'c5084d4a-8907-5003-b655-c7b849c50315': 'sledgehammer',
+  // Tire Flip
+  '58506bc3-0c97-5243-82e0-b7e08e86f806': 'tire_flip',
+  // Clock Push-Up
+  '34603790-c4b1-5ec7-9f16-9f52882e7d74': 'clock_pushup',
+  // Drop Push
+  '658b24b8-1042-5c2d-a492-5109904715cf': 'drop_push',
+  // Incline Push-Up Depth Jump
+  '816bc1cf-b469-5911-8529-f5aecf62f11b': 'incline_depth_jump',
+  // Plyo Kettlebell Pushups
+  '4bf931ff-99e4-5565-9ec9-420c09a03fae': 'plyo_kb_pushup',
+  // Bodyweight Mid Row
+  'c0d02b20-25ff-580e-8fd0-8472b56fc3e9': 'bodyweight_mid_row',
+  // London Bridges
+  '01d61a91-03a1-5519-9e77-bb7ce939832b': 'london_bridges',
+  // Rope Climb
+  '04b5a5a5-6362-5b3a-b8e8-e644ce46e24c': 'rope_climb',
+  // Battling Ropes
+  '6799a610-599b-5188-a1e7-92e760f0f60a': 'battling_ropes',
+  // Bosu Ball Cable Crunch With Side Bends
+  'a347828d-64c9-5725-b143-bdbd0eebe379': 'bosu_cable_crunch',
+  // Finger Curls
+  'bd29daf8-99c2-591f-9dc6-39f49730931a': 'finger_curls',
+  // Crucifix
+  '57f73a9d-8500-5205-ae75-aa5543bf593a': 'crucifix',
+  // Plate Pinch
+  '9a591ae4-8942-5ee4-9ad7-c00367aba613': 'plate_pinch',
+  // Standing Olympic Plate Hand Squeeze
+  'f1d62c95-27e4-5dae-8905-9beb888a3a2d': 'plate_hand_squeeze',
+  // Rack Delivery
+  '341bf690-7bf9-59b0-bc3e-8d3fac72cf10': 'rack_delivery',
+  // Kettlebell Pass Between The Legs
+  '6151c6fb-69b9-5c8b-a5b7-dc6570b67670': 'kb_pass_legs',
+  // Kettlebell Turkish Get-Up (Lunge style)
+  '14d0ea11-e1bd-550b-a5dd-b28c64812b83': 'turkish_getup_lunge',
+  // Kettlebell Turkish Get-Up (Squat style)
+  '12ed4d98-5b74-55ef-88bf-f5b7a42b427e': 'turkish_getup_squat',
+  // One-Arm Open Palm Kettlebell Clean
+  '55b5f7d3-bfa2-50c8-873a-228446860943': 'one_arm_open_palm_clean',
+  // Open Palm Kettlebell Clean
+  '7bf08b72-1c69-5a58-8d97-8990927cd207': 'open_palm_clean',
+  // Lunge Pass Through
+  '968f8b3b-a5b3-5579-8dba-aed03b6d4403': 'lunge_pass_through',
+  // Spell Caster
+  '78bc1d10-cfe6-5632-8577-980442c0de56': 'spell_caster',
+  // Kipping Muscle Up
+  '40da7ef6-57b4-5264-b40a-08bb27fb7401': 'kipping_muscle_up',
+  // Chest Push (multiple response)
+  '5b44437f-1b46-56f1-bada-4e1ca90473d8': 'med_kneeling_push',
 };
 
 /// The movement of an exercise the app does not know, by the name people give

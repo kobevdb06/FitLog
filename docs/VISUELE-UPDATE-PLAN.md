@@ -858,3 +858,23 @@ De tekeningen staan in `docs/ontwerp/ronde20/` (180 tot 182, donker en licht) en
 
 - De namen van de oefeningen blijven Engels.
 - Wie de app al heeft, krijgt de vertaling bij de eerste start na de update. Eigen oefeningen en zelf aangepaste teksten blijven.
+
+## Ronde 21
+
+*(28 december 2026: getekend, goedgekeurd en gebouwd, DECISIONS 396.)* Het menu *Waarmee train je?* bij het kiezen van een
+oefening, in de stijl van de spiertegels uit ronde 18. Het waren nog losse woorden.
+
+De tekeningen staan in `docs/ontwerp/ronde21/` (183 tot 185, donker en licht) en op het canvas, pagina `ronde21`. Opnieuw tekenen:
+`docs/ontwerp/ronde21/teken21.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 183 | Een gekozen | Drie tegels naast elkaar, met een plaatje per materiaal; daaronder *Soort* met dezelfde tegels |
+| 184 | Meer dan een gekozen | Dumbbells, kabel en *Op tijd* samen aan |
+| 185 | Met grote letters | Twee tegels naast elkaar; de lijst schuift, de knoppen onderaan blijven staan |
+
+- Blauw is waar je mee traint, grijs is wat erbij hoort. Aangetikt draait de tegel om, zoals bij de spieren.
+- Op de tegel heet *Lichaamsgewicht* *Eigen gewicht* en *Weerstandsbanden* *Banden*: de lange namen passen niet.
+- Wat je kiest en wat het filter ermee doet, verandert niet.
+- Anders dan getekend: de koppen staan iets verder naar binnen, zoals op elk ander groot blad. Een eigen soort, of materiaal dat je
+  zelf een naam gaf, krijgt drie puntjes als plaatje.

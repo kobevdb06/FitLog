@@ -8870,3 +8870,21 @@ is. Alles is vertaald, na een voorbeeld van tien dat is goedgekeurd.
 - **De catalogus opnieuw maken gooit de vertaling niet weg.** `tool/build_exercise_seed.dart` leest
   eerst het bestand dat er staat, houdt de vertaling en meldt welke uitleg nieuw of gewijzigd is.
 - `test/exercises/exercise_instructions_test.dart` bewaakt dat er geen Engels terugkomt.
+
+## 396. Waarmee je traint, als plaatje
+
+*Waarmee train je?* was na ronde 18 nog een blad met losse woorden, terwijl je
+de spieren ernaast op een plaatje aantikt. Nu zijn het dezelfde tegels, met een
+plaatje per materiaal en per soort: blauw is waar je mee traint, grijs wat erbij
+hoort.
+
+- **De plaatjes staan in code** (`lib/core/widgets/kit_figure.dart`), zoals het
+  lichaam bij de spieren. Zo kleuren ze mee met donker, licht en aangetikt. Een
+  test kijkt na dat elk materiaal uit de catalogus er een heeft; een naam van
+  jezelf krijgt drie puntjes.
+- **Twee namen zijn korter:** *Eigen gewicht* en *Banden*. *Lichaamsgewicht* en
+  *Weerstandsbanden* pasten niet op een tegel. Boven de lijst staat hetzelfde
+  woord als op de tegel.
+- **Drie naast elkaar, of twee bij grote letters.** Dan is het blad langer dan
+  het scherm, en daarom blijven *Wissen* en *Toon ... oefeningen* onderaan staan
+  (`footer` van `showAppSheet`).

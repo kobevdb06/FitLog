@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/muscle_groups.dart';
@@ -5,6 +8,7 @@ import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/providers/core_providers.dart';
 import 'package:fitlog/core/widgets/dialogs.dart';
 import 'package:fitlog/core/widgets/exercise_image.dart';
+import 'package:fitlog/core/widgets/kit_figure.dart';
 import 'package:fitlog/core/widgets/muscle_figure.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_library_screen.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_providers.dart';
@@ -27,6 +31,24 @@ void main() {
     expect(MuscleGroup.other.of(['lats', 'grip']), ['grip']);
     expect(all.every(MuscleFigure.knows), isTrue);
     expect(MuscleFigure.knows('grip'), isFalse);
+  });
+
+  test('elk materiaal uit de catalogus heeft een eigen plaatje', () {
+    final catalogue = jsonDecode(
+      File('assets/data/exercises.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final kit = {
+      for (final exercise in catalogue['exercises'] as List)
+        if (exercise case {'equipment': final String name}) name,
+    };
+    expect(kit, contains('halterstang'));
+    expect(kit.where((name) => !KitFigure.knows(name)), isEmpty);
+    expect([
+      for (final kind in ExerciseCategory.values)
+        if (!kitOfCategory.containsKey(kind) && !KitFigure.knows(kind.wire))
+          kind.wire,
+    ], isEmpty);
+    expect(KitFigure.knows('ringen van thuis'), isFalse);
   });
 
   group('met oefeningen', () {
@@ -117,6 +139,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    /// In the sheet: what you chose stands above the list behind it too.
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text(text),
+    );
+
     List<String> shown(WidgetTester tester) => [
       for (final tile in tester.widgetList<ListTile>(find.byType(ListTile)))
         (tile.title! as Text).data!,
@@ -150,14 +178,61 @@ void main() {
       await tap(tester, find.byTooltip('Materiaal kiezen'));
       expect(find.text('Waarmee train je?'), findsOneWidget);
 
-      await tap(tester, find.widgetWithText(FilterChip, 'Halterstang'));
+      await tap(tester, inSheet('Halterstang'));
       expect(find.text('Toon 2 oefeningen'), findsOneWidget);
-      await tap(tester, find.widgetWithText(FilterChip, 'Kabel'));
+      await tap(tester, inSheet('Kabel'));
       await tap(tester, find.text('Toon 3 oefeningen'));
       expect(shown(tester), ['Bench Press', 'Eigen Row', 'Lat Pulldown']);
 
       await tap(tester, find.byTooltip('Halterstang weghalen'));
       expect(shown(tester), ['Lat Pulldown']);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('elk materiaal is een tegel, die zegt of hij aan is', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await add('Push-Up', 'borst', kit: 'lichaamsgewicht');
+      await add('Pull Apart', 'schouders', kit: 'weerstandsbanden');
+      await add('Ring Row', 'lats', kit: 'ringen van thuis', custom: true);
+      await pump(tester, size: const Size(360, 1000), text: 1);
+      await tap(tester, find.byTooltip('Materiaal kiezen'));
+
+      // Three next to each other, and the names fit on them.
+      final top = tester.getTopLeft(inSheet('Halterstang')).dy;
+      expect(tester.getTopLeft(inSheet('Kabel')).dy, top);
+      expect(tester.getTopLeft(inSheet('Machine')).dy, greaterThan(top));
+      expect(inSheet('Eigen gewicht'), findsOneWidget);
+      expect(inSheet('Banden'), findsOneWidget);
+      expect(inSheet('Ringen van thuis'), findsOneWidget);
+
+      Matcher chosen(bool on) => isSemantics(isButton: true, isSelected: on);
+      expect(tester.getSemantics(inSheet('Op tijd')), chosen(false));
+      await tap(tester, inSheet('Op tijd'));
+      expect(tester.getSemantics(inSheet('Op tijd')), chosen(true));
+      expect(find.text('Toon 1 oefening'), findsOneWidget);
+      await tap(tester, find.text('Wissen'));
+      expect(tester.getSemantics(inSheet('Op tijd')), chosen(false));
+      expect(tester.takeException(), isNull);
+      handle.dispose();
+    });
+
+    testWidgets('met grote letters schuiven de tegels, de knoppen niet', (
+      tester,
+    ) async {
+      await pump(tester, size: const Size(360, 700));
+      await tap(tester, find.byTooltip('Materiaal kiezen'));
+      final top = tester.getTopLeft(inSheet('Halterstang')).dy;
+      expect(tester.getTopLeft(inSheet('Dumbbells')).dy, top);
+      expect(tester.getTopLeft(inSheet('Kabel')).dy, greaterThan(top));
+      expect(inSheet('Cardio').hitTestable(), findsNothing);
+
+      final button = find.text('Toon 6 oefeningen');
+      final place = tester.getCenter(button);
+      expect(button.hitTestable(), findsOneWidget);
+      await tap(tester, inSheet('Cardio'));
+      expect(tester.getCenter(find.text('Geen oefeningen')), place);
       expect(tester.takeException(), isNull);
     });
 

@@ -430,10 +430,13 @@ class _TypeToConfirmDialogState extends State<_TypeToConfirmDialog> {
 /// A bottom sheet with the app's standard padding and a title: large, and as
 /// far in as loose text, when the sheet is a small page of its own rather
 /// than a list to pick from.
+///
+/// What [footer] makes stays at the bottom, under what scrolls.
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required String title,
   required WidgetBuilder builder,
+  WidgetBuilder? footer,
   bool isScrollControlled = true,
   bool large = false,
 }) {
@@ -444,38 +447,46 @@ Future<T?> showAppSheet<T>({
     useRootNavigator: true,
     isScrollControlled: isScrollControlled,
     useSafeArea: true,
-    builder: (context) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                large ? AppSpacing.xl : AppSpacing.lg,
-                0,
-                large ? AppSpacing.xl : AppSpacing.lg,
-                AppSpacing.md,
-              ),
-              child: Text(
-                title,
-                style: large
-                    ? Theme.of(context).textTheme.headlineSmall
-                    : Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            builder(context),
-            // Clear of the bar Android draws over the bottom of the screen.
-            SizedBox(
-              height: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
-            ),
-          ],
+    builder: (context) {
+      final heading = Padding(
+        padding: EdgeInsets.fromLTRB(
+          large ? AppSpacing.xl : AppSpacing.lg,
+          0,
+          large ? AppSpacing.xl : AppSpacing.lg,
+          AppSpacing.md,
         ),
-      ),
-    ),
+        child: Text(
+          title,
+          style: large
+              ? Theme.of(context).textTheme.headlineSmall
+              : Theme.of(context).textTheme.titleMedium,
+        ),
+      );
+      // Clear of the bar Android draws over the bottom of the screen.
+      final end = SizedBox(
+        height: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+      );
+      Widget column(List<Widget> children) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      );
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: footer == null
+            ? SingleChildScrollView(
+                child: column([heading, builder(context), end]),
+              )
+            : column([
+                heading,
+                Flexible(child: SingleChildScrollView(child: builder(context))),
+                footer(context),
+                end,
+              ]),
+      );
+    },
   );
 }
 

@@ -9,6 +9,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/kit_figure.dart';
 import '../../../core/widgets/muscle_figure.dart';
 import '../../../core/widgets/search_field.dart';
 import 'exercise_providers.dart';
@@ -41,9 +42,14 @@ MuscleChoice muscleChoiceOf(ExerciseFilter filter) {
   );
 }
 
-/// What the kit in the filter is called on the screen.
-String kitLabel(String kit) =>
-    kit.toLowerCase() == 'ez-stang' ? 'EZ-stang' : Formatters.capitalised(kit);
+/// What the kit in the filter is called on the screen: short enough for a
+/// tile.
+String kitLabel(String kit) => switch (kit.toLowerCase()) {
+  'ez-stang' => 'EZ-stang',
+  'lichaamsgewicht' => 'Eigen gewicht',
+  'weerstandsbanden' => 'Banden',
+  _ => Formatters.capitalised(kit),
+};
 
 /// `1 oefening`, `14 oefeningen`.
 String exerciseCount(int count) =>
@@ -508,7 +514,18 @@ class _Choice extends StatelessWidget {
     this.tile = false,
     this.group,
     this.muscle,
-  });
+  }) : kit = null;
+
+  /// On a sheet, which is as light as a tile on the page: so a step lighter,
+  /// and flat.
+  const _Choice.kit(
+    String this.kit, {
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  }) : tile = true,
+       group = null,
+       muscle = null;
 
   final String label;
   final bool selected;
@@ -516,18 +533,25 @@ class _Choice extends StatelessWidget {
   final bool tile;
   final MuscleGroup? group;
   final String? muscle;
+  final String? kit;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final ground = selected ? scheme.onSurface : scheme.surface;
+    final ground = selected
+        ? scheme.onSurface
+        : kit == null
+        ? scheme.surface
+        : scheme.surfaceContainerHighest;
     final ink = selected ? theme.scaffoldBackgroundColor : scheme.onSurface;
     final radius = BorderRadius.circular(tile ? AppSpacing.radiusLg : 100);
     final name = Text(
       label,
       maxLines: 1,
       softWrap: false,
+      // Only what you named yourself can be too long for a tile.
+      overflow: kit == null ? null : TextOverflow.ellipsis,
       style: theme.textTheme.labelLarge?.copyWith(
         fontSize: 14,
         height: 1.3,
@@ -545,7 +569,9 @@ class _Choice extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              if (group == null || group == MuscleGroup.other)
+              if (kit != null)
+                KitFigure(kit!, ground: ground, inverted: selected)
+              else if (group == null || group == MuscleGroup.other)
                 SizedBox(
                   height: 50,
                   child: Icon(
@@ -596,7 +622,7 @@ class _Choice extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: radius,
-          boxShadow: AppColors.cardShadowOf(context),
+          boxShadow: kit == null ? AppColors.cardShadowOf(context) : null,
         ),
         child: Material(
           color: ground,
@@ -715,19 +741,17 @@ Future<void> showKitSheet(
   context: context,
   title: 'Waarmee train je?',
   large: true,
-  builder: (context) => _KitSheet(count: count),
+  builder: (context) => const _KitSheet(),
+  footer: (context) => _KitButtons(count: count),
 );
 
 class _KitSheet extends ConsumerWidget {
-  const _KitSheet({required this.count});
-
-  final int Function(List<ExerciseRow>) count;
+  const _KitSheet();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final filter = ref.watch(exerciseFilterControllerProvider);
     final notifier = ref.read(exerciseFilterControllerProvider.notifier);
-    final found = count(ref.watch(filteredExercisesProvider).value ?? const []);
     final names = ref.watch(equipmentOptionsProvider).value ?? const [];
     final rest = [
       for (final name in names)
@@ -750,81 +774,119 @@ class _KitSheet extends ConsumerWidget {
         if (choice.isOwn) choice.name!,
     ];
 
-    Widget chip(String label, bool selected, VoidCallback onTap) => FilterChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.md,
-      ),
-      onSelected: (_) => onTap(),
-    );
-    Widget chips(List<Widget> children) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-      child: Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.xs,
-        children: children,
-      ),
-    );
-
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        chips([
+        _Tiles([
           for (final name in kit)
-            chip(
-              kitLabel(name),
-              filter.equipment.contains(name),
-              () => notifier.toggleEquipment(name),
+            _Choice.kit(
+              name.toLowerCase(),
+              label: kitLabel(name),
+              selected: filter.equipment.contains(name),
+              onTap: () => notifier.toggleEquipment(name),
             ),
         ]),
         const SectionHeader('Soort'),
-        chips([
+        _Tiles([
           for (final kind in _kinds)
-            chip(
-              _kindLabel(kind),
-              filter.categories.contains(kind.wire),
-              () => notifier.toggleCategory(kind.wire),
+            _Choice.kit(
+              kind.wire,
+              label: _kindLabel(kind),
+              selected: filter.categories.contains(kind.wire),
+              onTap: () => notifier.toggleCategory(kind.wire),
             ),
           for (final name in own)
-            chip(
-              name,
-              filter.customCategories.contains(name),
-              () => notifier.toggleCustomCategory(name),
+            _Choice.kit(
+              'overig',
+              label: name,
+              selected: filter.customCategories.contains(name),
+              onTap: () => notifier.toggleCustomCategory(name),
             ),
         ]),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.xl,
-            AppSpacing.md,
-            0,
-          ),
-          child: Row(
-            children: [
-              TextButton(
-                onPressed: _kitCount(filter) == 0 ? null : notifier.clearKit,
-                child: const Text('Wissen'),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    found == 0
-                        ? 'Geen oefeningen'
-                        : 'Toon ${exerciseCount(found)}',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
+    );
+  }
+}
+
+/// Tiles of one size, three next to each other, or two when the letters are
+/// large.
+class _Tiles extends StatelessWidget {
+  const _Tiles(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = MediaQuery.textScalerOf(context).scale(14);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          double width(int columns) =>
+              (constraints.maxWidth - AppSpacing.sm * (columns - 1)) / columns;
+          // The longest name is about six and a half times as wide as a
+          // letter is high.
+          final columns = width(3) >= text * 6.5 + 12 ? 3 : 2;
+          return Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final child in children)
+                SizedBox(
+                  // A hair less, or rounding puts the last one on a new line.
+                  width: width(columns) - 0.01,
+                  height: text * 1.3 + 72,
+                  child: child,
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Under the tiles, and always in sight: how many exercises there are now.
+class _KitButtons extends ConsumerWidget {
+  const _KitButtons({required this.count});
+
+  final int Function(List<ExerciseRow>) count;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chosen = _kitCount(ref.watch(exerciseFilterControllerProvider));
+    final notifier = ref.read(exerciseFilterControllerProvider.notifier);
+    final found = count(ref.watch(filteredExercisesProvider).value ?? const []);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        0,
+      ),
+      child: Row(
+        children: [
+          TextButton(
+            onPressed: chosen == 0 ? null : notifier.clearKit,
+            child: const Text('Wissen'),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: FilledButton(
+              // Room for large letters on one line.
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                found == 0 ? 'Geen oefeningen' : 'Toon ${exerciseCount(found)}',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

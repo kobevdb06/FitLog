@@ -265,7 +265,7 @@ Ook op 28 december 2026, na versie 1.87.0 (Kobe's vraag). Samen tonen nu **421 o
 
 ### De vierde keer 100 erbij
 
-Ook op 28 december 2026 (Kobe's vraag), nog niet in een uitgebrachte versie. Samen tonen nu **521 oefeningen van de app** een beweging, plus de 8 die op naam gevonden worden. Er zijn **500 bewegingen**.
+Ook op 28 december 2026 (Kobe's vraag), uitgebracht in 1.88.0. Samen tonen nu **521 oefeningen van de app** een beweging, plus de 8 die op naam gevonden worden. Er zijn **500 bewegingen**.
 
 - **88 nieuwe bewegingen**. De andere **12 delen** er een met een oefening die hetzelfde doet, bijvoorbeeld *Speed Squats* met de squat en *Flexor Incline Dumbbell Curls* met de incline curl.
 - Vooral powerlifting met banden en kettingen, gewichtheffen (split, vanaf blokken, jerk) en kettlebells. Nieuw materiaal: kettingen en een hoge bank.
@@ -279,7 +279,7 @@ Ook op 28 december 2026 (Kobe's vraag), nog niet in een uitgebrachte versie. Sam
 
 ### De krachtoefeningen
 
-Ook op 28 december 2026 (Kobe's vraag: de krachtoefeningen die nog foto's hadden), nog niet in een uitgebrachte versie. Samen tonen nu **649 oefeningen van de app** een beweging, plus de 8 die op naam gevonden worden. Er zijn **620 bewegingen**. Nog 227 oefeningen tonen foto's: vooral rekken, springen, cardio en strongman, en de overgeslagen hieronder.
+Ook op 28 december 2026 (Kobe's vraag: de krachtoefeningen die nog foto's hadden), uitgebracht in 1.88.0. Samen tonen nu **649 oefeningen van de app** een beweging, plus de 8 die op naam gevonden worden. Er zijn **620 bewegingen**. Nog 227 oefeningen tonen foto's: vooral rekken, springen, cardio en strongman, en de overgeslagen hieronder.
 
 - **120 nieuwe bewegingen** voor 128 oefeningen; 8 delen er een met een oefening die hetzelfde doet.
 - **Nieuw: de nekspier.** De figuur kon de nek nog niet laten oplichten, en drie oefeningen trainen net die. `bron/nek.py` zet ze op het lichaam (na `figuur_uit.py` een keer draaien). De andere bewegingen en hun beelden zijn niet veranderd.
@@ -294,7 +294,7 @@ Ook op 28 december 2026 (Kobe's vraag: de krachtoefeningen die nog foto's hadden
 
 ### De laatste 227
 
-Ook op 28 december 2026 (Kobe's vraag: ook de rest, zodat alle foto's vervangen zijn), nog niet in een uitgebrachte versie. **Alle 876 oefeningen van de app** tonen nu een beweging, plus de 8 die op naam gevonden worden. Er zijn **846 bewegingen**. Ook wat bij de krachtoefeningen nog overgeslagen was, zit erbij.
+Ook op 28 december 2026 (Kobe's vraag: ook de rest, zodat alle foto's vervangen zijn), uitgebracht in 1.89.0. **Alle 876 oefeningen van de app** tonen nu een beweging, plus de 8 die op naam gevonden worden. Er zijn **846 bewegingen**. Ook wat bij de krachtoefeningen nog overgeslagen was, zit erbij.
 
 - **226 nieuwe bewegingen**: rekken, foamroller, springen, cardiotoestellen, medicijnbal, strongman, slee en de losse restjes. *Chest Push (multiple response)* deelt er een met de enkele stoot.
 - **Nieuw materiaal**, onder meer foamroller, medicijnbal, pionnen en horde, autoband, steen, vat, zandzak, slee, juk, boomstam, hamer, bokszak, fiets, loopband, bosubal en dikke touwen. Daardoor telt het materiaal meer dan 65.536 punten; de app en de webversie nummeren ze nu met 32 bits in plaats van 16.

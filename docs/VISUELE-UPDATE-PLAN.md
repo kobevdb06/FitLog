@@ -881,7 +881,7 @@ De tekeningen staan in `docs/ontwerp/ronde21/` (183 tot 185, donker en licht) en
 
 ## Ronde 22
 
-*(29 december 2026: getekend, goedgekeurd en gebouwd; DECISIONS 397.)* Een eigen oefening maken met plaatjes, een vinkje in het menu van de grafiek,
+*(29 december 2026: getekend, goedgekeurd en gebouwd, uitgebracht in 1.90.0; DECISIONS 397.)* Een eigen oefening maken met plaatjes, een vinkje in het menu van de grafiek,
 en namen die niets dubbel zeggen.
 
 De tekeningen staan in `docs/ontwerp/ronde22/` (186 tot 201, donker en licht) en op het canvas, pagina `ronde22`. Opnieuw tekenen:

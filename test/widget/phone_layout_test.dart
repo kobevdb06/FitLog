@@ -9,7 +9,6 @@ import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/db/models.dart';
 import 'package:fitlog/core/util/paths.dart';
 import 'package:fitlog/core/widgets/charts.dart';
-import 'package:fitlog/core/widgets/rows.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_detail_screen.dart';
 import 'package:fitlog/features/health/presentation/health_overview_screen.dart';
 import 'package:fitlog/features/health/presentation/heart_rate_week_screen.dart';
@@ -372,7 +371,7 @@ void main() {
 
       final button = tester.getRect(find.byType(FloatingActionButton));
       expect(
-        tester.getRect(find.text('Keer gedaan')).bottom,
+        tester.getRect(find.text('9 keer')).bottom,
         lessThanOrEqualTo(button.top),
         reason: 'het laatste staat onder de PR-knop',
       );
@@ -395,19 +394,14 @@ void main() {
         textScale: largeText,
       );
 
-      // The best is below the chart, a row of its own: name left, number
-      // right, on one line.
-      final best = tester.getRect(find.text('Beste'));
-      final value = tester.getRect(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text('Beste'),
-            matching: find.byType(LooseRow),
-          ),
-          matching: find.textContaining('161 kg'),
-        ),
-      );
-      expect(value.left - best.right, greaterThanOrEqualTo(8));
+      // The best and how often are below the chart, beside each other
+      // (DECISIONS 397).
+      final best = tester.getRect(find.text('161 kg').last);
+      final often = tester.getRect(find.text('5 keer'));
+      expect(often.top, best.top);
+      expect(find.textContaining('Beste, '), findsOneWidget);
+      expect(find.textContaining('Sinds '), findsOneWidget);
+      expect(often.left - best.right, greaterThanOrEqualTo(8));
     });
 
     testWidgets('en "3 maanden" op één regel', (tester) async {

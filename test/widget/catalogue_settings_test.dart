@@ -69,7 +69,7 @@ void main() {
 
     // The second question, which is the one that decides the set columns.
     expect(find.text('Waarmee reken je mee?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ListTile, 'Tijd').last);
+    await tester.tap(find.widgetWithText(ListTile, 'Op tijd'));
     await tester.pumpAndSettle();
 
     final saved = await db.exercisesDao.customCategories();
@@ -77,7 +77,7 @@ void main() {
     expect(saved.single.base, 'duration');
 
     expect(find.text('Slee'), findsOneWidget);
-    expect(find.text('Rekent als tijd'), findsOneWidget);
+    expect(find.text('Rekent als: op tijd'), findsOneWidget);
   });
 
   testWidgets('one that is still in use is not removed', (tester) async {

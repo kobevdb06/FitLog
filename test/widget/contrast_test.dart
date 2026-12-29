@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:fitlog/core/theme/field_border.dart';
+import 'package:fitlog/core/widgets/fields.dart';
 import 'package:fitlog/core/theme/app_colors.dart';
 import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/core/widgets/common.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The contrast ratio of WCAG 2: 1:1 for the same colour, 21:1 for black on
@@ -126,17 +129,44 @@ void main() {
     ]);
   });
 
-  test('the border of a field reaches 3:1 against its fill and the card '
-      'around it', () {
+  /// It has no border any more, but the plane and shadow of a card, and a name
+  /// that is always there (DECISIONS 397).
+  testWidgets('the name in a field reads at 4.5:1, on the page and on a '
+      'sheet', (tester) async {
     for (final theme in [light, dark]) {
-      final input = theme.inputDecorationTheme;
-      final border = input.enabledBorder!.borderSide.color;
-      for (final ground in [input.fillColor!, theme.colorScheme.surface]) {
-        expect(
-          contrast(border, ground),
-          greaterThanOrEqualTo(3),
-          reason: '${theme.brightness}: $border on $ground',
-        );
+      expect(theme.inputDecorationTheme.enabledBorder, isA<FieldBorder>());
+      for (final raised in [false, true]) {
+        for (final (error, typing) in [
+          (null, false),
+          (null, true),
+          ('Fout', false),
+        ]) {
+          final focus = FocusNode();
+          final field = TextField(
+            key: ValueKey((theme.brightness, raised, error, typing)),
+            controller: TextEditingController(text: 'Fly'),
+            focusNode: focus,
+            decoration: InputDecoration(labelText: 'Naam', errorText: error),
+          );
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Scaffold(body: raised ? RaisedFields(child: field) : field),
+            ),
+          );
+          if (typing) focus.requestFocus();
+          await tester.pumpAndSettle();
+          final scheme = theme.colorScheme;
+          final name = tester.renderObject<RenderParagraph>(find.text('Naam'));
+          expect(
+            contrast(
+              name.text.style!.color!,
+              raised ? scheme.surfaceContainerHighest : scheme.surface,
+            ),
+            greaterThanOrEqualTo(4.5),
+            reason: '${theme.brightness}, raised $raised, $error, $typing',
+          );
+        }
       }
     }
   });

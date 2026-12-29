@@ -3,6 +3,9 @@ import 'package:collection/collection.dart';
 import '../calc/routine_time.dart';
 import '../calc/set_numbering.dart';
 import 'database.dart';
+import 'exercise_kit.dart';
+
+export 'exercise_kit.dart';
 
 // Read-model types that join a few tables together. They are plain immutable
 // value objects so that the presentation layer never has to run its own
@@ -50,18 +53,8 @@ extension ExerciseCategoryLabel on ExerciseRow {
 
   String get categoryLabel => categoryChoice.label;
 
-  /// "Barbell · halterstang": the category, and the equipment where it says
-  /// something the category does not. A machine exercise's equipment is
-  /// "machine", and "Machine · machine" said the same thing twice.
-  String get categoryAndEquipment {
-    final equipment = this.equipment?.trim();
-    if (equipment == null ||
-        equipment.isEmpty ||
-        equipment.toLowerCase() == categoryLabel.toLowerCase()) {
-      return categoryLabel;
-    }
-    return '$categoryLabel, $equipment';
-  }
+  /// What it is done with, and how.
+  ExerciseHow get how => ExerciseHow(categoryChoice, equipment);
 }
 
 class RoutineSummary {

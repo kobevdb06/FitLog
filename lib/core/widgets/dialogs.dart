@@ -3,20 +3,20 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../calc/muscle_groups.dart';
 import '../calc/rpe.dart';
 import '../calc/schedule.dart';
 import '../db/database.dart';
-import '../db/models.dart';
 import '../formatting/formatters.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'ask_sheet.dart';
 import 'common.dart';
 import 'drop_line.dart';
-import 'muscle_figure.dart';
 import 'photo_image.dart';
 import '../theme/app_motion.dart';
+import 'fields.dart';
+
+export 'fields.dart' show FieldError;
 
 /// Yes/no confirmation. Returns true only when the user actually confirms.
 Future<bool> confirm(
@@ -141,31 +141,33 @@ class _TextPromptState extends State<_TextPrompt> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLines: widget.maxLines,
-        maxLength: widget.maxLength,
-        textCapitalization: widget.capitalization,
-        keyboardType: widget.keyboardType,
-        decoration: InputDecoration(
-          hintText: widget.hintText,
-          error: _problem == null ? null : FieldError(_problem!),
+    return RaisedFields(
+      child: AlertDialog(
+        title: Text(widget.title),
+        content: TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLines: widget.maxLines,
+          maxLength: widget.maxLength,
+          textCapitalization: widget.capitalization,
+          keyboardType: widget.keyboardType,
+          decoration: InputDecoration(
+            hintText: widget.hintText,
+            error: _problem == null ? null : FieldError(_problem!),
+          ),
+          onChanged: (_) {
+            if (_problem != null) setState(() => _problem = null);
+          },
+          onSubmitted: widget.maxLines == 1 ? (_) => _done() : null,
         ),
-        onChanged: (_) {
-          if (_problem != null) setState(() => _problem = null);
-        },
-        onSubmitted: widget.maxLines == 1 ? (_) => _done() : null,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Annuleren'),
+          ),
+          FilledButton(onPressed: _done, child: Text(widget.confirmLabel)),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annuleren'),
-        ),
-        FilledButton(onPressed: _done, child: Text(widget.confirmLabel)),
-      ],
     );
   }
 }
@@ -281,74 +283,77 @@ class _PairPromptState extends State<_PairPrompt> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.note,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _start,
-              maxLines: 3,
-              maxLength: widget.maxLength,
-              textCapitalization: TextCapitalization.none,
-              decoration: const InputDecoration(labelText: 'Startpositie'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: _end,
-              maxLines: 3,
-              maxLength: widget.maxLength,
-              textCapitalization: TextCapitalization.none,
-              decoration: const InputDecoration(labelText: 'Eindpositie'),
-            ),
-            if (widget.onWrite != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: _writing ? null : _write,
-                  icon: _writing
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.auto_awesome, size: 18),
-                  label: Text(widget.writeLabel),
-                ),
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: AppSpacing.xs),
+    return RaisedFields(
+      child: AlertDialog(
+        title: Text(widget.title),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                _error!,
+                widget.note,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+              const SizedBox(height: AppSpacing.lg),
+              TextField(
+                controller: _start,
+                maxLines: 3,
+                maxLength: widget.maxLength,
+                textCapitalization: TextCapitalization.none,
+                decoration: const InputDecoration(labelText: 'Startpositie'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: _end,
+                maxLines: 3,
+                maxLength: widget.maxLength,
+                textCapitalization: TextCapitalization.none,
+                decoration: const InputDecoration(labelText: 'Eindpositie'),
+              ),
+              if (widget.onWrite != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _writing ? null : _write,
+                    icon: _writing
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.auto_awesome, size: 18),
+                    label: Text(widget.writeLabel),
+                  ),
+                ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  _error!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Annuleren'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(context).pop((_start.text, _end.text)),
+            child: Text(widget.confirmLabel),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annuleren'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop((_start.text, _end.text)),
-          child: Text(widget.confirmLabel),
-        ),
-      ],
     );
   }
 }
@@ -431,12 +436,14 @@ class _TypeToConfirmDialogState extends State<_TypeToConfirmDialog> {
 /// far in as loose text, when the sheet is a small page of its own rather
 /// than a list to pick from.
 ///
-/// What [footer] makes stays at the bottom, under what scrolls.
+/// What [footer] makes stays at the bottom, under what scrolls. [note] is a
+/// line under the title.
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required String title,
   required WidgetBuilder builder,
   WidgetBuilder? footer,
+  Widget? note,
   bool isScrollControlled = true,
   bool large = false,
 }) {
@@ -447,73 +454,65 @@ Future<T?> showAppSheet<T>({
     useRootNavigator: true,
     isScrollControlled: isScrollControlled,
     useSafeArea: true,
-    builder: (context) {
-      final heading = Padding(
-        padding: EdgeInsets.fromLTRB(
-          large ? AppSpacing.xl : AppSpacing.lg,
-          0,
-          large ? AppSpacing.xl : AppSpacing.lg,
-          AppSpacing.md,
-        ),
-        child: Text(
-          title,
-          style: large
-              ? Theme.of(context).textTheme.headlineSmall
-              : Theme.of(context).textTheme.titleMedium,
-        ),
-      );
-      // Clear of the bar Android draws over the bottom of the screen.
-      final end = SizedBox(
-        height: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
-      );
-      Widget column(List<Widget> children) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      );
-      return Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: footer == null
-            ? SingleChildScrollView(
-                child: column([heading, builder(context), end]),
-              )
-            : column([
-                heading,
-                Flexible(child: SingleChildScrollView(child: builder(context))),
-                footer(context),
-                end,
-              ]),
-      );
-    },
+    builder: (context) => RaisedFields(
+      child: Builder(
+        builder: (context) {
+          final heading = Padding(
+            padding: EdgeInsets.fromLTRB(
+              large ? AppSpacing.xl : AppSpacing.lg,
+              0,
+              large ? AppSpacing.xl : AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: large
+                      ? Theme.of(context).textTheme.headlineSmall
+                      : Theme.of(context).textTheme.titleMedium,
+                ),
+                if (note != null)
+                  DefaultTextStyle.merge(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    child: note,
+                  ),
+              ],
+            ),
+          );
+          // Clear of the bar Android draws over the bottom of the screen.
+          final end = SizedBox(
+            height: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+          );
+          Widget column(List<Widget> children) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          );
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context).viewInsets.bottom,
+            ),
+            child: footer == null
+                ? SingleChildScrollView(
+                    child: column([heading, builder(context), end]),
+                  )
+                : column([
+                    heading,
+                    Flexible(
+                      child: SingleChildScrollView(child: builder(context)),
+                    ),
+                    footer(context),
+                    end,
+                  ]),
+          );
+        },
+      ),
+    ),
   );
-}
-
-/// What is wrong with a field, right under it.
-class FieldError extends StatelessWidget {
-  const FieldError(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colour = AppColors.dangerOf(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.error_outline, size: 18, color: colour),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            text,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: colour),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// The set type picker.
@@ -608,53 +607,6 @@ Future<SetType?> pickSetType(
   );
 }
 
-/// Picks how an exercise is done, which decides what a set asks you for.
-///
-/// [options] is the built-in eight followed by the categories the user named
-/// themselves; one of your own says underneath it which of the eight it counts
-/// as, because that is what decides the columns you will be filling in.
-Future<CategoryChoice?> pickExerciseCategory(
-  BuildContext context, {
-  required CategoryChoice current,
-  required List<CategoryChoice> options,
-  VoidCallback? onAddNew,
-}) {
-  return showAppSheet<CategoryChoice>(
-    context: context,
-    title: 'Hoe doe je deze oefening?',
-    builder: (context) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final choice in options)
-          ListTile(
-            leading: Icon(exerciseCategoryIcon(choice.base)),
-            title: Text(choice.label),
-            subtitle: Text(
-              choice.isOwn
-                  ? 'Van jezelf, rekent als ${choice.base.label.toLowerCase()}'
-                  : exerciseCategoryDescription(choice.base),
-            ),
-            selected: choice == current,
-            onTap: () => Navigator.of(context).pop(choice),
-          ),
-        // Right here rather than only in the settings: you notice a category
-        // is missing while you are making the exercise that needs it.
-        if (onAddNew != null) ...[
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.add),
-            title: const Text('Nieuwe categorie'),
-            onTap: () {
-              Navigator.of(context).pop();
-              onAddNew();
-            },
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
 /// Which of the built-in categories a new category of your own counts as.
 Future<ExerciseCategory?> pickCategoryBase(BuildContext context) {
   return showAppSheet<ExerciseCategory>(
@@ -728,115 +680,6 @@ IconData exerciseCategoryIcon(ExerciseCategory category) => switch (category) {
   ExerciseCategory.duration => Icons.timer_outlined,
   ExerciseCategory.cardio => Icons.directions_run,
 };
-
-/// Which muscle an exercise works hardest.
-///
-/// Taken together the way you look for an exercise, each with the part of the
-/// body it is in; the ones you added yourself have no picture.
-Future<String?> pickMuscle(
-  BuildContext context, {
-  required String? current,
-  required List<String> muscles,
-  String title = 'Welke spier werkt het hardst?',
-  VoidCallback? onAddNew,
-}) {
-  return showAppSheet<String>(
-    context: context,
-    title: title,
-    large: true,
-    builder: (context) => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final group in MuscleGroup.values)
-          if (group.of(muscles).where(muscles.contains).toList()
-              case final inGroup when inGroup.isNotEmpty) ...[
-            // One muscle needs no name above it that says the same.
-            if (inGroup.length > 1 || group == MuscleGroup.other)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.xs,
-                ),
-                child: Text(
-                  group == MuscleGroup.other ? 'Zelf toegevoegd' : group.label,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            for (final muscle in inGroup)
-              ListTile(
-                leading: MusclePicture(muscle: muscle),
-                title: Text(Formatters.muscle(muscle)),
-                selected: muscle == current,
-                onTap: () => Navigator.of(context).pop(muscle),
-              ),
-          ],
-        // Right here rather than only in the settings: you notice a group is
-        // missing while you are making the exercise that needs it.
-        if (onAddNew != null) ...[
-          const Divider(height: 1),
-          ListTile(
-            leading: const SizedBox(width: 60, child: Icon(Icons.add)),
-            title: const Text('Nieuwe spiergroep'),
-            onTap: () {
-              Navigator.of(context).pop();
-              onAddNew();
-            },
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
-/// Which kit an exercise needs, or none at all.
-Future<({String? name})?> pickEquipment(
-  BuildContext context, {
-  required String? current,
-  required List<String> equipment,
-  VoidCallback? onAddNew,
-}) {
-  return showAppSheet<({String? name})>(
-    context: context,
-    title: 'Waarmee doe je deze oefening?',
-    builder: (context) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ListTile(
-          leading: const SizedBox(width: 32, child: Icon(Icons.block)),
-          title: const Text('Geen materiaal'),
-          selected: current == null,
-          onTap: () => Navigator.of(context).pop((name: null)),
-        ),
-        for (final kit in equipment)
-          ListTile(
-            leading: const SizedBox(
-              width: 32,
-              child: Icon(Icons.fitness_center_outlined),
-            ),
-            title: Text(kit),
-            selected: kit == current,
-            onTap: () => Navigator.of(context).pop((name: kit)),
-          ),
-        if (onAddNew != null) ...[
-          const Divider(height: 1),
-          ListTile(
-            leading: const SizedBox(width: 32, child: Icon(Icons.add)),
-            title: const Text('Nieuw materiaal'),
-            onTap: () {
-              Navigator.of(context).pop();
-              onAddNew();
-            },
-          ),
-        ],
-      ],
-    ),
-  );
-}
 
 /// One of the four answers, or none of them.
 Future<Sex?> pickSex(BuildContext context, {required Sex? current}) {

@@ -556,8 +556,16 @@ class PickerField extends StatelessWidget {
     final theme = Theme.of(context);
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       child: InputDecorator(
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(
+          labelText: label,
+          suffixIcon: Icon(
+            Icons.expand_more,
+            size: 20,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
         child: Row(
           children: [
             if (leading != null) ...[
@@ -567,12 +575,11 @@ class PickerField extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                style: theme.textTheme.titleMedium?.copyWith(
+                style: theme.textTheme.bodyLarge?.copyWith(
                   color: muted ? theme.colorScheme.onSurfaceVariant : null,
                 ),
               ),
             ),
-            const Icon(Icons.expand_more, size: 20),
           ],
         ),
       ),

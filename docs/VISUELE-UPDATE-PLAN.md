@@ -878,3 +878,26 @@ De tekeningen staan in `docs/ontwerp/ronde21/` (183 tot 185, donker en licht) en
 - Wat je kiest en wat het filter ermee doet, verandert niet.
 - Anders dan getekend: de koppen staan iets verder naar binnen, zoals op elk ander groot blad. Een eigen soort, of materiaal dat je
   zelf een naam gaf, krijgt drie puntjes als plaatje.
+
+## Ronde 22
+
+*(29 december 2026: getekend, goedgekeurd en gebouwd; DECISIONS 397.)* Een eigen oefening maken met plaatjes, een vinkje in het menu van de grafiek,
+en namen die niets dubbel zeggen.
+
+De tekeningen staan in `docs/ontwerp/ronde22/` (186 tot 201, donker en licht) en op het canvas, pagina `ronde22`. Opnieuw tekenen:
+`docs/ontwerp/ronde22/teken22.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 186, 187 | Eigen oefening, leeg en ingevuld | Spieren en materiaal als rijen met een plaatje; *Opslaan* als pil |
+| 188 | Hoofdspier | De spiertegels; één aantikken sluit het menu |
+| 189 | Werken mee | Dezelfde tegels, meer dan één mag; de hoofdspier staat uit |
+| 190 | Hoe doe je ze | Categorie en materiaal in één menu, met eronder wat je per set invult. Ook achter *Type wijzigen* |
+| 191, 192 | Grafiek | Een vinkje bij de keuze (ook bij Voortgang); *PR-poging* ligt niet meer over een getal |
+| 193, 194 | Namen | *Halterstang* in plaats van *Barbell, halterstang* |
+| 195, 196 | Grote letters | Twee tegels naast elkaar, de knop blijft staan |
+| 197 tot 201 | Invulvelden, in de hele app | Geen rand meer: een vlak zoals een kaart, met de naam klein erboven. De naam wordt blauw als je typt, rood bij een fout. Getallen staan samen in één kaart, met het getal rechts |
+
+De rand van een veld kwam er bij DECISIONS 305 en bleef bij de visuele update, omdat je in het licht niet zag waar een veld was.
+Nu heeft een veld het witte vlak en de schaduw van een kaart, en in een blad het verhoogde vlak. *Nieuw toestel* zag er al zo uit.
+Het zoekveld en de vakjes van een set veranderen niet.

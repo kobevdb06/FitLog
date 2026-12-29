@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../routing/routes.dart';
 import '../../lock/presentation/pin_pad.dart';
 import 'panel_bridge.dart';
+import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/appear.dart';
 
 /// The three questions that come up between two sets, one tap each.
@@ -360,19 +361,21 @@ class _CoachPanelState extends State<CoachPanel> {
       Row(
         children: [
           Expanded(
-            child: TextField(
-              controller: _field,
-              enabled: !_asking,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.send,
-              onSubmitted: _ask,
-              onChanged: (_) {
-                if (_empty != null) setState(() => _empty = null);
-              },
-              decoration: InputDecoration(
-                hintText: 'Vraag iets over deze set',
-                errorText: _empty,
-                isDense: true,
+            child: RaisedFields(
+              child: TextField(
+                controller: _field,
+                enabled: !_asking,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.send,
+                onSubmitted: _ask,
+                onChanged: (_) {
+                  if (_empty != null) setState(() => _empty = null);
+                },
+                decoration: InputDecoration(
+                  hintText: 'Vraag iets over deze set',
+                  errorText: _empty,
+                  isDense: true,
+                ),
               ),
             ),
           ),

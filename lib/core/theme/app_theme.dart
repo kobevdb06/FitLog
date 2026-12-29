@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'app_spacing.dart';
+import 'field_border.dart';
 import 'app_motion.dart';
 
 /// Builds the light and dark [ThemeData]. Dark is the default.
@@ -262,28 +263,10 @@ abstract final class AppTheme {
         secondaryLabelStyle: text.labelMedium?.copyWith(color: background),
         shape: const StadiumBorder(),
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: surfaceHigh,
-        hintStyle: text.bodyMedium?.copyWith(color: onSurfaceMuted),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
-        ),
-        // The card's outline was 1.2:1 against the fill: a field you could
-        // hardly see (DECISIONS 305).
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          borderSide: BorderSide(color: edge),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          borderSide: BorderSide(color: edge),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          borderSide: BorderSide(color: accent, width: 2),
-        ),
+      inputDecorationTheme: fields(
+        fill: surface,
+        hint: text.bodyMedium?.copyWith(color: onSurfaceMuted),
+        shadows: isDark ? const [] : AppColors.cardShadow,
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
@@ -394,6 +377,37 @@ abstract final class AppTheme {
   /// Every number in this app is rendered with tabular figures so that columns
   /// do not dance while the user types.
   static const _tabular = [FontFeature.tabularFigures()];
+
+  /// How a field looks on a plane of [fill]: with room for its name, small
+  /// above what you type, blue while you do and red when something is wrong.
+  static InputDecorationTheme fields({
+    required Color fill,
+    required TextStyle? hint,
+    List<BoxShadow> shadows = const [],
+    TextStyle? name,
+  }) {
+    final border = FieldBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      shadows: shadows,
+    );
+    return InputDecorationTheme(
+      filled: true,
+      fillColor: fill,
+      hoverColor: Colors.transparent,
+      hintStyle: hint,
+      floatingLabelStyle: name,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: 10,
+      ),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: border,
+      disabledBorder: border,
+      errorBorder: border,
+      focusedErrorBorder: border,
+    );
+  }
 
   static TextTheme _textTheme(TextTheme base, Color onSurface) {
     return base

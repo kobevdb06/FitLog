@@ -521,12 +521,7 @@ class _ExerciseTile extends ConsumerWidget {
           ? AppHero(tag: exerciseHeroTag(exercise.id), child: thumb)
           : thumb,
       title: Text(exercise.name),
-      subtitle: Text(
-        [
-          exercise.primaryMuscle,
-          exercise.equipment ?? exercise.categoryLabel,
-        ].join(', '),
-      ),
+      subtitle: Text([exercise.primaryMuscle, exercise.how.inline].join(', ')),
       trailing: selectable
           ? Row(
               mainAxisSize: MainAxisSize.min,

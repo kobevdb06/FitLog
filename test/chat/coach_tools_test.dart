@@ -107,7 +107,7 @@ void main() {
       expect(found['name'], 'Bench Press');
       expect(found['primary_muscle'], 'borst');
       expect(found['equipment'], 'barbell');
-      expect(found['category'], 'Barbell');
+      expect(found['category'], 'Halterstang');
       expect(lookup.summary, 'oefeningen die passen bij "bench"');
     });
 

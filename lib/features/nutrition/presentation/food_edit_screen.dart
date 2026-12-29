@@ -9,13 +9,14 @@ import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../share/domain/product_code.dart';
 import '../../share/presentation/qr_view.dart';
 import '../domain/nutrition_format.dart';
 import '../domain/photo_estimate.dart' show PhotoEstimateException;
-import 'entry_sheet.dart' show NumberField;
+import 'barcode_scan_screen.dart';
 import 'photo_estimate_screen.dart';
 import '../../../core/widgets/appear.dart';
 import '../../../core/theme/app_motion.dart';
@@ -47,7 +48,15 @@ class FoodEditScreen extends ConsumerStatefulWidget {
   ConsumerState<FoodEditScreen> createState() => _FoodEditScreenState();
 }
 
+const _heading = EdgeInsets.fromLTRB(
+  AppSpacing.md,
+  AppSpacing.xl,
+  AppSpacing.md,
+  AppSpacing.sm,
+);
+
 class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
+  final _scroll = ScrollController();
   final _name = TextEditingController();
   final _brand = TextEditingController();
   final _barcode = TextEditingController();
@@ -141,6 +150,7 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     for (final c in _all) {
       c.dispose();
     }
@@ -206,11 +216,17 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
     }
   }
 
+  /// What is wrong stands at the top, under the button you tapped.
+  void _say(String? error) {
+    setState(() => _error = error);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     final (draft, error) = _draft();
     if (draft == null) {
-      setState(() => _error = error);
+      _say(error);
       return;
     }
     setState(() {
@@ -229,10 +245,8 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
     });
     if (!mounted) return;
     if (conflict != null) {
-      setState(() {
-        _saving = false;
-        _error = 'Die barcode hoort al bij "$conflict".';
-      });
+      _saving = false;
+      _say('Die barcode hoort al bij "$conflict".');
       return;
     }
     context.pop(saved);
@@ -375,43 +389,67 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
     if (mounted) context.pop();
   }
 
+  Future<void> _toggleFavorite(FoodRow food) async {
+    final dao = ref.read(databaseProvider).nutritionDao;
+    await dao.setFavorite(food.id, favorite: !food.favorite);
+    final again = await dao.foodById(food.id);
+    if (mounted) setState(() => _food = again);
+  }
+
+  Future<void> _scanBarcode() async {
+    FocusScope.of(context).unfocus();
+    final code = await BarcodeScanScreen.open(context);
+    if (code != null && mounted) setState(() => _barcode.text = code);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final food = _food;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.foodId == null ? 'Nieuw product' : 'Product'),
+        title: BarTitle(widget.foodId == null ? 'Nieuw product' : 'Product'),
+        titleSpacing: 0,
         actions: [
-          if (food != null && food.source == FoodSource.own)
-            IconButton(
-              icon: const Icon(Icons.qr_code),
-              tooltip: 'Delen',
-              onPressed: _saving ? null : () => _share(food),
-            ),
           if (food != null)
-            IconButton(
-              icon: Icon(food.favorite ? Icons.star : Icons.star_border),
-              tooltip: food.favorite ? 'Geen favoriet meer' : 'Favoriet',
-              onPressed: () async {
-                final dao = ref.read(databaseProvider).nutritionDao;
-                await dao.setFavorite(food.id, favorite: !food.favorite);
-                final again = await dao.foodById(food.id);
-                if (mounted) setState(() => _food = again);
-              },
+            PopupMenuButton<VoidCallback>(
+              popUpAnimationStyle: AppMotion.popup,
+              tooltip: 'Meer',
+              onSelected: (action) => action(),
+              itemBuilder: (context) => [
+                if (food.source == FoodSource.own)
+                  menuItem(
+                    value: () => _share(food),
+                    icon: Icons.qr_code,
+                    label: 'Delen',
+                  ),
+                menuItem(
+                  value: () => _toggleFavorite(food),
+                  icon: food.favorite ? Icons.star : Icons.star_border,
+                  label: food.favorite ? 'Geen favoriet meer' : 'Favoriet',
+                ),
+                menuItem(
+                  value: _archive,
+                  icon: Icons.archive_outlined,
+                  label: 'Uit je lijsten',
+                ),
+              ],
             ),
-          if (food != null)
-            IconButton(
-              icon: const Icon(Icons.archive_outlined),
-              tooltip: 'Uit je lijsten',
-              onPressed: _archive,
+          ListenableBuilder(
+            listenable: Listenable.merge([_name, _kcal]),
+            builder: (context, _) => SaveButton(
+              ready:
+                  _name.text.trim().isNotEmpty && _kcal.text.trim().isNotEmpty,
+              onPressed: _saving || !_loaded ? null : _save,
             ),
+          ),
         ],
       ),
       body: Arriving(
         child: !_loaded
             ? const PageLoading()
             : ListView(
+                controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.md,
                   AppSpacing.sm,
@@ -419,6 +457,19 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
                   AppSpacing.xl,
                 ),
                 children: [
+                  Reveal(
+                    child: switch (_error) {
+                      final error? => Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Loose(child: FieldError(error)),
+                          const SizedBox(height: AppSpacing.md),
+                        ],
+                      ),
+                      _ => null,
+                    },
+                  ),
                   if (widget.draft?.source == FoodSource.own)
                     const Padding(
                       padding: EdgeInsets.only(bottom: AppSpacing.sm),
@@ -475,121 +526,79 @@ class _FoodEditScreenState extends ConsumerState<FoodEditScreen> {
                         ),
                       ),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: TextField(
-                      controller: _name,
-                      autofocus: widget.foodId == null && _name.text.isEmpty,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(labelText: 'Naam'),
+                  TextField(
+                    controller: _name,
+                    autofocus: widget.foodId == null && _name.text.isEmpty,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(labelText: 'Naam'),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextField(
+                    controller: _brand,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Merk, mag leeg',
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: TextField(
-                      controller: _brand,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Merk (mag leeg)',
+                  const SizedBox(height: AppSpacing.sm),
+                  TextField(
+                    controller: _barcode,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Barcode, mag leeg',
+                      suffixIcon: IconButton(
+                        tooltip: 'Barcode scannen',
+                        onPressed: _scanBarcode,
+                        icon: const Icon(Icons.qr_code_scanner),
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: TextField(
-                      controller: _barcode,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Barcode (mag leeg)',
+                  const SectionHeader('Per 100 g', padding: _heading),
+                  NumberCard(
+                    children: [
+                      NumberRow(
+                        controller: _kcal,
+                        label: 'Energie',
+                        suffix: 'kcal',
                       ),
-                    ),
+                      for (final (label, controller) in [
+                        ('Eiwit', _protein),
+                        ('Koolhydraten', _carbs),
+                        ('Vet', _fat),
+                        ('Vezels', _fiber),
+                      ])
+                        NumberRow(
+                          controller: controller,
+                          label: label,
+                          suffix: 'g',
+                          optional: true,
+                        ),
+                    ],
                   ),
                   const SectionHeader(
-                    'Per 100 g',
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.lg,
-                      AppSpacing.md,
-                      AppSpacing.sm,
+                    'Een portie',
+                    note: 'mag leeg',
+                    padding: _heading,
+                  ),
+                  TextField(
+                    controller: _servingName,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Naam van de portie',
+                      hintText: 'bijvoorbeeld 1 boterham',
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
                     ),
                   ),
-                  NumberField(
-                    controller: _kcal,
-                    label: 'Energie',
-                    suffix: 'kcal',
-                  ),
-                  NumberField(
-                    controller: _protein,
-                    label: 'Eiwit (mag leeg)',
-                    suffix: 'g',
-                  ),
-                  NumberField(
-                    controller: _carbs,
-                    label: 'Koolhydraten (mag leeg)',
-                    suffix: 'g',
-                  ),
-                  NumberField(
-                    controller: _fat,
-                    label: 'Vet (mag leeg)',
-                    suffix: 'g',
-                  ),
-                  NumberField(
-                    controller: _fiber,
-                    label: 'Vezels (mag leeg)',
-                    suffix: 'g',
-                  ),
-                  const SectionHeader(
-                    'Een portie (mag leeg)',
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.lg,
-                      AppSpacing.md,
-                      AppSpacing.sm,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: TextField(
-                      controller: _servingName,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        labelText: 'Naam, bv. 1 boterham',
+                  const SizedBox(height: AppSpacing.sm),
+                  NumberCard(
+                    children: [
+                      NumberRow(
+                        controller: _servingGrams,
+                        label: 'Gewicht',
+                        suffix: 'g',
+                        optional: true,
                       ),
-                    ),
-                  ),
-                  NumberField(
-                    controller: _servingGrams,
-                    label: 'Gewicht',
-                    suffix: 'g',
-                  ),
-                  Reveal(
-                    child: switch (_error) {
-                      final error? => Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            error,
-                            style: TextStyle(color: theme.colorScheme.error),
-                          ),
-                        ],
-                      ),
-                      _ => null,
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: const Text('Opslaan'),
+                    ],
                   ),
                 ],
               ),

@@ -34,6 +34,10 @@ abstract final class AppColors {
   /// The accent, green, amber and red as text, icons and lines on the light
   /// background, where the bright ones cannot be read (DECISIONS 305).
   static const lightAccent = Color(0xFF2563EB);
+
+  /// The accent as small letters on a raised plane, where [lightAccent] just
+  /// falls short of 4.5:1.
+  static const lightAccentInk = Color(0xFF1F57D6);
   static const lightAccentTint = Color(0xFFDCE7FF);
   static const lightOnAccentTint = Color(0xFF1F55CC);
   static const lightSuccess = Color(0xFF1B7F49);
@@ -103,9 +107,9 @@ abstract final class AppColors {
   /// The soft shadow under a card: only in light mode, where a white card
   /// on almost white needs it.
   static List<BoxShadow> cardShadowOf(BuildContext context) =>
-      _light(context) ? _lightShadow : const [];
+      _light(context) ? cardShadow : const [];
 
-  static const _lightShadow = <BoxShadow>[
+  static const cardShadow = <BoxShadow>[
     BoxShadow(color: Color(0x0D1B2130), offset: Offset(0, 1), blurRadius: 2),
     BoxShadow(color: Color(0x0D1B2130), offset: Offset(0, 6), blurRadius: 20),
   ];

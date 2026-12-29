@@ -18,7 +18,9 @@ import '../../../core/formatting/formatters.dart';
 import '../../chat/data/ai_client.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../../core/photos/photo_store.dart';
+import 'exercise_pickers.dart';
 import 'exercise_providers.dart';
+import '../../../core/widgets/kit_figure.dart';
 import '../../../core/widgets/photo_image.dart';
 import '../../../core/widgets/fit_camera_view.dart';
 import '../../../core/widgets/appear.dart';
@@ -45,12 +47,11 @@ class CustomExerciseScreen extends ConsumerStatefulWidget {
 
 class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
   final _nameController = TextEditingController();
-  String? _equipment;
   final _notesController = TextEditingController();
 
   String? _primaryMuscle;
   final Set<String> _secondaryMuscles = {};
-  CategoryChoice _category = const CategoryChoice(ExerciseCategory.barbell);
+  ExerciseHow? _how;
 
   /// The two frames, as file names in the photo directory.
   String? _startImage;
@@ -82,10 +83,19 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
   bool _busy = false;
   String? _error;
 
+  /// What still has to be filled in, said at the place itself.
+  String? _nameError;
+  String? _muscleError;
+  String? _howError;
+  final _nameFocus = FocusNode();
+  final _scroll = ScrollController();
+
   @override
   void dispose() {
     _nameController.dispose();
     _notesController.dispose();
+    _nameFocus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -93,11 +103,10 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
     if (_loaded) return;
     _loaded = true;
     _nameController.text = row.name;
-    _equipment = row.equipment;
     _notesController.text = row.instructions ?? '';
     _primaryMuscle = row.primaryMuscle;
     _secondaryMuscles.addAll(decodeSecondaryMuscles(row.secondaryMuscles));
-    _category = row.categoryChoice;
+    _how = row.how;
     _startImage = row.startImageFile;
     _endImage = row.endImageFile;
     if (row.imagesGenerated) {
@@ -139,11 +148,11 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
     final asked = await promptForText(
       context,
       title: slot == _Slot.start
-          ? 'Wat toont de startpositie?'
-          : 'Wat toont de eindpositie?',
+          ? 'Wat toont de beginhouding?'
+          : 'Wat toont de eindhouding?',
       initialValue: ImageGenerator.describe(
         name: name,
-        equipment: _equipment?.trim(),
+        equipment: _how?.equipment?.trim(),
         start: slot == _Slot.start,
       ),
       hintText: 'In het Engels - daar tekent het model het best van.',
@@ -167,7 +176,7 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
           .drawFrame(
             name: name,
             start: slot == _Slot.start,
-            equipment: _equipment?.trim(),
+            equipment: _how?.equipment?.trim(),
             prompt: wanted,
             seed: _seed,
           );
@@ -287,83 +296,66 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
     }
   }
 
-  Future<void> _pickEquipment(List<String> options) async {
-    final picked = await pickEquipment(
+  Future<void> _pickMain(List<String> muscles) async {
+    FocusScope.of(context).unfocus();
+    final picked = await pickMuscle(
       context,
-      current: _equipment,
-      equipment: options,
-      onAddNew: () => _addEquipment(context),
+      current: _primaryMuscle,
+      muscles: muscles,
+      onAddNew: (context) => addOwnMuscle(context, ref),
     );
-    if (picked == null) return;
-    setState(() => _equipment = picked.name);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _primaryMuscle = picked;
+      _secondaryMuscles.remove(picked);
+      _muscleError = null;
+    });
   }
 
-  /// Adds it and picks it in one go: you only open this because the one you
-  /// need is not on the list.
-  Future<void> _addMuscle(BuildContext context) async {
-    final name = await promptForText(
+  Future<void> _pickAlong(List<String> muscles) async {
+    FocusScope.of(context).unfocus();
+    final picked = await pickMusclesAlong(
       context,
-      title: 'Spiergroep toevoegen',
-      hintText: 'bijvoorbeeld serratus',
+      main: _primaryMuscle,
+      current: _secondaryMuscles,
+      muscles: muscles,
+      onAddNew: (context) => addOwnMuscle(context, ref),
     );
-    final trimmed = name?.trim().toLowerCase();
-    if (trimmed == null || trimmed.isEmpty) return;
-
-    await ref.read(databaseProvider).exercisesDao.addCustomMuscle(trimmed);
-    if (mounted) setState(() => _primaryMuscle = trimmed);
+    if (picked == null || !mounted) return;
+    setState(
+      () => _secondaryMuscles
+        ..clear()
+        ..addAll(picked),
+    );
   }
 
-  /// Adds a category of your own and picks it, from inside the picker.
-  ///
-  /// Two questions rather than one: a name, and which of the built-in
-  /// categories it counts as. The second one is not decoration - it decides
-  /// what a set of this exercise will ask you for.
-  Future<void> _addCategory(BuildContext context) async {
-    final name = await promptForText(
-      context,
-      title: 'Categorie toevoegen',
-      hintText: 'bijvoorbeeld slee',
-    );
-    final trimmed = name?.trim();
-    if (trimmed == null || trimmed.isEmpty || !context.mounted) return;
-
-    final base = await pickCategoryBase(context);
-    if (base == null) return;
-
-    await ref
-        .read(databaseProvider)
-        .exercisesDao
-        .addCustomCategory(trimmed, base.wire);
-    if (mounted) setState(() => _category = CategoryChoice(base, trimmed));
-  }
-
-  Future<void> _addEquipment(BuildContext context) async {
-    final name = await promptForText(
-      context,
-      title: 'Materiaal toevoegen',
-      hintText: 'bijvoorbeeld ringen',
-    );
-    final trimmed = name?.trim();
-    if (trimmed == null || trimmed.isEmpty) return;
-
-    await ref.read(databaseProvider).exercisesDao.addCustomEquipment(trimmed);
-    if (mounted) setState(() => _equipment = trimmed);
+  Future<void> _pickHow() async {
+    FocusScope.of(context).unfocus();
+    final picked = await pickHow(context, current: _how);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _how = picked;
+      _howError = null;
+    });
   }
 
   Future<void> _save() async {
     final name = _nameController.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = 'Geef de oefening een naam.');
-      return;
-    }
     final primary = _primaryMuscle;
-    if (primary == null) {
-      setState(() => _error = 'Kies een primaire spiergroep.');
+    final how = _how;
+    if (name.isEmpty || primary == null || how == null) {
+      setState(() {
+        _nameError = name.isEmpty ? 'Geef de oefening een naam.' : null;
+        _muscleError = primary == null ? 'Kies een hoofdspier.' : null;
+        _howError = how == null ? 'Kies waarmee je ze doet.' : null;
+      });
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      if (name.isEmpty) _nameFocus.requestFocus();
       return;
     }
 
     final editor = ref.read(exerciseEditorProvider);
-    final equipment = _equipment?.trim() ?? '';
+    final equipment = how.equipment?.trim() ?? '';
 
     String id;
     if (widget.exerciseId == null) {
@@ -371,7 +363,7 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
         name: name,
         primaryMuscle: primary,
         secondaryMuscles: _secondaryMuscles.toList(),
-        category: _category,
+        category: how.category,
         equipment: equipment.isEmpty ? null : equipment,
         instructions: _notesController.text,
         startImageFile: _startImage,
@@ -385,7 +377,7 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
         name: name,
         primaryMuscle: primary,
         secondaryMuscles: _secondaryMuscles.toList(),
-        category: _category,
+        category: how.category,
         equipment: equipment.isEmpty ? null : equipment,
         instructions: _notesController.text,
         startImageFile: _startImage,
@@ -407,11 +399,6 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
   @override
   Widget build(BuildContext context) {
     final muscles = ref.watch(muscleOptionsProvider).value ?? const [];
-    final equipmentOptions =
-        ref.watch(equipmentOptionsProvider).value ?? const [];
-    final categories =
-        ref.watch(categoryOptionsProvider).value ??
-        [for (final c in ExerciseCategory.values) CategoryChoice(c)];
     final paths = ref.watch(appPathsProvider).value;
     // Watched, not read: see _pickFrame.
     final canDraw = ref.watch(canDrawImagesProvider);
@@ -426,11 +413,24 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
     return Scaffold(
       appBar: AppBar(
         title: BarTitle(
-          widget.exerciseId == null ? 'Eigen oefening' : 'Oefening bewerken',
+          widget.exerciseId == null ? 'Eigen oefening' : 'Bewerken',
         ),
-        actions: [TextButton(onPressed: _save, child: const Text('Opslaan'))],
+        titleSpacing: 0,
+        actions: [
+          ListenableBuilder(
+            listenable: _nameController,
+            builder: (context, _) => SaveButton(
+              ready:
+                  _nameController.text.trim().isNotEmpty &&
+                  _primaryMuscle != null &&
+                  _how != null,
+              onPressed: _save,
+            ),
+          ),
+        ],
       ),
       body: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.lg,
@@ -438,149 +438,107 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
         children: [
           TextField(
             controller: _nameController,
+            focusNode: _nameFocus,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Naam'),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          PickerField(
-            label: 'Categorie',
-            leading: Icon(exerciseCategoryIcon(_category.base)),
-            text: _category.label,
-            onTap: () async {
-              final picked = await pickExerciseCategory(
-                context,
-                current: _category,
-                options: categories,
-                onAddNew: () => _addCategory(context),
-              );
-              if (picked != null) setState(() => _category = picked);
+            decoration: InputDecoration(
+              labelText: 'Naam',
+              error: _nameError == null ? null : FieldError(_nameError!),
+            ),
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
             },
           ),
-          const SizedBox(height: AppSpacing.lg),
-          PickerField(
-            label: 'Primaire spiergroep',
-            leading: _primaryMuscle == null
-                ? null
-                : MusclePicture(muscle: _primaryMuscle!, height: 30),
-            text: _primaryMuscle == null
-                ? 'Kies een spiergroep'
-                : Formatters.muscle(_primaryMuscle!),
-            muted: _primaryMuscle == null,
-            onTap: () async {
-              final picked = await pickMuscle(
-                context,
-                current: _primaryMuscle,
-                muscles: muscles,
-                onAddNew: () => _addMuscle(context),
-              );
-              if (picked != null) setState(() => _primaryMuscle = picked);
-            },
-          ),
-          const SectionHeader(
-            'Secundaire spiergroepen',
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-          ),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final m in muscles)
-                FilterChip(
-                  label: Text(Formatters.muscle(m)),
-                  selected: _secondaryMuscles.contains(m),
-                  onSelected: (selected) => setState(() {
-                    selected
-                        ? _secondaryMuscles.add(m)
-                        : _secondaryMuscles.remove(m);
-                  }),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          PickerField(
-            label: 'Materiaal',
-            leading: Icon(
-              _equipment == null ? Icons.block : Icons.fitness_center_outlined,
-            ),
-            text: _equipment ?? 'Geen materiaal',
-            muted: _equipment == null,
-            onTap: () => _pickEquipment(equipmentOptions),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          TextField(
-            controller: _notesController,
-            maxLines: 5,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Notitie of uitvoering',
-            ),
-          ),
-          const SectionHeader(
-            'Uitvoering in beeld',
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.xs,
-            ),
-          ),
-          Text(
-            'Twee foto\'s - de start- en de eindpositie - lopen af als een '
-            'animatie, net als bij de oefeningen uit de catalogus.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          const SectionHeader('Spieren', padding: _heading),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: RowList(
+              inset: 0,
               children: [
-                Expanded(
-                  child: _FrameSlot(
-                    label: 'Startpositie',
-                    fileName: _startImage,
-                    paths: paths,
-                    enabled: !_busy,
-                    onPick: () => _pickFrame(_Slot.start, canDraw: canDraw),
-                    onClear: () => setState(() => _setFrame(_Slot.start, null)),
-                  ),
+                _PickRow(
+                  label: 'Hoofdspier',
+                  text: _primaryMuscle == null
+                      ? null
+                      : Formatters.muscle(_primaryMuscle!),
+                  hint: 'Kies een spier',
+                  muscle: _primaryMuscle,
+                  onTap: () => _pickMain(muscles),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: _FrameSlot(
-                    label: 'Eindpositie',
-                    fileName: _endImage,
-                    paths: paths,
-                    enabled: !_busy,
-                    onPick: () => _pickFrame(_Slot.end, canDraw: canDraw),
-                    onClear: () => setState(() => _setFrame(_Slot.end, null)),
-                  ),
+                _PickRow(
+                  label: 'Werken mee',
+                  text: _secondaryMuscles.isEmpty
+                      ? null
+                      : Formatters.capitalised(_listed(_secondaryMuscles)),
+                  hint: 'Mag leeg blijven',
+                  muscle: _secondaryMuscles.firstOrNull,
+                  onTap: () => _pickAlong(muscles),
                 ),
               ],
             ),
           ),
-          Reveal(
-            child: _startImage == null || _endImage == null
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        'Met één foto blijft het een stilstaand beeld.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  )
-                : null,
+          _Missing(_muscleError),
+          const SectionHeader('Hoe doe je ze?', padding: _heading),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: _PickRow(
+              label: _how == null
+                  ? 'Materiaal of soort'
+                  : exerciseCategoryDescription(_how!.category.base),
+              text: _how?.label,
+              hint: 'Kies waarmee',
+              kit: _how == null ? null : howPicture(_how!),
+              onTap: _pickHow,
+            ),
+          ),
+          _Missing(_howError),
+          const SectionHeader(
+            'Uitvoering',
+            note: 'mag leeg',
+            padding: _heading,
+          ),
+          TextField(
+            controller: _notesController,
+            minLines: 3,
+            maxLines: 8,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Uitleg',
+              hintText: 'Hoe voer je ze uit?',
+              alignLabelWithHint: true,
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (slot, label, fileName) in [
+                (_Slot.start, 'Beginhouding', _startImage),
+                (_Slot.end, 'Eindhouding', _endImage),
+              ]) ...[
+                if (slot == _Slot.end) const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _FrameSlot(
+                    label: label,
+                    fileName: fileName,
+                    // Two of the same height, whichever has a photo.
+                    tall: _startImage != null || _endImage != null,
+                    paths: paths,
+                    enabled: !_busy,
+                    onPick: () => _pickFrame(slot, canDraw: canDraw),
+                    onClear: () => setState(() => _setFrame(slot, null)),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Loose(
+            child: Text(
+              'Met twee foto\'s speelt de beweging zich af.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           Reveal(
             child: _error != null
@@ -636,11 +594,128 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
 
 enum _Slot { start, end }
 
+const _heading = EdgeInsets.fromLTRB(
+  AppSpacing.md,
+  AppSpacing.xl,
+  AppSpacing.md,
+  AppSpacing.sm,
+);
+
+/// `borst`, `triceps en trapezius`, `borst, triceps en nek`.
+String _listed(Iterable<String> names) {
+  final all = names.toList();
+  if (all.length < 2) return all.join();
+  return '${all.take(all.length - 1).join(', ')} en ${all.last}';
+}
+
+/// What is missing in the card above it.
+class _Missing extends StatelessWidget {
+  const _Missing(this.text);
+
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) => Reveal(
+    child: text == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.lg,
+              top: AppSpacing.sm,
+            ),
+            child: FieldError(text!),
+          ),
+  );
+}
+
+/// One thing to choose, with a picture of what it is now.
+class _PickRow extends StatelessWidget {
+  const _PickRow({
+    required this.label,
+    required this.text,
+    required this.hint,
+    required this.onTap,
+    this.muscle,
+    this.kit,
+  });
+
+  final String label;
+
+  /// What is chosen, or null: then [hint] stands there.
+  final String? text;
+  final String hint;
+  final String? muscle;
+  final String? kit;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final ground = theme.colorScheme.surfaceContainerHighest;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            Container(
+              width: 68,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: ground,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              child: MuscleFigure.knows(muscle)
+                  ? MuscleFigure.muscle(
+                      muscle!,
+                      size: const Size(66, 48),
+                      ground: ground,
+                    )
+                  : kit != null
+                  ? SizedBox(
+                      width: 60,
+                      child: FittedBox(child: KitFigure(kit!, ground: ground)),
+                    )
+                  : Icon(
+                      text == null ? Icons.add : Icons.more_horiz_rounded,
+                      color: muted,
+                    ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                  Text(
+                    text ?? hint,
+                    style: text == null
+                        ? theme.textTheme.bodyLarge?.copyWith(color: muted)
+                        : theme.textTheme.titleMedium,
+                  ),
+                ],
+              ),
+            ),
+            const RowArrow(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// One of the two picture slots: a preview once filled, a prompt while empty.
 class _FrameSlot extends StatelessWidget {
   const _FrameSlot({
     required this.label,
     required this.fileName,
+    required this.tall,
     required this.paths,
     required this.enabled,
     required this.onPick,
@@ -649,6 +724,7 @@ class _FrameSlot extends StatelessWidget {
 
   final String label;
   final String? fileName;
+  final bool tall;
   final AppPaths? paths;
   final bool enabled;
   final VoidCallback onPick;
@@ -657,55 +733,53 @@ class _FrameSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     final name = fileName;
     final file = name == null ? null : paths?.photoFile(name);
+    final height = MediaQuery.textScalerOf(context).scale(14) * 1.4 + 112;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label, style: theme.textTheme.labelMedium),
-        const SizedBox(height: AppSpacing.xs),
-        AspectRatio(
-          aspectRatio: 3 / 4,
-          child: InkWell(
+        SizedBox(
+          height: tall ? height * 1.7 : height,
+          child: AppCard(
+            padding: EdgeInsets.zero,
             onTap: enabled ? onPick : null,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-            child: Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                border: Border.all(color: theme.colorScheme.outlineVariant),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: file == null
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.add_a_photo_outlined,
-                          color: theme.colorScheme.onSurfaceVariant,
+            child: file == null
+                ? Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Icon(Icons.photo_camera_outlined, color: muted),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          'Foto kiezen',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  )
+                : Semantics(
+                    label: label,
+                    button: true,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                      child: photoImage(
+                        file,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                        errorBuilder: (context, error, stack) => Center(
+                          child: Icon(
+                            Icons.broken_image_outlined,
+                            color: muted,
                           ),
-                        ),
-                      ],
-                    )
-                  : photoImage(
-                      file,
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                      errorBuilder: (context, error, stack) => Center(
-                        child: Icon(
-                          Icons.broken_image_outlined,
-                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
-            ),
+                  ),
           ),
         ),
         if (file != null)

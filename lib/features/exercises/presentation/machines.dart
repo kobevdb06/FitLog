@@ -485,18 +485,11 @@ class _MachineFormState extends ConsumerState<_MachineForm> {
 
   /// A plane with its name inside; the cursor says which one you are in.
   static InputDecoration _field(String label, String hint) {
-    final border = UnderlineInputBorder(
-      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-      borderSide: BorderSide.none,
-    );
     return InputDecoration(
       labelText: label,
       hintText: hint,
       floatingLabelBehavior: FloatingLabelBehavior.always,
       counterText: '',
-      border: border,
-      enabledBorder: border,
-      focusedBorder: border,
     );
   }
 

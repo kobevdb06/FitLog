@@ -59,7 +59,12 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             onSelected: (value) => setState(() => _sort = value),
             itemBuilder: (context) => [
               for (final sort in _Sort.values)
-                PopupMenuItem(value: sort, child: Text(sort.label)),
+                checkedItem(
+                  context,
+                  value: sort,
+                  label: sort.label,
+                  checked: sort == _sort,
+                ),
             ],
           ),
         ],

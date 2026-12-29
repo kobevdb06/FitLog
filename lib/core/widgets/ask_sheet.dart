@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'fields.dart';
 
 /// How heavy a button weighs in an [AskSheet].
 enum AskWeight {
@@ -156,5 +157,5 @@ Future<T?> ask<T>(BuildContext context, {required WidgetBuilder builder}) =>
       useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: builder,
+      builder: (context) => RaisedFields(child: Builder(builder: builder)),
     );

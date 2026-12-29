@@ -8888,3 +8888,39 @@ hoort.
 - **Drie naast elkaar, of twee bij grote letters.** Dan is het blad langer dan
   het scherm, en daarom blijven *Wissen* en *Toon ... oefeningen* onderaan staan
   (`footer` van `showAppSheet`).
+
+## 397. Een eigen oefening met plaatjes, en velden zonder rand
+
+Een eigen oefening maken was nog het oude formulier: velden met een rand,
+menu's met losse woorden, en twee vragen (*Categorie* en *Materiaal*) die bijna
+hetzelfde vroegen.
+
+- **Eén vraag: *Hoe doe je ze?*** Je tikt het materiaal aan, en alleen als het
+  nodig is een soort (*Geassisteerd*, *Op tijd*, *Cardio* of iets van jezelf).
+  Welke categorie daarbij hoort, volgt daaruit (`ExerciseHow.chosen` in
+  `lib/core/db/exercise_kit.dart`). In de database blijven het twee kolommen.
+  Boven de tegels staat wat je per set zult invullen. *Type wijzigen* bij een
+  oefening opent hetzelfde blad. Wie niets verandert en op *Klaar* tikt,
+  verandert ook niets, ook niet bij een paar dat de tegels zelf niet zouden
+  maken.
+- **De spieren zijn dezelfde tegels als in het filter.** Bij de hoofdspier sluit
+  één tik het blad. Bij *Welke werken mee?* mogen het er meer zijn, en staat de
+  hoofdspier uit.
+- **Elke naam één keer.** *Barbell, halterstang* is *Halterstang*. Een soort
+  komt er alleen achter als ze iets anders zegt: *Eigen gewicht, op tijd*.
+  *Overig* wordt weggelaten. *Lichaamsgewicht* heet bij oefeningen overal *Eigen
+  gewicht*. Zoeken op *barbell* blijft werken.
+- **Velden hebben geen rand meer**, anders dan in 305. Een veld is nu een vlak
+  zoals een kaart, met de naam klein erboven: op de pagina het witte vlak met de
+  schaduw van een kaart, in een blad of een venster het verhoogde vlak
+  (`RaisedFields`). De naam wordt blauw als je typt en rood bij een fout.
+  `contrast_test.dart` meet nu de naam, in elke stand, in plaats van de rand.
+- **Getallen die bij elkaar horen staan in één kaart** (`NumberCard`), de naam
+  links en het getal rechts. Het zoekveld en de vakjes van een set zijn gelijk
+  gebleven.
+- ***Opslaan* staat als knop bovenaan**, ook bij *Product* en *Supplement*. Ze is
+  grijs zolang er iets mist, maar je kunt erop tikken: dan staat er in
+  het rood wat er nog moet.
+- **Een menu met een keuze heeft een vinkje** bij wat gekozen is.
+- **Beste en keer gedaan staan naast elkaar** onder de grafiek. Onder elkaar lag
+  de knop *PR-poging* over het tweede getal.

@@ -488,16 +488,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
       appBar: AppBar(
         title: Text(widget.routineId == null ? 'Nieuw' : 'Bewerken'),
         titleSpacing: 0,
-        actions: [
-          FilledButton(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, AppSpacing.minTouch),
-            ),
-            onPressed: _saving ? null : _save,
-            child: const Text('Opslaan'),
-          ),
-          const SizedBox(width: AppSpacing.md),
-        ],
+        actions: [SaveButton(onPressed: _saving ? null : _save)],
       ),
       // The same cards as a running session's, put in order the same way.
       body: ReorderableCards(

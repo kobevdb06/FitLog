@@ -134,7 +134,9 @@ class ExercisesDao extends DatabaseAccessor<AppDatabase>
       final categories = ExerciseCategory.values
           .where(
             (c) =>
-                c.wire.contains(lower) || c.label.toLowerCase().contains(lower),
+                c.wire.contains(lower) ||
+                c.label.toLowerCase().contains(lower) ||
+                (kitOfCategory[c]?.contains(lower) ?? false),
           )
           .map((c) => c.wire)
           .toSet();
@@ -481,11 +483,16 @@ class ExercisesDao extends DatabaseAccessor<AppDatabase>
   /// bundled type is wrong there is no other way to put it right, and waiting
   /// for a new version of the app is not one. The mark keeps a later catalogue
   /// correction from quietly undoing the choice.
-  Future<void> setCategory(String id, CategoryChoice category) async {
+  Future<void> setCategory(
+    String id,
+    CategoryChoice category, {
+    Value<String?> equipment = const Value.absent(),
+  }) async {
     await (update(exercisesTable)..where((t) => t.id.equals(id))).write(
       ExercisesTableCompanion(
         category: Value(category.base.wire),
         customCategory: Value(category.name),
+        equipment: equipment,
         categoryOverridden: const Value(true),
       ),
     );

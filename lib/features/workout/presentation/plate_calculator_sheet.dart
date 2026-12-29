@@ -6,6 +6,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
@@ -21,7 +22,8 @@ class PlateCalculatorSheet extends ConsumerStatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => PlateCalculatorSheet(initialTargetKg: targetKg),
+      builder: (context) =>
+          RaisedFields(child: PlateCalculatorSheet(initialTargetKg: targetKg)),
     );
   }
 

@@ -8,6 +8,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../domain/nutrition_format.dart';
+import '../../../core/widgets/fields.dart';
 import 'entry_sheet.dart' show NumberField;
 import '../../../core/widgets/appear.dart';
 import '../../../core/theme/app_motion.dart';
@@ -229,28 +230,30 @@ class _MealGramsDialogState extends State<_MealGramsDialog> {
   @override
   Widget build(BuildContext context) {
     final grams = parseNutritionNumber(_amount.text, above0: true);
-    return AlertDialog(
-      scrollable: true,
-      title: Text(widget.name),
-      content: NumberField(
-        controller: _amount,
-        label: 'Hoeveel',
-        suffix: 'g',
-        autofocus: true,
-        onChanged: (_) => setState(() {}),
+    return RaisedFields(
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(widget.name),
+        content: NumberField(
+          controller: _amount,
+          label: 'Hoeveel',
+          suffix: 'g',
+          autofocus: true,
+          onChanged: (_) => setState(() {}),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Annuleren'),
+          ),
+          FilledButton(
+            onPressed: grams == null
+                ? null
+                : () => Navigator.of(context).pop(grams),
+            child: Text(widget.confirmLabel),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annuleren'),
-        ),
-        FilledButton(
-          onPressed: grams == null
-              ? null
-              : () => Navigator.of(context).pop(grams),
-          child: Text(widget.confirmLabel),
-        ),
-      ],
     );
   }
 }

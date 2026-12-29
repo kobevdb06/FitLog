@@ -10,6 +10,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -559,129 +560,131 @@ Future<void> showAddMeasurementSheet(
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => Padding(
-        padding: EdgeInsets.only(
-          left: AppSpacing.lg,
-          right: AppSpacing.lg,
-          bottom:
-              MediaQuery.viewInsetsOf(context).bottom +
-              MediaQuery.paddingOf(context).bottom +
-              AppSpacing.lg,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Meting toevoegen',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              PickerField(
-                label: 'Type',
-                text: selected.label,
-                onTap: () async {
-                  final picked = await pickMeasurementType(
-                    context,
-                    current: selected,
-                    unitLabel: formatters.measurementUnitLabel,
-                  );
-                  if (picked == null || picked == selected) return;
-                  // The value belongs to the old type - 82 kg does not become
-                  // 82 cm because you changed your mind about what you were
-                  // measuring.
-                  setState(() {
-                    selected = picked;
-                    value = const KeypadValue.empty();
-                  });
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              InkWell(
-                onTap: () async {
-                  final result = await showKeypadSheet(
-                    context: context,
-                    kind: selected.unit == MeasurementUnit.kg
-                        ? KeypadFieldKind.weight
-                        : KeypadFieldKind.distance,
-                    initialValue: value,
-                    unitLabel: formatters.measurementUnitLabel(selected),
-                    title: selected.label,
-                    steps: selected.unit == MeasurementUnit.kg
-                        ? const [0.1, 0.5, 1]
-                        : const [0.5, 1],
-                  );
-                  if (result == null) return;
-                  setState(() {
-                    value = result;
-                    missing = false;
-                  });
-                },
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'Waarde',
-                    error: missing
-                        ? const FieldError('Vul een waarde in')
-                        : null,
-                    suffixText: formatters.measurementUnitLabel(selected),
-                  ),
-                  child: Text(
-                    value.isEmpty ? 'Tik om in te vullen' : value.text,
-                    style: Theme.of(context).textTheme.titleMedium,
+    builder: (context) => RaisedFields(
+      child: StatefulBuilder(
+        builder: (context, setState) => Padding(
+          padding: EdgeInsets.only(
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
+            bottom:
+                MediaQuery.viewInsetsOf(context).bottom +
+                MediaQuery.paddingOf(context).bottom +
+                AppSpacing.lg,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Meting toevoegen',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                PickerField(
+                  label: 'Type',
+                  text: selected.label,
+                  onTap: () async {
+                    final picked = await pickMeasurementType(
+                      context,
+                      current: selected,
+                      unitLabel: formatters.measurementUnitLabel,
+                    );
+                    if (picked == null || picked == selected) return;
+                    // The value belongs to the old type - 82 kg does not become
+                    // 82 cm because you changed your mind about what you were
+                    // measuring.
+                    setState(() {
+                      selected = picked;
+                      value = const KeypadValue.empty();
+                    });
+                  },
+                ),
+                const SizedBox(height: AppSpacing.md),
+                InkWell(
+                  onTap: () async {
+                    final result = await showKeypadSheet(
+                      context: context,
+                      kind: selected.unit == MeasurementUnit.kg
+                          ? KeypadFieldKind.weight
+                          : KeypadFieldKind.distance,
+                      initialValue: value,
+                      unitLabel: formatters.measurementUnitLabel(selected),
+                      title: selected.label,
+                      steps: selected.unit == MeasurementUnit.kg
+                          ? const [0.1, 0.5, 1]
+                          : const [0.5, 1],
+                    );
+                    if (result == null) return;
+                    setState(() {
+                      value = result;
+                      missing = false;
+                    });
+                  },
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: 'Waarde',
+                      error: missing
+                          ? const FieldError('Vul een waarde in')
+                          : null,
+                      suffixText: formatters.measurementUnitLabel(selected),
+                    ),
+                    child: Text(
+                      value.isEmpty ? 'Tik om in te vullen' : value.text,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              InkWell(
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: date,
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime.now(),
-                  );
-                  if (picked != null) setState(() => date = picked);
-                },
-                child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Datum'),
-                  child: Text(Formatters.date(date)),
+                const SizedBox(height: AppSpacing.md),
+                InkWell(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: date,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime.now(),
+                    );
+                    if (picked != null) setState(() => date = picked);
+                  },
+                  child: InputDecorator(
+                    decoration: const InputDecoration(labelText: 'Datum'),
+                    child: Text(Formatters.date(date)),
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: noteController,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Notitie'),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                onPressed: () async {
-                  final number = value.number;
-                  if (number == null) {
-                    setState(() => missing = true);
-                    return;
-                  }
-                  await ref
-                      .read(databaseProvider)
-                      .recordsDao
-                      .addMeasurement(
-                        type: selected,
-                        value: formatters.fromDisplayMeasurement(
-                          selected,
-                          number,
-                        ),
-                        measuredAt: date,
-                        note: noteController.text.trim().isEmpty
-                            ? null
-                            : noteController.text.trim(),
-                      );
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                child: const Text('Opslaan'),
-              ),
-            ],
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  controller: noteController,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: 'Notitie'),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                FilledButton(
+                  onPressed: () async {
+                    final number = value.number;
+                    if (number == null) {
+                      setState(() => missing = true);
+                      return;
+                    }
+                    await ref
+                        .read(databaseProvider)
+                        .recordsDao
+                        .addMeasurement(
+                          type: selected,
+                          value: formatters.fromDisplayMeasurement(
+                            selected,
+                            number,
+                          ),
+                          measuredAt: date,
+                          note: noteController.text.trim().isEmpty
+                              ? null
+                              : noteController.text.trim(),
+                        );
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                  child: const Text('Opslaan'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

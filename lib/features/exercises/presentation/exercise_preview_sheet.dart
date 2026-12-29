@@ -80,7 +80,7 @@ class _Preview extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            exercise.categoryAndEquipment,
+            exercise.how.label,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

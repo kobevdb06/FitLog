@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,16 +33,11 @@ import '../../workout/presentation/pr_attempt_screen.dart';
 import '../../workout/presentation/set_table.dart';
 import '../../workout/presentation/workout_providers.dart' show setValues;
 import 'custom_exercise_screen.dart';
+import 'exercise_pickers.dart';
 import 'exercise_providers.dart';
 import 'machines.dart';
 import 'muscle_chips.dart';
 import '../../../core/widgets/appear.dart';
-
-/// The eight the app comes with, for the moment the list of your own has not
-/// arrived yet.
-final _builtInCategories = [
-  for (final category in ExerciseCategory.values) CategoryChoice(category),
-];
 
 /// The padding of every tab: room at the bottom to scroll the last of it
 /// out from under the PR button, which floats over all four. Cards and rows
@@ -74,21 +70,24 @@ class ExerciseDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     ExerciseRow row,
   ) async {
-    final current = row.categoryChoice;
-    final picked = await pickExerciseCategory(
-      context,
-      current: current,
-      options: ref.read(categoryOptionsProvider).value ?? _builtInCategories,
-    );
+    final current = row.how;
+    final picked = await pickHow(context, current: current);
     if (picked == null || picked == current) return;
 
-    await ref.read(databaseProvider).exercisesDao.setCategory(row.id, picked);
+    await ref
+        .read(databaseProvider)
+        .exercisesDao
+        .setCategory(
+          row.id,
+          picked.category,
+          equipment: Value(picked.equipment),
+        );
     if (!context.mounted) return;
     showMessage(
       context,
       MessageKind.info,
-      '${row.name} wordt nu gelogd in '
-      '${exerciseCategoryDescription(picked.base).toLowerCase()}',
+      'Per set vul je nu '
+      '${exerciseCategoryDescription(picked.category.base).toLowerCase()} in',
     );
   }
 
@@ -262,7 +261,7 @@ class _InfoTab extends ConsumerWidget {
               Text(exercise.name, style: theme.textTheme.titleMedium),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                exercise.categoryAndEquipment,
+                exercise.how.label,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -808,19 +807,39 @@ class _ChartsTabState extends ConsumerState<_ChartsTab> {
         ),
         Reveal(
           child: best != null
-              ? RowList(
-                  children: [
-                    LooseRow(
-                      title: 'Beste',
-                      subtitle: Formatters.date(best.at),
-                      value: _format(metric, best.value, formatters),
-                    ),
-                    LooseRow(
-                      title: 'Keer gedaan',
-                      subtitle: 'Sinds ${Formatters.date(points.first.at)}',
-                      value: '${points.length}',
-                    ),
-                  ],
+              // Beside each other: under each other the second lay behind the
+              // PR button (DECISIONS 397).
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (value, under) in [
+                        (
+                          _format(metric, best.value, formatters),
+                          'Beste, ${Formatters.dayMonth(best.at)}',
+                        ),
+                        (
+                          '${points.length} keer',
+                          'Sinds ${Formatters.dayMonth(points.first.at)}',
+                        ),
+                      ])
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(value, style: theme.textTheme.titleLarge),
+                              Text(
+                                under,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 )
               : null,
         ),

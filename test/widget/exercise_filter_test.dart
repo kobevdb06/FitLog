@@ -6,11 +6,11 @@ import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/muscle_groups.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/providers/core_providers.dart';
-import 'package:fitlog/core/widgets/dialogs.dart';
 import 'package:fitlog/core/widgets/exercise_image.dart';
 import 'package:fitlog/core/widgets/kit_figure.dart';
 import 'package:fitlog/core/widgets/muscle_figure.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_library_screen.dart';
+import 'package:fitlog/features/exercises/presentation/exercise_pickers.dart';
 import 'package:fitlog/features/exercises/presentation/exercise_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -322,9 +322,7 @@ void main() {
     });
   });
 
-  testWidgets('een spiergroep kiezen, per deel van het lichaam', (
-    tester,
-  ) async {
+  testWidgets('een spiergroep kiezen, op tegels', (tester) async {
     tester.view.physicalSize = const Size(360, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -338,7 +336,7 @@ void main() {
                 context,
                 current: null,
                 muscles: const ['borst', 'grip', 'lats', 'trapezius'],
-                onAddNew: () {},
+                onAddNew: (_) async => null,
               ),
               child: const Text('open'),
             ),
@@ -348,13 +346,19 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('Rug'), findsOneWidget);
-    expect(find.text('Zelf toegevoegd'), findsOneWidget);
-    // Nothing in it, so no name either.
-    expect(find.text('Benen'), findsNothing);
-    // Chest says it all by itself.
-    expect(find.text('Borst'), findsOneWidget);
-    expect(find.text('Nieuwe spiergroep'), findsOneWidget);
+    // Along the body, your own at the end, and then the way to add one.
+    final names = [
+      for (final name in ['Borst', 'Lats', 'Trapezius', 'Grip', 'Nieuwe spier'])
+        tester.getCenter(find.text(name)),
+    ];
+    for (var i = 1; i < names.length; i++) {
+      final (before, after) = (names[i - 1], names[i]);
+      expect(
+        after.dy > before.dy || (after.dy == before.dy && after.dx > before.dx),
+        isTrue,
+      );
+    }
+    expect(find.text('Biceps'), findsNothing);
     await tester.tap(find.text('Lats'));
     await tester.pumpAndSettle();
     expect(picked, 'lats');

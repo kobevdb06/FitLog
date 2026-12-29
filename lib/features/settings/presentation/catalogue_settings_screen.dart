@@ -160,7 +160,7 @@ class CatalogueSettingsScreen extends ConsumerWidget {
                           ),
                           title: Text(category.name),
                           subtitle: Text(
-                            'Rekent als '
+                            'Rekent als: '
                             '${ExerciseCategory.fromWire(category.base).label.toLowerCase()}',
                           ),
                           trailing: IconButton(

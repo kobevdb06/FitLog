@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/calc/warmup.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/keypad_value.dart';
@@ -33,10 +34,12 @@ class WarmupSheet extends ConsumerStatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => WarmupSheet(
-        workWeightKg: workWeightKg,
-        stepKg: stepKg,
-        pulley: pulley,
+      builder: (context) => RaisedFields(
+        child: WarmupSheet(
+          workWeightKg: workWeightKg,
+          stepKg: stepKg,
+          pulley: pulley,
+        ),
       ),
     );
   }

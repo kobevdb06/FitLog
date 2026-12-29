@@ -17,7 +17,7 @@ import '../../chat/presentation/chat_providers.dart';
 import '../../chat/presentation/coach_session.dart';
 import '../data/intake.dart';
 import '../domain/nutrition_format.dart';
-import 'entry_sheet.dart' show NumberField;
+import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/appear.dart';
 
 /// The intake of Voeding: what FitLog knows of you, filled in and yours to
@@ -337,7 +337,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
           if (picked != null) setState(() => a.sex = picked);
         },
       ),
-      const SizedBox(height: AppSpacing.md),
+      const SizedBox(height: AppSpacing.sm),
       PickerField(
         label: 'Geboortedatum',
         text: a.birthDate == null
@@ -355,17 +355,22 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
           if (picked != null) setState(() => a.birthDate = picked);
         },
       ),
-      NumberField(
-        controller: _height,
-        label: 'Lengte',
-        suffix: f.lengthUnitLabel,
-        onChanged: (_) => setState(() {}),
-      ),
-      NumberField(
-        controller: _weight,
-        label: 'Gewicht',
-        suffix: f.weightUnitLabel,
-        onChanged: (_) => setState(() {}),
+      const SizedBox(height: AppSpacing.sm),
+      NumberCard(
+        children: [
+          NumberRow(
+            controller: _height,
+            label: 'Lengte',
+            suffix: f.lengthUnitLabel,
+            onChanged: (_) => setState(() {}),
+          ),
+          NumberRow(
+            controller: _weight,
+            label: 'Gewicht',
+            suffix: f.weightUnitLabel,
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
       ),
     ]);
   }

@@ -356,10 +356,10 @@ void main() {
     expect(tester.widget<FilledButton>(add).onPressed, isNull);
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Naam (mag leeg)'),
+      find.widgetWithText(TextField, 'Naam, mag leeg'),
       'Pizza',
     );
-    await tester.enterText(find.widgetWithText(TextField, 'Energie'), '850');
+    await tester.enterText(numberField('Energie'), '850');
     await settleAll(tester);
     await tester.tap(add);
     await settleAll(tester);
@@ -383,11 +383,8 @@ void main() {
     await settleAll(tester);
 
     expect(find.text('Havermout'), findsOneWidget, reason: 'the search');
-    await tester.enterText(find.widgetWithText(TextField, 'Energie'), '370');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Eiwit (mag leeg)'),
-      '13,5',
-    );
+    await tester.enterText(numberField('Energie'), '370');
+    await tester.enterText(numberField('Eiwit'), '13,5');
     await tapVisible(tester, find.text('Opslaan'));
 
     // Straight on to the amount.
@@ -408,9 +405,9 @@ void main() {
   ) async {
     await pump(tester, at: Routes.nutritionFoodNew);
     await tester.enterText(find.widgetWithText(TextField, 'Naam'), 'Cola');
-    await tester.enterText(find.widgetWithText(TextField, 'Energie'), '42');
+    await tester.enterText(numberField('Energie'), '42');
     await tester.enterText(
-      find.widgetWithText(TextField, 'Barcode (mag leeg)'),
+      find.widgetWithText(TextField, 'Barcode, mag leeg'),
       '5449000000997',
     );
     await tapVisible(tester, find.text('Opslaan'));

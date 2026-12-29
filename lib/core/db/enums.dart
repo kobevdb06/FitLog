@@ -3,13 +3,13 @@
 library;
 
 enum ExerciseCategory {
-  barbell('barbell', 'Barbell', hasWeight: true),
-  dumbbell('dumbbell', 'Dumbbell', hasWeight: true),
+  barbell('barbell', 'Halterstang', hasWeight: true),
+  dumbbell('dumbbell', 'Dumbbells', hasWeight: true),
   machine('machine', 'Machine', hasWeight: true),
   cable('cable', 'Kabel', hasWeight: true),
-  bodyweight('bodyweight', 'Lichaamsgewicht', hasWeight: false),
+  bodyweight('bodyweight', 'Eigen gewicht', hasWeight: false),
   assistedBodyweight('assisted_bodyweight', 'Geassisteerd', hasWeight: true),
-  duration('duration', 'Tijd', hasWeight: false, hasDuration: true),
+  duration('duration', 'Op tijd', hasWeight: false, hasDuration: true),
   cardio(
     'cardio',
     'Cardio',

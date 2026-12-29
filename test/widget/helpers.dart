@@ -3,11 +3,12 @@ import 'package:fitlog/app.dart';
 import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/db/database.dart';
 import 'package:fitlog/core/theme/app_theme.dart';
+import 'package:fitlog/core/widgets/fields.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:flutter_test/flutter_test.dart' show WidgetTester;
+import 'package:flutter_test/flutter_test.dart' show Finder, WidgetTester, find;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
@@ -85,3 +86,9 @@ Future<void> settleAll(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 1));
   await tester.pumpAndSettle();
 }
+
+/// The field of a [NumberRow], by the name in front of it.
+Finder numberField(String label) => find.descendant(
+  of: find.widgetWithText(NumberRow, label),
+  matching: find.byType(TextField),
+);

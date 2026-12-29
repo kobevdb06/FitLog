@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app/app_controller.dart';
@@ -7,6 +6,7 @@ import '../../../core/calc/nutrition.dart';
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/fields.dart';
 import '../domain/nutrition_format.dart';
 import 'nutrition_screen.dart' show deleteEntryWithUndo;
 import '../../../core/widgets/appear.dart';
@@ -36,9 +36,8 @@ class MealChips extends StatelessWidget {
   }
 }
 
-final _numberInput = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))];
-
-/// A field for a number of zero or more.
+/// A field for one number of zero or more; more of them together are a
+/// [NumberCard].
 class NumberField extends StatelessWidget {
   const NumberField({
     super.key,
@@ -58,14 +57,12 @@ class NumberField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      // Room between fields: the floating label of the next one ran into
-      // the border of this one.
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: TextField(
         controller: controller,
         autofocus: autofocus,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: _numberInput,
+        inputFormatters: numberInput,
         decoration: InputDecoration(labelText: label, suffixText: suffix),
         onChanged: onChanged,
       ),
@@ -213,6 +210,8 @@ Future<({EntryDraft draft, Meal meal})?> showQuickSheet(
 }) => showAppSheet<({EntryDraft draft, Meal meal})>(
   context: context,
   title: editing == null ? 'Snel toevoegen' : editing.name,
+  large: true,
+  note: const Text('Alleen de energie moet erin.'),
   builder: (context) => _QuickForm(meal: meal, editing: editing),
 );
 
@@ -275,42 +274,38 @@ class _QuickFormState extends State<_QuickForm> {
     final draft = _draft;
     void changed(String _) => setState(() {});
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: TextField(
-              controller: _name,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Naam (mag leeg)'),
-            ),
+          TextField(
+            controller: _name,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Naam, mag leeg'),
           ),
-          NumberField(
-            controller: _kcal,
-            label: 'Energie',
-            suffix: 'kcal',
-            autofocus: widget.editing == null,
-            onChanged: changed,
-          ),
-          NumberField(
-            controller: _protein,
-            label: 'Eiwit (mag leeg)',
-            suffix: 'g',
-            onChanged: changed,
-          ),
-          NumberField(
-            controller: _carbs,
-            label: 'Koolhydraten (mag leeg)',
-            suffix: 'g',
-            onChanged: changed,
-          ),
-          NumberField(
-            controller: _fat,
-            label: 'Vet (mag leeg)',
-            suffix: 'g',
-            onChanged: changed,
+          const SizedBox(height: AppSpacing.sm),
+          NumberCard(
+            children: [
+              NumberRow(
+                controller: _kcal,
+                label: 'Energie',
+                suffix: 'kcal',
+                autofocus: widget.editing == null,
+                onChanged: changed,
+              ),
+              for (final (label, controller) in [
+                ('Eiwit', _protein),
+                ('Koolhydraten', _carbs),
+                ('Vet', _fat),
+              ])
+                NumberRow(
+                  controller: controller,
+                  label: label,
+                  suffix: 'g',
+                  optional: true,
+                  onChanged: changed,
+                ),
+            ],
           ),
           const SizedBox(height: AppSpacing.md),
           MealChips(meal: _meal, onChanged: (m) => setState(() => _meal = m)),

@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calc/muscle_groups.dart';
 import '../../../core/db/database.dart';
+import '../../../core/db/exercise_kit.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
-import '../../../core/widgets/kit_figure.dart';
+import '../../../core/widgets/choice_tiles.dart';
 import '../../../core/widgets/muscle_figure.dart';
 import '../../../core/widgets/search_field.dart';
 import 'exercise_providers.dart';
@@ -41,15 +42,6 @@ MuscleChoice muscleChoiceOf(ExerciseFilter filter) {
         : null,
   );
 }
-
-/// What the kit in the filter is called on the screen: short enough for a
-/// tile.
-String kitLabel(String kit) => switch (kit.toLowerCase()) {
-  'ez-stang' => 'EZ-stang',
-  'lichaamsgewicht' => 'Eigen gewicht',
-  'weerstandsbanden' => 'Banden',
-  _ => Formatters.capitalised(kit),
-};
 
 /// `1 oefening`, `14 oefeningen`.
 String exerciseCount(int count) =>
@@ -514,18 +506,7 @@ class _Choice extends StatelessWidget {
     this.tile = false,
     this.group,
     this.muscle,
-  }) : kit = null;
-
-  /// On a sheet, which is as light as a tile on the page: so a step lighter,
-  /// and flat.
-  const _Choice.kit(
-    String this.kit, {
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  }) : tile = true,
-       group = null,
-       muscle = null;
+  });
 
   final String label;
   final bool selected;
@@ -533,25 +514,18 @@ class _Choice extends StatelessWidget {
   final bool tile;
   final MuscleGroup? group;
   final String? muscle;
-  final String? kit;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final ground = selected
-        ? scheme.onSurface
-        : kit == null
-        ? scheme.surface
-        : scheme.surfaceContainerHighest;
+    final ground = selected ? scheme.onSurface : scheme.surface;
     final ink = selected ? theme.scaffoldBackgroundColor : scheme.onSurface;
     final radius = BorderRadius.circular(tile ? AppSpacing.radiusLg : 100);
     final name = Text(
       label,
       maxLines: 1,
       softWrap: false,
-      // Only what you named yourself can be too long for a tile.
-      overflow: kit == null ? null : TextOverflow.ellipsis,
       style: theme.textTheme.labelLarge?.copyWith(
         fontSize: 14,
         height: 1.3,
@@ -569,9 +543,7 @@ class _Choice extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              if (kit != null)
-                KitFigure(kit!, ground: ground, inverted: selected)
-              else if (group == null || group == MuscleGroup.other)
+              if (group == null || group == MuscleGroup.other)
                 SizedBox(
                   height: 50,
                   child: Icon(
@@ -622,7 +594,7 @@ class _Choice extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: radius,
-          boxShadow: kit == null ? AppColors.cardShadowOf(context) : null,
+          boxShadow: AppColors.cardShadowOf(context),
         ),
         child: Material(
           color: ground,
@@ -704,7 +676,7 @@ class ChosenKit extends ConsumerWidget {
           chip(kitLabel(kit), () => notifier.toggleEquipment(kit)),
         for (final wire in filter.categories)
           chip(
-            _kindLabel(ExerciseCategory.fromWire(wire)),
+            ExerciseCategory.fromWire(wire).label,
             () => notifier.toggleCategory(wire),
           ),
         for (final own in filter.customCategories)
@@ -713,24 +685,6 @@ class ChosenKit extends ConsumerWidget {
     );
   }
 }
-
-/// The kinds that say more than which kit you use.
-final _kinds = [
-  for (final category in ExerciseCategory.values)
-    if (!kitOfCategory.containsKey(category)) category,
-];
-
-String _kindLabel(ExerciseCategory category) =>
-    category == ExerciseCategory.duration ? 'Op tijd' : category.label;
-
-/// The kit everyone has, in the order you meet it; the rest by name after it.
-const _firstKit = [
-  'halterstang',
-  'dumbbells',
-  'kabel',
-  'machine',
-  'lichaamsgewicht',
-];
 
 /// Which kit you want to train with. The list behind it follows at once;
 /// [count] says how many it holds.
@@ -753,22 +707,6 @@ class _KitSheet extends ConsumerWidget {
     final filter = ref.watch(exerciseFilterControllerProvider);
     final notifier = ref.read(exerciseFilterControllerProvider.notifier);
     final names = ref.watch(equipmentOptionsProvider).value ?? const [];
-    final rest = [
-      for (final name in names)
-        if (!_firstKit.contains(name.toLowerCase()) &&
-            name.toLowerCase() != 'overig')
-          name,
-    ];
-    final kit = [
-      for (final first in _firstKit)
-        names.firstWhere(
-          (name) => name.toLowerCase() == first,
-          orElse: () => first,
-        ),
-      ...rest,
-      for (final name in names)
-        if (name.toLowerCase() == 'overig') name,
-    ];
     final own = [
       for (final choice in ref.watch(categoryOptionsProvider).value ?? const [])
         if (choice.isOwn) choice.name!,
@@ -778,71 +716,33 @@ class _KitSheet extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Tiles([
-          for (final name in kit)
-            _Choice.kit(
-              name.toLowerCase(),
+        TileGrid([
+          for (final name in kitInOrder(names))
+            ChoiceTile(
+              kit: name.toLowerCase(),
               label: kitLabel(name),
               selected: filter.equipment.contains(name),
               onTap: () => notifier.toggleEquipment(name),
             ),
         ]),
         const SectionHeader('Soort'),
-        _Tiles([
-          for (final kind in _kinds)
-            _Choice.kit(
-              kind.wire,
-              label: _kindLabel(kind),
+        TileGrid([
+          for (final kind in exerciseKinds)
+            ChoiceTile(
+              kit: kind.wire,
+              label: kind.label,
               selected: filter.categories.contains(kind.wire),
               onTap: () => notifier.toggleCategory(kind.wire),
             ),
           for (final name in own)
-            _Choice.kit(
-              'overig',
+            ChoiceTile(
+              kit: 'overig',
               label: name,
               selected: filter.customCategories.contains(name),
               onTap: () => notifier.toggleCustomCategory(name),
             ),
         ]),
       ],
-    );
-  }
-}
-
-/// Tiles of one size, three next to each other, or two when the letters are
-/// large.
-class _Tiles extends StatelessWidget {
-  const _Tiles(this.children);
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = MediaQuery.textScalerOf(context).scale(14);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          double width(int columns) =>
-              (constraints.maxWidth - AppSpacing.sm * (columns - 1)) / columns;
-          // The longest name is about six and a half times as wide as a
-          // letter is high.
-          final columns = width(3) >= text * 6.5 + 12 ? 3 : 2;
-          return Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final child in children)
-                SizedBox(
-                  // A hair less, or rounding puts the last one on a new line.
-                  width: width(columns) - 0.01,
-                  height: text * 1.3 + 72,
-                  child: child,
-                ),
-            ],
-          );
-        },
-      ),
     );
   }
 }

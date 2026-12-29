@@ -12,6 +12,8 @@ import '../../../core/util/notification_service.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/fields.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
@@ -161,14 +163,32 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
     return Scaffold(
       appBar: AppBar(
         title: BarTitle(_isNew ? 'Nieuw supplement' : 'Bewerken'),
+        titleSpacing: 0,
         actions: [
           if (!_isNew)
-            IconButton(
-              tooltip: 'Verwijderen',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: _delete,
+            PopupMenuButton<VoidCallback>(
+              popUpAnimationStyle: AppMotion.popup,
+              tooltip: 'Meer',
+              onSelected: (action) => action(),
+              itemBuilder: (context) => [
+                menuItem(
+                  value: _delete,
+                  icon: Icons.delete_outline,
+                  label: 'Verwijderen',
+                  destructive: true,
+                ),
+              ],
             ),
-          TextButton(onPressed: _save, child: const Text('Opslaan')),
+          ListenableBuilder(
+            listenable: Listenable.merge([_name, _dose]),
+            builder: (context, _) => SaveButton(
+              ready:
+                  _name.text.trim().isNotEmpty &&
+                  (_dose.text.trim().isNotEmpty ||
+                      _moments.every((m) => m.amount != null)),
+              onPressed: _save,
+            ),
+          ),
         ],
       ),
       // All of it laid out, so a field with a mistake can come into sight.
@@ -205,8 +225,9 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
                 ],
               ),
             ],
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.sm),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: TextField(
@@ -224,7 +245,7 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
                     onChanged: (_) => setState(() => _doseError = null),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: PickerField(
                     label: 'Eenheid',
@@ -289,22 +310,29 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
                 AppSpacing.sm,
               ),
             ),
-            TextField(
-              controller: _stock,
-              focusNode: _stockFocus,
-              onChanged: (_) {
-                if (_stockError != null) setState(() => _stockError = null);
-              },
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: 'Nog in huis (${_unit.many})',
-                helperText:
-                    'Optioneel. Gaat omlaag met elke dosis die je '
-                    'afvinkt; als het nog een week meegaat, krijg je een melding.',
-                helperMaxLines: 3,
-                error: _stockError == null ? null : FieldError(_stockError!),
+            NumberCard(
+              children: [
+                NumberRow(
+                  controller: _stock,
+                  focusNode: _stockFocus,
+                  label: 'Nog in huis',
+                  suffix: _unit.many,
+                  optional: true,
+                  error: _stockError,
+                  onChanged: (_) {
+                    if (_stockError != null) setState(() => _stockError = null);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Loose(
+              child: Text(
+                'Gaat omlaag met elke dosis. Nog een week over? Dan krijg je '
+                'een melding.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
             const SectionHeader(
@@ -324,7 +352,7 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
               muted: _lastDay == null,
               onTap: _pickLastDay,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.sm),
             TextField(
               controller: _note,
               maxLines: 3,
@@ -332,7 +360,7 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
               maxLength: 300,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                labelText: 'Notitie',
+                labelText: 'Notitie, mag leeg',
                 hintText: 'bijvoorbeeld merk, 1 schep = 5 g',
               ),
             ),

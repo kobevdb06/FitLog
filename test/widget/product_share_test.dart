@@ -152,7 +152,9 @@ void main() {
       const FoodDraft(name: 'Yoghurt', barcode: barcode, kcal100g: 75.125),
     );
     await pumpApp(tester, foodId: id);
-    await tester.tap(find.byTooltip('Delen'));
+    await tester.tap(find.byTooltip('Meer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delen'));
     await tester.pumpAndSettle();
 
     final qr = tester.widget<QrView>(find.byType(QrView));

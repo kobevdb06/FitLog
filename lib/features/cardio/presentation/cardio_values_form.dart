@@ -263,7 +263,7 @@ class _ValueSheetState extends State<_ValueSheet> {
           const SizedBox(height: AppSpacing.sm),
           Material(
             color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () async {

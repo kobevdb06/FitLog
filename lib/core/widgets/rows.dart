@@ -41,6 +41,32 @@ class BarTitle extends StatelessWidget {
   );
 }
 
+/// `Opslaan` at the top of a form: dark, and with room beside it. Grey while
+/// something is missing, but a tap still says what ([ready]).
+class SaveButton extends StatelessWidget {
+  const SaveButton({super.key, required this.onPressed, this.ready = true});
+
+  final VoidCallback? onPressed;
+  final bool ready;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.md),
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, AppSpacing.minTouch),
+          backgroundColor: ready ? null : scheme.surfaceContainerHighest,
+          foregroundColor: ready ? null : scheme.onSurfaceVariant,
+        ),
+        onPressed: onPressed,
+        child: const Text('Opslaan'),
+      ),
+    );
+  }
+}
+
 /// The title of a page, set large.
 ///
 /// Wraps to a second line where it has to, and gets smaller only when one
@@ -638,6 +664,35 @@ class TabHeader extends StatelessWidget implements PreferredSizeWidget {
   );
 }
 
+/// A line in a menu of choices, with a check mark at the one that is chosen.
+PopupMenuItem<T> checkedItem<T>(
+  BuildContext context, {
+  required T value,
+  required String label,
+  required bool checked,
+}) => PopupMenuItem(
+  value: value,
+  child: Semantics(
+    selected: checked,
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: checked
+                ? Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w600)
+                : null,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        if (checked)
+          Icon(Icons.check, size: 20, color: AppColors.accentOf(context)),
+      ],
+    ),
+  ),
+);
+
 /// What is shown, and with a tap what could be: for a choice made now and
 /// then, which does not need a row of buttons.
 class QuietPicker<T> extends StatelessWidget {
@@ -667,12 +722,16 @@ class QuietPicker<T> extends StatelessWidget {
     return PopupMenuButton<T>(
       popUpAnimationStyle: AppMotion.popup,
       tooltip: tooltip,
-      initialValue: selected,
       position: PopupMenuPosition.under,
       onSelected: onChanged,
       itemBuilder: (context) => [
         for (final value in values)
-          PopupMenuItem(value: value, child: Text(label(value))),
+          checkedItem(
+            context,
+            value: value,
+            label: label(value),
+            checked: value == selected,
+          ),
       ],
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),

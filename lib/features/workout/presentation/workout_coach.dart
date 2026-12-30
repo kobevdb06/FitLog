@@ -4,7 +4,9 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/key_manager.dart';
 import '../../../core/security/key_material.dart';
+import '../../chat/domain/coach_proposal.dart';
 import '../../chat/presentation/chat_providers.dart';
+import '../../chat/presentation/coach_session.dart';
 import '../domain/workout_notice.dart';
 import 'workout_live_update.dart';
 import 'workout_providers.dart';
@@ -146,10 +148,24 @@ class WorkoutCoach {
         .chatDao
         .messages(threadId);
     final answer = messages.lastWhere((m) => m.role == 'assistant');
+    final proposal = parseProposals(answer.proposals)
+        .any((p) => p.kind == ProposalKind.workout && !p.isApplied);
+    // The Chat tab shows it too: it had nothing to show while this
+    // conversation did not exist yet, and a proposal waits there.
+    if (workoutId != null) {
+      final shown = _ref.read(coachSessionControllerProvider);
+      if (proposal ||
+          (shown.threadId == null && shown.workoutId == workoutId)) {
+        _ref
+            .read(coachSessionControllerProvider.notifier)
+            .show(threadId, workoutId: workoutId);
+      }
+    }
     send({
       'type': 'done',
       'text': answer.content,
       'lookups': answer.lookups?.split('\n') ?? const <String>[],
+      'proposal': proposal,
     });
     return {'ok': true};
   }

@@ -1039,6 +1039,9 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
     double? weightKg,
     int? reps,
     int? durationSeconds,
+    double? distanceM,
+    double? rpe,
+    SetSide? side,
   }) async {
     final id = _uuid.v4();
     final max = workoutSetsTable.sortOrder.max();
@@ -1058,6 +1061,9 @@ class WorkoutsDao extends DatabaseAccessor<AppDatabase>
         weightKg: Value(weightKg),
         reps: Value(reps),
         durationSeconds: Value(durationSeconds),
+        distanceM: Value(distanceM),
+        rpe: Value(rpe),
+        side: Value(side?.wire),
       ),
     );
     return id;

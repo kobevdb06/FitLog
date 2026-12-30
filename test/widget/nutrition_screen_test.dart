@@ -8,6 +8,7 @@ import 'package:fitlog/core/app/app_controller.dart';
 import 'package:fitlog/core/calc/nutrition.dart';
 import 'package:fitlog/core/camera/fit_camera.dart';
 import 'package:fitlog/core/db/database.dart';
+import 'package:fitlog/core/theme/app_colors.dart';
 import 'package:fitlog/core/theme/app_theme.dart';
 import 'package:fitlog/features/chat/data/ai_client.dart';
 import 'package:fitlog/features/chat/presentation/food_lookup_provider.dart';
@@ -235,6 +236,13 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Mijn ontbijt');
     await tester.tap(find.text('Opslaan'));
     await settleAll(tester);
+
+    // Throwing the meal away is red, like every other delete.
+    final delete = find.text('Maaltijd verwijderen');
+    expect(
+      DefaultTextStyle.of(tester.element(delete)).style.color,
+      AppColors.dangerOf(tester.element(delete)),
+    );
 
     await tester.tap(find.text('Product toevoegen'));
     await settleAll(tester);

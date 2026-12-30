@@ -33,9 +33,11 @@ import '../../../core/calc/deload.dart';
 import '../../../core/calc/plan_weeks.dart';
 import 'nutrition_proposals.dart';
 import 'supplement_proposals.dart';
+import 'workout_proposal.dart';
 
 export 'nutrition_proposals.dart';
 export 'supplement_proposals.dart';
+export 'workout_proposal.dart';
 
 /// What is being offered.
 enum ProposalKind {
@@ -85,7 +87,11 @@ enum ProposalKind {
   foodLog('food_log'),
 
   /// Daily targets for what you eat, with Overnemen.
-  nutritionTargets('nutrition_targets');
+  nutritionTargets('nutrition_targets'),
+
+  /// Exercises and sets for the workout that is running, with Toepassen
+  /// (DECISIONS 399).
+  workout('workout');
 
   const ProposalKind(this.wire);
 
@@ -748,6 +754,7 @@ class CoachProposal {
     this.session,
     this.supplement,
     this.nutrition,
+    this.workout,
   });
 
   CoachProposal.ofExercise(ExerciseProposal this.exercise, {this.appliedId})
@@ -764,7 +771,8 @@ class CoachProposal {
       outline = null,
       session = null,
       supplement = null,
-      nutrition = null;
+      nutrition = null,
+      workout = null;
 
   CoachProposal.ofRoutine(RoutineProposal this.routine, {this.appliedId})
     : kind = ProposalKind.routine,
@@ -780,7 +788,8 @@ class CoachProposal {
       outline = null,
       session = null,
       supplement = null,
-      nutrition = null;
+      nutrition = null,
+      workout = null;
 
   CoachProposal.ofExerciseChange(
     ExerciseChangeProposal this.exerciseChange, {
@@ -798,7 +807,8 @@ class CoachProposal {
        outline = null,
        session = null,
        supplement = null,
-       nutrition = null;
+       nutrition = null,
+       workout = null;
 
   /// A deload; [appliedId] is the deload's id once it was started.
   CoachProposal.ofDeload(DeloadProposal this.deload, {this.appliedId})
@@ -815,7 +825,8 @@ class CoachProposal {
       outline = null,
       session = null,
       supplement = null,
-      nutrition = null;
+      nutrition = null,
+      workout = null;
 
   /// A note the coach wrote: done already, so applied from the start.
   CoachProposal.ofNote(NoteProposal this.note)
@@ -833,7 +844,8 @@ class CoachProposal {
       outline = null,
       session = null,
       supplement = null,
-      nutrition = null;
+      nutrition = null,
+      workout = null;
 
   /// A routine the coach [made] - or changed, when false - in its own
   /// folder: already there, so [appliedId] is its id from the start.
@@ -853,7 +865,8 @@ class CoachProposal {
        outline = null,
        session = null,
        supplement = null,
-       nutrition = null;
+       nutrition = null,
+       workout = null;
 
   /// A schema the coach [made] - or changed, when false - in its own
   /// conversation: written already, so [appliedId] is the schema's id.
@@ -873,7 +886,8 @@ class CoachProposal {
        outline = null,
        session = null,
        supplement = null,
-       nutrition = null;
+       nutrition = null,
+       workout = null;
 
   /// A change to the running schema [planId], proposed on Sunday evening;
   /// [appliedId] is the schema's id once it was accepted.
@@ -893,7 +907,8 @@ class CoachProposal {
        outline = null,
        session = null,
        supplement = null,
-       nutrition = null;
+       nutrition = null,
+       workout = null;
 
   /// The outline of a schema, written already: [appliedId] is the
   /// schema's id.
@@ -911,7 +926,8 @@ class CoachProposal {
       planId = outline.planId,
       session = null,
       supplement = null,
-      nutrition = null;
+      nutrition = null,
+      workout = null;
 
   /// Something about your supplements; [appliedId] is the supplement's id
   /// once it was added or changed, and set from the start for a dose the
@@ -934,7 +950,21 @@ class CoachProposal {
       planId = null,
       outline = null,
       session = null,
-      nutrition = null;
+      nutrition = null,
+      workout = null;
+
+  /// A change to the running workout; [appliedId] is the workout's id once
+  /// it was put in.
+  factory CoachProposal.ofWorkout(
+    WorkoutProposal workout, {
+    String? appliedId,
+  }) => CoachProposal(
+    kind: ProposalKind.workout,
+    exercise: null,
+    routine: null,
+    workout: workout,
+    appliedId: appliedId,
+  );
 
   /// Something about what you eat; [appliedId] is the entry's id once it
   /// was added, or `targets` once the targets were taken over.
@@ -955,7 +985,8 @@ class CoachProposal {
       planId = null,
       outline = null,
       session = null,
-      supplement = null;
+      supplement = null,
+      workout = null;
 
   /// A session of a schema, written already: [appliedId] is its routine.
   CoachProposal.ofSession(SessionProposal this.session, {this.change})
@@ -972,7 +1003,8 @@ class CoachProposal {
       planId = session.planId,
       outline = null,
       supplement = null,
-      nutrition = null;
+      nutrition = null,
+      workout = null;
 
   final ProposalKind kind;
   final ExerciseProposal? exercise;
@@ -1001,6 +1033,7 @@ class CoachProposal {
   final SessionProposal? session;
   final SupplementCard? supplement;
   final NutritionCard? nutrition;
+  final WorkoutProposal? workout;
 
   bool get isApplied => appliedId != null;
 
@@ -1021,6 +1054,7 @@ class CoachProposal {
     ProposalKind.supplementChange ||
     ProposalKind.supplementLog => supplement!.name,
     ProposalKind.foodLog || ProposalKind.nutritionTargets => nutrition!.name,
+    ProposalKind.workout => workout!.name,
   };
 
   CoachProposal applied(String id) => CoachProposal(
@@ -1040,6 +1074,7 @@ class CoachProposal {
     session: session,
     supplement: supplement,
     nutrition: nutrition,
+    workout: workout,
   );
 
   /// Houden, for a proposed change to a schema.
@@ -1060,6 +1095,7 @@ class CoachProposal {
     session: session,
     supplement: supplement,
     nutrition: nutrition,
+    workout: workout,
   );
 
   Map<String, Object?> toJson() => {
@@ -1080,6 +1116,7 @@ class CoachProposal {
     if (session != null) ...{'session': session!.toJson(), 'change': change},
     if (supplement != null) 'supplement': supplement!.toJson(),
     if (nutrition != null) 'nutrition': nutrition!.toJson(),
+    if (workout != null) 'workout': workout!.toJson(),
     if (kind == ProposalKind.coachRoutine || kind == ProposalKind.plan) ...{
       'made': made,
       'change': change,
@@ -1183,6 +1220,11 @@ class CoachProposal {
       ProposalKind.nutritionTargets when json['nutrition'] is Map =>
         switch (TargetsProposal.fromJson(body('nutrition'))) {
           final card? => CoachProposal.ofNutrition(card, appliedId: applied),
+          null => null,
+        },
+      ProposalKind.workout when json['workout'] is Map =>
+        switch (WorkoutProposal.fromJson(body('workout'))) {
+          final card? => CoachProposal.ofWorkout(card, appliedId: applied),
           null => null,
         },
       _ => null,

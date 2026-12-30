@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 
 import '../formatting/formatters.dart';
@@ -8,6 +9,7 @@ import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 import 'option_row.dart';
 import 'common.dart';
+import 'tab_press.dart';
 
 /// How far loose text stands from the edge of the screen. A card stands at
 /// [AppSpacing.md], so what is in it lines up with what is not.
@@ -448,6 +450,20 @@ class _ChoiceBarState<T> extends State<ChoiceBar<T>> {
   /// while nothing is dragged.
   double? _dragged;
 
+  /// The option a finger is on, and where it went down. Its word lights up
+  /// at once, as that of a tab does (DECISIONS 404).
+  int? _pressed;
+  Offset? _down;
+
+  void _press(int index, Offset at) {
+    _down = at;
+    setState(() => _pressed = index);
+  }
+
+  void _release() {
+    if (_pressed != null) setState(() => _pressed = null);
+  }
+
   int get _selected => widget.values.indexOf(widget.selected);
 
   void _start() {
@@ -515,56 +531,73 @@ class _ChoiceBarState<T> extends State<ChoiceBar<T>> {
         final fits = widest <= room ? 1.0 : max(room / widest * 0.98, 0.4);
 
         Widget option(int index, T value) {
-          final colour = index == lit
+          final pressed = index == _pressed;
+          final colour = index == lit || pressed
               ? colours.onSurface
               : colours.onSurfaceVariant;
           return Semantics(
             inMutuallyExclusiveGroup: true,
             selected: value == widget.selected,
             button: true,
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: onChanged == null || value == widget.selected
+            child: Listener(
+              onPointerDown: onChanged == null
                   ? null
-                  : () => onChanged(value),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppSpacing.minTouch,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: AppSpacing.xs + AppSpacing.sm + 2,
+                  : (event) => _press(index, event.position),
+              // Dragging the pill, or scrolling the page, is no press.
+              onPointerMove: (event) {
+                if (_down case final from?
+                    when (event.position - from).distance > kTouchSlop) {
+                  _release();
+                }
+              },
+              onPointerUp: (_) => _release(),
+              onPointerCancel: (_) => _release(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                overlayColor: tabOverlay(colours.onSurface),
+                splashFactory: NoSplash.splashFactory,
+                onTap: onChanged == null || value == widget.selected
+                    ? null
+                    : () => onChanged(value),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSpacing.minTouch,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (icon != null) ...[
-                        Icon(icon(value), size: 18, color: colour),
-                        const SizedBox(width: AppSpacing.xs),
-                      ],
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: AnimatedDefaultTextStyle(
-                            duration: moving,
-                            curve: AppMotion.moveCurve,
-                            style: style.copyWith(
-                              fontSize: style.fontSize! * fits,
-                              fontWeight: index == lit
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: colour,
-                            ),
-                            child: Text(
-                              label(value),
-                              maxLines: 1,
-                              softWrap: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: AppSpacing.xs + AppSpacing.sm + 2,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (icon != null) ...[
+                          Icon(icon(value), size: 18, color: colour),
+                          const SizedBox(width: AppSpacing.xs),
+                        ],
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: AnimatedDefaultTextStyle(
+                              duration: pressed ? Duration.zero : moving,
+                              curve: AppMotion.moveCurve,
+                              style: style.copyWith(
+                                fontSize: style.fontSize! * fits,
+                                fontWeight: index == lit
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: colour,
+                              ),
+                              child: Text(
+                                label(value),
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -791,17 +824,24 @@ class EvenTabBar extends StatelessWidget implements PreferredSizeWidget {
         }
         final fits = widest <= room ? 1.0 : max(room / widest * 0.98, 0.4);
         final size = style.fontSize! * fits;
-        return TabBar(
-          labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-          labelStyle: style.copyWith(fontSize: size),
-          unselectedLabelStyle: style.copyWith(
-            fontSize: size,
-            fontWeight: FontWeight.w500,
+        return TabPress(
+          child: TabBar(
+            labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+            labelStyle: style.copyWith(fontSize: size),
+            unselectedLabelStyle: style.copyWith(
+              fontSize: size,
+              fontWeight: FontWeight.w500,
+            ),
+            tabs: [
+              for (final name in names)
+                Tab(
+                  child: TabWord(
+                    name,
+                    reach: constraints.maxWidth / names.length / 2,
+                  ),
+                ),
+            ],
           ),
-          tabs: [
-            for (final name in names)
-              Tab(child: Text(name, maxLines: 1, softWrap: false)),
-          ],
         );
       },
     );

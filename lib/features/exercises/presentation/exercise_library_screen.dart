@@ -8,6 +8,7 @@ import '../../../core/db/models.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/util/paths.dart';
+import '../../../core/widgets/tab_press.dart';
 import '../../../core/widgets/app_hero.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/exercise_image.dart';
@@ -243,18 +244,23 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen>
                     style: TextStyle(color: muted),
                   ),
                 ),
-              TabBar(
-                controller: _tabs,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                labelPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
+              TabPress(
+                child: TabBar(
+                  controller: _tabs,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  labelPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  onTap: _onTab,
+                  tabs: [
+                    for (final tab in ExerciseTab.values)
+                      Tab(child: TabWord(tab.label)),
+                  ],
                 ),
-                onTap: _onTab,
-                tabs: [
-                  for (final tab in ExerciseTab.values) Tab(text: tab.label),
-                ],
               ),
             ],
           ),

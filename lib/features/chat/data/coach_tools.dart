@@ -16,7 +16,13 @@ library;
 import 'dart:convert';
 
 import 'package:drift/drift.dart'
-    show BooleanExpressionOperators, Constant, OrderingTerm, QueryRow, Variable;
+    show
+        BooleanExpressionOperators,
+        Constant,
+        OrderingTerm,
+        QueryRow,
+        StringExpressionOperators,
+        Variable;
 
 import '../../../core/calc/deload.dart';
 import '../../../core/calc/muscle_sets.dart';
@@ -37,12 +43,14 @@ import '../../supplements/data/supplement_reminders.dart'
     show assembleSupplements;
 import '../../supplements/domain/supplement.dart';
 import '../domain/coach_proposal.dart';
+import '../../../core/calc/set_numbering.dart' show SetLabel;
 import '../domain/coach_prompt.dart' show pulleyFact;
 import 'cardio_facts.dart';
 
 part 'coach_nutrition_tools.dart';
 part 'coach_plan_tools.dart';
 part 'coach_supplement_tools.dart';
+part 'coach_workout_tools.dart';
 
 /// The result of one lookup: what goes back to the model, and what the user
 /// is told was looked at.
@@ -78,7 +86,11 @@ class CoachTools {
     this.numbers = false,
     this.nutrition = false,
     this.foodInHistory = false,
+    this.workout = false,
   });
+
+  /// Whether a workout is running, so changes to it may be offered.
+  final bool workout;
 
   /// Whether the conversation so far already held what you eat.
   final bool foodInHistory;
@@ -92,6 +104,9 @@ class CoachTools {
 
   /// The tools of what you eat.
   static const Set<String> nutritionNames = _NutritionTools.names;
+
+  /// Offered only while a workout runs.
+  static const Set<String> workoutOnly = {_WorkoutTools.propose};
 
   final AppDatabase db;
 
@@ -177,7 +192,10 @@ class CoachTools {
             if (planReads.contains(tool['name'])) tool,
           ..._PlanTools.definitions,
         ]
-      : definitions(health: health, memory: memory, nutrition: nutrition);
+      : [
+          ...definitions(health: health, memory: memory, nutrition: nutrition),
+          if (workout) ..._WorkoutTools.definitions,
+        ];
 
   /// Lays out the schema of [planId] as [input] says - the whole schema, as
   /// save_plan takes it. What Aanvaarden does with the coach's proposal.
@@ -765,6 +783,7 @@ class CoachTools {
     'gym',
     ..._SupplementTools.names,
     ..._NutritionTools.names,
+    _WorkoutTools.propose,
   };
 
   /// Runs one lookup. An unknown name is an answer, not a crash: the model
@@ -902,6 +921,7 @@ class CoachTools {
       }),
       'propose_food_log' => _proposeFoodLog(input),
       'propose_nutrition_targets' => _proposeTargets(input),
+      _WorkoutTools.propose => _proposeWorkoutChange(input),
       _ => CoachLookup(
         json: jsonEncode({'error': 'onbekende tool: $name'}),
         summary: 'een opzoeking die niet bestaat ($name)',
@@ -1649,8 +1669,9 @@ class CoachTools {
         if (workout.isDeload) 'deload': true,
         'notes': ?_text(workout.notes),
         'exercises': [
-          for (final item in detail.exercises)
+          for (final (index, item) in detail.exercises.indexed)
             {
+              'nr': index + 1,
               'name': item.exercise.name,
               'notes': ?_text(item.workoutExercise.notes),
               'rest_seconds': item.workoutExercise.restSeconds,
@@ -1659,8 +1680,9 @@ class CoachTools {
               'machine': ?item.machine?.name,
               if (item.pulley != 1) 'pulley': pulleyFact(item.pulley),
               'sets': [
-                for (final set in item.sets)
+                for (final (index, set) in item.sets.indexed)
                   {
+                    'nr': index + 1,
                     'type': set.setType,
                     if (set.isAttempt) 'pr_attempt': true,
                     'status': set.isMissed

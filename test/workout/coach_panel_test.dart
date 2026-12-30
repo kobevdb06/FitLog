@@ -108,6 +108,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('een voorstel wacht in de app, en daar kom je met een tik', (
+    tester,
+  ) async {
+    final bridge = await pump(tester, _Bridge(coach()));
+    await tester.tap(find.text('Mag ik zwaarder?'));
+    await tester.pump();
+
+    bridge.event({'type': 'done', 'text': 'Kijk maar.', 'proposal': true});
+    await tester.pump();
+    await tester.tap(find.text('Bekijk het voorstel'));
+    await tester.pump();
+
+    expect(bridge.opened, ['/chat']);
+  });
+
   testWidgets('een lege vraag gaat niet weg', (tester) async {
     final bridge = await pump(tester, _Bridge(coach()));
 

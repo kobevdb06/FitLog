@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/widgets/tab_press.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/search_field.dart';
 import '../../chat/data/ai_client.dart' show FoodLookupException, OffProduct;
@@ -518,22 +519,26 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen>
         ],
         bottom: _tab != LogTab.search
             ? null
-            : TabBar(
-                controller: _tabs,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                labelPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
+            : TabPress(
+                child: TabBar(
+                  controller: _tabs,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  labelPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  onTap: (index) {
+                    setState(() => _filter = LogFilter.values[index]);
+                    if (_filter != LogFilter.meals) _onQuery(_query.text);
+                  },
+                  tabs: [
+                    for (final filter in LogFilter.values)
+                      Tab(child: TabWord(filter.label)),
+                  ],
                 ),
-                onTap: (index) {
-                  setState(() => _filter = LogFilter.values[index]);
-                  if (_filter != LogFilter.meals) _onQuery(_query.text);
-                },
-                tabs: [
-                  for (final filter in LogFilter.values)
-                    Tab(text: filter.label),
-                ],
               ),
       ),
       // While a scan or search is on its way, nothing else starts: its

@@ -54,6 +54,7 @@ import '../../../core/widgets/photo_image.dart';
 import '../../../core/widgets/fit_camera_view.dart';
 import 'nutrition_cards.dart';
 import 'supplement_cards.dart';
+import 'workout_card.dart';
 import 'thread_actions.dart';
 import '../../../core/widgets/appear.dart';
 
@@ -404,6 +405,11 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
           facts: facts,
           sent: about.sent,
           withWeightUnit: command != CoachCommand.week,
+          title: switch (command) {
+            CoachCommand.week => 'Je week',
+            CoachCommand.maand => 'Je maand',
+            _ => 'Je laatste workout',
+          },
         );
     _toBottom();
   }
@@ -676,154 +682,166 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
             ),
         ],
       ),
+      // The conversation runs on behind the field, and behind the bar of a
+      // running workout under it, to the end of the page. The scaffold lays
+      // the two out in one go and tells the page how much of it they cover
+      // (DECISIONS 402).
+      extendBody: true,
       body: SafeArea(
-        child: Column(
-          children: [
-            if (ofWorkout) _WorkoutStrip(workout: running),
-            if (planId != null)
-              widget.plans.strip(planId, onOpen: () => _openPanel(planId)),
-            Expanded(
-              child: messages.isEmpty && !writing
-                  ? _Opening(onPick: _send)
-                  // Reversed, so it starts at the newest line - also in a
-                  // conversation from earlier - and shrink-wrapped at the
-                  // top, so a short one still reads from the top down.
-                  : Align(
-                      alignment: Alignment.topCenter,
-                      child: CustomScrollView(
-                        key: ValueKey(threadId),
-                        controller: _scroll,
-                        reverse: true,
-                        shrinkWrap: true,
-                        slivers: [
-                          _Newest(
-                            child: Padding(
+        bottom: false,
+        // On its own, and so is the field: a letter you type draws the field
+        // again and not the conversation behind it (DECISIONS 403).
+        child: RepaintBoundary(
+          child: Column(
+            children: [
+              if (ofWorkout) _WorkoutStrip(workout: running),
+              if (planId != null)
+                widget.plans.strip(planId, onOpen: () => _openPanel(planId)),
+              Expanded(
+                child: messages.isEmpty && !writing
+                    ? _Opening(onPick: _send)
+                    // Reversed, so it starts at the newest line - also in a
+                    // conversation from earlier - and shrink-wrapped at the
+                    // top, so a short one still reads from the top down.
+                    : Align(
+                        alignment: Alignment.topCenter,
+                        child: CustomScrollView(
+                          key: ValueKey(threadId),
+                          controller: _scroll,
+                          reverse: true,
+                          shrinkWrap: true,
+                          slivers: [
+                            _Newest(child: _ClearOfTheField(child: item(0))),
+                            SliverPadding(
                               padding: const EdgeInsets.fromLTRB(
                                 AppSpacing.lg,
+                                AppSpacing.lg,
+                                AppSpacing.lg,
                                 0,
-                                AppSpacing.lg,
-                                AppSpacing.lg,
                               ),
-                              child: item(0),
+                              sliver: SliverList.builder(
+                                itemCount: count - 1,
+                                itemBuilder: (context, i) => item(i + 1),
+                              ),
                             ),
+                          ],
+                        ),
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: RepaintBoundary(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Reveal(
+                child: state.error != null
+                    ? _Failure(
+                        message: state.error!,
+                        keyRejected: state.keyRejected,
+                        onClose: () => ref
+                            .read(coachControllerProvider.notifier)
+                            .clearError(),
+                        // The question that got no answer, sent again: a refused key
+                        // needs another key first.
+                        onRetry:
+                            threadId == null ||
+                                state.keyRejected ||
+                                messages.lastOrNull?.role != 'user'
+                            ? null
+                            : () => ref
+                                  .read(coachControllerProvider.notifier)
+                                  .retry(threadId),
+                      )
+                    : null,
+              ),
+              Reveal(
+                child: switch (_reply) {
+                  final reply? => _AppReply(
+                    reply: reply,
+                    onClose: () => setState(() => _reply = null),
+                  ),
+                  _ => null,
+                },
+              ),
+              // While a / is typed, the commands that fit; otherwise your own
+              // questions, a tap each, also in a conversation that is going:
+              // the opening has them too.
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller,
+                builder: (context, value, _) {
+                  if (commandBeingTyped(value.text) case final typed?) {
+                    return _Commands(
+                      typed: typed,
+                      inPlan: inPlan,
+                      own: own,
+                      onPick: (command, {required fill}) {
+                        if (!fill) {
+                          _send(command);
+                          return;
+                        }
+                        _controller.value = TextEditingValue(
+                          text: '$command ',
+                          selection: TextSelection.collapsed(
+                            offset: command.length + 1,
                           ),
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSpacing.lg,
-                              AppSpacing.lg,
-                              AppSpacing.lg,
-                              0,
-                            ),
-                            sliver: SliverList.builder(
-                              itemCount: count - 1,
-                              itemBuilder: (context, i) => item(i + 1),
-                            ),
-                          ),
-                        ],
+                        );
+                      },
+                    );
+                  }
+                  if (messages.isNotEmpty && !state.sending) {
+                    return _QuickQuestions(onPick: _send);
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+              Reveal(
+                child: switch (_about) {
+                  final about? => Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      AppSpacing.xs,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: InputChip(
+                        avatar: const Icon(Icons.event_note_outlined, size: 18),
+                        label: Text('Over: ${about.name}'),
+                        deleteButtonTooltipMessage:
+                            'Niet meer over deze sessie',
+                        onDeleted: () => setState(() => _about = null),
                       ),
                     ),
-            ),
-            Reveal(
-              child: state.error != null
-                  ? _Failure(
-                      message: state.error!,
-                      keyRejected: state.keyRejected,
-                      onClose: () => ref
-                          .read(coachControllerProvider.notifier)
-                          .clearError(),
-                      // The question that got no answer, sent again: a refused key
-                      // needs another key first.
-                      onRetry:
-                          threadId == null ||
-                              state.keyRejected ||
-                              messages.lastOrNull?.role != 'user'
-                          ? null
-                          : () => ref
-                                .read(coachControllerProvider.notifier)
-                                .retry(threadId),
-                    )
-                  : null,
-            ),
-            Reveal(
-              child: switch (_reply) {
-                final reply? => _AppReply(
-                  reply: reply,
-                  onClose: () => setState(() => _reply = null),
-                ),
-                _ => null,
-              },
-            ),
-            // While a / is typed, the commands that fit; otherwise your own
-            // questions, a tap each, also in a conversation that is going:
-            // the opening has them too.
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _controller,
-              builder: (context, value, _) {
-                if (commandBeingTyped(value.text) case final typed?) {
-                  return _Commands(
-                    typed: typed,
-                    inPlan: inPlan,
-                    own: own,
-                    onPick: (command, {required fill}) {
-                      if (!fill) {
-                        _send(command);
-                        return;
-                      }
-                      _controller.value = TextEditingValue(
-                        text: '$command ',
-                        selection: TextSelection.collapsed(
-                          offset: command.length + 1,
-                        ),
-                      );
-                    },
-                  );
-                }
-                if (messages.isNotEmpty && !state.sending) {
-                  return _QuickQuestions(onPick: _send);
-                }
-                return const SizedBox.shrink();
-              },
-            ),
-            Reveal(
-              child: switch (_about) {
-                final about? => Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.xs,
                   ),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: InputChip(
-                      avatar: const Icon(Icons.event_note_outlined, size: 18),
-                      label: Text('Over: ${about.name}'),
-                      deleteButtonTooltipMessage: 'Niet meer over deze sessie',
-                      onDeleted: () => setState(() => _about = null),
-                    ),
-                  ),
-                ),
-                _ => null,
-              },
-            ),
-            Reveal(
-              child: _photos.isNotEmpty
-                  ? _PickedPhotos(
-                      fileNames: _photos,
-                      onRemove: (name) => setState(() => _photos.remove(name)),
-                    )
-                  : null,
-            ),
-            _Ask(
-              controller: _controller,
-              busy: state.sending,
-              onSend: _send,
-              onStop: () => ref.read(coachControllerProvider.notifier).stop(),
-              onPickPhoto: _photos.length < CoachController.photosPerQuestion
-                  ? _pickPhoto
-                  : null,
-            ),
-          ],
+                  _ => null,
+                },
+              ),
+              Reveal(
+                child: _photos.isNotEmpty
+                    ? _PickedPhotos(
+                        fileNames: _photos,
+                        onRemove: (name) =>
+                            setState(() => _photos.remove(name)),
+                      )
+                    : null,
+              ),
+              _Ask(
+                controller: _controller,
+                busy: state.sending,
+                onSend: _send,
+                onStop: () => ref.read(coachControllerProvider.notifier).stop(),
+                onPickPhoto: _photos.length < CoachController.photosPerQuestion
+                    ? _pickPhoto
+                    : null,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -837,6 +855,25 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     }
     return null;
   }
+}
+
+/// The newest line with the room under it that the field takes, so it comes to
+/// rest above the field and the rest runs on behind it.
+class _ClearOfTheField extends StatelessWidget {
+  const _ClearOfTheField({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      AppSpacing.lg,
+      0,
+      AppSpacing.lg,
+      AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+    ),
+    child: child,
+  );
 }
 
 /// The newest line of the conversation, where the reversed list starts: at
@@ -1016,11 +1053,12 @@ class _OpeningState extends ConsumerState<_Opening> {
     );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
         AppSpacing.lg,
         AppSpacing.md,
-        AppSpacing.lg,
+        // The last one comes clear of the field.
+        AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         Padding(
@@ -1118,7 +1156,7 @@ class _Bubble extends StatelessWidget {
         constraints: BoxConstraints(
           // Yours is a bubble; the coach writes on the page, to its edge.
           maxWidth: mine
-              ? MediaQuery.of(context).size.width * 0.85
+              ? MediaQuery.sizeOf(context).width * 0.85
               : double.infinity,
         ),
         child: Column(
@@ -1176,6 +1214,12 @@ class _Bubble extends StatelessWidget {
                 _NoteCard(note: note)
               else if (proposal.nutrition != null)
                 NutritionProposalCard(
+                  message: message,
+                  index: index,
+                  proposal: proposal,
+                )
+              else if (proposal.workout != null)
+                WorkoutProposalCard(
                   message: message,
                   index: index,
                   proposal: proposal,
@@ -1349,7 +1393,9 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
         ProposalKind.supplement ||
         ProposalKind.supplementChange ||
         ProposalKind.supplementLog => 'Opgeslagen.',
-        ProposalKind.foodLog || ProposalKind.nutritionTargets => 'Opgeslagen.',
+        ProposalKind.foodLog ||
+        ProposalKind.nutritionTargets ||
+        ProposalKind.workout => 'Opgeslagen.',
         ProposalKind.deload => deloadStartedText(
           widget.proposal.deload!.startAt(DateTime.now()),
           widget.proposal.deload!.days,
@@ -1411,7 +1457,9 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
     ProposalKind.supplement ||
     ProposalKind.supplementChange ||
     ProposalKind.supplementLog => null,
-    ProposalKind.foodLog || ProposalKind.nutritionTargets => null,
+    ProposalKind.foodLog ||
+    ProposalKind.nutritionTargets ||
+    ProposalKind.workout => null,
   };
 
   @override
@@ -1434,7 +1482,9 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
       ProposalKind.supplement ||
       ProposalKind.supplementChange ||
       ProposalKind.supplementLog => 'Toevoegen',
-      ProposalKind.foodLog || ProposalKind.nutritionTargets => 'Toevoegen',
+      ProposalKind.foodLog ||
+      ProposalKind.nutritionTargets ||
+      ProposalKind.workout => 'Toevoegen',
     };
 
     return Padding(
@@ -1462,7 +1512,8 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
               ProposalKind.supplementChange ||
               ProposalKind.supplementLog => 'Supplement',
               ProposalKind.foodLog ||
-              ProposalKind.nutritionTargets => 'Voeding',
+              ProposalKind.nutritionTargets ||
+              ProposalKind.workout => 'Voeding',
             }),
             const SizedBox(height: AppSpacing.xs),
             Text(proposal.title, style: theme.textTheme.titleMedium),
@@ -1568,7 +1619,8 @@ class _ProposalCardState extends ConsumerState<_ProposalCard> {
                             ProposalKind.supplementChange ||
                             ProposalKind.supplementLog => 'Toegevoegd',
                             ProposalKind.foodLog ||
-                            ProposalKind.nutritionTargets => 'Toegevoegd',
+                            ProposalKind.nutritionTargets ||
+                            ProposalKind.workout => 'Toegevoegd',
                           }, style: theme.textTheme.bodySmall),
                         ),
                         if (_place(id) case final place?)
@@ -2229,7 +2281,11 @@ class _Failure extends StatelessWidget {
         AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.danger.withValues(alpha: 0.12),
+        // Closed: the conversation runs on behind it.
+        color: Color.alphaBlend(
+          AppColors.danger.withValues(alpha: 0.12),
+          theme.scaffoldBackgroundColor,
+        ),
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       ),
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -2279,8 +2335,10 @@ class _Ask extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     const none = OutlineInputBorder(borderSide: BorderSide.none);
     return Container(
+      key: const ValueKey('ask'),
       margin: const EdgeInsets.fromLTRB(
         AppSpacing.md,
         0,
@@ -2289,7 +2347,15 @@ class _Ask extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        // You just see the conversation move behind it, and what you type
+        // stays the thing you read. Not the colour of a card, or its edge
+        // was gone with one behind it.
+        color:
+            (dark
+                    ? theme.colorScheme.surfaceContainerHighest
+                    : theme.colorScheme.surface)
+                .withValues(alpha: 0.92),
+        border: dark ? null : Border.all(color: theme.colorScheme.outline),
         borderRadius: BorderRadius.circular(28),
         boxShadow: AppColors.cardShadowOf(context),
       ),

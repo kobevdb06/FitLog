@@ -34,11 +34,19 @@ class CoachPanel extends StatefulWidget {
 }
 
 class _Line {
-  const _Line(this.mine, this.text, {this.lookups = const []});
+  const _Line(
+    this.mine,
+    this.text, {
+    this.lookups = const [],
+    this.proposal = false,
+  });
 
   final bool mine;
   final String text;
   final List<String> lookups;
+
+  /// It came with a change to the workout, which waits in FitLog.
+  final bool proposal;
 }
 
 class _CoachPanelState extends State<CoachPanel> {
@@ -113,6 +121,7 @@ class _CoachPanelState extends State<CoachPanel> {
               false,
               event['text'] as String? ?? '',
               lookups: [for (final l in event['lookups'] as List? ?? []) '$l'],
+              proposal: event['proposal'] == true,
             ),
           );
           _writing = '';
@@ -345,6 +354,16 @@ class _CoachPanelState extends State<CoachPanel> {
               )
             : null,
       ),
+      // The card with what would change is in the app: you see it all there
+      // before you say yes (DECISIONS 399).
+      if (!_asking && _lines.isNotEmpty && _lines.last.proposal)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: FilledButton(
+            onPressed: () => widget.bridge.openApp(Routes.chat),
+            child: const Text('Bekijk het voorstel'),
+          ),
+        ),
       if (_lines.isEmpty && !_asking)
         Wrap(
           spacing: AppSpacing.xs,

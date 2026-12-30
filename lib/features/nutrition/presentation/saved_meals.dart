@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/numeric_keypad.dart';
 import '../../../core/widgets/keypad_value.dart';
 import '../../../core/widgets/keypad_sheet.dart';
+import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
@@ -165,7 +166,9 @@ class _MealEditor extends ConsumerWidget {
             icon: const Icon(Icons.add),
             label: const Text('Product toevoegen'),
           ),
-          TextButton(
+          AskButton(
+            'Maaltijd verwijderen',
+            weight: AskWeight.plainDanger,
             onPressed: () async {
               final confirmed = await confirm(
                 context,
@@ -181,7 +184,6 @@ class _MealEditor extends ConsumerWidget {
                 Navigator.of(context).pop();
               }
             },
-            child: const Text('Maaltijd verwijderen'),
           ),
         ],
       ),

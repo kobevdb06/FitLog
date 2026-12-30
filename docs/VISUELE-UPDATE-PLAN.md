@@ -919,3 +919,19 @@ De tekeningen staan in `docs/ontwerp/ronde23/` (202 tot 230, donker en licht) en
 | 223, 224 | Eigen keuzelijsten | Rijen met een plaatje; materiaal en categorie samen; één zin uitleg |
 | 225 tot 227 | Foutjes | Een lege week met icoon en uitleg; *Over FitLog* noemt de 3D-figuren |
 | 228 tot 230 | Grote letters | Log voeding, datum en rusttijd |
+
+## Ronde 24
+
+*(30 december 2026: getekend, goedgekeurd en gebouwd, DECISIONS 399 tot 404. Nog niet in een versie.)* De coach past de
+lopende training aan en geeft gesprekken een naam, en een tabblad heeft geen grijs vlak meer bij het drukken.
+
+De tekeningen staan in `docs/ontwerp/ronde24/` (231 tot 241, donker en licht) en op het canvas, pagina `ronde24`.
+Opnieuw tekenen: `docs/ontwerp/ronde24/teken24.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 231 tot 233 | Voorstel van de coach | Per set wat het wordt en wat het was, met *Toepassen*; daarna *Toegepast*; en met grote letters |
+| 234 | Gesprekken | Elk gesprek een korte naam |
+| 235 tot 237 | Drukken op een tabblad | Eerst een grijs vlak achter het woord; nu geen vlak, maar een woord dat meteen oplicht |
+| 238, 239 | De coach loopt door | Eerst stopt het gesprek boven het veld; nu loopt het erachter door, en is het veld heel licht doorschijnend |
+| 240, 241 | De ronde schakelaar | Eerst een grijs vlak bij het drukken; nu licht het woord op |

@@ -168,7 +168,8 @@ void main() {
           .difference(CoachTools.healthOnly)
           .difference(CoachTools.supplementShared)
           .difference(CoachTools.memoryOnly)
-          .difference(CoachTools.nutritionNames);
+          .difference(CoachTools.nutritionNames)
+          .difference(CoachTools.workoutOnly);
       expect(tools, hasLength(offered.length));
       expect(
         tools.map((t) => (t! as Map<String, Object?>)['name']).toSet(),
@@ -191,7 +192,8 @@ void main() {
         tools.map((t) => (t! as Map<String, Object?>)['name']).toSet(),
         CoachTools.names
             .difference(CoachTools.memoryOnly)
-            .difference(CoachTools.nutritionNames),
+            .difference(CoachTools.nutritionNames)
+            .difference(CoachTools.workoutOnly),
       );
     });
   });
@@ -434,7 +436,8 @@ void main() {
             .difference(CoachTools.healthOnly)
             .difference(CoachTools.supplementShared)
             .difference(CoachTools.memoryOnly)
-            .difference(CoachTools.nutritionNames),
+            .difference(CoachTools.nutritionNames)
+            .difference(CoachTools.workoutOnly),
       );
     });
   });

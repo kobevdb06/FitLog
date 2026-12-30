@@ -121,6 +121,32 @@ void main() {
       .read(keyManagerProvider)
       .setPin(dek: Uint8List.fromList(List.filled(32, 7)), pin: pin);
 
+  test('de Chat-tab toont daarna het gesprek van het eiland', () async {
+    await db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg');
+    container.listen(coachSessionControllerProvider, (_, _) {});
+    await startBench();
+    expect(container.read(coachSessionControllerProvider).threadId, isNull);
+
+    await coach().ask('Mag ik zwaarder?', send: events.add);
+
+    final workout = (await db.workoutsDao.getActiveWorkoutRow())!;
+    final thread = await db.chatDao.threadForWorkout(workout.id);
+    expect(container.read(coachSessionControllerProvider).threadId, thread!.id);
+  });
+
+  test('een gesprek dat je zelf koos, blijft staan', () async {
+    await db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg');
+    container.listen(coachSessionControllerProvider, (_, _) {});
+    await startBench();
+    await db.chatDao.createThread('t-eigen', 'Iets anders');
+    container.read(coachSessionControllerProvider.notifier).show('t-eigen');
+
+    await coach().ask('Mag ik zwaarder?', send: events.add);
+
+    expect(container.read(coachSessionControllerProvider).threadId, 't-eigen');
+    expect(events.last['proposal'], isFalse);
+  });
+
   test('zonder sleutel staat de coach uit', () async {
     final state = await coach().state();
 

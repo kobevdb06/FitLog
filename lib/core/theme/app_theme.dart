@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/tab_press.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'field_border.dart';
@@ -358,6 +359,8 @@ abstract final class AppTheme {
         unselectedLabelColor: onSurfaceMuted,
         indicatorColor: onSurface,
         dividerColor: outline,
+        overlayColor: tabOverlay(onSurface),
+        splashFactory: NoSplash.splashFactory,
         labelStyle: text.labelLarge,
         unselectedLabelStyle: text.labelLarge?.copyWith(
           fontWeight: FontWeight.w500,

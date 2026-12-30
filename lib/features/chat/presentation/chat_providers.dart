@@ -37,6 +37,7 @@ import '../domain/coach_commands.dart';
 import '../domain/coach_prompt.dart';
 import '../domain/coach_proposal.dart';
 import '../domain/coach_suggestions.dart';
+import '../domain/thread_title.dart';
 import '../../supplements/presentation/supplement_providers.dart';
 
 part 'chat_providers.g.dart';
@@ -633,6 +634,7 @@ class CoachController extends _$CoachController {
       final planBrief = plan == null
           ? null
           : await describePlanOf(db, plan, now);
+      final unnamed = await db.chatDao.isUnnamed(threadId);
       final coach = Coach(
         client: client,
         tools: CoachTools(
@@ -644,6 +646,7 @@ class CoachController extends _$CoachController {
           nutrition: settings.trackNutrition && settings.coachSeesHealth,
           // The question itself counts: the intake is marked.
           foodInHistory: foodCutOf(everything) < everything.length,
+          workout: plan == null && await db.workoutsDao.isRunning(),
         ),
         model: ref.read(coachModelProvider),
         system: buildCoachPrompt(
@@ -666,6 +669,7 @@ class CoachController extends _$CoachController {
                 ),
           situation: situation,
           plan: planBrief,
+          askTitle: unnamed,
           aboutUser: settings.coachSeesProfile && profile != null
               ? describeProfile(
                   now: now,
@@ -696,16 +700,22 @@ class CoachController extends _$CoachController {
         }
       }
 
+      // As it came in, the name of the conversation in it too; on screen
+      // goes only the answer.
+      var raw = '';
       final answer = await coach.ask(
         history: history,
         question: text,
         images: images,
-        onText: (piece) =>
-            state = CoachState(sending: true, answer: state.answer + piece),
+        onText: (piece) {
+          raw += piece;
+          state = CoachState(sending: true, answer: answerWithoutTitle(raw));
+        },
         // A round that looks something up was not the answer: what it
         // wrote on the way goes, and what it is looking at shows instead.
         onLookup: (lookup) {
           seen.add(lookup);
+          raw = '';
           state = CoachState(sending: true, looking: lookup);
         },
       );
@@ -726,7 +736,10 @@ class CoachController extends _$CoachController {
         id: _uuid.v4(),
         threadId: threadId,
         role: 'assistant',
-        content: answer.text,
+        content: switch (answerWithoutTitle(answer.text)) {
+          '' => kNoAnswer,
+          final text => text,
+        },
         lookups: reported.isEmpty ? null : reported.join('\n'),
         requests: answer.requests,
         proposals: answer.proposals.isEmpty
@@ -735,6 +748,11 @@ class CoachController extends _$CoachController {
         inputTokens: answer.usage.inputTokens,
         outputTokens: answer.usage.outputTokens,
       );
+      // Looked at again: you may have named it while the answer came.
+      if (titleIn(answer.text) case final title?
+          when unnamed && await db.chatDao.isUnnamed(threadId)) {
+        await db.chatDao.renameThread(threadId, title);
+      }
       state = const CoachState();
       // A dose the coach ticked off takes its reminder with it.
       if (answer.proposals.any((p) => p.kind == ProposalKind.supplementLog)) {
@@ -779,6 +797,7 @@ class CoachController extends _$CoachController {
     required Map<String, Object?> facts,
     required String sent,
     bool withWeightUnit = false,
+    String? title,
   }) async {
     if (state.sending) return;
     state = const CoachState(sending: true);
@@ -789,6 +808,7 @@ class CoachController extends _$CoachController {
         facts: facts,
         sent: sent,
         withWeightUnit: withWeightUnit,
+        title: title,
       );
     } on Object catch (error) {
       if (state.sending) state = _failed(error);
@@ -801,6 +821,7 @@ class CoachController extends _$CoachController {
     required Map<String, Object?> facts,
     required String sent,
     required bool withWeightUnit,
+    required String? title,
   }) async {
     final db = ref.read(databaseProvider);
     await db.chatDao.addMessage(
@@ -809,6 +830,10 @@ class CoachController extends _$CoachController {
       role: 'user',
       content: prompt.text,
     );
+    // A command says itself what it is about.
+    if (title != null && await db.chatDao.isUnnamed(threadId)) {
+      await db.chatDao.renameThread(threadId, title);
+    }
     final answer = await askMoment(
       db,
       prompt: prompt,
@@ -974,6 +999,9 @@ class CoachController extends _$CoachController {
         proposal.kind == ProposalKind.nutritionTargets) {
       return _acceptNutrition(message.id, index);
     }
+    if (proposal.kind == ProposalKind.workout) {
+      return _acceptWorkout(message.id, index);
+    }
     if (proposal.isApplied) return proposal.appliedId;
 
     final db = ref.read(databaseProvider);
@@ -1049,7 +1077,9 @@ class CoachController extends _$CoachController {
       case ProposalKind.supplementLog:
         return proposal.appliedId;
       // Done above, in a transaction of their own.
-      case ProposalKind.foodLog || ProposalKind.nutritionTargets:
+      case ProposalKind.foodLog ||
+          ProposalKind.nutritionTargets ||
+          ProposalKind.workout:
         return proposal.appliedId;
       case ProposalKind.deload:
         final deload = proposal.deload!;
@@ -1133,6 +1163,38 @@ class CoachController extends _$CoachController {
       proposals[index] = proposal.applied(id);
       await db.chatDao.setProposals(messageId, encodeProposals(proposals));
       return id;
+    });
+  }
+
+  /// Toepassen on a change to the running workout: written and the card
+  /// marked in one transaction, the message read again first, so a second
+  /// tap adds nothing twice (DECISIONS 399).
+  Future<String?> _acceptWorkout(String messageId, int index) {
+    final db = ref.read(databaseProvider);
+    return db.transaction(() async {
+      final message = await db.chatDao.messageById(messageId);
+      final proposals = parseProposals(message?.proposals);
+      if (message == null || index >= proposals.length) return null;
+      final proposal = proposals[index];
+      if (proposal.isApplied) return proposal.appliedId;
+      final change = proposal.workout!;
+      final done = await ref
+          .read(workoutControllerProvider)
+          .applyProposal(change);
+      if (done == null) {
+        throw const CoachException('Die training is al afgelopen.');
+      }
+      if (done.written == 0) {
+        throw const CoachException(
+          'Die sets zijn intussen al klaar of weg. Vraag de coach opnieuw.',
+        );
+      }
+      proposals[index] = CoachProposal.ofWorkout(
+        change.withLeft(done.left),
+        appliedId: change.workoutId,
+      );
+      await db.chatDao.setProposals(messageId, encodeProposals(proposals));
+      return change.workoutId;
     });
   }
 

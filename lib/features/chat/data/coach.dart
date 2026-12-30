@@ -15,6 +15,9 @@ import 'ai_client.dart';
 import 'coach_tools.dart';
 import '../domain/coach_proposal.dart';
 
+/// What stands there when the coach said nothing.
+const String kNoAnswer = 'Ik heb hier geen antwoord op gevonden.';
+
 /// How much the coach may write in one answer - lookups included, and on a
 /// model that thinks first, its thinking too.
 const int kCoachMaxTokens = 1024;
@@ -28,11 +31,19 @@ const int kCoachMaxTokens = 1024;
 /// is paid for; the limit costs nothing.
 const int kPlanMaxTokens = 16384;
 
+/// The same while a workout runs: a proposal writes every set out, and that
+/// has to fit next to the answer (DECISIONS 399).
+const int kWorkoutMaxTokens = 4096;
+
 /// How often the coach may look something up while making or changing a
 /// schema: its gym and history, every exercise by name, the schema itself,
 /// and once more when a name was wrong. Four rounds - enough for a question -
 /// ran out before the schema was written.
 const int kPlanToolRounds = 8;
+
+/// How often while a workout runs: the workout, the exercise, what you
+/// lifted, the proposal, and once more when a name was wrong.
+const int kWorkoutToolRounds = 6;
 
 /// How many earlier turns ride along in the conversation of a schema.
 ///
@@ -143,8 +154,16 @@ class Coach {
     var requests = 0;
 
     final plan = tools.planId != null;
-    final maxTokens = plan ? kPlanMaxTokens : kCoachMaxTokens;
-    final rounds = plan ? kPlanToolRounds : maxToolRounds;
+    final maxTokens = plan
+        ? kPlanMaxTokens
+        : tools.workout
+        ? kWorkoutMaxTokens
+        : kCoachMaxTokens;
+    final rounds = plan
+        ? kPlanToolRounds
+        : tools.workout
+        ? kWorkoutToolRounds
+        : maxToolRounds;
     var retried = false;
     for (var round = 0; round <= rounds; round++) {
       final reply = onText == null
@@ -190,9 +209,7 @@ class Coach {
 
       if (!reply.wantsTools) {
         return CoachAnswer(
-          text: reply.text.isEmpty
-              ? 'Ik heb hier geen antwoord op gevonden.'
-              : reply.text,
+          text: reply.text.isEmpty ? kNoAnswer : reply.text,
           lookups: lookups,
           usage: usage,
           requests: requests,

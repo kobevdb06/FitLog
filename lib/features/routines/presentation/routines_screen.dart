@@ -12,6 +12,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/tab_press.dart';
 import '../../../core/widgets/colour_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -869,6 +870,9 @@ class _ShelfTabs extends StatelessWidget implements PreferredSizeWidget {
   final TrainShelf shelf;
   final ValueChanged<TrainShelf> onPick;
 
+  /// Between two words; half of it belongs to each.
+  static const double _gap = AppSpacing.xl;
+
   @override
   Size get preferredSize => const Size.fromHeight(AppSpacing.minTouch);
 
@@ -885,24 +889,31 @@ class _ShelfTabs extends StatelessWidget implements PreferredSizeWidget {
         button: true,
         child: InkWell(
           onTap: () => onPick(value),
-          child: AnimatedContainer(
-            duration: AppMotion.of(context, AppMotion.move),
-            height: AppSpacing.minTouch,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  width: 2,
-                  color: selected ? colours.onSurface : Colors.transparent,
+          overlayColor: tabOverlay(colours.onSurface),
+          splashFactory: NoSplash.splashFactory,
+          // Beside the word counts too; the line stays as wide as the word.
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _gap / 2),
+            child: AnimatedContainer(
+              duration: AppMotion.of(context, AppMotion.move),
+              height: AppSpacing.minTouch,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    width: 2,
+                    color: selected ? colours.onSurface : Colors.transparent,
+                  ),
                 ),
               ),
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? colours.onSurface : colours.onSurfaceVariant,
+              child: DefaultTextStyle.merge(
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected
+                      ? colours.onSurface
+                      : colours.onSurfaceVariant,
+                ),
+                child: TabWord(label, reach: _gap / 2),
               ),
             ),
           ),
@@ -912,21 +923,21 @@ class _ShelfTabs extends StatelessWidget implements PreferredSizeWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: kPageInset),
+      padding: const EdgeInsets.symmetric(horizontal: kPageInset - _gap / 2),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: colours.outline)),
       ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.bottomStart,
-        child: Row(
-          children: [
-            tab(TrainShelf.workouts, 'Workouts'),
-            const SizedBox(width: AppSpacing.xl),
-            tab(TrainShelf.plans, "Schema's"),
-            const SizedBox(width: AppSpacing.xl),
-            tab(TrainShelf.cardio, 'Cardio'),
-          ],
+      child: TabPress(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.bottomStart,
+          child: Row(
+            children: [
+              tab(TrainShelf.workouts, 'Workouts'),
+              tab(TrainShelf.plans, "Schema's"),
+              tab(TrainShelf.cardio, 'Cardio'),
+            ],
+          ),
         ),
       ),
     );

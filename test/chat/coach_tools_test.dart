@@ -228,6 +228,7 @@ void main() {
         expect(bench['notes'], 'Smalle grip');
         final logged = bench['sets']! as List;
         expect(logged[0], {
+          'nr': 1,
           'type': 'normal',
           'status': 'done',
           'weight_kg': 80,
@@ -236,6 +237,7 @@ void main() {
         });
         // Ingevuld, nog niet afgevinkt: ook dat ziet de coach.
         expect(logged[1], {
+          'nr': 2,
           'type': 'normal',
           'status': 'open',
           'weight_kg': 82.5,
@@ -595,7 +597,8 @@ void main() {
             .difference(CoachTools.healthOnly)
             .difference(CoachTools.supplementShared)
             .difference(CoachTools.memoryOnly)
-            .difference(CoachTools.nutritionNames),
+            .difference(CoachTools.nutritionNames)
+            .difference(CoachTools.workoutOnly),
       );
       for (final name in CoachTools.healthOnly) {
         final lookup = await tools.run(name, const {});

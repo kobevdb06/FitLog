@@ -17,6 +17,7 @@ import '../../../core/util/notification_service.dart';
 import '../../deload/data/deload_standing.dart';
 import '../../health/presentation/health_providers.dart';
 import '../../deload/data/plan_deload.dart';
+import '../../chat/domain/workout_proposal.dart';
 import '../data/workout_notice_channel.dart';
 import '../domain/next_set.dart';
 import '../domain/pr_ramp.dart';
@@ -539,6 +540,93 @@ class WorkoutController {
     );
     await _restForAdded();
     return id;
+  }
+
+  /// What the coach proposed and you approved, put in the running workout:
+  /// exercises and sets added, open sets filled in, nothing ticked off
+  /// (DECISIONS 399). A set that was done or thrown away since is left as it
+  /// is. Returns how many sets were written and how many left; null when
+  /// that workout no longer runs.
+  Future<({int written, int left})?> applyProposal(
+    WorkoutProposal proposal,
+  ) async {
+    final result = await _db.transaction(() async {
+      final workout = await _running();
+      if (workout == null || workout.workout.id != proposal.workoutId) {
+        return null;
+      }
+      final dao = _db.workoutsDao;
+      final rest = await _defaultRest;
+      var written = 0;
+      var left = 0;
+
+      Future<void> add(String exerciseId, ProposedWorkoutSet set) => dao.addSet(
+        exerciseId,
+        setType: set.type,
+        side: set.side,
+        weightKg: set.numbers.weightKg,
+        reps: set.numbers.reps,
+        durationSeconds: set.numbers.seconds,
+        distanceM: set.numbers.distanceM,
+        rpe: set.numbers.rpe ?? rpeOf(set.type.wire),
+      );
+
+      for (final exercise in proposal.exercises) {
+        if (exercise.workoutExerciseId case final id?) {
+          final owner = workout.exerciseById(id);
+          if (owner == null) {
+            left += exercise.sets.length;
+            continue;
+          }
+          final warmups = <({double weightKg, int reps})>[];
+          for (final set in exercise.sets) {
+            final n = set.numbers;
+            if (set.setId case final setId?) {
+              final row = owner.sets.firstWhereOrNull((s) => s.id == setId);
+              if (row == null || row.isSettled || row.isAttempt) {
+                left++;
+                continue;
+              }
+              await dao.updateSet(
+                setId,
+                weightKg: Value.absentIfNull(n.weightKg),
+                reps: Value.absentIfNull(n.reps),
+                durationSeconds: Value.absentIfNull(n.seconds),
+                distanceM: Value.absentIfNull(n.distanceM),
+                rpe: Value.absentIfNull(n.rpe),
+              );
+            } else if (set.type == SetType.warmup) {
+              warmups.add((weightKg: n.weightKg ?? 0, reps: n.reps ?? 1));
+            } else {
+              await add(id, set);
+            }
+            written++;
+          }
+          // Before the first set, where the warm-ups of the app go too.
+          if (warmups.isNotEmpty) await dao.prependWarmupSets(id, warmups);
+          continue;
+        }
+
+        if (await _db.exercisesDao.getById(exercise.exerciseId) == null) {
+          left += exercise.sets.length;
+          continue;
+        }
+        final id = (await dao.addExercises(proposal.workoutId, [
+          exercise.exerciseId,
+        ], defaultRestSeconds: rest)).single;
+        final added = (await _running())!.exerciseById(id)!;
+        // The empty set every new exercise starts with: these are its sets.
+        await dao.deleteSet(added.sets.single.id);
+        for (final set in exercise.sets) {
+          await add(id, set);
+          written++;
+        }
+      }
+      await _recalculate();
+      return (written: written, left: left);
+    });
+    if (result != null && result.written > 0) await _restForAdded();
+    return result;
   }
 
   /// Hangs a drop from [setId]: the same sets of last time stand in it in

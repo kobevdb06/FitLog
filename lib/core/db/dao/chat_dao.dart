@@ -133,7 +133,27 @@ class ChatDao extends DatabaseAccessor<AppDatabase> with _$ChatDaoMixin {
     return id;
   });
 
-  /// The name of a thread is the question that started it, cut at a word.
+  /// Whether [thread] is still called after the question it began with: not
+  /// named by you, nor by what it belongs to. Then the coach may name it
+  /// (DECISIONS 400).
+  Future<bool> isUnnamed(String threadId) async {
+    final row = await thread(threadId);
+    if (row == null || row.workoutId != null || row.planId != null) {
+      return false;
+    }
+    final first =
+        await (select(chatMessagesTable)
+              ..where((t) => t.threadId.equals(threadId))
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    return first != null &&
+        first.role == 'user' &&
+        row.title == _shorten(first.content);
+  }
+
+  /// The name of a thread is the question that started it, cut at a word -
+  /// until the coach names it.
   static String _shorten(String title) {
     final clean = title.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (clean.length <= titleLength) {

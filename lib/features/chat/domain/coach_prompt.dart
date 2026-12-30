@@ -19,6 +19,7 @@ import 'dart:convert';
 
 import '../../../core/db/enums.dart';
 import '../../../core/formatting/formatters.dart';
+import 'thread_title.dart';
 
 const String _appFacts = '''
 FitLog is een offline logboek voor krachttraining op Android.
@@ -220,6 +221,7 @@ String buildCoachPrompt({
   String? deload,
   String? situation,
   String? plan,
+  bool askTitle = false,
 }) {
   final today = _iso(now);
   final weekday = const [
@@ -237,7 +239,7 @@ $_coachRules
 $_appFacts
 Vandaag is het $weekday $today.
 ${_calendar(now)}
-De gebruiker ziet gewichten in $weightUnit.${displayName == null ? '' : '\nDe gebruiker heet $displayName.'}${aboutUser == null ? '' : '\nOver de gebruiker: $aboutUser.'}${notes == null ? '' : '\n$notes'}${exerciseCount == null ? '' : '\nDe catalogus bevat $exerciseCount oefeningen; zoek erin met search_exercises.'}${seesHealth ? '' : '\n$_noHealth'}${deload == null ? '' : '\n$deload'}${situation == null ? '' : '\nNu: $situation'}${plan == null ? '' : '\n\n$plan'}
+De gebruiker ziet gewichten in $weightUnit.${displayName == null ? '' : '\nDe gebruiker heet $displayName.'}${aboutUser == null ? '' : '\nOver de gebruiker: $aboutUser.'}${notes == null ? '' : '\n$notes'}${exerciseCount == null ? '' : '\nDe catalogus bevat $exerciseCount oefeningen; zoek erin met search_exercises.'}${seesHealth ? '' : '\n$_noHealth'}${deload == null ? '' : '\n$deload'}${situation == null ? '' : '\nNu: $situation'}${plan == null ? '' : '\n\n$plan'}${askTitle ? '\n\n$kAskTitle' : ''}
 ''';
 }
 

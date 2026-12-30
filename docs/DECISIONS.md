@@ -8951,3 +8951,84 @@ een uur, een naam of een getal vroegen.
 - **Eigen materiaal en eigen soort staan in één lijst**, zoals bij het maken van
   een oefening (397).
 - **Een lege week bij slaap en hartslag** zegt nu wat je kunt doen.
+
+## 399. De coach past de lopende training aan, na een tik
+
+De coach kon de training van nu lezen, maar er niets in zetten. Nu stelt hij het
+voor (`propose_workout_change` in `coach_workout_tools.dart`), op een kaart in het
+gesprek.
+
+- **Er verandert niets voor *Toepassen*.** De kaart toont per set wat het wordt en
+  wat het was.
+- **Oefeningen en sets toevoegen, en open sets invullen.** Weghalen kan de coach
+  niet, en afvinken ook niet: wat je tilde, zeg jij.
+- **Wat klaar is, blijft zoals het is.** Is een set intussen afgevinkt, overgeslagen
+  of weg, dan slaat *Toepassen* die over en zegt de kaart dat.
+- **Alles of niets, en maar één keer.** Schrijven en de kaart afvinken gebeuren in
+  één transactie; twee keer tikken voegt niets dubbel toe.
+- **Alleen aangeboden terwijl er een training loopt**, en niet in een gesprek over
+  een schema. Zo kost het niets bij andere vragen. Tijdens een training mag een
+  antwoord langer zijn, want een voorstel schrijft elke set uit.
+- **Vanuit het eiland** staat er een knop *Bekijk het voorstel*. Die opent de kaart
+  in de app: je ziet alles voor je ja zegt. De Chat-tab toont dan altijd het gesprek
+  van die training.
+
+## 400. De coach geeft een gesprek zijn naam
+
+Een gesprek heette naar je eerste vraag. Nu geeft de coach het een korte naam, zoals
+*Vraag over eten*.
+
+- **De naam komt mee met het antwoord**, tussen `<titel>` en `</titel>` aan het einde.
+  Een aparte vraag zou bij elk gesprek een van je vragen per dag kosten. De app haalt
+  de naam eruit, ook terwijl het antwoord nog geschreven wordt.
+- **Alleen zolang het gesprek nog naar je vraag heet.** Een naam die jij gaf, blijft,
+  en het gesprek van een training of schema houdt de zijne.
+- **Vergeet de coach het**, dan blijft je vraag staan en vraagt de app het opnieuw bij
+  het volgende antwoord. Een oud gesprek krijgt zo een naam als je erin verdergaat.
+- */week*, */maand* en */workout* heten *Je week*, *Je maand* en *Je laatste workout*.
+
+## 401. Een tabblad heeft geen vlak bij het drukken
+
+Drukte je op *Schema's*, dan kwam er een grijs vlak achter, precies zo breed als het
+woord. Dat past nergens bij, en de lijn eronder zegt al wat open staat.
+
+- **Het woord licht op zodra je drukt** (`TabWord` in
+  `lib/core/widgets/tab_press.dart`), en de lijn volgt bij het loslaten. Veeg je weg,
+  dan dooft het weer.
+- **Net naast het woord tikken werkt ook** bij *Trainen*; de lijn blijft zo breed als
+  het woord.
+- **Overal hetzelfde:** *Trainen*, *Oefeningen*, één oefening, *Log voeding* en een
+  schema.
+- **Met een toetsenbord** zie je nog wel een licht vlak, anders weet je niet waar je
+  staat.
+
+## 402. Het gesprek met de coach loopt achter het invoerveld door
+
+Bij *Voortgang* zie je de pagina achter de balk van de lopende training doorlopen. Bij
+de coach stopte het gesprek boven het invoerveld, en stond er een effen vlak achter het
+veld en die balk.
+
+- **Het gesprek en de voorstellen lopen door tot onderaan.** Het laatste bericht komt
+  boven het veld tot rust, ook als het veld groeit terwijl je typt.
+- **Het veld is heel licht doorschijnend** (92%). Het heeft niet de kleur van een kaart:
+  schoof er een achter, dan viel de rand weg. In licht krijgt het daarvoor een dun lijntje.
+- **De scaffold legt het veld en het gesprek samen** (`extendBody`), dus er wordt niets
+  achteraf gemeten en er verspringt niets.
+
+## 403. Een letter tekent alleen het veld van de coach opnieuw
+
+Typen bij de coach leek net te traag. Gemeten op de emulator, in de echte app met een
+lopende training en het schermtoetsenbord: van letter tot beeld ongeveer 15 ms, waarvan
+FitLog er 3 tot 4 werkt en de rest wacht op het scherm. Een kaal veld doet het even snel.
+
+- **Het veld en het gesprek worden apart getekend.** Eerst tekende elke letter de hele
+  pagina opnieuw. Op de emulator maakt dat geen verschil in tijd.
+- **De oorzaak van de vertraging is hiermee niet gevonden.** Daarvoor moet er op een echt
+  toestel gemeten worden (`integration_test/typing_perf_test.dart`).
+
+## 404. De ronde schakelaar heeft ook geen vlak bij het drukken
+
+*4 weken, 3 maanden, 1 jaar* bij *Voortgang* had hetzelfde grijze vlak als de tabbladen
+(401). Nu licht het woord op zodra je drukt, en schuift de pil bij het loslaten. Het is
+één bouwsteen (`ChoiceBar`), dus het geldt overal waar die staat, zoals bij *Chats* en
+*Schema's* in het menu van de coach.

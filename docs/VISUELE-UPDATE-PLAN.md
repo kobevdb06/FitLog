@@ -904,7 +904,7 @@ Het zoekveld en de vakjes van een set veranderen niet.
 
 ## Ronde 23
 
-*(30 december 2026: getekend, goedgekeurd en gebouwd, DECISIONS 398. Nog niet in een versie.)* De laatste stukken in de oude stijl, na een ronde langs alle schermen.
+*(30 december 2026: getekend, goedgekeurd en gebouwd, uitgebracht in 1.91.0; DECISIONS 398.)* De laatste stukken in de oude stijl, na een ronde langs alle schermen.
 
 De tekeningen staan in `docs/ontwerp/ronde23/` (202 tot 230, donker en licht) en op het canvas, pagina `ronde23`. Opnieuw tekenen:
 `docs/ontwerp/ronde23/teken23.py`.
@@ -922,7 +922,7 @@ De tekeningen staan in `docs/ontwerp/ronde23/` (202 tot 230, donker en licht) en
 
 ## Ronde 24
 
-*(30 december 2026: getekend, goedgekeurd en gebouwd, DECISIONS 399 tot 404. Nog niet in een versie.)* De coach past de
+*(30 december 2026: getekend, goedgekeurd en gebouwd, uitgebracht in 1.91.0; DECISIONS 399 tot 404.)* De coach past de
 lopende training aan en geeft gesprekken een naam, en een tabblad heeft geen grijs vlak meer bij het drukken.
 
 De tekeningen staan in `docs/ontwerp/ronde24/` (231 tot 241, donker en licht) en op het canvas, pagina `ronde24`.

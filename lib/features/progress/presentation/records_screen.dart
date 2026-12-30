@@ -8,8 +8,8 @@ import '../../../core/db/database.dart';
 import '../../../core/db/models.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/option_row.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/exercise_avatar.dart';
 import '../../../core/widgets/number_columns.dart';
@@ -129,7 +129,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                         const SliverToBoxAdapter(
                           child: SizedBox(height: AppSpacing.md),
                         ),
-                        _InCard(
+                        SliverCard(
                           count: list.length,
                           row: (index) => _one(sorted[index], formatters),
                         ),
@@ -213,7 +213,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           ]),
         ),
       ),
-      _InCard(
+      SliverCard(
         count: exercises.length,
         row: (index) => _all(exercises[index], kinds, formatters),
       ),
@@ -365,42 +365,5 @@ class _ExerciseRecords {
   void add(RecordWithExercise found) {
     records[found.type] = found.record.value;
     newest = math.max(newest, found.record.achievedAt);
-  }
-}
-
-/// Rows in one card, built as they come into sight.
-class _InCard extends StatelessWidget {
-  const _InCard({required this.count, required this.row});
-
-  final int count;
-  final Widget Function(int index) row;
-
-  @override
-  Widget build(BuildContext context) {
-    const corner = Radius.circular(AppSpacing.radiusLg);
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      sliver: DecoratedSliver(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: const BorderRadius.all(corner),
-          boxShadow: AppColors.cardShadowOf(context),
-        ),
-        sliver: SliverList.separated(
-          itemCount: count,
-          separatorBuilder: (_, _) => const Divider(height: 1),
-          // The touch of a row stays inside the round corners.
-          itemBuilder: (_, index) => Material(
-            type: MaterialType.transparency,
-            clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.vertical(
-              top: index == 0 ? corner : Radius.zero,
-              bottom: index == count - 1 ? corner : Radius.zero,
-            ),
-            child: row(index),
-          ),
-        ),
-      ),
-    );
   }
 }

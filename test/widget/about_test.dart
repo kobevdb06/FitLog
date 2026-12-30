@@ -56,6 +56,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('zegt waar de figuren van komen', (tester) async {
+    await pump(tester);
+    expect(
+      find.textContaining('voor FitLog gemaakt met MakeHuman en Blender'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('animatie van twee beelden'), findsNothing);
+  });
+
   testWidgets('zonder iets om ze te openen, geen knop', (tester) async {
     await pump(tester);
 

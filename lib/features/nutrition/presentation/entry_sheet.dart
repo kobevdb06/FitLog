@@ -5,197 +5,283 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/calc/nutrition.dart';
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/keypad_value.dart';
+import '../../../core/widgets/keypad_sheet.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/fields.dart';
 import '../domain/nutrition_format.dart';
 import 'nutrition_screen.dart' show deleteEntryWithUndo;
-import '../../../core/widgets/appear.dart';
 
-/// The four meals as chips that wrap: four segments do not fit 360 dp at
-/// large text.
-class MealChips extends StatelessWidget {
-  const MealChips({super.key, required this.meal, required this.onChanged});
+/// Which of the four moments of the day; null when you back out. [kcal] says
+/// what each already has, for the line it stands on.
+Future<Meal?> pickMeal(
+  BuildContext context, {
+  required Meal current,
+  String? note,
+  Map<Meal, double> kcal = const {},
+}) => showAppSheet<Meal>(
+  context: context,
+  title: 'Voor welk moment?',
+  large: true,
+  note: note == null ? null : Text(note),
+  builder: (context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final meal in Meal.values)
+        OptionRow(
+          title: meal.label,
+          value: switch (kcal[meal]) {
+            final has? when has > 0 => kcalLabel(has),
+            _ => null,
+          },
+          selected: meal == current,
+          onTap: () => Navigator.of(context).pop(meal),
+        ),
+    ],
+  ),
+);
+
+/// The moment of the day in a form.
+class MealField extends StatelessWidget {
+  const MealField({super.key, required this.meal, required this.onChanged});
 
   final Meal meal;
   final ValueChanged<Meal> onChanged;
 
   @override
+  Widget build(BuildContext context) => PickerField(
+    label: 'Moment',
+    text: meal.label,
+    onTap: () async {
+      final picked = await pickMeal(context, current: meal);
+      if (picked != null) onChanged(picked);
+    },
+  );
+}
+
+/// The four numbers of what you eat, beside each other.
+class MacroNumbers extends StatelessWidget {
+  const MacroNumbers(this.values, {super.key});
+
+  /// Null while there is no amount.
+  final Macros? values;
+
+  @override
   Widget build(BuildContext context) {
-    return Wrap(
+    final theme = Theme.of(context);
+    final values = this.values;
+    String grams(double? value) => values == null ? '-' : entryMacro(value);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.xs,
       children: [
-        for (final m in Meal.values)
-          ChoiceChip(
-            label: Text(m.label),
-            selected: m == meal,
-            onSelected: (_) => onChanged(m),
+        for (final (name, label, value) in [
+          ('Kcal', 'Energie', values == null ? '-' : kcalNumber(values.kcal)),
+          ('Eiwit', 'Eiwit', grams(values?.protein)),
+          ('Koolh.', 'Koolhydraten', grams(values?.carbs)),
+          ('Vet', 'Vet', grams(values?.fat)),
+        ])
+          Expanded(
+            child: Semantics(
+              label: '$label: $value',
+              excludeSemantics: true,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      value,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      name,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 14,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
       ],
     );
   }
 }
 
-/// A field for one number of zero or more; more of them together are a
-/// [NumberCard].
-class NumberField extends StatelessWidget {
-  const NumberField({
-    super.key,
-    required this.controller,
-    required this.label,
-    this.suffix,
-    this.onChanged,
-    this.autofocus = false,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final String? suffix;
-  final ValueChanged<String>? onChanged;
-  final bool autofocus;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: TextField(
-        controller: controller,
-        autofocus: autofocus,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: numberInput,
-        decoration: InputDecoration(labelText: label, suffixText: suffix),
-        onChanged: onChanged,
-      ),
-    );
-  }
-}
-
-/// How much of [food], and at which meal. Grams, or portions when the food
-/// has one. Null when you back out.
-Future<({double grams, Meal meal})?> showAmountSheet(
+/// How much of [food], in grams; in portions too when the food has one. Null
+/// when you back out. [change] opens the food itself and gives back what it is
+/// after that, or null when it is gone.
+Future<double?> showAmountSheet(
   BuildContext context, {
   required FoodRow food,
-  required Meal meal,
-}) => showAppSheet<({double grams, Meal meal})>(
-  context: context,
-  title: food.name,
-  builder: (context) => _AmountForm(food: food, meal: meal),
-);
-
-class _AmountForm extends StatefulWidget {
-  const _AmountForm({required this.food, required this.meal});
-
-  final FoodRow food;
-  final Meal meal;
-
-  @override
-  State<_AmountForm> createState() => _AmountFormState();
+  Future<FoodRow?> Function()? change,
+}) {
+  // The keyboard of the search would lie over the pad.
+  FocusManager.instance.primaryFocus?.unfocus();
+  return showModalBottomSheet<double>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: false,
+    builder: (context) => _AmountPad(food: food, change: change),
+  );
 }
 
-class _AmountFormState extends State<_AmountForm> {
-  late final _amount = TextEditingController(
-    text: widget.food.servingGrams == null ? '100' : '1',
-  );
-  late bool _portions = widget.food.servingGrams != null;
-  late Meal _meal = widget.meal;
+class _AmountPad extends StatefulWidget {
+  const _AmountPad({required this.food, required this.change});
+
+  final FoodRow food;
+  final Future<FoodRow?> Function()? change;
 
   @override
-  void dispose() {
-    _amount.dispose();
-    super.dispose();
+  State<_AmountPad> createState() => _AmountPadState();
+}
+
+class _AmountPadState extends State<_AmountPad> {
+  late FoodRow _food = widget.food;
+  late bool _portions;
+  late KeypadValue _amount;
+
+  /// The number is only a start; the first digit takes its place.
+  bool _fresh = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _start(portions: _food.servingGrams != null);
+  }
+
+  void _start({required bool portions}) {
+    _portions = portions;
+    _amount = KeypadValue(
+      portions ? '1' : fieldNumber(_food.servingGrams ?? 100),
+    );
+    _fresh = true;
+  }
+
+  Future<void> _change() async {
+    final navigator = Navigator.of(context);
+    final now = await widget.change!();
+    if (!mounted) return;
+    if (now == null) {
+      navigator.pop();
+      return;
+    }
+    setState(() {
+      final serving = now.servingGrams != _food.servingGrams;
+      _food = now;
+      if (serving) _start(portions: now.servingGrams != null);
+    });
   }
 
   double? get _grams {
-    final value = parseNutritionNumber(_amount.text, above0: true);
-    if (value == null) return null;
-    return _portions ? value * widget.food.servingGrams! : value;
+    final value = _amount.number;
+    if (value == null || value <= 0) return null;
+    return _portions ? value * _food.servingGrams! : value;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final food = widget.food;
+    final food = _food;
     final grams = _grams;
-    final values = grams == null
-        ? null
-        : Macros(
-            kcal: food.kcal100g,
-            protein: food.protein100g,
-            carbs: food.carbs100g,
-            fat: food.fat100g,
-          ).forGrams(grams);
-    final serving = food.servingGrams;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (serving != null) ...[
-            Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                ChoiceChip(
-                  label: Text(
-                    '${food.servingName ?? 'Portie'} (${gramsNumber(serving)} g)',
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: NumericKeypad(
+        value: _amount,
+        fresh: _fresh,
+        kind: KeypadFieldKind.distance,
+        title: 'Hoeveel at je?',
+        unitLabel: _portions ? '×' : 'g',
+        steps: _portions ? const [0.5, 1] : const [10, 50],
+        onChanged: (next) => setState(() {
+          _amount = next;
+          _fresh = false;
+        }),
+        onDone: grams == null ? null : () => Navigator.of(context).pop(grams),
+        onDismiss: () => Navigator.of(context).pop(),
+        above: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      food.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.headlineSmall,
+                    ),
                   ),
-                  selected: _portions,
-                  onSelected: (_) => setState(() {
-                    _portions = true;
-                    _amount.text = '1';
-                  }),
-                ),
-                ChoiceChip(
-                  label: const Text('Gram'),
-                  selected: !_portions,
-                  onSelected: (_) => setState(() {
-                    _portions = false;
-                    _amount.text = fieldNumber(serving);
-                  }),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          NumberField(
-            controller: _amount,
-            autofocus: true,
-            label: _portions ? 'Aantal' : 'Hoeveel',
-            suffix: _portions ? null : 'g',
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            values == null
-                ? 'Vul een hoeveelheid in.'
-                : '${kcalLabel(values.kcal)}, eiwit ${entryMacro(values.protein)}'
-                      ', koolh. ${entryMacro(values.carbs)}'
-                      ', vet ${entryMacro(values.fat)}',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          if (food.source == FoodSource.openFoodFacts)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: Text(
-                'Gegevens van Open Food Facts, onder de Open Database '
-                'License. Kijk ze na.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                  if (widget.change == null)
+                    const SizedBox(height: AppSpacing.minTouch)
+                  else
+                    IconButton(
+                      tooltip: 'Product aanpassen',
+                      onPressed: _change,
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
+                ],
               ),
-            ),
-          const SizedBox(height: AppSpacing.md),
-          MealChips(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
-          const SizedBox(height: AppSpacing.md),
-          FilledButton(
-            onPressed: grams == null
-                ? null
-                : () => Navigator.of(context).pop((grams: grams, meal: _meal)),
-            child: const Text('Toevoegen'),
+              const SizedBox(height: AppSpacing.xs),
+              MacroNumbers(
+                grams == null
+                    ? null
+                    : Macros(
+                        kcal: food.kcal100g,
+                        protein: food.protein100g,
+                        carbs: food.carbs100g,
+                        fat: food.fat100g,
+                      ).forGrams(grams),
+              ),
+              // Its licence asks for the source.
+              if (food.source == FoodSource.openFoodFacts)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(
+                    'Gegevens van Open Food Facts, onder de Open Database '
+                    'License. Kijk ze na.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              if (food.servingGrams case final serving?)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.md,
+                    right: AppSpacing.md,
+                  ),
+                  child: ChoiceBar<bool>(
+                    onCard: true,
+                    values: const [true, false],
+                    label: (portions) => portions
+                        ? '${food.servingName ?? 'Portie'} '
+                              '(${gramsNumber(serving)} g)'
+                        : 'Gram',
+                    selected: _portions,
+                    onChanged: (portions) =>
+                        setState(() => _start(portions: portions)),
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.md),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -308,13 +394,13 @@ class _QuickFormState extends State<_QuickForm> {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          MealChips(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
+          MealField(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
           const SizedBox(height: AppSpacing.md),
-          FilledButton(
+          AskButton(
+            widget.editing == null ? 'Toevoegen' : 'Opslaan',
             onPressed: draft == null
                 ? null
                 : () => Navigator.of(context).pop((draft: draft, meal: _meal)),
-            child: Text(widget.editing == null ? 'Toevoegen' : 'Opslaan'),
           ),
         ],
       ),
@@ -328,6 +414,12 @@ Future<void> showEntrySheet(BuildContext context, FoodEntryRow entry) =>
     showAppSheet<void>(
       context: context,
       title: entry.name,
+      large: true,
+      note: switch ((entry.source, entry.kcal100g)) {
+        (EntrySource.photo, _) => const Text('AI-schatting'),
+        (_, final kcal?) => Text('${kcalLabel(kcal)} per 100 g'),
+        _ => null,
+      },
       builder: (context) => _EntryForm(entry: entry),
     );
 
@@ -341,29 +433,33 @@ class _EntryForm extends ConsumerStatefulWidget {
 }
 
 class _EntryFormState extends ConsumerState<_EntryForm> {
-  late final _grams = TextEditingController(
-    text: fieldNumber(widget.entry.grams),
-  );
+  late double? _grams = widget.entry.grams;
   late Meal _meal = Meal.fromWire(widget.entry.meal);
 
   /// Whether the amount can change: the entry carries its values per 100 g.
   bool get _byAmount =>
       widget.entry.grams != null && widget.entry.kcal100g != null;
 
-  @override
-  void dispose() {
-    _grams.dispose();
-    super.dispose();
+  Future<void> _askGrams() async {
+    final result = await showKeypadSheet(
+      context: context,
+      kind: KeypadFieldKind.distance,
+      title: 'Hoeveel at je?',
+      unitLabel: 'g',
+      initialValue: KeypadValue(fieldNumber(_grams)),
+      steps: const [10, 50],
+      replace: true,
+    );
+    final grams = result?.number;
+    if (grams != null && grams > 0 && mounted) setState(() => _grams = grams);
   }
 
   Future<void> _save() async {
     final dao = ref.read(databaseProvider).nutritionDao;
     final entry = widget.entry;
     final navigator = Navigator.of(context);
-    if (_byAmount) {
-      final grams = parseNutritionNumber(_grams.text, above0: true);
-      if (grams == null) return;
-      if (grams != entry.grams) await dao.setGrams(entry.id, grams);
+    if (_grams case final grams? when _byAmount && grams != entry.grams) {
+      await dao.setGrams(entry.id, grams);
     }
     if (_meal.wire != entry.meal) await dao.setMeal(entry.id, _meal);
     navigator.pop();
@@ -391,58 +487,55 @@ class _EntryFormState extends ConsumerState<_EntryForm> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final entry = widget.entry;
+    final grams = _grams;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            '${kcalLabel(entry.kcal)}, eiwit ${entryMacro(entry.protein)}'
-            ', koolh. ${entryMacro(entry.carbs)}, vet ${entryMacro(entry.fat)}',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          if (_byAmount)
+            PickerField(
+              label: 'Hoeveel',
+              text: '${gramsNumber(grams!)} g',
+              onTap: _askGrams,
             ),
-          ),
-          if (entry.source == EntrySource.photo)
-            Text(
-              'AI-schatting',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          const SizedBox(height: AppSpacing.sm),
-          Swap(
-            shown: _byAmount,
-            child: _byAmount
-                ? NumberField(
-                    controller: _grams,
-                    label: 'Hoeveel',
-                    suffix: 'g',
-                    onChanged: (_) => setState(() {}),
-                  )
-                : Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _editValues,
-                      icon: const Icon(Icons.edit_outlined),
-                      label: const Text('Waarden aanpassen'),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: MacroNumbers(
+              _byAmount && grams != entry.grams
+                  ? Macros(
+                      kcal: entry.kcal100g!,
+                      protein: entry.protein100g,
+                      carbs: entry.carbs100g,
+                      fat: entry.fat100g,
+                    ).forGrams(grams!)
+                  : Macros(
+                      kcal: entry.kcal,
+                      protein: entry.protein,
+                      carbs: entry.carbs,
+                      fat: entry.fat,
                     ),
-                  ),
+            ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          MealChips(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
-          const SizedBox(height: AppSpacing.md),
-          FilledButton(onPressed: _save, child: const Text('Opslaan')),
-          TextButton(
+          MealField(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
+          const SizedBox(height: AppSpacing.lg),
+          AskButton('Opslaan', onPressed: _save),
+          if (!_byAmount)
+            AskButton(
+              'Waarden aanpassen',
+              weight: AskWeight.plain,
+              onPressed: _editValues,
+            ),
+          AskButton(
+            'Verwijderen',
+            weight: AskWeight.plainDanger,
             onPressed: () {
               final messenger = ScaffoldMessenger.of(context);
               final dao = ref.read(databaseProvider).nutritionDao;
               Navigator.of(context).pop();
               deleteEntryWithUndo(messenger, dao, entry.id);
             },
-            child: const Text('Verwijderen'),
           ),
         ],
       ),

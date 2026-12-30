@@ -16,9 +16,11 @@ import '../../../core/db/database.dart';
 import '../../../core/photos/photo_store.dart';
 import '../../../core/photos/picked_copy.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/keypad_sheet.dart';
+import '../../../core/widgets/keypad_value.dart';
+import '../../../core/widgets/numeric_keypad.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/ask_sheet.dart';
-import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/fit_camera_view.dart';
 import '../../../core/widgets/rows.dart';
@@ -223,19 +225,21 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
 
   Future<void> _changeGrams(int index) async {
     final item = _items[index];
-    final text = await promptForText(
-      context,
-      title: '${item.name} (g)',
-      initialValue: fieldNumber(item.grams),
-      problem: (value) {
-        final grams = parseNutritionNumber(value, above0: true);
-        return grams == null || grams < kPhotoMinGrams || grams > kPhotoMaxGrams
-            ? 'Tussen 1 en 5000 g'
-            : null;
-      },
+    final result = await showKeypadSheet(
+      context: context,
+      kind: KeypadFieldKind.distance,
+      title: item.name,
+      unitLabel: 'g',
+      initialValue: KeypadValue(fieldNumber(item.grams)),
+      steps: const [10, 50],
+      replace: true,
     );
-    if (text == null) return;
-    final grams = parseNutritionNumber(text, above0: true)!;
+    final grams = result?.number;
+    if (grams == null || !mounted) return;
+    if (grams < kPhotoMinGrams || grams > kPhotoMaxGrams) {
+      showMessage(context, MessageKind.info, 'Kies tussen 1 en 5000 g');
+      return;
+    }
     setState(() {
       _items = [..._items]..[index] = item.withGrams(grams);
     });
@@ -418,7 +422,7 @@ class _PhotoEstimateScreenState extends ConsumerState<PhotoEstimateScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            MealChips(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
+            MealField(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
             const SizedBox(height: AppSpacing.md),
             FilledButton(
               onPressed: _items.isEmpty || _saving ? null : _save,

@@ -224,6 +224,7 @@ class WorkoutDetailScreen extends ConsumerWidget {
         final name = await promptForText(
           context,
           title: 'Naam van de workout',
+          label: 'Naam',
           initialValue: ref
               .read(workoutDetailProvider(workoutId))
               .value

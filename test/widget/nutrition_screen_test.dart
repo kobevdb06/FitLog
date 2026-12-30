@@ -75,6 +75,13 @@ void main() {
     await settleAll(tester);
   }
 
+  /// The tabs scroll sideways on a narrow phone.
+  Future<void> tapTab(WidgetTester tester, String name) async {
+    await tester.ensureVisible(find.widgetWithText(Tab, name));
+    await settleAll(tester);
+    await tester.tap(find.widgetWithText(Tab, name));
+  }
+
   Future<FoodRow> kwark({bool favorite = false}) async {
     final id = await db.nutritionDao.saveFood(
       const FoodDraft(
@@ -198,11 +205,11 @@ void main() {
     await tester.tap(find.byTooltip('Middag: toevoegen'));
     await settleAll(tester);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Maaltijden'));
+    await tapTab(tester, 'Maaltijden');
     await settleAll(tester);
     await tester.tap(find.text('Kwarkmaaltijd'));
     await settleAll(tester);
-    expect(find.text('Log voeding'), findsNothing);
+    expect(find.byTooltip('Ander moment'), findsNothing);
     expect(find.text('Magere kwark'), findsNWidgets(2));
     final rows = await dao.entries(from: today, to: today);
     final saved = rows.singleWhere((row) => row.id != original);
@@ -221,7 +228,7 @@ void main() {
   ) async {
     await kwark();
     await pump(tester, at: Routes.nutritionLog(today, Meal.lunch.wire));
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Maaltijden'));
+    await tapTab(tester, 'Maaltijden');
     await settleAll(tester);
     await tester.tap(find.text('Nieuwe maaltijd'));
     await settleAll(tester);
@@ -235,10 +242,7 @@ void main() {
     await settleAll(tester);
     await tester.tap(find.text('Magere kwark'));
     await settleAll(tester);
-    await tester.enterText(find.byType(TextField), '150');
-    await tester.pump();
-    await tester.tap(find.text('Toevoegen'));
-    await settleAll(tester);
+    await typeOnPad(tester, '150');
 
     expect(find.text('150 g, 90 kcal'), findsOneWidget);
     expect(await db.nutritionDao.entries(from: today, to: today), isEmpty);
@@ -328,18 +332,17 @@ void main() {
     await kwark(favorite: true);
     await pump(tester, at: Routes.nutritionAdd(today, Meal.lunch.wire));
 
-    await tester.tap(find.byTooltip('Favorieten'));
+    await tapTab(tester, 'Favoriet');
     await settleAll(tester);
     await tester.tap(find.text('Magere kwark'));
     await settleAll(tester);
 
     // A portion by default: one pot of 250 g.
-    expect(find.textContaining('150 kcal, eiwit'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, '2');
-    await settleAll(tester);
-    expect(find.textContaining('300 kcal, eiwit'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Toevoegen'));
-    await settleAll(tester);
+    expect(find.bySemanticsLabel('Energie: 150'), findsOneWidget);
+    await typeOnPad(tester, '2', done: false);
+    expect(find.bySemanticsLabel('Energie: 300'), findsOneWidget);
+    expect(find.bySemanticsLabel('Eiwit: 50 g'), findsOneWidget);
+    await typeOnPad(tester, '');
 
     final rows = await db.nutritionDao.entries(from: today, to: today);
     expect(rows.single.grams, 500);
@@ -347,10 +350,62 @@ void main() {
     expect(rows.single.meal, Meal.lunch.wire);
   });
 
+  testWidgets('the moment is in the title, and goes with what you add', (
+    tester,
+  ) async {
+    final food = await kwark(favorite: true);
+    await db.nutritionDao.logFood(
+      food: food,
+      grams: 250,
+      day: today,
+      meal: Meal.breakfast,
+    );
+    await pump(tester, at: Routes.nutritionAdd(today, Meal.lunch.wire));
+    expect(find.text('Middag'), findsOneWidget);
+    expect(find.text(fullDay(today)), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Ander moment'));
+    await settleAll(tester);
+    expect(find.text('Voor welk moment?'), findsOneWidget);
+    expect(find.text('150 kcal'), findsOneWidget, reason: 'the breakfast');
+    await tester.tap(find.text('Avond'));
+    await settleAll(tester);
+    expect(find.text('Middag'), findsNothing);
+
+    await tapTab(tester, 'Favoriet');
+    await settleAll(tester);
+    await tester.tap(find.text('Magere kwark'));
+    await settleAll(tester);
+    await typeOnPad(tester, '');
+    final rows = await db.nutritionDao.entries(from: today, to: today);
+    expect(rows.last.meal, Meal.dinner.wire);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the pencil by the amount opens the product, and the amount '
+      'goes by what it became', (tester) async {
+    await kwark(favorite: true);
+    await pump(tester, at: Routes.nutritionAdd(today, Meal.lunch.wire));
+    await tapTab(tester, 'Favoriet');
+    await settleAll(tester);
+    await tester.tap(find.text('Magere kwark'));
+    await settleAll(tester);
+    await tester.tap(find.byTooltip('Product aanpassen'));
+    await settleAll(tester);
+    await tester.enterText(numberField('Energie'), '80');
+    await tapVisible(tester, find.text('Opslaan'));
+    expect(find.bySemanticsLabel('Energie: 200'), findsOneWidget);
+    await typeOnPad(tester, '');
+    final rows = await db.nutritionDao.entries(from: today, to: today);
+    expect(rows.single.kcal, 200);
+  });
+
   testWidgets('a quick entry needs only kcal', (tester) async {
     await pump(tester, at: Routes.nutritionAdd(today, Meal.dinner.wire));
 
-    await tester.tap(find.text('Snel'));
+    await tester.tap(find.byTooltip('Nieuw'));
+    await settleAll(tester);
+    await tester.tap(find.text('Snel toevoegen'));
     await settleAll(tester);
     final add = find.widgetWithText(FilledButton, 'Toevoegen');
     expect(tester.widget<FilledButton>(add).onPressed, isNull);
@@ -379,7 +434,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Havermout');
     await settleAll(tester);
     expect(find.textContaining('Niets gevonden'), findsOneWidget);
-    await tester.tap(find.text('Nieuw product'));
+    await tester.tap(find.text('Maak "Havermout" zelf aan'));
     await settleAll(tester);
 
     expect(find.text('Havermout'), findsOneWidget, reason: 'the search');
@@ -388,10 +443,7 @@ void main() {
     await tapVisible(tester, find.text('Opslaan'));
 
     // Straight on to the amount.
-    await tester.enterText(find.byType(TextField).last, '60');
-    await settleAll(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Toevoegen'));
-    await settleAll(tester);
+    await typeOnPad(tester, '60');
 
     final row = (await db.nutritionDao.entries(from: today, to: today)).single;
     expect(row.name, 'Havermout');
@@ -428,7 +480,10 @@ void main() {
 
     await tester.tap(find.text('Magere kwark'));
     await settleAll(tester);
-    await tester.enterText(find.widgetWithText(TextField, 'Hoeveel'), '100');
+    await tester.tap(find.text('Hoeveel'));
+    await settleAll(tester);
+    await typeOnPad(tester, '100');
+    expect(find.bySemanticsLabel('Energie: 60'), findsOneWidget);
     await tester.tap(find.text('Opslaan'));
     await settleAll(tester);
     expect(find.text('60'), findsNWidgets(2), reason: 'entry and meal');
@@ -441,8 +496,8 @@ void main() {
     expect(find.text('60'), findsNWidgets(2), reason: 'entry and meal');
   });
 
-  testWidgets('Log voeding: the base list under Alles, your own under Mijn '
-      'producten, and the AI-scan tab without a coach', (tester) async {
+  testWidgets('Log voeding: the base list under Alles, your own under '
+      'Eigen, and the AI-scan tab without a coach', (tester) async {
     await db.nutritionDao.saveFood(
       const FoodDraft(
         name: 'Ei',
@@ -457,11 +512,9 @@ void main() {
     await pump(tester, at: Routes.nutritionLog(today, Meal.lunch.wire));
 
     expect(find.text('Ei'), findsOneWidget, reason: 'the base list');
-    expect(find.text('72 kcal, 1 stuk (50 g)'), findsOneWidget);
-    // The chips scroll sideways on a narrow phone.
-    await tester.ensureVisible(find.text('Mijn producten'));
-    await settleAll(tester);
-    await tester.tap(find.text('Mijn producten'));
+    expect(find.text('13 g eiwit'), findsOneWidget);
+    expect(find.text('143 kcal', findRichText: true), findsOneWidget);
+    await tapTab(tester, 'Eigen');
     await settleAll(tester);
     await tester.enterText(find.byType(TextField).first, 'e');
     await settleAll(tester);
@@ -514,9 +567,7 @@ void main() {
     expect(find.text('Geen doel'), findsWidgets);
     await tester.tap(find.text('Eiwit'));
     await settleAll(tester);
-    await tester.enterText(find.byType(TextField), '150');
-    await tester.tap(find.text('Opslaan'));
-    await settleAll(tester);
+    await typeOnPad(tester, '150');
     expect(find.text('150 g'), findsOneWidget);
     expect((await db.settingsDao.ensureInitialized()).targetProtein, 150);
 
@@ -672,10 +723,7 @@ void main() {
 
       await tester.tap(find.text('Coca-Cola'));
       await settleAll(tester);
-      await tester.enterText(find.byType(TextField).last, '330');
-      await settleAll(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Toevoegen'));
-      await settleAll(tester);
+      await typeOnPad(tester, '330');
 
       final food = (await db.nutritionDao.foodByBarcode('5449000000996'))!;
       expect(food.source, FoodSource.openFoodFacts);
@@ -729,10 +777,7 @@ void main() {
       await tester.tap(find.text('Coca-Cola'));
       await settleAll(tester);
       expect(find.text('Mijn cola'), findsWidgets, reason: 'your own');
-      await tester.enterText(find.byType(TextField).last, '100');
-      await settleAll(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Toevoegen'));
-      await settleAll(tester);
+      await typeOnPad(tester, '100');
       final row = (await db.nutritionDao.entries(
         from: today,
         to: today,
@@ -905,9 +950,7 @@ void main() {
       // More rice: its values follow.
       await tester.tap(find.text('Rijst'));
       await settleAll(tester);
-      await tester.enterText(find.byType(TextField), '300');
-      await tester.tap(find.text('Opslaan'));
-      await settleAll(tester);
+      await typeOnPad(tester, '300');
       expect(find.textContaining('390 kcal'), findsOneWidget);
 
       // No chicken after all.

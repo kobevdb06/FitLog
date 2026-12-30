@@ -80,12 +80,6 @@ void main() {
     await settleAll(tester);
   }
 
-  Future<void> answer(WidgetTester tester, String text) async {
-    await tester.enterText(find.byType(TextField), text);
-    await tester.tap(find.text('Opslaan'));
-    await settleAll(tester);
-  }
-
   testWidgets('you set it, see how far you are, and take it away', (
     tester,
   ) async {
@@ -94,9 +88,8 @@ void main() {
 
     await tester.tap(find.text('Doel instellen'));
     await settleAll(tester);
-    await answer(tester, 'veel');
-    expect(find.text('Vul een gewicht in, zoals 100 of 82,5'), findsOneWidget);
-    await answer(tester, '102,5');
+    expect(find.text('Je doel'), findsOneWidget);
+    await typeOnPad(tester, '102,5');
     expect(find.text('102,5 kg'), findsOneWidget);
     expect(find.text('Nog 12,5 kg'), findsOneWidget);
 
@@ -104,19 +97,21 @@ void main() {
     await tester.tap(find.text('Doel'));
     await settleAll(tester);
     expect(find.text('102,5'), findsOneWidget);
-    await answer(tester, '100');
+    await typeOnPad(tester, '100');
     expect(
       find.text('Nog 10 kg, en je geschatte 1RM haalt het al'),
       findsOneWidget,
     );
     await tester.tap(find.text('Doel'));
     await settleAll(tester);
-    await answer(tester, '90');
+    await typeOnPad(tester, '90');
     expect(find.text('Gehaald, je zwaarste is 90 kg'), findsOneWidget);
 
     await tester.tap(find.text('Doel'));
     await settleAll(tester);
-    await answer(tester, '');
+    await tester.tap(find.byTooltip('Leegmaken'));
+    await tester.pump();
+    await typeOnPad(tester, '');
     expect(find.text('Doel instellen'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await settleAll(tester);

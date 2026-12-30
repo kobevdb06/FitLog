@@ -12,6 +12,9 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/keypad_value.dart';
+import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
@@ -176,18 +179,20 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
     final picked = await showAppSheet<DrawingService>(
       context: context,
       title: 'Wie tekent?',
+      large: true,
       builder: (context) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final provider in DrawingService.values)
-            ListTile(
+            OptionRow(
               leading: Icon(
                 provider.needsAccount
                     ? Icons.cloud_outlined
                     : Icons.auto_awesome_outlined,
               ),
-              title: Text(provider.label),
-              subtitle: Text(provider.blurb),
+              title: provider.label,
+              subtitle: provider.blurb,
+              selected: provider == ref.read(coachDrawingServiceProvider),
               onTap: () => Navigator.of(context).pop(provider),
             ),
         ],
@@ -326,6 +331,7 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
     final picked = await showAppSheet<String>(
       context: context,
       title: 'Welk model van ${provider.label}?',
+      large: true,
       builder: (context) => Consumer(
         builder: (context, ref, child) {
           final models = ref.watch(coachModelsProvider);
@@ -368,20 +374,16 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
               )) ...[
                 if (heading != null) SectionHeader(heading),
                 for (final model in group)
-                  ListTile(
+                  OptionRow(
                     leading: Icon(
                       isRecommendedModel(model.wire, model.label)
                           ? Icons.star_outline
                           : Icons.chat_bubble_outline,
                     ),
-                    title: Text(model.label),
-                    subtitle: Text(
-                      model.wire == model.label
-                          ? (model.description ?? '')
-                          : model.wire,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    title: model.label,
+                    subtitle: model.wire == model.label
+                        ? model.description
+                        : model.wire,
                     selected: model.wire == current,
                     onTap: () => Navigator.of(context).pop(model.wire),
                   ),
@@ -389,10 +391,10 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
               // The list leaves out what is no chat model by its name; a
               // chat model of tomorrow with such a word in it would be gone
               // from it with nothing to be done (DECISIONS 251).
-              ListTile(
+              OptionRow(
                 leading: const Icon(Icons.edit_outlined),
-                title: const Text('Een andere naam intikken'),
-                subtitle: const Text('Voor een model dat hier niet staat'),
+                title: 'Een andere naam intikken',
+                subtitle: 'Voor een model dat hier niet staat',
                 onTap: () => Navigator.of(context).pop(_ownModel),
               ),
             ],
@@ -454,19 +456,19 @@ class _CoachSettingsScreenState extends ConsumerState<CoachSettingsScreen> {
   /// from a list the app made up.
   Future<void> _pickLimit() async {
     final current = ref.read(coachDailyLimitProvider);
-    final answer = await promptForText(
-      context,
-      title: 'Daglimiet',
-      initialValue: '$current',
-      hintText: 'aantal vragen per dag',
-      confirmLabel: 'Bewaren',
-      problem: (value) => (int.tryParse(value.trim()) ?? 0) > 0
-          ? null
-          : 'Geef een getal groter dan nul',
+    final answer = await showKeypadSheet(
+      context: context,
+      kind: KeypadFieldKind.reps,
+      title: 'Vragen per dag',
+      initialValue: KeypadValue.fromNumber(current),
+      steps: const [1, 10],
+      replace: true,
     );
-    if (answer == null || !mounted) return;
+    // Without a number above zero it stays as it was.
+    final limit = answer?.intValue ?? 0;
+    if (limit < 1 || !mounted) return;
 
-    await _setLimit(int.parse(answer.trim()));
+    await _setLimit(limit);
   }
 
   Future<void> _setLimit(int value) => ref

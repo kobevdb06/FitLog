@@ -481,7 +481,8 @@ class _MealSection extends ConsumerWidget {
     final name = await promptForText(
       context,
       title: 'Bewaar als maaltijd',
-      hintText: 'Naam van de maaltijd',
+      label: 'Naam',
+      hintText: 'bijvoorbeeld Ontbijt met kwark',
     );
     if (name == null || name.trim().isEmpty || !context.mounted) return;
     await dao.saveMeal(name, from: (day: day, meal: meal));

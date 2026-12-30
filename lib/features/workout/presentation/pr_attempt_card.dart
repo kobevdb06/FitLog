@@ -525,6 +525,7 @@ Future<AttemptChoice?> askAttempt(
                   ? 'Niet gedaan'
                   : answer.label,
               subtitle: subtitle,
+              trailing: selected ? const Icon(Icons.check) : null,
               onTap: () => Navigator.of(context).pop((answer: answer)),
             ),
           ),

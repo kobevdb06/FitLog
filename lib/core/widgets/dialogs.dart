@@ -10,13 +10,15 @@ import '../formatting/formatters.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'ask_sheet.dart';
+import 'option_row.dart';
 import 'common.dart';
 import 'drop_line.dart';
 import 'photo_image.dart';
-import '../theme/app_motion.dart';
 import 'fields.dart';
 
+export 'option_row.dart';
 export 'fields.dart' show FieldError;
+export 'keypad_sheet.dart' show showDayTimePicker;
 
 /// Yes/no confirmation. Returns true only when the user actually confirms.
 Future<bool> confirm(
@@ -56,6 +58,8 @@ Future<bool> confirm(
 Future<String?> promptForText(
   BuildContext context, {
   required String title,
+  String? label,
+  String? note,
   String? initialValue,
   String? hintText,
   String confirmLabel = 'Opslaan',
@@ -65,11 +69,13 @@ Future<String?> promptForText(
   TextInputType? keyboardType,
   String? Function(String value)? problem,
 }) {
-  return showDialog<String>(
-    animationStyle: AppMotion.popup,
+  return showAppSheet<String>(
     context: context,
+    title: title,
+    large: true,
+    note: note == null ? null : Text(note),
     builder: (context) => _TextPrompt(
-      title: title,
+      label: label,
       initialValue: initialValue,
       hintText: hintText,
       confirmLabel: confirmLabel,
@@ -82,14 +88,14 @@ Future<String?> promptForText(
   );
 }
 
-/// The dialog owns its controller, because the dialog outlives the answer.
+/// The sheet owns its controller, because the sheet outlives the answer.
 ///
 /// Disposing it right after the await looked right and was not: the route is
-/// still fading out and rebuilds the field a few more times, each one reaching
+/// still sliding out and rebuilds the field a few more times, each one reaching
 /// into a controller that is already gone.
 class _TextPrompt extends StatefulWidget {
   const _TextPrompt({
-    required this.title,
+    required this.label,
     required this.initialValue,
     required this.hintText,
     required this.confirmLabel,
@@ -100,7 +106,7 @@ class _TextPrompt extends StatefulWidget {
     required this.problem,
   });
 
-  final String title;
+  final String? label;
   final String? initialValue;
   final String? hintText;
   final String confirmLabel;
@@ -141,31 +147,31 @@ class _TextPromptState extends State<_TextPrompt> {
 
   @override
   Widget build(BuildContext context) {
-    return RaisedFields(
-      child: AlertDialog(
-        title: Text(widget.title),
-        content: TextField(
-          controller: _controller,
-          autofocus: true,
-          maxLines: widget.maxLines,
-          maxLength: widget.maxLength,
-          textCapitalization: widget.capitalization,
-          keyboardType: widget.keyboardType,
-          decoration: InputDecoration(
-            hintText: widget.hintText,
-            error: _problem == null ? null : FieldError(_problem!),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            minLines: widget.maxLines,
+            maxLines: widget.maxLines,
+            maxLength: widget.maxLength,
+            textCapitalization: widget.capitalization,
+            keyboardType: widget.keyboardType,
+            decoration: InputDecoration(
+              labelText: widget.label,
+              hintText: widget.hintText,
+              error: _problem == null ? null : FieldError(_problem!),
+            ),
+            onChanged: (_) {
+              if (_problem != null) setState(() => _problem = null);
+            },
+            onSubmitted: widget.maxLines == 1 ? (_) => _done() : null,
           ),
-          onChanged: (_) {
-            if (_problem != null) setState(() => _problem = null);
-          },
-          onSubmitted: widget.maxLines == 1 ? (_) => _done() : null,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Annuleren'),
-          ),
-          FilledButton(onPressed: _done, child: Text(widget.confirmLabel)),
+          const SizedBox(height: AppSpacing.md),
+          AskButton(widget.confirmLabel, onPressed: _done),
         ],
       ),
     );
@@ -199,12 +205,12 @@ Future<(String, String)?> promptForPair(
   Future<(String, String)> Function()? onWrite,
   String writeLabel = 'Laat de coach schrijven',
 }) {
-  return showDialog<(String, String)>(
-    animationStyle: AppMotion.popup,
+  return showAppSheet<(String, String)>(
     context: context,
+    title: title,
+    large: true,
+    note: Text(note),
     builder: (context) => _PairPrompt(
-      title: title,
-      note: note,
       start: start,
       end: end,
       confirmLabel: confirmLabel,
@@ -217,8 +223,6 @@ Future<(String, String)?> promptForPair(
 
 class _PairPrompt extends StatefulWidget {
   const _PairPrompt({
-    required this.title,
-    required this.note,
     required this.start,
     required this.end,
     required this.confirmLabel,
@@ -227,8 +231,6 @@ class _PairPrompt extends StatefulWidget {
     required this.writeLabel,
   });
 
-  final String title;
-  final String note;
   final String start;
   final String end;
   final String confirmLabel;
@@ -283,74 +285,57 @@ class _PairPromptState extends State<_PairPrompt> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return RaisedFields(
-      child: AlertDialog(
-        title: Text(widget.title),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.note,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextField(
-                controller: _start,
-                maxLines: 3,
-                maxLength: widget.maxLength,
-                textCapitalization: TextCapitalization.none,
-                decoration: const InputDecoration(labelText: 'Startpositie'),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: _end,
-                maxLines: 3,
-                maxLength: widget.maxLength,
-                textCapitalization: TextCapitalization.none,
-                decoration: const InputDecoration(labelText: 'Eindpositie'),
-              ),
-              if (widget.onWrite != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: _writing ? null : _write,
-                    icon: _writing
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.auto_awesome, size: 18),
-                    label: Text(widget.writeLabel),
-                  ),
-                ),
-              ],
-              if (_error != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  _error!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              ],
-            ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _start,
+            maxLines: 3,
+            maxLength: widget.maxLength,
+            textCapitalization: TextCapitalization.none,
+            decoration: const InputDecoration(labelText: 'Startpositie'),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Annuleren'),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: _end,
+            maxLines: 3,
+            maxLength: widget.maxLength,
+            textCapitalization: TextCapitalization.none,
+            decoration: const InputDecoration(labelText: 'Eindpositie'),
           ),
-          FilledButton(
+          if (widget.onWrite != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _writing ? null : _write,
+                icon: _writing
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_awesome, size: 18),
+                label: Text(widget.writeLabel),
+              ),
+            ),
+          ],
+          if (_error case final error?) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              error,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          AskButton(
+            widget.confirmLabel,
             onPressed: () =>
                 Navigator.of(context).pop((_start.text, _end.text)),
-            child: Text(widget.confirmLabel),
           ),
         ],
       ),
@@ -536,6 +521,7 @@ Future<SetType?> pickSetType(
   return showAppSheet<SetType>(
     context: context,
     title: name,
+    large: true,
     builder: (context) {
       final accent = AppColors.accentOf(context);
       final danger = AppColors.dangerOf(context);
@@ -548,7 +534,7 @@ Future<SetType?> pickSetType(
             SetType.failure,
           ])
             if (!isDrop || type == SetType.normal)
-              ListTile(
+              OptionRow(
                 leading: SizedBox(
                   width: 28,
                   child: Text(
@@ -560,20 +546,20 @@ Future<SetType?> pickSetType(
                     ),
                   ),
                 ),
-                title: Text(type.label),
-                subtitle: Text(
-                  isDrop
-                      ? 'Los van de set erboven, met een eigen nummer'
-                      : setTypeDescription(type),
-                ),
+                title: type.label,
+                subtitle: isDrop
+                    ? 'Los van de set erboven, met een eigen nummer'
+                    : setTypeDescription(type),
                 selected: type == current,
-                trailing: type == current ? const Icon(Icons.check) : null,
                 onTap: () => Navigator.of(context).pop(type),
               ),
           if (onAddDrop != null || onDelete != null) const Divider(height: 1),
           // Nothing hangs from a warm-up.
           if (onAddDrop != null && !isDrop && current != SetType.warmup)
             ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+              ),
               leading: const SizedBox(
                 width: 28,
                 height: 24,
@@ -588,6 +574,9 @@ Future<SetType?> pickSetType(
             ),
           if (onDelete != null)
             ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+              ),
               leading: SizedBox(
                 width: 28,
                 child: Icon(Icons.delete_outline, color: danger),
@@ -612,14 +601,15 @@ Future<ExerciseCategory?> pickCategoryBase(BuildContext context) {
   return showAppSheet<ExerciseCategory>(
     context: context,
     title: 'Waarmee reken je mee?',
+    large: true,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final category in ExerciseCategory.values)
-          ListTile(
+          OptionRow(
             leading: Icon(exerciseCategoryIcon(category)),
-            title: Text(category.label),
-            subtitle: Text(exerciseCategoryDescription(category)),
+            title: category.label,
+            subtitle: exerciseCategoryDescription(category),
             onTap: () => Navigator.of(context).pop(category),
           ),
       ],
@@ -643,18 +633,14 @@ Future<MeasurementType?> pickMeasurementType(
   return showAppSheet<MeasurementType>(
     context: context,
     title: 'Wat wil je meten?',
+    large: true,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final type in MeasurementType.values)
-          ListTile(
-            title: Text(type.label),
-            trailing: Text(
-              unitLabel(type),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
+          OptionRow(
+            title: type.label,
+            value: unitLabel(type),
             selected: type == current,
             onTap: () => Navigator.of(context).pop(type),
           ),
@@ -686,12 +672,13 @@ Future<Sex?> pickSex(BuildContext context, {required Sex? current}) {
   return showAppSheet<Sex>(
     context: context,
     title: 'Geslacht',
+    large: true,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final sex in Sex.values)
-          ListTile(
-            title: Text(sex.label),
+          OptionRow(
+            title: sex.label,
             selected: sex == current,
             onTap: () => Navigator.of(context).pop(sex),
           ),
@@ -714,23 +701,24 @@ Future<({String? id})?> pickFolder(
   return showAppSheet<({String? id})>(
     context: context,
     title: 'In welke map?',
+    large: true,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ListTile(
+        OptionRow(
           leading: const Icon(Icons.folder_off_outlined),
-          title: const Text('Geen map'),
+          title: 'Geen map',
           selected: current == null,
           onTap: () => Navigator.of(context).pop((id: null)),
         ),
         for (final folder in folders)
-          ListTile(
+          OptionRow(
             leading: Icon(
               folder.isCoach
                   ? Icons.chat_bubble_outline
                   : Icons.folder_outlined,
             ),
-            title: Text(folder.name),
+            title: folder.name,
             selected: folder.id == current,
             onTap: () => Navigator.of(context).pop((id: folder.id)),
           ),
@@ -753,11 +741,12 @@ Future<String?> pickPhoto(
   return showAppSheet<String>(
     context: context,
     title: 'Welke foto?',
+    large: true,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final photo in photos)
-          ListTile(
+          OptionRow(
             leading: SizedBox(
               width: 40,
               height: 52,
@@ -771,12 +760,10 @@ Future<String?> pickPhoto(
                 ),
               ),
             ),
-            title: Text(
-              Formatters.date(
-                DateTime.fromMillisecondsSinceEpoch(photo.takenAt),
-              ),
+            title: Formatters.date(
+              DateTime.fromMillisecondsSinceEpoch(photo.takenAt),
             ),
-            subtitle: Text(PhotoPose.fromWire(photo.pose).label),
+            subtitle: PhotoPose.fromWire(photo.pose).label,
             selected: photo.id == current,
             onTap: () => Navigator.of(context).pop(photo.id),
           ),
@@ -790,12 +777,13 @@ Future<PhotoPose?> pickPose(BuildContext context, {PhotoPose? current}) {
   return showAppSheet<PhotoPose>(
     context: context,
     title: 'Welke pose?',
+    large: true,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final pose in PhotoPose.values)
-          ListTile(
-            title: Text(pose.label),
+          OptionRow(
+            title: pose.label,
             selected: pose == current,
             onTap: () => Navigator.of(context).pop(pose),
           ),
@@ -817,23 +805,22 @@ Future<({String? id})?> pickWorkoutForPhoto(
   return showAppSheet<({String? id})>(
     context: context,
     title: 'Bij welke workout hoort deze foto?',
+    large: true,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ListTile(
+        OptionRow(
           leading: const Icon(Icons.link_off_outlined),
-          title: const Text('Geen workout'),
+          title: 'Geen workout',
           selected: current == null,
           onTap: () => Navigator.of(context).pop((id: null)),
         ),
         for (final workout in workouts)
-          ListTile(
+          OptionRow(
             leading: const Icon(Icons.fitness_center_outlined),
-            title: Text(workout.name),
-            subtitle: Text(
-              Formatters.relativeDay(
-                DateTime.fromMillisecondsSinceEpoch(workout.startedAt),
-              ),
+            title: workout.name,
+            subtitle: Formatters.relativeDay(
+              DateTime.fromMillisecondsSinceEpoch(workout.startedAt),
             ),
             selected: workout.id == current,
             onTap: () => Navigator.of(context).pop((id: workout.id)),
@@ -919,11 +906,12 @@ Future<double?> pickRpe(BuildContext context, {required double? current}) {
   return showAppSheet<double>(
     context: context,
     title: 'Hoeveel had je er nog gekund?',
+    large: true,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final (value, reserve, note) in kRpeChoices)
-          ListTile(
+          OptionRow(
             leading: SizedBox(
               width: 34,
               child: Text(
@@ -935,19 +923,19 @@ Future<double?> pickRpe(BuildContext context, {required double? current}) {
                 ),
               ),
             ),
-            title: Text(reserve),
-            subtitle: Text(note),
+            title: reserve,
+            subtitle: note,
             selected: current == value,
             onTap: () => Navigator.of(context).pop(value),
           ),
         if (current != null) ...[
           const Divider(height: 1),
-          ListTile(
+          OptionRow(
             leading: const SizedBox(
               width: 34,
               child: Icon(Icons.backspace_outlined, size: 18),
             ),
-            title: const Text('Geen cijfer'),
+            title: 'Geen cijfer',
             onTap: () => Navigator.of(context).pop(kRpeCleared),
           ),
         ],
@@ -1131,23 +1119,3 @@ String setTypeDescription(SetType type) => switch (type) {
   SetType.drop => 'Direct verder met minder gewicht',
   SetType.failure => 'RPE staat dan op 10',
 };
-
-/// A time picker that is 24 hours throughout, like the rest of the app.
-///
-/// Flutter draws the dial from the language - Dutch, so 24 hours - but checks
-/// a typed hour against the phone's own clock setting. On a phone set to AM
-/// and PM that refused "23" while the dial showed 23. The app is Dutch-only,
-/// so the picker is told outright that it is 24 hours.
-Future<TimeOfDay?> showDayTimePicker({
-  required BuildContext context,
-  required TimeOfDay initialTime,
-  String? helpText,
-}) => showTimePicker(
-  context: context,
-  initialTime: initialTime,
-  helpText: helpText,
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-    child: child!,
-  ),
-);

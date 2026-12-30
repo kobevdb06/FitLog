@@ -10,6 +10,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/day_picker.dart';
 import '../../../core/widgets/fields.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
@@ -638,11 +639,12 @@ Future<void> showAddMeasurementSheet(
                 const SizedBox(height: AppSpacing.md),
                 InkWell(
                   onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: date,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime.now(),
+                    final picked = await showDayPicker(
+                      context,
+                      title: 'Wanneer mat je dit?',
+                      chosen: date,
+                      first: DateTime(2000),
+                      last: DateTime.now(),
                     );
                     if (picked != null) setState(() => date = picked);
                   },

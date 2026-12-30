@@ -901,3 +901,21 @@ De tekeningen staan in `docs/ontwerp/ronde22/` (186 tot 201, donker en licht) en
 De rand van een veld kwam er bij DECISIONS 305 en bleef bij de visuele update, omdat je in het licht niet zag waar een veld was.
 Nu heeft een veld het witte vlak en de schaduw van een kaart, en in een blad het verhoogde vlak. *Nieuw toestel* zag er al zo uit.
 Het zoekveld en de vakjes van een set veranderen niet.
+
+## Ronde 23
+
+*(30 december 2026: getekend, goedgekeurd en gebouwd, DECISIONS 398. Nog niet in een versie.)* De laatste stukken in de oude stijl, na een ronde langs alle schermen.
+
+De tekeningen staan in `docs/ontwerp/ronde23/` (202 tot 230, donker en licht) en op het canvas, pagina `ronde23`. Opnieuw tekenen:
+`docs/ontwerp/ronde23/teken23.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 202 tot 207 | Log voeding | Het moment is de titel; tabbladen in plaats van rijen knopjes; Snel, Nieuw product en Nieuwe maaltijd achter de plus; het potlood zit in *Hoeveel*; verwijderen is rood |
+| 208 tot 210 | Supplement | Voorbeelden op één rij tot er een naam staat; een moment is één regel met een eigen blad; dagen als ma di wo |
+| 211 tot 214 | Datum en uur | De kalender van de app; eerst het jaar bij een geboortedatum; een uur met het cijfertoetsenbord |
+| 215 tot 218 | Kiezen | Overal hetzelfde: een vlak over de rij en een vinkje rechts |
+| 219 tot 222 | Naam, notitie, getal | Van onderaan in plaats van een venster in het midden; getallen met het cijfertoetsenbord |
+| 223, 224 | Eigen keuzelijsten | Rijen met een plaatje; materiaal en categorie samen; één zin uitleg |
+| 225 tot 227 | Foutjes | Een lege week met icoon en uitleg; *Over FitLog* noemt de 3D-figuren |
+| 228 tot 230 | Grote letters | Log voeding, datum en rusttijd |

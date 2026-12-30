@@ -180,6 +180,7 @@ class _CoachDrawerState extends ConsumerState<_CoachDrawer> {
       final name = await promptForText(
         context,
         title: 'Map hernoemen',
+        label: 'Naam',
         initialValue: folder.name,
         maxLength: ChatDao.folderNameLength,
       );

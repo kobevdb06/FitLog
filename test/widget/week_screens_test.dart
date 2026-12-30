@@ -104,7 +104,11 @@ void main() {
 
       await tester.tap(find.byTooltip('Vorige week'));
       await tester.pumpAndSettle();
-      expect(find.text('Geen nachten in deze week.'), findsOneWidget);
+      expect(find.text('Geen nachten'), findsOneWidget);
+      expect(
+        find.textContaining('Vul een nacht in bij Herstel'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('met de fasen als balk, met wat elke kleur is', (tester) async {
@@ -160,6 +164,14 @@ void main() {
       await tester.tap(find.byTooltip('Vorige week'));
       await tester.pumpAndSettle();
       expect(find.text('Rapport van 26'), findsOneWidget);
+    });
+
+    testWidgets('een week zonder trainingen zegt wat je kan doen', (
+      tester,
+    ) async {
+      await pump(tester, HeartRateWeekScreen(now: now));
+      expect(find.text('Geen trainingen'), findsOneWidget);
+      expect(find.textContaining('Draag je horloge'), findsOneWidget);
     });
 
     testWidgets('de trainingen van deze week, met hun hartslag', (

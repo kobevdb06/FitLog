@@ -797,7 +797,7 @@ void main() {
       await showThread(tester);
 
       await tester.tap(find.text('Aanpassen'));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settle(tester);
       await tester.enterText(find.byType(TextField).last, 'Drie dagen');
       await tester.tap(find.text('Vraag het de coach'));
       await settle(tester);

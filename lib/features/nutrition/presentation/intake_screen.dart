@@ -7,6 +7,7 @@ import '../../../core/calc/nutrition_targets.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/day_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
@@ -346,11 +347,14 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
                   ', ${a.ageAt(now)} jaar',
         muted: a.birthDate == null,
         onTap: () async {
-          final picked = await showDatePicker(
-            context: context,
-            initialDate: a.birthDate ?? DateTime(now.year - 30),
-            firstDate: DateTime(now.year - 110),
-            lastDate: now,
+          final picked = await showDayPicker(
+            context,
+            title: 'Geboortedatum',
+            chosen: a.birthDate,
+            opensAt: DateTime(now.year - 30),
+            first: DateTime(now.year - 110),
+            last: now,
+            fromYear: true,
           );
           if (picked != null) setState(() => a.birthDate = picked);
         },
@@ -421,33 +425,18 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     bool Function(T value)? enabled,
     required ValueChanged<T> onChanged,
   }) {
-    final colours = Theme.of(context).colorScheme;
     return AppCard(
-      padding: EdgeInsets.zero,
-      child: RowList(
-        inset: AppSpacing.lg,
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Column(
         children: [
           for (final value in values)
-            Semantics(
-              inMutuallyExclusiveGroup: true,
-              checked: value == selected,
-              child: ListTile(
-                enabled: enabled?.call(value) ?? true,
-                title: Text(title(value)),
-                subtitle: switch (subtitle?.call(value)) {
-                  final text? => Text(text),
-                  null => null,
-                },
-                trailing: Icon(
-                  value == selected
-                      ? Icons.check_circle
-                      : Icons.circle_outlined,
-                  color: value == selected
-                      ? colours.primary
-                      : colours.onSurfaceVariant,
-                ),
-                onTap: () => onChanged(value),
-              ),
+            OptionRow(
+              title: title(value),
+              subtitle: subtitle?.call(value),
+              selected: value == selected,
+              onTap: enabled?.call(value) ?? true
+                  ? () => onChanged(value)
+                  : null,
             ),
         ],
       ),

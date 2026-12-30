@@ -7,8 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/calc/schedule.dart';
 import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/formatting/formatters.dart';
 import '../../../core/util/notification_service.dart';
+import '../../../core/widgets/day_picker.dart';
+import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -17,6 +21,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/widgets/messages.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
+import 'supplement_amount.dart';
 import 'supplement_providers.dart';
 import '../../../core/widgets/appear.dart';
 
@@ -162,7 +167,7 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: BarTitle(_isNew ? 'Nieuw supplement' : 'Bewerken'),
+        title: const BarTitle('Supplement'),
         titleSpacing: 0,
         actions: [
           if (!_isNew)
@@ -210,21 +215,31 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
               ),
               onChanged: (_) => setState(() => _nameError = null),
             ),
-            if (_isNew) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (final name in kSupplementSuggestions)
-                    if (name != _name.text.trim())
-                      ActionChip(
-                        label: Text(name),
-                        onPressed: () => setState(() => _name.text = name),
+            // Ideas for a name, until there is one.
+            Reveal(
+              child: _isNew && _name.text.trim().isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        clipBehavior: Clip.none,
+                        child: Row(
+                          spacing: AppSpacing.sm,
+                          children: [
+                            for (final name in kSupplementSuggestions)
+                              ActionChip(
+                                label: Text(name),
+                                onPressed: () => setState(() {
+                                  _name.text = name;
+                                  _nameError = null;
+                                }),
+                              ),
+                          ],
+                        ),
                       ),
-                ],
-              ),
-            ],
+                    )
+                  : null,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,42 +279,38 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
                 AppSpacing.sm,
               ),
             ),
-            MovingRows(
-              items: _moments,
-              idOf: (moment) => moment,
-              builder: (context, i, moment) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: _MomentCard(
-                  moment: moment,
-                  dose: parseSupplementNumber(_dose.text),
-                  unit: _unit,
-                  onChanged: () => setState(() {}),
-                  onRemove: _moments.length == 1
-                      ? null
-                      : () => setState(() => _moments.removeAt(i)),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    MovingRows(
+                      items: _moments,
+                      idOf: (moment) => moment,
+                      builder: (context, i, moment) => _momentRow(moment),
+                    ),
+                    LooseRow(
+                      leading: Icon(
+                        Icons.add,
+                        color: AppColors.accentOf(context),
+                      ),
+                      title: 'Moment toevoegen',
+                      titleStyle: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(color: AppColors.accentOf(context)),
+                      inset: kCardInset,
+                      onTap: _addMoment,
+                    ),
+                  ],
                 ),
               ),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _addMoment,
-                icon: const Icon(Icons.add),
-                label: const Text('Moment toevoegen'),
-              ),
-            ),
             const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (final food in WithFood.values)
-                  ChoiceChip(
-                    label: Text(food.label),
-                    selected: _withFood == food,
-                    onSelected: (_) => setState(() => _withFood = food),
-                  ),
-              ],
+            PickerField(
+              label: 'Met of zonder eten',
+              text: _withFood.label,
+              onTap: _pickFood,
             ),
             const SectionHeader(
               'Voorraad',
@@ -328,8 +339,7 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
             const SizedBox(height: AppSpacing.sm),
             Loose(
               child: Text(
-                'Gaat omlaag met elke dosis. Nog een week over? Dan krijg je '
-                'een melding.',
+                'Nog een week over? Dan krijg je een melding.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -371,18 +381,98 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
     );
   }
 
+  Widget _momentRow(_MomentDraft moment) {
+    final atHour = moment.kind == MomentKind.time;
+    final amount = moment.amount ?? parseSupplementNumber(_dose.text);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: Divider.createBorderSide(context)),
+      ),
+      child: LooseRow(
+        leading: Icon(
+          atHour ? Icons.schedule : Icons.bolt_outlined,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        title: atHour ? clockLabel(moment.minute) : 'Na je workout',
+        subtitle: !atHour
+            ? 'Op trainingsdagen'
+            : moment.weekdays.isEmpty
+            ? 'Kies minstens één dag'
+            : Formatters.capitalised(weekdaysLabel(moment.weekdays)),
+        inset: kCardInset,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              amount == null ? '' : _unit.amount(amount),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            const RowArrow(),
+          ],
+        ),
+        onTap: () => _editMoment(moment),
+      ),
+    );
+  }
+
+  Future<void> _editMoment(_MomentDraft moment) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final atHour = moment.kind == MomentKind.time;
+    final remove = await showAppSheet<bool>(
+      context: context,
+      title: atHour ? 'Moment' : 'Na je workout',
+      large: true,
+      note: Text(
+        atHour ? 'Je krijgt dan een melding.' : 'Op de dagen dat je traint.',
+      ),
+      builder: (context) => _MomentForm(
+        moment: moment,
+        dose: parseSupplementNumber(_dose.text),
+        unit: _unit,
+        canRemove: _moments.length > 1,
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      if (remove ?? false) _moments = [..._moments]..remove(moment);
+    });
+  }
+
+  Future<void> _pickFood() async {
+    final picked = await showAppSheet<WithFood>(
+      context: context,
+      title: 'Met of zonder eten',
+      large: true,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final food in WithFood.values)
+            OptionRow(
+              title: food.label,
+              selected: food == _withFood,
+              onTap: () => Navigator.of(context).pop(food),
+            ),
+        ],
+      ),
+    );
+    if (picked != null) setState(() => _withFood = picked);
+  }
+
   /// The same kind of sheet as every other choice in the app.
   Future<void> _pickUnit() async {
     final picked = await showAppSheet<SupplementUnit>(
       context: context,
       title: 'Eenheid',
+      large: true,
       builder: (context) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final unit in SupplementUnit.values)
-            ListTile(
-              title: Text(unit.many),
-              trailing: unit == _unit ? const Icon(Icons.check) : null,
+            OptionRow(
+              title: unit.many,
+              selected: unit == _unit,
               onTap: () => Navigator.of(context).pop(unit),
             ),
         ],
@@ -395,59 +485,49 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
     final kind = await showAppSheet<MomentKind>(
       context: context,
       title: 'Wanneer neem je het?',
+      large: true,
       builder: (context) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(
+          OptionRow(
             leading: const Icon(Icons.schedule),
-            title: const Text('Op een vast uur'),
+            title: 'Op een vast uur',
             onTap: () => Navigator.of(context).pop(MomentKind.time),
           ),
-          ListTile(
-            leading: const Icon(Icons.fitness_center),
-            title: const Text('Na je workout'),
-            subtitle: const Text('Alleen op de dagen dat je traint'),
+          OptionRow(
+            leading: const Icon(Icons.bolt_outlined),
+            title: 'Na je workout',
+            subtitle: 'Alleen op de dagen dat je traint',
             onTap: () => Navigator.of(context).pop(MomentKind.afterWorkout),
           ),
         ],
       ),
     );
-    if (kind == null) return;
-    setState(() {
-      final last = _moments.lastOrNull;
-      _moments.add(
-        _MomentDraft(
-          kind: kind,
-          minute: last == null ? 8 * 60 : (last.minute + 12 * 60) % (24 * 60),
-        ),
-      );
-    });
+    if (kind == null || !mounted) return;
+    final last = _moments.lastOrNull;
+    final moment = _MomentDraft(
+      kind: kind,
+      minute: last == null ? 8 * 60 : (last.minute + 12 * 60) % (24 * 60),
+    );
+    setState(() => _moments = [..._moments, moment]);
+    // The hour is a guess, so it is asked straight away.
+    if (kind == MomentKind.time) await _editMoment(moment);
   }
 
   Future<void> _pickLastDay() async {
     final today = trainingDay(DateTime.now());
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _lastDay == null
-          ? DateTime(today.year, today.month + 2, today.day)
-          : dayOf(_lastDay!),
-      firstDate: today,
-      lastDate: DateTime(today.year + 5),
-      helpText: 'Laatste dag',
+    var none = false;
+    final picked = await showDayPicker(
+      context,
+      title: 'Laatste dag',
+      chosen: _lastDay == null ? null : dayOf(_lastDay!),
+      opensAt: DateTime(today.year, today.month + 2, today.day),
+      first: today,
+      last: DateTime(today.year + 5, 12, 31),
+      none: _lastDay == null ? null : ('Geen einddatum', () => none = true),
     );
-    if (picked == null) {
-      if (_lastDay != null && mounted) {
-        final clear = await confirm(
-          context,
-          title: 'Geen einddatum?',
-          message: 'Dan neem je het tot je het zelf stopt.',
-          confirmLabel: 'Geen einddatum',
-        );
-        if (clear) setState(() => _lastDay = null);
-      }
-      return;
-    }
-    setState(() => _lastDay = dayKey(picked));
+    if (!mounted || (picked == null && !none)) return;
+    setState(() => _lastDay = picked == null ? null : dayKey(picked));
   }
 
   Future<void> _save() async {
@@ -561,122 +641,97 @@ class _SupplementEditScreenState extends ConsumerState<SupplementEditScreen> {
   }
 }
 
-/// One moment: its hour or "na je workout", its amount, and its days.
-class _MomentCard extends StatelessWidget {
-  const _MomentCard({
+/// One moment: its hour and its days, or "na je workout", and its amount.
+/// Gives back true when it has to go; what you change is changed at once.
+class _MomentForm extends StatefulWidget {
+  const _MomentForm({
     required this.moment,
     required this.dose,
     required this.unit,
-    required this.onChanged,
-    required this.onRemove,
+    required this.canRemove,
   });
 
   final _MomentDraft moment;
   final double? dose;
   final SupplementUnit unit;
-  final VoidCallback onChanged;
-  final VoidCallback? onRemove;
+  final bool canRemove;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final amount = moment.amount ?? dose;
-    const letters = ['M', 'D', 'W', 'D', 'V', 'Z', 'Z'];
-    const names = [
-      'maandag',
-      'dinsdag',
-      'woensdag',
-      'donderdag',
-      'vrijdag',
-      'zaterdag',
-      'zondag',
-    ];
-    final atHour = moment.kind == MomentKind.time;
+  State<_MomentForm> createState() => _MomentFormState();
+}
 
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.xs,
-        AppSpacing.xs,
-        AppSpacing.sm,
-      ),
+class _MomentFormState extends State<_MomentForm> {
+  @override
+  Widget build(BuildContext context) {
+    final moment = widget.moment;
+    final atHour = moment.kind == MomentKind.time;
+    final amount = moment.amount ?? widget.dose;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            spacing: AppSpacing.sm,
             children: [
-              Icon(
-                atHour ? Icons.schedule : Icons.fitness_center,
-                size: 20,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: atHour
-                    ? TextButton(
-                        style: TextButton.styleFrom(
-                          alignment: Alignment.centerLeft,
-                          padding: EdgeInsets.zero,
-                        ),
-                        onPressed: () => _pickTime(context),
-                        child: Text(
-                          clockLabel(moment.minute),
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      )
-                    : Text('Na je workout', style: theme.textTheme.titleMedium),
-              ),
-              TextButton(
-                onPressed: () => _pickAmount(context),
-                child: Text(amount == null ? 'Hoeveel?' : unit.amount(amount)),
-              ),
-              if (onRemove != null)
-                IconButton(
-                  tooltip: 'Moment weghalen',
-                  icon: const Icon(Icons.close),
-                  onPressed: onRemove,
+              if (atHour)
+                Expanded(
+                  child: PickerField(
+                    label: 'Uur',
+                    text: clockLabel(moment.minute),
+                    onTap: _pickTime,
+                  ),
                 ),
+              Expanded(
+                child: PickerField(
+                  label: 'Hoeveel',
+                  text: amount == null ? 'Kies' : widget.unit.amount(amount),
+                  muted: amount == null,
+                  onTap: _pickAmount,
+                ),
+              ),
             ],
           ),
-          Reveal(
-            child: atHour
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      for (
-                        var day = DateTime.monday;
-                        day <= DateTime.sunday;
-                        day++
-                      )
-                        Flexible(
-                          child: Semantics(
-                            label: names[day - 1],
-                            selected: moment.weekdays.has(day),
-                            button: true,
-                            child: ExcludeSemantics(
-                              child: ChoiceChip(
-                                label: Text(letters[day - 1]),
-                                showCheckmark: false,
-                                visualDensity: VisualDensity.compact,
-                                selected: moment.weekdays.has(day),
-                                onSelected: (_) {
-                                  moment.weekdays = moment.weekdays.toggle(day);
-                                  onChanged();
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  )
-                : null,
+          if (atHour) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: Text(
+                'Welke dagen?',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            WeekdayChips(
+              isOn: moment.weekdays.has,
+              onToggle: (day) =>
+                  setState(() => moment.weekdays = moment.weekdays.toggle(day)),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+          AskButton(
+            'Klaar',
+            // An hour without a day would never come.
+            onPressed: atHour && moment.weekdays.isEmpty
+                ? null
+                : () => Navigator.of(context).pop(false),
           ),
+          if (widget.canRemove)
+            AskButton(
+              'Moment verwijderen',
+              weight: AskWeight.plainDanger,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
         ],
       ),
     );
   }
 
-  Future<void> _pickTime(BuildContext context) async {
+  Future<void> _pickTime() async {
+    final moment = widget.moment;
     final picked = await showDayTimePicker(
       context: context,
       initialTime: TimeOfDay(
@@ -685,24 +740,18 @@ class _MomentCard extends StatelessWidget {
       ),
       helpText: 'Om hoe laat?',
     );
-    if (picked == null) return;
-    moment.minute = picked.hour * 60 + picked.minute;
-    onChanged();
+    if (picked == null || !mounted) return;
+    setState(() => moment.minute = picked.hour * 60 + picked.minute);
   }
 
-  Future<void> _pickAmount(BuildContext context) async {
-    final text = await promptForText(
+  Future<void> _pickAmount() async {
+    final value = await askSupplementAmount(
       context,
-      title: 'Hoeveel op dit moment? (${unit.many})',
-      initialValue: moment.amount == null && dose == null
-          ? null
-          : formatSupplementNumber(moment.amount ?? dose!),
-      confirmLabel: 'Klaar',
+      title: 'Hoeveel op dit moment?',
+      unit: widget.unit,
+      current: widget.moment.amount ?? widget.dose,
     );
-    if (text == null) return;
-    final value = parseSupplementNumber(text);
-    if (value == null) return;
-    moment.amount = value == dose ? null : value;
-    onChanged();
+    if (value == null || !mounted) return;
+    setState(() => widget.moment.amount = value == widget.dose ? null : value);
   }
 }

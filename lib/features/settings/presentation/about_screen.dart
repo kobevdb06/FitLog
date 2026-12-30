@@ -108,10 +108,9 @@ class AboutScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Ook de illustraties komen uit die dataset: per oefening de start- '
-            'en eindpositie, hier verkleind en samengevoegd tot een animatie '
-            'van twee beelden. Ze zitten in de app zelf, dus er wordt niets '
-            'opgehaald terwijl je traint.',
+            'De figuren die de oefeningen voordoen, zijn voor FitLog gemaakt '
+            'met MakeHuman en Blender. Ze zitten in de app zelf, dus er wordt '
+            'niets opgehaald terwijl je traint.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.xl),

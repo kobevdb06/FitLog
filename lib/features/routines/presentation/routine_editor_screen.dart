@@ -378,6 +378,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
     final note = await promptForText(
       context,
       title: 'Notitie',
+      label: 'Notitie',
       initialValue: draft.notes,
       maxLines: 3,
     );
@@ -668,6 +669,7 @@ class _HeaderState extends State<_Header> {
     final note = await promptForText(
       context,
       title: 'Notitie',
+      label: 'Notitie',
       initialValue: widget.notesController.text,
       maxLines: 4,
     );

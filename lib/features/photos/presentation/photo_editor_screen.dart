@@ -13,6 +13,7 @@ import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/day_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
@@ -140,11 +141,12 @@ class _PhotoEditorScreenState extends ConsumerState<PhotoEditorScreen> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _takenAt,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+    final picked = await showDayPicker(
+      context,
+      title: 'Wanneer nam je de foto?',
+      chosen: _takenAt,
+      first: DateTime(2000),
+      last: DateTime.now(),
     );
     if (picked == null) return;
     // Keep the time of day: it is what orders two photos taken the same

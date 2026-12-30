@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Houd je supplementen bij'), findsOneWidget);
     await tester.tap(find.text('Supplement toevoegen'));
     await tester.pumpAndSettle();
-    expect(find.text('Nieuw supplement'), findsOneWidget);
+    expect(find.text('Supplement'), findsOneWidget);
   });
 
   testWidgets('adding one: a name, a dose, and every day at eight', (
@@ -145,6 +145,9 @@ void main() {
     await pump(tester, at: Routes.supplementNew);
 
     await tester.tap(find.widgetWithText(ActionChip, 'Creatine'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActionChip), findsNothing, reason: 'it has a name');
+    expect(find.text('Elke dag'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'Dosis'), '5');
     await tester.pumpAndSettle();
     expect(find.text('08:00'), findsOneWidget);
@@ -161,6 +164,73 @@ void main() {
     expect(moment.weekdays, 0x7F);
     // On to the new one's own page.
     expect(find.text('5 g, elke dag om 08:00'), findsOneWidget);
+  });
+
+  testWidgets('a moment has a sheet of its own', (tester) async {
+    await pump(tester, at: Routes.supplementNew);
+    await tester.enterText(find.widgetWithText(TextField, 'Naam'), 'Zink');
+    await tester.enterText(find.widgetWithText(TextField, 'Dosis'), '1');
+    await tester.pumpAndSettle();
+
+    // The only one stays.
+    await tester.tap(find.text('08:00'));
+    await tester.pumpAndSettle();
+    expect(find.text('Moment verwijderen'), findsNothing);
+    await tester.tap(find.text('Klaar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Moment toevoegen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Op een vast uur'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welke dagen?'), findsOneWidget);
+    await tester.tap(find.text('Uur'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await typeOnPad(tester, '2130');
+    await tester.tap(find.text('Hoeveel'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await typeOnPad(tester, '2');
+    await tester.tap(find.text('za'));
+    await tester.tap(find.text('zo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Klaar'));
+    await tester.pumpAndSettle();
+    expect(find.text('21:30'), findsOneWidget);
+    expect(find.text('Ma, di, wo, do, vr'), findsOneWidget);
+
+    await tester.tap(find.text('Moment toevoegen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Na je workout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Op trainingsdagen'), findsOneWidget);
+    await tester.tap(find.text('08:00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Moment verwijderen'));
+    await tester.pumpAndSettle();
+    expect(find.text('08:00'), findsNothing);
+
+    await tester.tap(find.text('Opslaan'));
+    await tester.pumpAndSettle();
+    final moments = await db.supplementsDao.moments();
+    expect(moments, hasLength(2));
+    final late = moments.firstWhere((m) => m.kind == 'time');
+    expect(late.minuteOfDay, 21 * 60 + 30);
+    expect(late.amount, 2);
+    expect(late.weekdays, 0x1F);
+    expect(moments.firstWhere((m) => m.kind != 'time').amount, 1);
+  });
+
+  testWidgets('Bijgekocht takes the new stock on the pad', (tester) async {
+    final id = await creatine();
+    await pump(tester, at: Routes.supplementDetail(id));
+    await tester.ensureVisible(find.text('Bijgekocht'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bijgekocht'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hoeveel heb je nu?'), findsOneWidget);
+    await typeOnPad(tester, '300');
+    final row = (await db.supplementsDao.supplements()).single;
+    expect(row.stock, 300);
   });
 
   testWidgets('without a name or a dose it says what is missing', (

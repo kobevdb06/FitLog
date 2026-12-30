@@ -399,6 +399,7 @@ class _Summary extends ConsumerWidget {
     final name = await promptForText(
       context,
       title: 'Opslaan als routine',
+      label: 'Naam',
       initialValue: workout.workout.name,
     );
     if (name == null || name.trim().isEmpty) return;

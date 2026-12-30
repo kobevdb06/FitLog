@@ -8924,3 +8924,30 @@ hetzelfde vroegen.
 - **Een menu met een keuze heeft een vinkje** bij wat gekozen is.
 - **Beste en keer gedaan staan naast elkaar** onder de grafiek. Onder elkaar lag
   de knop *PR-poging* over het tweede getal.
+
+## 398. Vragen komen van onderaan, in de stijl van de app
+
+De laatste stukken in de oude stijl: *Log voeding*, het formulier van een
+supplement, *Eigen keuzelijsten*, en alle vensters in het midden die een datum,
+een uur, een naam of een getal vroegen.
+
+- **Kiezen ziet er overal hetzelfde uit** (`OptionRow` in
+  `lib/core/widgets/option_row.dart`): een vlak over de rij en een vinkje
+  rechts. Geen rondjes meer. Dagen zijn wit als ze aanstaan.
+- **Een dag kies je in de kalender van de app** (`showDayPicker`). Eén tik op een
+  dag is genoeg, er is geen *OK*. Een tik op de maand toont de jaren, dan de
+  maanden. Bij een geboortedatum begint het bij het jaar.
+- **Een uur en een getal typ je op het cijfertoetsenbord** dat er al was voor de
+  sets (`showDayTimePicker`, `showKeypadSheet`). Het uur is altijd 24 uur, ook op
+  een gsm met AM en PM.
+- **In *Log voeding* is het moment de titel.** *Snel toevoegen*, *Nieuw product*
+  en *Nieuwe maaltijd* zitten achter de plus. Het potlood van een product staat
+  in het blad waar je de hoeveelheid typt, niet meer in elke rij.
+- **Geen potlood bij iets dat al gelogd is.** Een product aanpassen verandert
+  niet wat er al in je dag staat; een potlood daar zou dat wel beloven.
+- **Een supplement toont zijn momenten als rijen.** Een moment heeft een eigen
+  blad met uur, hoeveelheid en dagen. De voorbeelden bovenaan verdwijnen zodra er
+  een naam staat.
+- **Eigen materiaal en eigen soort staan in één lijst**, zoals bij het maken van
+  een oefening (397).
+- **Een lege week bij slaap en hartslag** zegt nu wat je kunt doen.

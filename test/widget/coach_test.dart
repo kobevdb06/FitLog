@@ -1418,15 +1418,13 @@ void main() {
       await tester.tap(find.text('Ander aantal'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), '40');
-      await tester.tap(find.widgetWithText(FilledButton, 'Bewaren'));
-      await tester.pumpAndSettle();
+      await typeOnPad(tester, '40');
 
       expect((await db.settingsDao.getSettings()).coachDailyLimit, 40);
       expect(find.text('0 van 40'), findsOneWidget);
     });
 
-    testWidgets('en onzin als limiet wordt niet bewaard', (tester) async {
+    testWidgets('en nul als limiet wordt niet bewaard', (tester) async {
       await db.settingsDao.setApiKey('AQ.Ab8RNiZhX2Mkg');
       await pump(tester, const CoachSettingsScreen());
 
@@ -1434,12 +1432,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ander aantal'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'nul komma nul');
-      await tester.tap(find.widgetWithText(FilledButton, 'Bewaren'));
-      await tester.pumpAndSettle();
+      await typeOnPad(tester, '0');
 
       expect((await db.settingsDao.getSettings()).coachDailyLimit, isNull);
-      expect(find.text('Geef een getal groter dan nul'), findsOneWidget);
     });
   });
 
@@ -2814,7 +2809,7 @@ void main() {
 
       await tester.tap(find.text('Melden'));
       await tester.pumpAndSettle();
-      expect(find.text('Dit antwoord melden'), findsOneWidget);
+      expect(find.text('Wat is er mis?'), findsOneWidget);
       expect(find.textContaining(kReportAddress), findsOneWidget);
 
       final compose = find.widgetWithText(FilledButton, 'E-mail opstellen');
@@ -2835,7 +2830,7 @@ void main() {
       expect(body, contains('Toelichting: Mijn knie.'));
       expect(body, contains('Mag ik squatten met pijn in mijn knie?'));
       expect(body, contains('Train gewoon door de pijn heen.'));
-      expect(find.text('Dit antwoord melden'), findsNothing);
+      expect(find.text('Wat is er mis?'), findsNothing);
     });
 
     testWidgets('zonder mail-app staat het op het klembord, en zegt hij dat', (

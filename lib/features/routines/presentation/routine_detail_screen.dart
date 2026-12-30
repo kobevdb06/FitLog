@@ -338,6 +338,7 @@ class RoutineDetailScreen extends ConsumerWidget {
       final name = await promptForText(
         context,
         title: 'Eerste map maken',
+        label: 'Naam',
         hintText: 'bijvoorbeeld Push Pull Legs',
       );
       if (name == null || name.trim().isEmpty) return;
@@ -349,25 +350,30 @@ class RoutineDetailScreen extends ConsumerWidget {
 
     final choice = await showAppSheet<_FolderChoice>(
       context: context,
-      title: 'Verplaatsen naar map',
+      title: 'In welke map?',
+      large: true,
+      note: const Text('Zo staan je routines bij elkaar.'),
       builder: (sheetContext) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(
+          OptionRow(
             leading: const Icon(Icons.folder_off_outlined),
-            title: const Text('Geen map'),
+            title: 'Geen map',
             selected: current == null,
             onTap: () =>
                 Navigator.of(sheetContext).pop(const _FolderChoice(null)),
           ),
           for (final folder in folders)
-            ListTile(
+            OptionRow(
               leading: Icon(
                 folder.isCoach
                     ? Icons.chat_bubble_outline
                     : Icons.folder_outlined,
               ),
-              title: Text(folder.name),
+              title: folder.name,
+              subtitle: folder.isCoach
+                  ? 'De coach mag routines hier aanpassen'
+                  : null,
               selected: current == folder.id,
               onTap: () =>
                   Navigator.of(sheetContext).pop(_FolderChoice(folder.id)),
@@ -375,18 +381,17 @@ class RoutineDetailScreen extends ConsumerWidget {
           // The coach's folder before there is one: it is made when the
           // first routine goes in.
           if (coach && !hasCoachFolder)
-            ListTile(
+            OptionRow(
               leading: const Icon(Icons.chat_bubble_outline),
-              title: const Text('Coach'),
-              subtitle: const Text('De coach mag routines hier aanpassen'),
+              title: 'Coach',
+              subtitle: 'De coach mag routines hier aanpassen',
               onTap: () =>
                   Navigator.of(sheetContext)
                       .pop(const _FolderChoice(null, coach: true)),
             ),
-          const Divider(height: 1),
-          ListTile(
+          OptionRow(
             leading: const Icon(Icons.create_new_folder_outlined),
-            title: const Text('Nieuwe map...'),
+            title: 'Nieuwe map',
             onTap: () =>
                 Navigator.of(sheetContext)
                     .pop(const _FolderChoice(null, createNew: true)),
@@ -411,6 +416,7 @@ class RoutineDetailScreen extends ConsumerWidget {
       final name = await promptForText(
         context,
         title: 'Nieuwe map',
+        label: 'Naam',
         hintText: 'bijvoorbeeld Push Pull Legs',
       );
       if (name == null || name.trim().isEmpty) return;

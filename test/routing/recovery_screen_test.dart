@@ -617,15 +617,8 @@ void main() {
       await tester.tap(find.text('In slaap gevallen'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.keyboard_outlined));
-      await tester.pumpAndSettle();
-      final fields = find.byType(TextField);
-      await tester.enterText(fields.at(0), '23');
-      await tester.enterText(fields.at(1), '15');
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
+      await typeOnPad(tester, '2315');
 
-      expect(find.text('Geef een geldige tijd op'), findsNothing);
       expect(find.textContaining('23:15'), findsWidgets);
     });
 

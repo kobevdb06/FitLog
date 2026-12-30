@@ -11,13 +11,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/enums.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/formatting/formatters.dart';
+import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/kit_figure.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
-import '../../../core/widgets/settings_list.dart';
+import '../../exercises/presentation/exercise_pickers.dart';
 import '../../exercises/presentation/exercise_providers.dart';
-import '../../../core/widgets/appear.dart';
 
 class CatalogueSettingsScreen extends ConsumerWidget {
   const CatalogueSettingsScreen({super.key});
@@ -28,204 +31,70 @@ class CatalogueSettingsScreen extends ConsumerWidget {
     final equipment = ref.watch(customEquipmentProvider).value ?? const [];
     final categories = ref.watch(customCategoriesProvider).value ?? const [];
 
+    final muted = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    Widget words(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.md,
+        AppSpacing.xl,
+        0,
+      ),
+      child: Text(text, style: muted),
+    );
+
     return Scaffold(
       appBar: AppBar(title: const Text('Eigen keuzelijsten')),
-      body: SettingsList(
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.md,
-              0,
-            ),
-            child: InfoBanner(
-              icon: Icons.info_outline,
-              message:
-                  'Wat je hier toevoegt kan je kiezen bij een eigen oefening. '
-                  'Een spiergroep krijgt een eigen kleur, maar staat niet op '
-                  'het lichaamsmodel en rekent met de standaard hersteltijd '
-                  'van 48 uur.',
-            ),
+          words(
+            'Mist er iets als je zelf een oefening maakt? Voeg het hier toe, '
+            'dan staat het tussen de tegels.',
           ),
-          const SectionHeader('Spiergroepen'),
-          SettingsPart(
-            children: muscles.isEmpty
-                ? [_Leeg('Nog geen eigen spiergroepen.')]
-                : null,
+          const SectionHeader('Spieren'),
+          _Own(
+            rows: [
+              for (final muscle in muscles)
+                _OwnRow(
+                  key: ValueKey(muscle.name),
+                  name: muscle.name,
+                  more: 'Hersteltijd 48 uur',
+                  onRemove: () => _removeMuscle(context, ref, muscle.name),
+                ),
+            ],
+            add: 'Nieuwe spier',
+            onAdd: () => addOwnMuscle(context, ref),
           ),
-          SettingsPart(
-            children: muscles.isEmpty
-                ? null
-                : [
-                    MovingRows(
-                      items: muscles,
-                      idOf: (muscle) => muscle.name,
-                      builder: (context, index, muscle) => LinedRow(
-                        index: index,
-                        child: ListTile(
-                          leading: MuscleAvatar(muscle: muscle.name, size: 32),
-                          title: Text(muscle.name),
-                          trailing: IconButton(
-                            tooltip: 'Verwijderen',
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () =>
-                                _removeMuscle(context, ref, muscle.name),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+          const SectionHeader('Materiaal en soort'),
+          _Own(
+            rows: [
+              for (final kit in equipment)
+                _OwnRow(
+                  key: ValueKey('materiaal ${kit.name}'),
+                  name: kit.name,
+                  kit: kit.name,
+                  onRemove: () => _removeEquipment(context, ref, kit.name),
+                ),
+              for (final kind in categories)
+                _OwnRow(
+                  key: ValueKey('soort ${kind.name}'),
+                  name: kind.name,
+                  more: ExerciseCategory.fromWire(kind.base).label,
+                  kit: kind.base,
+                  onRemove: () => _removeCategory(context, ref, kind.name),
+                ),
+            ],
+            add: 'Nieuw materiaal of soort',
+            onAdd: () => addOwnKind(context, ref),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: OutlinedButton.icon(
-              onPressed: () => _addMuscle(context, ref),
-              icon: const Icon(Icons.add),
-              label: const Text('Spiergroep toevoegen'),
-            ),
-          ),
-          const SectionHeader('Materiaal'),
-          SettingsPart(
-            children: equipment.isEmpty
-                ? [_Leeg('Nog geen eigen materiaal.')]
-                : null,
-          ),
-          SettingsPart(
-            children: equipment.isEmpty
-                ? null
-                : [
-                    MovingRows(
-                      items: equipment,
-                      idOf: (kit) => kit.name,
-                      builder: (context, index, kit) => LinedRow(
-                        index: index,
-                        child: ListTile(
-                          leading: const Icon(Icons.fitness_center_outlined),
-                          title: Text(kit.name),
-                          trailing: IconButton(
-                            tooltip: 'Verwijderen',
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () =>
-                                _removeEquipment(context, ref, kit.name),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: OutlinedButton.icon(
-              onPressed: () => _addEquipment(context, ref),
-              icon: const Icon(Icons.add),
-              label: const Text('Materiaal toevoegen'),
-            ),
-          ),
-          const SectionHeader('Categorieën'),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              0,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-            child: InfoBanner(
-              icon: Icons.straighten,
-              message:
-                  'Een categorie bepaalt wat een set van je vraagt: gewicht, '
-                  'herhalingen, tijd of afstand. Een eigen categorie kiest '
-                  'daarvoor een van de acht ingebouwde, en krijgt jouw naam.',
-            ),
-          ),
-          SettingsPart(
-            children: categories.isEmpty
-                ? [_Leeg('Nog geen eigen categorieën.')]
-                : null,
-          ),
-          SettingsPart(
-            children: categories.isEmpty
-                ? null
-                : [
-                    MovingRows(
-                      items: categories,
-                      idOf: (category) => category.name,
-                      builder: (context, index, category) => LinedRow(
-                        index: index,
-                        child: ListTile(
-                          leading: Icon(
-                            exerciseCategoryIcon(
-                              ExerciseCategory.fromWire(category.base),
-                            ),
-                          ),
-                          title: Text(category.name),
-                          subtitle: Text(
-                            'Rekent als: '
-                            '${ExerciseCategory.fromWire(category.base).label.toLowerCase()}',
-                          ),
-                          trailing: IconButton(
-                            tooltip: 'Verwijderen',
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () =>
-                                _removeCategory(context, ref, category.name),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: OutlinedButton.icon(
-              onPressed: () => _addCategory(context, ref),
-              icon: const Icon(Icons.add),
-              label: const Text('Categorie toevoegen'),
-            ),
+          words(
+            'Een eigen spier staat niet op het lichaam. Bij materiaal kies je '
+            'wat je per set invult.',
           ),
         ],
       ),
     );
-  }
-
-  Future<void> _addMuscle(BuildContext context, WidgetRef ref) async {
-    final name = await promptForText(
-      context,
-      title: 'Spiergroep toevoegen',
-      hintText: 'bijvoorbeeld serratus',
-    );
-    if (name == null || name.trim().isEmpty) return;
-    await ref.read(databaseProvider).exercisesDao.addCustomMuscle(name);
-  }
-
-  Future<void> _addEquipment(BuildContext context, WidgetRef ref) async {
-    final name = await promptForText(
-      context,
-      title: 'Materiaal toevoegen',
-      hintText: 'bijvoorbeeld ringen',
-    );
-    if (name == null || name.trim().isEmpty) return;
-    await ref.read(databaseProvider).exercisesDao.addCustomEquipment(name);
-  }
-
-  /// Two questions, because a category is two things: what you call it, and
-  /// what it counts as. The second one decides which columns a set of that
-  /// exercise has, so it cannot be guessed.
-  Future<void> _addCategory(BuildContext context, WidgetRef ref) async {
-    final name = await promptForText(
-      context,
-      title: 'Categorie toevoegen',
-      hintText: 'bijvoorbeeld slee',
-    );
-    final trimmed = name?.trim();
-    if (trimmed == null || trimmed.isEmpty || !context.mounted) return;
-
-    final base = await pickCategoryBase(context);
-    if (base == null) return;
-
-    await ref
-        .read(databaseProvider)
-        .exercisesDao
-        .addCustomCategory(trimmed, base.wire);
   }
 
   Future<void> _removeCategory(
@@ -318,6 +187,119 @@ class CatalogueSettingsScreen extends ConsumerWidget {
   }
 }
 
-class _Leeg extends SettingsNote {
-  _Leeg(super.message);
+/// What you added yourself, in one card with the way to add one more.
+class _Own extends StatelessWidget {
+  const _Own({required this.rows, required this.add, required this.onAdd});
+
+  final List<_OwnRow> rows;
+  final String add;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) => CardRows(
+    children: [
+      ...rows,
+      LooseRow(
+        leading: Icon(Icons.add, color: AppColors.accentOf(context)),
+        title: add,
+        titleStyle: Theme.of(context).textTheme.labelLarge
+            ?.copyWith(color: AppColors.accentOf(context)),
+        inset: kCardInset,
+        onTap: onAdd,
+      ),
+    ],
+  );
+}
+
+class _OwnRow extends StatelessWidget {
+  const _OwnRow({
+    super.key,
+    required this.name,
+    this.more,
+    this.kit,
+    required this.onRemove,
+  });
+
+  final String name;
+  final String? more;
+
+  /// What its picture is of; null for a muscle, which has letters.
+  final String? kit;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ground = theme.colorScheme.surfaceContainerHighest;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.xs,
+        AppSpacing.md,
+      ),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Container(
+              width: 68,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: ground,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              child: kit == null
+                  ? Text(
+                      Formatters.capitalised(
+                        name.characters.take(2).toString(),
+                      ),
+                      textScaler: TextScaler.noScaling,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 18,
+                        color: AppColors.accentOf(context),
+                      ),
+                    )
+                  : KitFigure.knows(kit)
+                  ? SizedBox(
+                      width: 60,
+                      child: FittedBox(child: KitFigure(kit!, ground: ground)),
+                    )
+                  : Icon(
+                      Icons.fitness_center_outlined,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  Formatters.capitalised(name),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (more case final more?)
+                  Text(
+                    more,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: '$name verwijderen',
+            icon: const Icon(Icons.delete_outline),
+            color: theme.colorScheme.onSurfaceVariant,
+            onPressed: onRemove,
+          ),
+        ],
+      ),
+    );
+  }
 }

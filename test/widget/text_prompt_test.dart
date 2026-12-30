@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
 
-/// The little dialog that asks for one line of text.
+/// The sheet that asks for one line of text.
 ///
 /// It is behind every "toevoegen" in the app: a muscle group, a piece of kit,
 /// a category, a folder.
@@ -67,12 +67,14 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('cancelling gives back nothing', (tester) async {
+  testWidgets('put away gives back nothing', (tester) async {
     await ask(tester);
 
     await tester.enterText(find.byType(TextField), 'Slee');
-    await tester.tap(find.widgetWithText(TextButton, 'Annuleren'));
+    await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsNothing);
 
     expect(tester.takeException(), isNull);
   });

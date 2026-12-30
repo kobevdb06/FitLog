@@ -47,10 +47,14 @@ class PeriodHeader extends StatelessWidget {
     required this.next,
     required this.onPrevious,
     required this.onNext,
+    this.onTitle,
   });
 
   final String title;
   final String? subtitle;
+
+  /// What a tap on the title does, such as going to a year far away.
+  final VoidCallback? onTitle;
 
   /// What the arrows say to who does not see them.
   final String previous;
@@ -75,10 +79,34 @@ class PeriodHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    Formatters.capitalised(title),
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  if (onTitle == null)
+                    Text(
+                      Formatters.capitalised(title),
+                      style: theme.textTheme.titleMedium,
+                    )
+                  else
+                    InkWell(
+                      onTap: onTitle,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: AppSpacing.minTouch,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                Formatters.capitalised(title),
+                                style: theme.textTheme.titleMedium,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            const Icon(Icons.expand_more, size: 20),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (subtitle case final subtitle?)
                     Text(
                       subtitle,

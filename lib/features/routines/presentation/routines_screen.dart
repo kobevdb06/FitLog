@@ -320,6 +320,7 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
     final name = await promptForText(
       context,
       title: 'Nieuwe map',
+      label: 'Naam',
       hintText: 'bijvoorbeeld Push Pull Legs',
     );
     if (name == null || name.trim().isEmpty) return;
@@ -709,6 +710,7 @@ class _FolderSection extends ConsumerWidget {
               final name = await promptForText(
                 context,
                 title: 'Map hernoemen',
+                label: 'Naam',
                 initialValue: folder.name,
               );
               if (name != null && name.trim().isNotEmpty) {

@@ -45,12 +45,39 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('categories have a section of their own', (tester) async {
+  testWidgets('empty, it says what it is for and what you can add', (
+    tester,
+  ) async {
     await pumpScreen(tester);
 
-    expect(find.text('Categorieën'), findsOneWidget);
-    expect(find.text('Nog geen eigen categorieën.'), findsOneWidget);
-    expect(find.text('Categorie toevoegen'), findsWidgets);
+    expect(
+      find.textContaining('dan staat het tussen de tegels'),
+      findsOneWidget,
+    );
+    expect(find.text('Spieren'), findsOneWidget);
+    expect(find.text('Materiaal en soort'), findsOneWidget);
+    expect(find.text('Nieuwe spier'), findsOneWidget);
+    expect(find.text('Nieuw materiaal of soort'), findsOneWidget);
+  });
+
+  testWidgets('a muscle, kit and a kind of your own each have a row', (
+    tester,
+  ) async {
+    await db.exercisesDao.addCustomMuscle('tibialis');
+    await db.exercisesDao.addCustomEquipment('ringen');
+    await db.exercisesDao.addCustomCategory('Slee', 'duration');
+    await pumpScreen(tester);
+
+    expect(find.text('Tibialis'), findsOneWidget);
+    expect(find.text('Hersteltijd 48 uur'), findsOneWidget);
+    expect(find.text('Ringen'), findsOneWidget);
+    expect(find.text('Slee'), findsOneWidget);
+    expect(find.text('Op tijd'), findsOneWidget);
+    await tester.tap(find.byTooltip('tibialis verwijderen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Verwijderen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tibialis'), findsNothing);
   });
 
   testWidgets('adding one asks for a name and for what it counts as', (
@@ -58,9 +85,7 @@ void main() {
   ) async {
     await pumpScreen(tester);
 
-    await tester.tap(
-      find.widgetWithText(OutlinedButton, 'Categorie toevoegen'),
-    );
+    await tester.tap(find.text('Nieuw materiaal of soort'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'Slee');
@@ -77,7 +102,7 @@ void main() {
     expect(saved.single.base, 'duration');
 
     expect(find.text('Slee'), findsOneWidget);
-    expect(find.text('Rekent als: op tijd'), findsOneWidget);
+    expect(find.text('Op tijd'), findsOneWidget);
   });
 
   testWidgets('one that is still in use is not removed', (tester) async {

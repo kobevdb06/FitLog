@@ -70,6 +70,14 @@ String fieldNumber(double? value) {
       .replaceAll('.', ',');
 }
 
+/// "Woensdag 23 december".
+String fullDay(int day) => toBeginningOfSentenceCase(
+  DateFormat(
+    'EEEE d MMMM',
+    'nl',
+  ).format(DateTime(day ~/ 10000, day ~/ 100 % 100, day % 100)),
+);
+
 /// "Vandaag", "Gisteren", "Morgen", or "za 5 dec".
 String dayTitle(int day, int today) {
   // In UTC: a day with the clock change is 23 or 25 hours long locally.

@@ -306,15 +306,15 @@ class _ValueSheetState extends State<_ValueSheet> {
           ),
           if (!_stored && !_known) ...[
             const SizedBox(height: AppSpacing.md),
-            _When(
+            OptionRow(
               title: 'Verander je onderweg',
-              hint: 'Zoals helling of weerstand',
+              subtitle: 'Zoals helling of weerstand',
               selected: _during,
               onTap: () => setState(() => _during = true),
             ),
-            _When(
+            OptionRow(
               title: 'Lees je af op het einde',
-              hint: 'Zoals calorieën of afstand',
+              subtitle: 'Zoals calorieën of afstand',
               selected: !_during,
               onTap: () => setState(() => _during = false),
             ),
@@ -335,40 +335,6 @@ class _ValueSheetState extends State<_ValueSheet> {
       ),
     );
   }
-}
-
-class _When extends StatelessWidget {
-  const _When({
-    required this.title,
-    required this.hint,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String title;
-  final String hint;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    inMutuallyExclusiveGroup: true,
-    checked: selected,
-    child: Material(
-      color: selected
-          ? Theme.of(context).colorScheme.surfaceContainerHighest
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      clipBehavior: Clip.antiAlias,
-      child: LooseRow(
-        inset: AppSpacing.lg,
-        title: title,
-        subtitle: hint,
-        trailing: selected ? const Icon(Icons.check) : null,
-        onTap: onTap,
-      ),
-    ),
-  );
 }
 
 /// Twenty icons, and Klaar: null when the sheet is put away.

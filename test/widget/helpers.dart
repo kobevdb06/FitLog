@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:fitlog/core/widgets/numeric_keypad.dart';
 import 'package:flutter_test/flutter_test.dart' show Finder, WidgetTester, find;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -92,3 +93,23 @@ Finder numberField(String label) => find.descendant(
   of: find.widgetWithText(NumberRow, label),
   matching: find.byType(TextField),
 );
+
+/// Types [number] on the pad of the app, and with [done] taps its tick.
+Future<void> typeOnPad(
+  WidgetTester tester,
+  String number, {
+  bool done = true,
+}) async {
+  Finder on(Finder what) => find.descendant(
+    of: find.byWidgetPredicate((w) => w is NumericKeypad || w is TimeKeypad),
+    matching: what,
+  );
+  for (final digit in number.split('')) {
+    await tester.tap(on(find.widgetWithText(InkWell, digit)).last);
+    await tester.pump();
+  }
+  if (done) {
+    await tester.tap(on(find.byIcon(Icons.check)));
+    await settleAll(tester);
+  }
+}

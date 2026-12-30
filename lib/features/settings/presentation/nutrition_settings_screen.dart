@@ -7,6 +7,9 @@ import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/keypad_value.dart';
+import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
@@ -42,21 +45,19 @@ class NutritionSettingsScreen extends ConsumerWidget {
       double? current,
       AppSettingsTableCompanion Function(double?) write,
     ) async {
-      final text = await promptForText(
-        context,
+      final result = await showKeypadSheet(
+        context: context,
+        kind: KeypadFieldKind.distance,
         title: title,
-        initialValue: fieldNumber(current),
-        hintText: 'Leeg voor geen doel',
-        problem: (value) =>
-            value.trim().isEmpty ||
-                parseNutritionNumber(value, above0: true) != null
-            ? null
-            : 'Dat is geen getal boven nul',
+        unitLabel: unit,
+        initialValue: KeypadValue(fieldNumber(current)),
+        steps: unit == 'kcal' ? const [50, 100] : const [5, 10],
+        replace: true,
       );
-      if (text == null) return;
-      if (text.trim().isEmpty) return update(write(null));
-      final value = parseNutritionNumber(text, above0: true);
-      await update(write(value));
+      if (result == null) return;
+      // Emptied, or none: no goal.
+      final value = result.number;
+      await update(write(value == null || value <= 0 ? null : value));
     }
 
     String shown(double? value, String unit) =>
@@ -240,12 +241,13 @@ class _DayPlanSettings extends ConsumerWidget {
             final picked = await showAppSheet<int>(
               context: context,
               title: 'Meer op trainingsdagen',
+              large: true,
               builder: (context) => Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (final value in const [0, 100, 200, 300])
-                    ListTile(
-                      title: Text(value == 0 ? 'Uit' : '+$value kcal'),
+                    OptionRow(
+                      title: value == 0 ? 'Uit' : '+$value kcal',
                       selected: value == extra,
                       onTap: () => Navigator.of(context).pop(value),
                     ),
@@ -270,26 +272,27 @@ class _DayPlanSettings extends ConsumerWidget {
           title: 'Doel per dag',
           value: water == null ? 'Geen doel' : '$water ml',
           onTap: () async {
-            final text = await promptForText(
-              context,
-              title: 'Water per dag (ml)',
-              initialValue: water?.toString() ?? '2000',
-              hintText: 'Leeg voor geen doel',
-              problem: (value) {
-                if (value.trim().isEmpty) return null;
-                final ml = int.tryParse(value.trim());
-                return ml == null || ml < 100 || ml > 10000
-                    ? 'Vul een getal tussen 100 en 10000 ml in'
-                    : null;
-              },
+            final result = await showKeypadSheet(
+              context: context,
+              kind: KeypadFieldKind.reps,
+              title: 'Water per dag, of leeg',
+              unitLabel: 'ml',
+              initialValue: KeypadValue.fromNumber(water ?? 2000),
+              steps: const [100, 250],
+              replace: true,
             );
-            if (text == null) return;
-            if (text.trim().isEmpty) {
-              return update(
-                const AppSettingsTableCompanion(waterTargetMl: Value(null)),
-              );
+            if (result == null) return;
+            final ml = result.intValue;
+            if (ml != null && (ml < 100 || ml > 10000)) {
+              if (context.mounted) {
+                showMessage(
+                  context,
+                  MessageKind.info,
+                  'Kies een doel tussen 100 en 10.000 ml',
+                );
+              }
+              return;
             }
-            final ml = int.tryParse(text.trim());
             await update(AppSettingsTableCompanion(waterTargetMl: Value(ml)));
           },
         ),

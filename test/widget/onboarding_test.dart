@@ -71,7 +71,7 @@ void main() {
     expect(find.text('Pincode instellen'), findsWidgets);
     expect(find.text('Overslaan'), findsOneWidget);
     // The recommended option is the one that is already ticked.
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
   });
 
   testWidgets('entering six digits moves on to the confirmation step', (

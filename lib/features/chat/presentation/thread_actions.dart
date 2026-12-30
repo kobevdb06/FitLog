@@ -105,6 +105,7 @@ Future<void> showThreadActions(
     final name = await promptForText(
       context,
       title: 'Gesprek hernoemen',
+      label: 'Naam',
       initialValue: thread.title,
       maxLength: ChatDao.titleLength,
     );
@@ -141,21 +142,20 @@ Future<void> _toFolder(
   final picked = await showAppSheet<String>(
     context: context,
     title: 'Naar map',
+    large: true,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final folder in folders)
-          ListTile(
+          OptionRow(
             leading: const Icon(Icons.folder_outlined),
-            title: Text(folder.name),
-            trailing: folder.id == thread.folderId
-                ? const Icon(Icons.check)
-                : null,
+            title: folder.name,
+            selected: folder.id == thread.folderId,
             onTap: () => Navigator.of(context).pop(folder.id),
           ),
-        ListTile(
+        OptionRow(
           leading: const Icon(Icons.create_new_folder_outlined),
-          title: const Text('Nieuwe map'),
+          title: 'Nieuwe map',
           onTap: () => Navigator.of(context).pop(_newFolder),
         ),
       ],
@@ -168,6 +168,7 @@ Future<void> _toFolder(
     final name = await promptForText(
       context,
       title: 'Nieuwe map',
+      label: 'Naam',
       hintText: 'Bijvoorbeeld Techniek',
       confirmLabel: 'Maken',
       maxLength: ChatDao.folderNameLength,

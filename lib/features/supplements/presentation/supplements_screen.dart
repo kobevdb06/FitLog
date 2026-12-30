@@ -11,6 +11,7 @@ import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/tick_box.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
+import 'supplement_amount.dart';
 import 'supplement_providers.dart';
 import '../../../core/widgets/appear.dart';
 
@@ -323,15 +324,12 @@ class DoseRow extends ConsumerWidget {
           ),
         );
       case 'amount':
-        final text = await promptForText(
+        final amount = await askSupplementAmount(
           context,
-          title: 'Hoeveel nam je? (${dose.supplement.unit.many})',
-          initialValue: formatSupplementNumber(
-            dose.intake?.amount ?? dose.moment.amount,
-          ),
-          confirmLabel: 'Genomen',
+          title: 'Hoeveel nam je?',
+          unit: dose.supplement.unit,
+          current: dose.intake?.amount ?? dose.moment.amount,
         );
-        final amount = text == null ? null : parseSupplementNumber(text);
         if (amount == null) return;
         await actions.take(
           dose,

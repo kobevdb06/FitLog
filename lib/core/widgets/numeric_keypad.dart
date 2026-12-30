@@ -47,13 +47,27 @@ class NumericKeypad extends StatelessWidget {
     this.subtitle,
     this.steps,
     this.onPlates,
+    this.fresh = false,
+    this.onDismiss,
+    this.above,
     this.feedback = const FeedbackService(),
   });
 
   final KeypadValue value;
+
+  /// What the bar at the top does, where that is not the same as [onDone].
+  final VoidCallback? onDismiss;
+
+  /// What the number is about, between that bar and the pad.
+  final Widget? above;
+
+  /// The value is only a start: the first digit begins a new number.
+  final bool fresh;
   final KeypadFieldKind kind;
   final ValueChanged<KeypadValue> onChanged;
-  final VoidCallback onDone;
+
+  /// Null while there is nothing to keep.
+  final VoidCallback? onDone;
 
   /// Moves to the next field. Hidden when there is nothing to move to.
   final VoidCallback? onNext;
@@ -77,7 +91,7 @@ class NumericKeypad extends StatelessWidget {
   List<double> get _steps => steps ?? kind.steps;
 
   void _emit(KeypadValue next) {
-    if (next == value) return;
+    if (next == value && !fresh) return;
     feedback.tick();
     onChanged(next);
   }
@@ -100,11 +114,12 @@ class NumericKeypad extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              KeypadHandle(onDismiss: onDone),
+              KeypadHandle(onDismiss: onDismiss ?? onDone ?? () {}),
+              ?above,
               _Header(
                 title: title ?? kind.label,
                 subtitle: subtitle,
-                value: value,
+                value: value.isEmpty ? '-' : value.text,
                 unitLabel: unitLabel,
                 onClear: () => _emit(value.clear()),
                 onPlates: onPlates,
@@ -118,10 +133,16 @@ class NumericKeypad extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               _Digits(
                 kind: kind,
-                onDigit: (d) =>
-                    _emit(value.appendDigit(d, maxDecimals: kind.decimals)),
+                onDigit: (d) => _emit(
+                  (fresh ? const KeypadValue.empty() : value).appendDigit(
+                    d,
+                    maxDecimals: kind.decimals,
+                  ),
+                ),
                 onDecimal: () => _emit(
-                  value.appendDecimal(allowDecimal: kind.allowsDecimal),
+                  (fresh ? const KeypadValue.empty() : value).appendDecimal(
+                    allowDecimal: kind.allowsDecimal,
+                  ),
                 ),
                 onBackspace: () => _emit(value.backspace()),
                 onNext: onNext,
@@ -133,6 +154,85 @@ class NumericKeypad extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The same pad for a time of day: four digits, over 24 hours.
+///
+/// What is no time does not go in: after a 2 no 6, and no 70 minutes. The
+/// steps go past midnight.
+class TimeKeypad extends StatelessWidget {
+  const TimeKeypad({
+    super.key,
+    required this.value,
+    required this.title,
+    required this.onChanged,
+    required this.onDone,
+    required this.onDismiss,
+    this.wholeHours = false,
+    this.feedback = const FeedbackService(),
+  });
+
+  final TimeTyping value;
+  final String title;
+  final ValueChanged<TimeTyping> onChanged;
+  final VoidCallback onDone;
+
+  /// Puts the pad away without an answer.
+  final VoidCallback onDismiss;
+
+  /// Where the minutes do nothing.
+  final bool wholeHours;
+  final FeedbackService feedback;
+
+  void _emit(TimeTyping next) {
+    if (next == value) return;
+    feedback.tick();
+    onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            KeypadHandle(onDismiss: onDismiss),
+            _Header(
+              title: title,
+              subtitle: null,
+              value: value.shown,
+              unitLabel: null,
+              onClear: () => _emit(const TimeTyping.empty()),
+              onPlates: null,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _StepRow(
+              steps: wholeHours ? const [1, 3] : const [5, 15],
+              unit: wholeHours ? ' u' : '',
+              onStep: (step) =>
+                  _emit(value.step(step.round() * (wholeHours ? 60 : 1))),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _Digits(
+              kind: KeypadFieldKind.reps,
+              onDigit: (d) => _emit(value.digit(d, length: wholeHours ? 2 : 4)),
+              onDecimal: () {},
+              onBackspace: () => _emit(value.backspace()),
+              onNext: null,
+              onDone: value.minutes == null ? null : onDone,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// Lets go of a pad that stands in the page itself, as you would expect: by a
@@ -214,7 +314,7 @@ class _Header extends StatelessWidget {
 
   final String title;
   final String? subtitle;
-  final KeypadValue value;
+  final String value;
   final String? unitLabel;
   final VoidCallback onClear;
   final VoidCallback? onPlates;
@@ -224,6 +324,8 @@ class _Header extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
+        // In line with the words of the other sheets.
+        const SizedBox(width: AppSpacing.md),
         // The title gives way: the value you are typing and the buttons
         // beside it are what the pad is for, and a long title on a narrow
         // phone with large text pushed them over the edge.
@@ -233,9 +335,11 @@ class _Header extends StatelessWidget {
             children: [
               Text(
                 title,
-                maxLines: 1,
+                // A question may take two lines, where nothing stands under it.
+                maxLines: subtitle == null ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium?.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 15,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -250,10 +354,7 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Text(
-          value.isEmpty ? '-' : value.text,
-          style: theme.textTheme.headlineSmall,
-        ),
+        Text(value, style: theme.textTheme.headlineSmall),
         if (unitLabel != null) ...[
           const SizedBox(width: AppSpacing.xs),
           Text(
@@ -329,10 +430,13 @@ class KeypadHandle extends StatelessWidget {
 }
 
 class _StepRow extends StatelessWidget {
-  const _StepRow({required this.steps, required this.onStep});
+  const _StepRow({required this.steps, required this.onStep, this.unit = ''});
 
   final List<double> steps;
   final ValueChanged<double> onStep;
+
+  /// Behind the number on the key, where it could be read as another one.
+  final String unit;
 
   String _label(double v) {
     final text = v == v.roundToDouble()
@@ -348,7 +452,7 @@ class _StepRow extends StatelessWidget {
         for (final step in steps.reversed) ...[
           Expanded(
             child: _StepButton(
-              label: '−${_label(step)}',
+              label: '−${_label(step)}$unit',
               onTap: () => onStep(-step),
             ),
           ),
@@ -357,7 +461,7 @@ class _StepRow extends StatelessWidget {
         for (final step in steps) ...[
           Expanded(
             child: _StepButton(
-              label: '+${_label(step)}',
+              label: '+${_label(step)}$unit',
               onTap: () => onStep(step),
               accent: true,
             ),
@@ -424,7 +528,9 @@ class _Digits extends StatelessWidget {
   final VoidCallback onDecimal;
   final VoidCallback onBackspace;
   final VoidCallback? onNext;
-  final VoidCallback onDone;
+
+  /// Null while there is nothing to keep.
+  final VoidCallback? onDone;
 
   @override
   Widget build(BuildContext context) {
@@ -488,19 +594,24 @@ class _Digits extends StatelessWidget {
                     semanticLabel: 'Wis cijfer',
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  _Key(
-                    icon: Icons.keyboard_tab,
-                    onTap: onNext,
-                    semanticLabel: 'Volgend veld',
-                    tone: _KeyTone.neutral,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
+                  if (onNext != null) ...[
+                    _Key(
+                      icon: Icons.keyboard_tab,
+                      onTap: onNext,
+                      semanticLabel: 'Volgend veld',
+                      tone: _KeyTone.neutral,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                  ],
                   _Key(
                     icon: Icons.check,
                     onTap: onDone,
                     semanticLabel: 'Klaar',
                     tone: _KeyTone.accent,
-                    height: 2 * _Key.rowHeight + AppSpacing.xs,
+                    // Where there is no next field, that row is the tick's.
+                    height: onNext != null
+                        ? 2 * _Key.rowHeight + AppSpacing.xs
+                        : 3 * _Key.rowHeight + 2 * AppSpacing.xs,
                   ),
                 ],
               ),

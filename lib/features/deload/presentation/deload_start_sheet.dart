@@ -6,6 +6,7 @@ import '../../../core/calc/deload.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/day_picker.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../data/deload_standing.dart';
@@ -108,12 +109,12 @@ class _DeloadStartSheetState extends ConsumerState<_DeloadStartSheet> {
 
   Future<void> _pickDay() async {
     final today = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _from,
-      firstDate: DateTime(today.year, today.month, today.day),
-      lastDate: DateTime(today.year, today.month, today.day + 90),
-      helpText: 'Begin van de deload',
+    final picked = await showDayPicker(
+      context,
+      title: 'Wanneer begint de deload?',
+      chosen: _from,
+      first: today,
+      last: DateTime(today.year, today.month, today.day + 90),
     );
     if (picked != null) setState(() => _from = picked);
   }

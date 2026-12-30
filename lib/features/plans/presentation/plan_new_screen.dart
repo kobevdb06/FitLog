@@ -11,6 +11,7 @@ import '../../../core/db/dao/plans_dao.dart';
 import '../../../core/db/database.dart';
 import '../../../core/formatting/formatters.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/option_row.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
@@ -211,29 +212,22 @@ class _PlanNewScreenState extends ConsumerState<PlanNewScreen> {
             },
           ),
           heading('Split'),
-          RadioGroup<PlanSplit>(
-            groupValue: _split,
-            onChanged: (split) => setState(() {
-              _split = split ?? _split;
-              _customError = null;
-            }),
-            child: AppCard(
-              padding: EdgeInsets.zero,
-              child: RowList(
-                inset: AppSpacing.lg,
-                children: [
-                  for (final split in PlanSplit.values)
-                    RadioListTile<PlanSplit>(
-                      value: split,
-                      controlAffinity: ListTileControlAffinity.trailing,
-                      title: Text(
-                        split == PlanSplit.custom
-                            ? 'Custom: je eigen split'
-                            : split.label,
-                      ),
-                    ),
-                ],
-              ),
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Column(
+              children: [
+                for (final split in PlanSplit.values)
+                  OptionRow(
+                    title: split == PlanSplit.custom
+                        ? 'Custom: je eigen split'
+                        : split.label,
+                    selected: split == _split,
+                    onTap: () => setState(() {
+                      _split = split;
+                      _customError = null;
+                    }),
+                  ),
+              ],
             ),
           ),
           Reveal(

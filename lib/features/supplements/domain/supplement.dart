@@ -155,9 +155,14 @@ String momentLabel(SupplementMomentRow moment) {
   }
   final days = WeekdaySet(moment.weekdays);
   final at = clockLabel(moment.minuteOfDay ?? 0);
-  if (days.mask == 0x7F) return 'elke dag om $at';
+  return '${weekdaysLabel(days)} om $at';
+}
+
+/// "elke dag", "ma, wo, vr".
+String weekdaysLabel(WeekdaySet days) {
+  if (days.mask == 0x7F) return 'elke dag';
   const short = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
-  return '${[for (final d in days.weekdays) short[d - 1]].join(', ')} om $at';
+  return [for (final d in days.weekdays) short[d - 1]].join(', ');
 }
 
 /// "08:00".

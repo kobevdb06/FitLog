@@ -13,6 +13,8 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/widgets/keypad_value.dart';
+import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/app_hero.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
@@ -1045,31 +1047,33 @@ class _Goal extends ConsumerWidget {
     Formatters formatters,
   ) async {
     final goal = exercise.goalKg;
-    final answer = await promptForText(
-      context,
-      title: 'Doel in ${formatters.weightUnitLabel}',
-      // Without a dot for the thousands, which would be read as a comma.
-      initialValue: goal == null
-          ? null
-          : formatters
-                .toDisplayWeight(goal)
-                .toString()
-                .replaceFirst(RegExp(r'\.0$'), '')
-                .replaceFirst('.', ','),
-      hintText: goal == null ? null : 'Leeg is geen doel',
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      problem: (text) {
-        if (text.trim().isEmpty) {
-          return goal == null ? 'Vul een gewicht in' : null;
-        }
-        final value = _number(text);
-        return value == null || value <= 0 || value > 2000
-            ? 'Vul een gewicht in, zoals 100 of 82,5'
-            : null;
-      },
+    final answer = await showKeypadSheet(
+      context: context,
+      kind: KeypadFieldKind.weight,
+      title: goal == null ? 'Je doel' : 'Je doel, of leeg',
+      unitLabel: formatters.weightUnitLabel,
+      initialValue: KeypadValue.fromNumber(
+        goal == null ? null : formatters.toDisplayWeight(goal),
+      ),
+      steps: formatters.weightUnit == WeightUnit.lb
+          ? const [5, 10]
+          : const [2.5, 5],
+      replace: true,
     );
     if (answer == null) return;
-    final value = _number(answer);
+    final typed = answer.number;
+    final value = typed == null || typed <= 0 ? null : typed;
+    if (value == null && goal == null) return;
+    if (value != null && value > 2000) {
+      if (context.mounted) {
+        showMessage(
+          context,
+          MessageKind.info,
+          'Kies een gewicht tot 2000 ${formatters.weightUnitLabel}',
+        );
+      }
+      return;
+    }
     await ref
         .read(exerciseEditorProvider)
         .setGoal(
@@ -1077,7 +1081,4 @@ class _Goal extends ConsumerWidget {
           value == null ? null : formatters.fromDisplayWeight(value),
         );
   }
-
-  static double? _number(String text) =>
-      double.tryParse(text.trim().replaceAll(',', '.'));
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -12,6 +14,7 @@ import '../../chat/data/ai_client.dart' show FoodLookupException, OffProduct;
 import '../../../core/calc/nutrition.dart';
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -50,12 +53,16 @@ class AddFoodScreen extends ConsumerStatefulWidget {
   ConsumerState<AddFoodScreen> createState() => _AddFoodScreenState();
 }
 
-class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
+class _AddFoodScreenState extends ConsumerState<AddFoodScreen>
+    with SingleTickerProviderStateMixin {
   final _query = TextEditingController();
   late Meal _meal = widget.meal;
   late LogTab _tab = widget.tab;
   LogFilter _filter = LogFilter.all;
-  bool _favourites = false;
+  late final _tabs = TabController(
+    length: LogFilter.values.length,
+    vsync: this,
+  );
 
   /// A scanned code being handled, a sheet for it included: the camera
   /// rests meanwhile.
@@ -77,6 +84,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   @override
   void dispose() {
     _query.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
@@ -115,15 +123,40 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   }
 
   Future<void> _pick(FoodRow food) async {
-    final amount = await showAmountSheet(context, food: food, meal: _meal);
-    if (amount == null || !mounted) return;
-    await _dao.logFood(
+    var now = food;
+    final grams = await showAmountSheet(
+      context,
       food: food,
-      grams: amount.grams,
-      day: widget.day,
-      meal: amount.meal,
+      change: () async {
+        await context.push(Routes.nutritionFood(food.id));
+        final changed = await _dao.foodById(food.id);
+        // The results are read again too: what is logged is what is shown.
+        if (mounted) unawaited(_onQuery(_query.text));
+        if (changed == null || changed.archived) return null;
+        return now = changed;
+      },
     );
-    if (mounted) _done(food.name, amount.meal);
+    if (grams == null || !mounted) return;
+    final meal = _meal;
+    await _dao.logFood(food: now, grams: grams, day: widget.day, meal: meal);
+    if (mounted) _done(now.name, meal);
+  }
+
+  Future<void> _pickMeal() async {
+    final eaten = await _dao.entries(from: widget.day, to: widget.day);
+    if (!mounted) return;
+    final kcal = <Meal, double>{};
+    for (final entry in eaten) {
+      final meal = Meal.fromWire(entry.meal);
+      kcal[meal] = (kcal[meal] ?? 0) + entry.kcal;
+    }
+    final picked = await pickMeal(
+      context,
+      current: _meal,
+      note: '${fullDay(widget.day)}.',
+      kcal: kcal,
+    );
+    if (picked != null && mounted) setState(() => _meal = picked);
   }
 
   Future<void> _quick() async {
@@ -176,51 +209,62 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     final name = await promptForText(
       context,
       title: 'Nieuwe maaltijd',
-      hintText: 'Naam van de maaltijd',
+      label: 'Naam',
+      hintText: 'bijvoorbeeld Ontbijt met kwark',
     );
     if (name == null || name.trim().isEmpty || !_onTop) return;
     final id = await _dao.saveMeal(name);
     if (mounted && _onTop) await showMealEditor(context, mealId: id);
   }
 
-  List<Widget> _savedMeals() => [
-    Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: OutlinedButton.icon(
-          onPressed: _createMeal,
-          icon: const Icon(Icons.add),
-          label: const Text('Nieuwe maaltijd'),
-        ),
-      ),
-    ),
-    ...ref
-        .watch(savedMealsProvider)
-        .when(
-          loading: () => const [PageLoading()],
-          error: (error, _) => [
-            ErrorState(
+  List<Widget> _savedMeals() => ref
+      .watch(savedMealsProvider)
+      .when(
+        loading: () => const [SliverToBoxAdapter(child: PageLoading())],
+        error: (error, _) => [
+          SliverToBoxAdapter(
+            child: ErrorState(
               error: error,
               onRetry: () => ref.invalidate(savedMealsProvider),
             ),
-          ],
-          data: (meals) => [
-            if (meals.isEmpty)
-              const ListTile(title: Text('Nog geen bewaarde maaltijden.')),
-            for (final meal in meals)
-              ListTile(
-                title: Text(meal.name),
-                onTap: () => _logMeal(meal),
-                trailing: IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  tooltip: '${meal.name} aanpassen',
-                  onPressed: () => showMealEditor(context, mealId: meal.id),
+          ),
+        ],
+        data: (meals) => meals.isEmpty
+            ? [
+                SliverToBoxAdapter(
+                  child: EmptyState(
+                    icon: Icons.restaurant_outlined,
+                    title: 'Nog geen maaltijden',
+                    message:
+                        'Bewaar wat je vaak samen eet, en log het in een keer.',
+                    actionLabel: 'Nieuwe maaltijd',
+                    onAction: _createMeal,
+                  ),
                 ),
-              ),
-          ],
-        ),
-  ];
+              ]
+            : [
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: AppSpacing.md),
+                ),
+                SliverCard(
+                  count: meals.length,
+                  row: (index) {
+                    final meal = meals[index];
+                    return LooseRow(
+                      title: meal.name,
+                      inset: kCardInset,
+                      onTap: () => _logMeal(meal),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.edit_outlined),
+                        tooltip: '${meal.name} aanpassen',
+                        onPressed: () =>
+                            showMealEditor(context, mealId: meal.id),
+                      ),
+                    );
+                  },
+                ),
+              ],
+      );
 
   Future<void> _newFood({
     String? barcode,
@@ -257,20 +301,12 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
       await _newFood(draft: partialDraftOf(product));
       return;
     }
-    final amount = await showAmountSheet(
-      context,
-      food: unsavedRow(draft),
-      meal: _meal,
-    );
-    if (amount == null || !mounted) return;
+    final grams = await showAmountSheet(context, food: unsavedRow(draft));
+    if (grams == null || !mounted) return;
+    final meal = _meal;
     final food = await keepFood(_dao, draft);
-    await _dao.logFood(
-      food: food,
-      grams: amount.grams,
-      day: widget.day,
-      meal: amount.meal,
-    );
-    if (mounted) _done(food.name, amount.meal);
+    await _dao.logFood(food: food, grams: grams, day: widget.day, meal: meal);
+    if (mounted) _done(food.name, meal);
   }
 
   /// A scanned barcode: your own foods first, then Open Food Facts when
@@ -400,41 +436,105 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final name = _query.text.trim();
     return Scaffold(
       appBar: AppBar(
+        // The page scrolls under it in the same colour.
+        scrolledUnderElevation: 0,
+        toolbarHeight: max(
+          kToolbarHeight,
+          MediaQuery.textScalerOf(context).scale(44) + AppSpacing.sm,
+        ),
         leading: IconButton(
           icon: const Icon(Icons.close),
           tooltip: 'Sluiten',
           onPressed: () => context.pop(),
         ),
-        title: const Text('Log voeding'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Row(
-              children: [
-                Text(
-                  dayTitle(widget.day, ref.watch(nutritionTodayProvider)),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+        titleSpacing: 0,
+        title: Tooltip(
+          message: 'Ander moment',
+          child: InkWell(
+            onTap: _pickMeal,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _meal.label,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      const Icon(Icons.expand_more, size: 20),
+                    ],
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                for (final m in Meal.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.xs),
-                    child: ChoiceChip(
-                      label: Text(m.label),
-                      selected: m == _meal,
-                      onSelected: (_) => setState(() => _meal = m),
+                  Text(
+                    fullDay(widget.day),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 14,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
+        actions: [
+          PopupMenuButton<VoidCallback>(
+            popUpAnimationStyle: AppMotion.popup,
+            tooltip: 'Nieuw',
+            icon: const Icon(Icons.add),
+            enabled: !_busy,
+            onSelected: (action) => action(),
+            itemBuilder: (context) => [
+              menuItem(
+                value: _quick,
+                icon: Icons.bolt_outlined,
+                label: 'Snel toevoegen',
+              ),
+              menuItem(
+                value: () => _newFood(name: name.isEmpty ? null : name),
+                icon: Icons.add,
+                label: 'Nieuw product',
+              ),
+              menuItem(
+                value: _createMeal,
+                icon: Icons.restaurant_outlined,
+                label: 'Nieuwe maaltijd',
+              ),
+            ],
+          ),
+        ],
+        bottom: _tab != LogTab.search
+            ? null
+            : TabBar(
+                controller: _tabs,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                labelPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                ),
+                onTap: (index) {
+                  setState(() => _filter = LogFilter.values[index]);
+                  if (_filter != LogFilter.meals) _onQuery(_query.text);
+                },
+                tabs: [
+                  for (final filter in LogFilter.values)
+                    Tab(text: filter.label),
+                ],
+              ),
       ),
       // While a scan or search is on its way, nothing else starts: its
       // answer would land on whatever was opened meanwhile.
@@ -526,225 +626,210 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     );
   }
 
-  Widget _searchTab(BuildContext context) {
-    final theme = Theme.of(context);
-    final showingMeals = !_favourites && _filter == LogFilter.meals;
-    final searching = _query.text.trim().isNotEmpty;
-    final settings = ref.watch(settingsProvider).value;
-    final online =
-        (settings?.trackNutrition ?? false) &&
-        (settings?.nutritionOnline ?? false);
-    final favorites = ref.watch(favoriteFoodsProvider).value ?? const [];
-    final recent = ref.watch(recentFoodsProvider).value ?? const [];
-    final base = ref.watch(baseFoodsProvider).value ?? const [];
-    final mine = [
-      for (final f in ref.watch(ownFoodsProvider).value ?? const <FoodRow>[])
-        if (f.source != FoodSource.base) f,
-    ];
-    final muted = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-
-    List<Widget> foods(List<FoodRow> list) => [
-      for (final food in list)
-        _FoodTile(
-          food: food,
-          onTap: _pick,
-          // Changed: the results are read again, so what is logged is what
-          // is shown.
-          onEdited: () => _onQuery(_query.text),
-        ),
-    ];
-
-    final List<Widget> results;
-    if (showingMeals) {
-      results = _savedMeals();
-    } else if (_favourites) {
-      results = favorites.isEmpty
-          ? [
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Text(
-                  'Nog geen favorieten. Tik op het sterretje van een product.',
-                  style: muted,
-                ),
-              ),
-            ]
-          : foods(favorites);
-    } else if (searching) {
-      final shown = _filter == LogFilter.recent
-          ? [
-              for (final f in recent)
-                if (f.name.toLowerCase().contains(
-                  _query.text.trim().toLowerCase(),
-                ))
-                  f,
-            ]
-          : _found;
-      results = [
-        if (shown.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Text(
-              online
-                  ? 'Niets bij je producten. Zoek online, of maak het aan.'
-                  : 'Niets gevonden. Maak het aan met Nieuw product.',
-              style: muted,
-            ),
+  Widget _searchTab(BuildContext context) => CustomScrollView(
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    slivers: [
+      if (_filter != LogFilter.meals)
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            0,
           ),
-        ...foods(shown),
-        if (online && _filter == LogFilter.all) ..._onlinePart(context),
-      ];
-    } else {
-      results = switch (_filter) {
-        LogFilter.recent =>
-          recent.isEmpty
-              ? [
-                  Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: Text('Nog niets gegeten.', style: muted),
-                  ),
-                ]
-              : foods(recent),
-        LogFilter.mine =>
-          mine.isEmpty
-              ? [
-                  Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: Text(
-                      'Producten die je zelf maakt of scant, staan hier.',
-                      style: muted,
-                    ),
-                  ),
-                ]
-              : foods(mine),
-        LogFilter.all => [
-          if (recent.isNotEmpty) ...[
-            const SectionHeader('Recent'),
-            ...foods(recent),
-            const SectionHeader('Alle producten'),
-          ],
-          ...foods(base),
-        ],
-        LogFilter.meals => const [],
-      };
-    }
-
-    return ListView(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      children: [
-        if (!showingMeals)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.sm,
-              AppSpacing.lg,
-              0,
-            ),
+          sliver: SliverToBoxAdapter(
             child: SearchField(
               controller: _query,
-              hint: 'Zoek producten',
+              hint: 'Zoek een product',
               onChanged: (text) {
                 setState(() {});
                 _onQuery(text);
               },
               onSubmitted: (_) {
-                if (online) _searchOnline();
+                if (_mayOnline) _searchOnline();
               },
             ),
           ),
-        Padding(
+        ),
+      ...switch (_query.text.trim()) {
+        _ when _filter == LogFilter.meals => _savedMeals(),
+        '' => _lists(),
+        final term => _results(term),
+      },
+      const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
+    ],
+  );
+
+  bool get _mayOnline {
+    final settings = ref.watch(settingsProvider).value;
+    return (settings?.trackNutrition ?? false) &&
+        (settings?.nutritionOnline ?? false);
+  }
+
+  List<FoodRow> get _recent => ref.watch(recentFoodsProvider).value ?? const [];
+  List<FoodRow> get _favourites =>
+      ref.watch(favoriteFoodsProvider).value ?? const [];
+
+  /// Foods under a heading that says once what the numbers are of.
+  List<Widget> _foods(String title, List<FoodRow> foods) => [
+    SliverToBoxAdapter(child: SectionHeader(title, note: 'per 100 g')),
+    SliverCard(
+      count: foods.length,
+      row: (index) {
+        final food = foods[index];
+        return _FoodLine(
+          name: food.name,
+          more: [
+            // Its licence asks for the source under each product.
+            if (food.source == FoodSource.openFoodFacts) 'Open Food Facts',
+            if (food.brand case final brand? when brand.isNotEmpty) brand,
+            if (food.protein100g case final protein?)
+              '${gramsNumber(protein)} g eiwit',
+          ],
+          kcal: food.kcal100g,
+          onTap: () => _pick(food),
+        );
+      },
+    ),
+  ];
+
+  Widget _empty(IconData icon, String title, String message) =>
+      SliverToBoxAdapter(
+        child: EmptyState(icon: icon, title: title, message: message),
+      );
+
+  /// What stands there before you type.
+  List<Widget> _lists() {
+    switch (_filter) {
+      case LogFilter.all:
+        final base = ref.watch(baseFoodsProvider).value ?? const [];
+        return [
+          if (_recent.isNotEmpty) ..._foods('Recent', _recent),
+          if (base.isNotEmpty) ..._foods('Alle producten', base),
+        ];
+      case LogFilter.recent:
+        return _recent.isEmpty
+            ? [
+                _empty(
+                  Icons.history,
+                  'Nog niets gegeten',
+                  'Wat je toevoegt, vind je hier snel terug.',
+                ),
+              ]
+            : _foods('Laatst gegeten', _recent);
+      case LogFilter.favourites:
+        return _favourites.isEmpty
+            ? [
+                _empty(
+                  Icons.star_border,
+                  'Nog geen favorieten',
+                  'Tik op het sterretje van een product.',
+                ),
+              ]
+            : _foods('Favorieten', _favourites);
+      case LogFilter.mine:
+        final mine = [
+          for (final food
+              in ref.watch(ownFoodsProvider).value ?? const <FoodRow>[])
+            if (food.source != FoodSource.base) food,
+        ];
+        return mine.isEmpty
+            ? [
+                _empty(
+                  Icons.inventory_2_outlined,
+                  'Nog geen eigen producten',
+                  'Wat je zelf maakt of scant, staat hier.',
+                ),
+              ]
+            : _foods('Eigen producten', mine);
+      case LogFilter.meals:
+        return const [];
+    }
+  }
+
+  /// What goes with [term], and where else to look.
+  List<Widget> _results(String term) {
+    List<FoodRow> among(List<FoodRow> foods) => [
+      for (final food in foods)
+        if (food.name.toLowerCase().contains(term.toLowerCase())) food,
+    ];
+    final shown = switch (_filter) {
+      LogFilter.recent => among(_recent),
+      LogFilter.favourites => among(_favourites),
+      _ => _found,
+    };
+    final theme = Theme.of(context);
+    return [
+      if (shown.isEmpty)
+        SliverPadding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xl,
             0,
           ),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              IconButton(
-                icon: Icon(
-                  _favourites ? Icons.favorite : Icons.favorite_border,
-                ),
-                tooltip: 'Favorieten',
-                onPressed: () => setState(() => _favourites = !_favourites),
+          sliver: SliverToBoxAdapter(
+            child: Text(
+              'Niets gevonden bij je producten.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              for (final f in LogFilter.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.xs),
-                  child: ChoiceChip(
-                    label: Text(f.label),
-                    selected: !_favourites && _filter == f,
-                    onSelected: (_) => setState(() {
-                      _favourites = false;
-                      _filter = f;
-                      if (f != LogFilter.meals) _onQuery(_query.text);
-                    }),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (!showingMeals)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.xs,
-              AppSpacing.lg,
-              0,
             ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
+          ),
+        )
+      else
+        ..._foods('Gevonden', shown),
+      SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SectionHeader('Niet wat je zoekt?'),
+            CardRows(
               children: [
-                OutlinedButton.icon(
-                  onPressed: _quick,
-                  icon: const Icon(Icons.bolt_outlined),
-                  label: const Text('Snel'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      _newFood(name: searching ? _query.text.trim() : null),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Nieuw product'),
+                if (_mayOnline)
+                  LooseRow(
+                    leading: _busy
+                        ? const SizedBox.square(
+                            dimension: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            Icons.travel_explore,
+                            color: AppColors.accentOf(context),
+                          ),
+                    title: 'Zoek online',
+                    subtitle: 'Bij Open Food Facts',
+                    inset: kCardInset,
+                    onTap: _busy ? null : _searchOnline,
+                  ),
+                LooseRow(
+                  leading: Icon(Icons.add, color: AppColors.accentOf(context)),
+                  title: 'Maak "$term" zelf aan',
+                  subtitle: 'Met de cijfers van het etiket',
+                  inset: kCardInset,
+                  onTap: () => _newFood(name: term),
                 ),
               ],
             ),
-          ),
-        ...results,
-      ],
-    );
+            if (_mayOnline) ..._onlinePart(context),
+          ],
+        ),
+      ),
+    ];
   }
 
   List<Widget> _onlinePart(BuildContext context) {
     final theme = Theme.of(context);
     return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          0,
-        ),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            onPressed: _busy ? null : _searchOnline,
-            icon: _busy
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.travel_explore),
-            label: const Text('Zoek online'),
-          ),
-        ),
-      ),
       Reveal(
         child: switch (_onlineError) {
           final error? => Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.xl,
+              0,
+            ),
             child: Text(
               error,
               style: TextStyle(color: theme.colorScheme.error),
@@ -759,11 +844,14 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SectionHeader('Open Food Facts'),
+              SectionHeader(
+                'Open Food Facts',
+                note: products.isEmpty ? null : 'per 100 g',
+              ),
               if (products.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
+                    horizontal: AppSpacing.xl,
                   ),
                   child: Text(
                     'Open Food Facts vond niets.',
@@ -772,24 +860,25 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                     ),
                   ),
                 ),
-              for (final product in products)
-                ListTile(
-                  leading: const Icon(Icons.public),
-                  title: Text(product.name),
-                  subtitle: Text(
-                    [
-                      'Open Food Facts',
-                      ?product.brand,
-                      if (product.kcal100g case final kcal?)
-                        '${kcalLabel(kcal)} per 100 g'
-                      else
-                        'kcal niet bekend',
-                    ].join(', '),
-                  ),
-                  onTap: () => _pickOnline(product),
+              if (products.isNotEmpty)
+                CardRows(
+                  children: [
+                    for (final product in products)
+                      _FoodLine(
+                        name: product.name,
+                        more: ['Open Food Facts', ?product.brand],
+                        kcal: product.kcal100g,
+                        onTap: () => _pickOnline(product),
+                      ),
+                  ],
                 ),
               Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  0,
+                ),
                 child: Text(
                   'Gegevens van Open Food Facts, onder de Open Database License. '
                   'Een product wordt pas bewaard als je het toevoegt.',
@@ -823,46 +912,58 @@ enum LogTab {
 /// What the search tab shows.
 enum LogFilter {
   all('Alles'),
-  mine('Mijn producten'),
   recent('Recent'),
+  favourites('Favoriet'),
+  mine('Eigen'),
   meals('Maaltijden');
 
   const LogFilter(this.label);
   final String label;
 }
 
-class _FoodTile extends StatelessWidget {
-  const _FoodTile({required this.food, required this.onTap, this.onEdited});
+/// A food in a card: its name, a little about it, and its kcal on the right.
+class _FoodLine extends StatelessWidget {
+  const _FoodLine({
+    required this.name,
+    required this.more,
+    required this.kcal,
+    required this.onTap,
+  });
 
-  final FoodRow food;
-  final ValueChanged<FoodRow> onTap;
-  final VoidCallback? onEdited;
+  final String name;
+  final List<String> more;
+
+  /// Null when it is not known.
+  final double? kcal;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final serving = food.servingGrams;
-    return ListTile(
-      leading: Icon(food.favorite ? Icons.star : Icons.restaurant_outlined),
-      title: Text(food.name),
-      subtitle: Text(
-        serving == null
-            ? foodLine(food)
-            : [
-                // Its licence asks for the source under each product.
-                if (food.source == FoodSource.openFoodFacts) 'Open Food Facts',
-                kcalLabel(food.kcal100g * serving / 100),
-                '${food.servingName ?? 'portie'} (${gramsNumber(serving)} g)',
-              ].join(', '),
+    final theme = Theme.of(context);
+    return LooseRow(
+      title: name,
+      subtitle: more.isEmpty ? null : more.join(', '),
+      inset: kCardInset,
+      onTap: onTap,
+      trailing: Text.rich(
+        TextSpan(
+          text: kcal == null ? '?' : kcalNumber(kcal!),
+          children: [
+            TextSpan(
+              text: ' kcal',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontSize: 17,
+          fontWeight: FontWeight.w500,
+        ),
       ),
-      trailing: IconButton(
-        icon: const Icon(Icons.edit_outlined),
-        tooltip: 'Product aanpassen',
-        onPressed: () async {
-          await context.push(Routes.nutritionFood(food.id));
-          onEdited?.call();
-        },
-      ),
-      onTap: () => onTap(food),
     );
   }
 }

@@ -9,6 +9,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/day_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/add_row.dart';
@@ -153,12 +154,12 @@ class _PastWorkoutScreenState extends ConsumerState<PastWorkoutScreen> {
   Future<void> _pickDay(PastWorkout draft) async {
     final now = DateTime.now();
     final at = draft.startedAt;
-    final day = await showDatePicker(
-      context: context,
-      initialDate: at,
-      firstDate: at.year < 2000 ? at : DateTime(2000),
-      lastDate: at.isAfter(now) ? at : now,
-      helpText: 'Wanneer trainde je?',
+    final day = await showDayPicker(
+      context,
+      title: 'Wanneer trainde je?',
+      chosen: at,
+      first: at.year < 2000 ? at : DateTime(2000),
+      last: at.isAfter(now) ? at : now,
     );
     if (day == null || !mounted) return;
     _change(

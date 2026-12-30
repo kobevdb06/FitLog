@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/common.dart';
 import '../../../core/widgets/week_navigator.dart';
 import '../../../core/widgets/rows.dart';
 import 'recovery_providers.dart';
@@ -48,16 +49,11 @@ class _Nights extends ConsumerWidget {
       return const PageLoading();
     }
     if (nights.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Text(
-            'Geen nachten in deze week.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+      return const EmptyState(
+        icon: Icons.bedtime_outlined,
+        title: 'Geen nachten',
+        message:
+            'Vul een nacht in bij Herstel, of laat ze van je horloge komen.',
       );
     }
 

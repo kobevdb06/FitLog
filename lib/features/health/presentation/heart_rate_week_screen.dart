@@ -44,16 +44,10 @@ class _Workouts extends ConsumerWidget {
       return const PageLoading();
     }
     if (workouts.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Text(
-            'Geen trainingen in deze week.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+      return const EmptyState(
+        icon: Icons.favorite_outline,
+        title: 'Geen trainingen',
+        message: 'Draag je horloge tijdens een training, dan staat je hartslag hier.',
       );
     }
 

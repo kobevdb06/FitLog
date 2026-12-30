@@ -7,10 +7,10 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
 import '../domain/supplement.dart';
+import 'supplement_amount.dart';
 import 'supplement_providers.dart';
 import '../../../core/widgets/appear.dart';
 import '../../../core/theme/app_motion.dart';
@@ -390,19 +390,13 @@ class _StockCard extends ConsumerWidget {
   }
 
   Future<void> _restock(BuildContext context, WidgetRef ref) async {
-    final text = await promptForText(
+    final stock = await askSupplementAmount(
       context,
-      title: 'Hoeveel heb je nu? (${supplement.unit.many})',
-      initialValue: supplement.row.stock == null
-          ? null
-          : formatSupplementNumber(supplement.row.stock!),
-      confirmLabel: 'Opslaan',
-      problem: (value) => parseSupplementNumber(value) == null
-          ? 'Dat is geen getal boven nul'
-          : null,
+      title: 'Hoeveel heb je nu?',
+      unit: supplement.unit,
+      current: supplement.row.stock,
+      stock: true,
     );
-    if (text == null) return;
-    final stock = parseSupplementNumber(text);
     if (stock == null) return;
     await ref.read(supplementActionsProvider).restock(supplement.id, stock);
   }

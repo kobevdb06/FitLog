@@ -22,7 +22,9 @@ Future<void> showReportAnswer(
   String? question,
 }) => showAppSheet<void>(
   context: context,
-  title: 'Dit antwoord melden',
+  title: 'Wat is er mis?',
+  large: true,
+  note: const Text('Laat het de maker van FitLog weten.'),
   builder: (context) =>
       _ReportAnswer(answer: answer, answeredAt: answeredAt, question: question),
 );
@@ -85,65 +87,56 @@ class _ReportAnswerState extends ConsumerState<_ReportAnswer> {
       color: theme.colorScheme.onSurfaceVariant,
     );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Zei de coach iets wat gevaarlijk is, kwetsend, of gewoon niet '
-            'klopt? Laat het de maker van FitLog weten.',
-            style: theme.textTheme.bodyMedium,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final reason in ReportReason.values)
+          OptionRow(
+            title: reason.label,
+            selected: reason == _reason,
+            onTap: () => setState(() => _reason = reason),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          RadioGroup<ReportReason>(
-            groupValue: _reason,
-            onChanged: (reason) => setState(() => _reason = reason),
-            child: Column(
-              children: [
-                for (final reason in ReportReason.values)
-                  RadioListTile<ReportReason>(
-                    value: reason,
-                    title: Text(reason.label),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-              ],
-            ),
-          ),
-          TextField(
-            controller: _note,
-            minLines: 1,
-            maxLines: 4,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Toelichting (mag leeg blijven)',
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Je mail-app opent met de reden, je vraag en dit antwoord erin, '
-            'aan $kReportAddress. Er gaat niets weg tot jij het verstuurt.',
-            style: quiet,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          FilledButton.icon(
-            onPressed: _reason == null ? null : _send,
-            icon: const Icon(Icons.mail_outline),
-            label: const Text('E-mail opstellen'),
-          ),
-          if (_copied) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Er is geen mail-app die dit opent. Het verslag staat op je '
-              'klembord: plak het in een e-mail aan $kReportAddress.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.error,
+        const SizedBox(height: AppSpacing.sm),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _note,
+                minLines: 1,
+                maxLines: 4,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Toelichting, mag leeg',
+                ),
               ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-        ],
-      ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Je mail-app opent met de reden, je vraag en dit antwoord erin, '
+                'aan $kReportAddress. Er gaat niets weg tot jij het verstuurt.',
+                style: quiet,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.icon(
+                onPressed: _reason == null ? null : _send,
+                icon: const Icon(Icons.mail_outline),
+                label: const Text('E-mail opstellen'),
+              ),
+              if (_copied) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Er is geen mail-app die dit opent. Het verslag staat op je '
+                  'klembord: plak het in een e-mail aan $kReportAddress.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

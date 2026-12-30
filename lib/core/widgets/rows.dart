@@ -6,6 +6,7 @@ import '../formatting/formatters.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
+import 'option_row.dart';
 import 'common.dart';
 
 /// How far loose text stands from the edge of the screen. A card stands at
@@ -250,6 +251,43 @@ class CardRows extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Rows in one card, built as they come into sight.
+class SliverCard extends StatelessWidget {
+  const SliverCard({super.key, required this.count, required this.row});
+
+  final int count;
+  final Widget Function(int index) row;
+
+  @override
+  Widget build(BuildContext context) {
+    const corner = Radius.circular(AppSpacing.radiusLg);
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      sliver: DecoratedSliver(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: const BorderRadius.all(corner),
+          boxShadow: AppColors.cardShadowOf(context),
+        ),
+        sliver: SliverList.separated(
+          itemCount: count,
+          separatorBuilder: (_, _) => const Divider(height: 1),
+          // The touch of a row stays inside the round corners.
+          itemBuilder: (_, index) => Material(
+            type: MaterialType.transparency,
+            clipBehavior: Clip.antiAlias,
+            borderRadius: BorderRadius.vertical(
+              top: index == 0 ? corner : Radius.zero,
+              bottom: index == count - 1 ? corner : Radius.zero,
+            ),
+            child: row(index),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// How far words in a card stand from its edge.
@@ -663,35 +701,6 @@ class TabHeader extends StatelessWidget implements PreferredSizeWidget {
     bottom: bottom,
   );
 }
-
-/// A line in a menu of choices, with a check mark at the one that is chosen.
-PopupMenuItem<T> checkedItem<T>(
-  BuildContext context, {
-  required T value,
-  required String label,
-  required bool checked,
-}) => PopupMenuItem(
-  value: value,
-  child: Semantics(
-    selected: checked,
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: checked
-                ? Theme.of(context).textTheme.bodyLarge
-                      ?.copyWith(fontWeight: FontWeight.w600)
-                : null,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        if (checked)
-          Icon(Icons.check, size: 20, color: AppColors.accentOf(context)),
-      ],
-    ),
-  ),
-);
 
 /// What is shown, and with a tap what could be: for a choice made now and
 /// then, which does not need a row of buttons.

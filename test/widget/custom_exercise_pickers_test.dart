@@ -172,7 +172,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(BottomSheet).last,
           matching: find.byType(TextField),
         ),
         'Slee',
@@ -329,7 +329,7 @@ void main() {
       expect(find.text('Tekenen'), findsOneWidget);
       final field_ = tester.widget<TextField>(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(BottomSheet).last,
           matching: find.byType(TextField),
         ),
       );
@@ -491,7 +491,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(BottomSheet).last,
           matching: find.byType(TextField),
         ),
         'Serratus',

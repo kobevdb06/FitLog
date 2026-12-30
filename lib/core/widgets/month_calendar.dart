@@ -24,6 +24,9 @@ class MonthCalendar extends StatelessWidget {
     required this.onNext,
     this.everyDay = false,
     this.sixWeeks = false,
+    this.first,
+    this.last,
+    this.onTitle,
   });
 
   /// The first of the month shown.
@@ -39,8 +42,20 @@ class MonthCalendar extends StatelessWidget {
   final String markLabel;
 
   final ValueChanged<DateTime> onSelect;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
+
+  /// Null where there is nothing further that way.
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  /// What a tap on the name of the month does.
+  final VoidCallback? onTitle;
+
+  /// The days that can be picked, where not all of them can. This is then a
+  /// calendar to choose from, and [selected] is filled instead of ringed.
+  final DateTime? first;
+  final DateTime? last;
+
+  bool get _choosing => last != null;
 
   /// Whether a day without anything can be picked too. Where it cannot, only
   /// the marked days respond: a tap that empties the list below is worse
@@ -69,6 +84,7 @@ class MonthCalendar extends StatelessWidget {
             next: 'Volgende maand',
             onPrevious: onPrevious,
             onNext: onNext,
+            onTitle: onTitle,
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -122,6 +138,8 @@ class MonthCalendar extends StatelessWidget {
     final marked = marks.containsKey(day);
     final isToday = DateUtils.isSameDay(date, today);
     final isSelected = DateUtils.isSameDay(date, selected);
+    final open = !date.isBefore(first ?? date) && !date.isAfter(last ?? date);
+    final solid = _choosing && isSelected;
 
     final cell = Stack(
       alignment: Alignment.center,
@@ -132,13 +150,15 @@ class MonthCalendar extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: marked
+            color: solid
+                ? theme.colorScheme.onSurface
+                : marked
                 ? AppColors.dayTintOf(
                     context,
                     marks[day] ?? AppColors.accentFill,
                   )
                 : null,
-            border: isSelected
+            border: isSelected && !solid
                 ? Border.all(color: theme.colorScheme.onSurface, width: 2)
                 : null,
           ),
@@ -150,10 +170,16 @@ class MonthCalendar extends StatelessWidget {
               child: Text(
                 '$day',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: marked
+                  color: solid
+                      ? theme.scaffoldBackgroundColor
+                      : !open
+                      ? theme.colorScheme.onSurface.withValues(alpha: 0.35)
+                      : marked || _choosing
                       ? theme.colorScheme.onSurface
                       : theme.colorScheme.onSurfaceVariant,
-                  fontWeight: marked ? FontWeight.w600 : FontWeight.w400,
+                  fontWeight: marked || solid
+                      ? FontWeight.w600
+                      : FontWeight.w400,
                 ),
               ),
             ),
@@ -178,7 +204,7 @@ class MonthCalendar extends StatelessWidget {
         '$day ${Formatters.monthYear(month)}'
         '${isToday ? ', vandaag' : ''}'
         '${marked ? ', $markLabel' : ''}';
-    if (!marked && !everyDay) {
+    if (!open || !marked && !everyDay) {
       return Semantics(label: said, excludeSemantics: true, child: cell);
     }
     return Semantics(

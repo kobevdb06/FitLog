@@ -12,6 +12,7 @@ import '../../../core/formatting/formatters.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/day_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/keypad_sheet.dart';
@@ -132,7 +133,8 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () async {
                   final name = await promptForText(
                     context,
-                    title: 'Naam',
+                    title: 'Hoe heet je?',
+                    label: 'Naam',
                     initialValue: profile?.displayName,
                   );
                   if (name == null) return;
@@ -157,15 +159,18 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                 onTap: () async {
                   final now = DateTime.now();
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: profile?.birthDate == null
-                        ? DateTime(now.year - 30)
+                  final picked = await showDayPicker(
+                    context,
+                    title: 'Geboortedatum',
+                    chosen: profile?.birthDate == null
+                        ? null
                         : DateTime.fromMillisecondsSinceEpoch(
                             profile!.birthDate!,
                           ),
-                    firstDate: DateTime(now.year - 100),
-                    lastDate: now,
+                    opensAt: DateTime(now.year - 30),
+                    first: DateTime(now.year - 100),
+                    last: now,
+                    fromYear: true,
                   );
                   if (picked == null) return;
                   await ref
@@ -180,20 +185,9 @@ class ProfileScreen extends ConsumerWidget {
                 title: 'Geslacht',
                 value: Sex.fromWire(profile?.sex)?.label ?? 'Niet ingevuld',
                 onTap: () async {
-                  final sex = await showAppSheet<Sex>(
-                    context: context,
-                    title: 'Geslacht',
-                    builder: (context) => Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final s in Sex.values)
-                          ListTile(
-                            title: Text(s.label),
-                            selected: profile?.sex == s.wire,
-                            onTap: () => Navigator.of(context).pop(s),
-                          ),
-                      ],
-                    ),
+                  final sex = await pickSex(
+                    context,
+                    current: Sex.fromWire(profile?.sex),
                   );
                   if (sex == null) return;
                   await ref

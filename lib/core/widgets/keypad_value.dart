@@ -117,3 +117,66 @@ class KeypadValue {
   @override
   String toString() => 'KeypadValue("$text")';
 }
+
+/// A time of day while it is typed: hours first, then minutes.
+class TimeTyping {
+  const TimeTyping._(this._digits, {required this.fresh});
+
+  const TimeTyping.empty() : this._('', fresh: false);
+
+  factory TimeTyping.of(int minutes) {
+    final at = minutes % (24 * 60);
+    String two(int n) => n.toString().padLeft(2, '0');
+    return TimeTyping._('${two(at ~/ 60)}${two(at % 60)}', fresh: true);
+  }
+
+  /// Up to four digits: hhmm.
+  final String _digits;
+
+  /// It stands there whole, so the next digit starts a new time.
+  final bool fresh;
+
+  /// Minutes since midnight. What is not typed yet is a zero: 18 is 18:00.
+  int? get minutes {
+    if (_digits.isEmpty) return null;
+    // A single 1 or 2 is that hour, not ten or twenty.
+    if (_digits.length == 1) return int.parse(_digits) * 60;
+    final full = _digits.padRight(4, '0');
+    return int.parse(full.substring(0, 2)) * 60 + int.parse(full.substring(2));
+  }
+
+  /// `18:00`, and `17:4–` on the way there.
+  String get shown {
+    final full = _digits.padRight(4, '–');
+    return '${full.substring(0, 2)}:${full.substring(2)}';
+  }
+
+  /// [digit] behind it, or itself when that would be no time.
+  TimeTyping digit(String digit, {int length = 4}) {
+    final typed = fresh || _digits.length >= length ? '' : _digits;
+    final n = int.parse(digit);
+    final next = switch (typed.length) {
+      // No hour starts with a 3: it is three o'clock.
+      0 => n > 2 ? '0$digit' : digit,
+      1 when typed == '2' && n > 3 => typed,
+      2 when n > 5 => typed,
+      _ => '$typed$digit',
+    };
+    if (next == typed) return this;
+    final whole = next.length == length;
+    return TimeTyping._(whole ? next.padRight(4, '0') : next, fresh: whole);
+  }
+
+  TimeTyping backspace() => _digits.isEmpty
+      ? this
+      : TimeTyping._(_digits.substring(0, _digits.length - 1), fresh: false);
+
+  TimeTyping step(int by) => TimeTyping.of((minutes ?? 0) + by);
+
+  @override
+  bool operator ==(Object other) =>
+      other is TimeTyping && other._digits == _digits && other.fresh == fresh;
+
+  @override
+  int get hashCode => Object.hash(_digits, fresh);
+}

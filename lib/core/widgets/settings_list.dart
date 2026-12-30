@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
+import 'option_row.dart';
 import 'common.dart';
 import 'rows.dart';
 import '../theme/app_motion.dart';
@@ -289,34 +290,14 @@ class PickPill<T> extends StatelessWidget {
       onSelected: (i) => i < 0 ? onOther!() : onChanged!(values[i]),
       itemBuilder: (context) => [
         for (final (i, value) in values.indexed)
-          PopupMenuItem(
+          checkedItem(
+            context,
             value: i,
-            child: Semantics(
-              selected: value == selected,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      label(value),
-                      style: value == selected
-                          ? const TextStyle(fontWeight: FontWeight.w600)
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.lg),
-                  Icon(
-                    Icons.check,
-                    size: 20,
-                    color: value == selected
-                        ? colours.primary
-                        : Colors.transparent,
-                  ),
-                ],
-              ),
-            ),
+            label: label(value),
+            checked: value == selected,
           ),
         if (other case final other?)
-          PopupMenuItem(value: -1, child: Text(other)),
+          checkedItem(context, value: -1, label: other, checked: false),
       ],
       child: Container(
         constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),

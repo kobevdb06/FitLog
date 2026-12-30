@@ -769,6 +769,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
                     final name = await promptForText(
                       context,
                       title: 'Naam van de workout',
+                      label: 'Naam',
                       initialValue: workout.workout.name,
                     );
                     if (name == null || name.trim().isEmpty) return;
@@ -1673,12 +1674,19 @@ class _ExerciseCard extends ConsumerWidget {
         final seconds = await showAppSheet<int>(
           context: context,
           title: 'Rust tussen sets',
+          large: true,
+          note: const Text('Voor deze oefening.'),
           builder: (context) => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final option in const [0, 30, 60, 90, 120, 150, 180, 240])
-                ListTile(
-                  title: Text(option == 0 ? 'Geen rust' : '$option seconden'),
+                OptionRow(
+                  title: switch (option) {
+                    0 => 'Geen rust',
+                    < 120 => '$option seconden',
+                    150 => '2,5 minuten',
+                    _ => '${option ~/ 60} minuten',
+                  },
                   selected: detail.workoutExercise.restSeconds == option,
                   onTap: () => Navigator.of(context).pop(option),
                 ),
@@ -1738,6 +1746,8 @@ class _ExerciseCard extends ConsumerWidget {
         final note = await promptForText(
           context,
           title: 'Notitie',
+          note: 'Je ziet ze de volgende keer terug bij deze oefening.',
+          label: 'Notitie',
           initialValue: detail.workoutExercise.notes,
           maxLines: 3,
         );

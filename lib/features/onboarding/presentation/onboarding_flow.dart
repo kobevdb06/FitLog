@@ -8,8 +8,8 @@ import '../../../core/calc/units.dart';
 import '../../../core/db/database.dart';
 import '../../../core/security/recovery_phrase.dart';
 import '../../../core/security/screen_guard.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/day_picker.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
@@ -468,21 +468,11 @@ class _Choice extends StatelessWidget {
   final String subtitle;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    inMutuallyExclusiveGroup: true,
-    checked: selected,
-    child: LooseRow(
-      title: title,
-      subtitle: subtitle,
-      inset: AppSpacing.lg,
-      onTap: onTap,
-      trailing: Icon(
-        selected ? Icons.check_circle : Icons.circle_outlined,
-        color: selected
-            ? AppColors.accentOf(context)
-            : Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-    ),
+  Widget build(BuildContext context) => OptionRow(
+    title: title,
+    subtitle: subtitle,
+    selected: selected,
+    onTap: onTap,
   );
 }
 
@@ -804,12 +794,14 @@ class _ProfileStep extends StatelessWidget {
         InkWell(
           onTap: () async {
             final now = DateTime.now();
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: birthDate ?? DateTime(now.year - 30),
-              firstDate: DateTime(now.year - 100),
-              lastDate: now,
-              helpText: 'Geboortedatum',
+            final picked = await showDayPicker(
+              context,
+              title: 'Geboortedatum',
+              chosen: birthDate,
+              opensAt: DateTime(now.year - 30),
+              first: DateTime(now.year - 100),
+              last: now,
+              fromYear: true,
             );
             if (picked != null) onBirthDate(picked);
           },

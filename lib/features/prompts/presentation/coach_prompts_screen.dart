@@ -467,17 +467,14 @@ class _MomentPromptScreenState extends ConsumerState<MomentPromptScreen> {
                       title: 'Uur',
                       value: '${prompt.freeTime.hour}:00',
                       onTap: () async {
-                        final picked = await showTimePicker(
+                        final picked = await showDayTimePicker(
                           context: context,
                           initialTime: TimeOfDay(
                             hour: prompt.freeTime.hour,
                             minute: 0,
                           ),
-                          builder: (context, child) => MediaQuery(
-                            data: MediaQuery.of(context)
-                                .copyWith(alwaysUse24HourFormat: true),
-                            child: child!,
-                          ),
+                          helpText: 'Om welk uur?',
+                          wholeHours: true,
                         );
                         if (picked == null) return;
                         await _setOption(

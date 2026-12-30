@@ -4,14 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/numeric_keypad.dart';
+import '../../../core/widgets/keypad_value.dart';
+import '../../../core/widgets/keypad_sheet.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/messages.dart';
 import '../domain/nutrition_format.dart';
-import '../../../core/widgets/fields.dart';
-import 'entry_sheet.dart' show NumberField;
 import '../../../core/widgets/appear.dart';
-import '../../../core/theme/app_motion.dart';
 
 final savedMealsProvider = StreamProvider.autoDispose<List<FoodMealRow>>(
   (ref) => ref.watch(databaseProvider).nutritionDao.watchMeals(),
@@ -78,6 +78,7 @@ class _MealEditor extends ConsumerWidget {
               final changed = await promptForText(
                 context,
                 title: 'Naam van de maaltijd',
+                label: 'Naam',
                 initialValue: name,
               );
               if (changed != null && changed.trim().isNotEmpty) {
@@ -150,7 +151,6 @@ class _MealEditor extends ConsumerWidget {
                 context,
                 food.name,
                 food.servingGrams ?? 100,
-                confirmLabel: 'Toevoegen',
               );
               if (grams == null) return;
               final added = await dao.addMealFood(mealId, food.id, grams);
@@ -189,73 +189,23 @@ class _MealEditor extends ConsumerWidget {
   }
 }
 
+/// How much of it, on the pad; null when you back out or leave it empty.
 Future<double?> _askGrams(
   BuildContext context,
   String name,
-  double? grams, {
-  String confirmLabel = 'Opslaan',
-}) => showDialog<double>(
-  animationStyle: AppMotion.popup,
-  context: context,
-  builder: (context) =>
-      _MealGramsDialog(name: name, grams: grams, confirmLabel: confirmLabel),
-);
-
-class _MealGramsDialog extends StatefulWidget {
-  const _MealGramsDialog({
-    required this.name,
-    required this.grams,
-    required this.confirmLabel,
-  });
-
-  final String name;
-  final double? grams;
-  final String confirmLabel;
-
-  @override
-  State<_MealGramsDialog> createState() => _MealGramsDialogState();
-}
-
-class _MealGramsDialogState extends State<_MealGramsDialog> {
-  late final _amount = TextEditingController(
-    text: widget.grams == null ? '' : fieldNumber(widget.grams!),
+  double? grams,
+) async {
+  final result = await showKeypadSheet(
+    context: context,
+    kind: KeypadFieldKind.distance,
+    title: name,
+    unitLabel: 'g',
+    initialValue: KeypadValue(grams == null ? '' : fieldNumber(grams)),
+    steps: const [10, 50],
+    replace: true,
   );
-
-  @override
-  void dispose() {
-    _amount.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final grams = parseNutritionNumber(_amount.text, above0: true);
-    return RaisedFields(
-      child: AlertDialog(
-        scrollable: true,
-        title: Text(widget.name),
-        content: NumberField(
-          controller: _amount,
-          label: 'Hoeveel',
-          suffix: 'g',
-          autofocus: true,
-          onChanged: (_) => setState(() {}),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Annuleren'),
-          ),
-          FilledButton(
-            onPressed: grams == null
-                ? null
-                : () => Navigator.of(context).pop(grams),
-            child: Text(widget.confirmLabel),
-          ),
-        ],
-      ),
-    );
-  }
+  final value = result?.number;
+  return value == null || value <= 0 ? null : value;
 }
 
 class _MealFoodSearch extends StatefulWidget {

@@ -42,6 +42,13 @@
          the app. -->
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"/>
 
+    <!-- When the screen went on and off, for the night FitLog fills in by
+         itself (DECISIONS 405). Not a permission a phone asks about: the user
+         switches it on in Android's own list, Gebruikstoegang, and FitLog
+         reads nothing until they do. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions"/>
+
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- FitLog's own camera (DECISIONS 340) takes photos only: the camera
          plugin's microphone and storage are not asked for, and a phone

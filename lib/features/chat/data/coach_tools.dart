@@ -652,7 +652,8 @@ class CoachTools {
           'De laatste nachten van de gebruiker: wanneer in slaap en wakker, '
           'hoe lang, de lichte, REM- en diepe slaap als die bekend zijn, de '
           'slaapscore van FitLog (0-100) en of de nacht van een horloge kwam '
-          '(Health Connect) of zelf ingevuld is.',
+          '(Health Connect), zelf ingevuld is, of geschat uit hoe lang het '
+          'scherm van de gsm uit was.',
       'input_schema': {
         'type': 'object',
         'properties': {
@@ -2010,7 +2011,11 @@ class CoachTools {
               'rem_minutes': ?night.remMinutes,
               'deep_minutes': ?night.deepMinutes,
               'score': _nightScore(night, vitals).value,
-              'from': night.source == null ? 'zelf ingevuld' : 'Health Connect',
+              'from': switch (night.source) {
+                null => 'zelf ingevuld',
+                kPhoneNight => 'geschat: hoe lang het scherm uit was',
+                _ => 'Health Connect',
+              },
             },
         ],
       }),

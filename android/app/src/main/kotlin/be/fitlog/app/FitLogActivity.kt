@@ -101,6 +101,7 @@ class FitLogActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "be.fitlog.app/phone")
             .setMethodCallHandler(::onPhoneCall)
         ScreenGuard.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+        ScreenTimes.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         val workout = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "be.fitlog.app/workout")
         workout.setMethodCallHandler(::onWorkoutCall)
         WorkoutLiveNotice.dart = workout

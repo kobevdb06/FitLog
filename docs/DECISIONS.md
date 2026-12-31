@@ -9032,3 +9032,30 @@ FitLog er 3 tot 4 werkt en de rest wacht op het scherm. Een kaal veld doet het e
 (401). Nu licht het woord op zodra je drukt, en schuift de pil bij het loslaten. Het is
 één bouwsteen (`ChoiceBar`), dus het geldt overal waar die staat, zoals bij *Chats* en
 *Schema's* in het menu van de coach.
+
+## 405. Je nacht vult zich vanzelf in, met je gsm
+
+Elke ochtend twee uren intypen wordt geen gewoonte, en niet iedereen draagt een horloge.
+FitLog kan nu zelf kijken hoelang het scherm van je gsm 's nachts uit bleef.
+
+- **Android houdt al bij wanneer het scherm aan en uit ging** (`UsageStatsManager`), een
+  paar dagen lang. FitLog leest dat na bij het openen, dus er draait 's nachts niets en
+  het kost geen batterij. De lader zegt minder: wie overdag laadt, zou nooit een nacht
+  hebben.
+- **De langste rust telt** (`nightFromScreen`): begonnen tussen 19 en 6 uur, tussen 3 en
+  14 uur lang, wakker tussen 5 en 14 uur. Kijk je tussen middernacht en 5 uur even hoe
+  laat het is, dan telt dat niet als wakker. Vanaf 5 uur wel: anders duurt een nacht met
+  een wekker om half zeven tot je je gsm om negen uur weer pakt.
+- **Het is een schatting en dat staat erbij.** In onderzoek zit een gsm er gemiddeld zo'n
+  24 minuten naast. Lag je nog wakker, dan schuif je het begin met één tik een kwartier,
+  een half uur of een uur op.
+- **Wat jij invult en wat je horloge meet, gaat voor.** Verbeter je een geschatte nacht,
+  dan is hij van jou. Haal je hem weg, dan komt hij niet terug.
+- **Uit tot je het aanzet**, want Android noemt dit *Gebruikstoegang* en geeft dan ook mee
+  welke apps je gebruikt. De Kotlin-kant geeft alleen de tijden van het scherm door en
+  FitLog bewaart alleen de nacht. Bij een app van buiten de Play Store kan Android het
+  eerst weigeren; *Het lukt niet* toont de drie stappen.
+- **De coach ziet deze nachten alleen met *Gezondheidsgegevens delen met de coach* aan**,
+  net als die van een horloge.
+- **Het ochtendrapport op een vast uur kent de nacht nog niet** als je FitLog nog niet
+  opende. Zodra je opent, wordt het opnieuw gemaakt met de nacht erbij (256).

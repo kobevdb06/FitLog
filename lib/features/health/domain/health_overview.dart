@@ -69,7 +69,7 @@ SleepOverview sleepOverview(
           hrvDrop: morning.hrvDrop,
           restingHrRise: morning.restingHrRise,
         ).value,
-        fromWatch: row.source != null,
+        fromWatch: row.source != null && row.source != kPhoneNight,
         lightMinutes: row.lightMinutes,
         remMinutes: row.remMinutes,
         deepMinutes: row.deepMinutes,

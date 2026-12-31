@@ -332,7 +332,11 @@ class HealthDao extends DatabaseAccessor<AppDatabase> with _$HealthDaoMixin {
   /// Forgets everything that ever came in from Health Connect, and nothing
   /// you entered yourself.
   Future<void> forgetImported() => transaction(() async {
-    await (delete(sleepEntriesTable)..where((t) => t.source.isNotNull())).go();
+    // Not a night from the screen of this phone: that never came from there.
+    await (delete(sleepEntriesTable)..where(
+          (t) => t.source.isNotNull() & t.source.equals(kPhoneNight).not(),
+        ))
+        .go();
     await (delete(
       bodyMeasurementsTable,
     )..where((t) => t.source.isNotNull())).go();

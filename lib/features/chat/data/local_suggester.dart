@@ -31,7 +31,7 @@ class LocalCoachSuggester implements CoachSuggester {
   Future<SuggestionFacts> facts() async {
     final now = _now();
     final settings = await db.settingsDao.getSettings();
-    final health = settings.healthConnectEnabled;
+    final health = settings.healthConnectEnabled || settings.phoneSleepEnabled;
 
     final running = await db.workoutsDao.getActiveWorkoutRow();
     String? exercise;

@@ -429,7 +429,7 @@ MorningFacts buildMorningFacts({
               last.fellAsleepAt,
             ),
             wokeAt: DateTime.fromMillisecondsSinceEpoch(last.wokeAt),
-            fromWatch: last.source != null,
+            fromWatch: last.source != null && last.source != kPhoneNight,
             lightMinutes: last.lightMinutes,
             remMinutes: last.remMinutes,
             deepMinutes: last.deepMinutes,

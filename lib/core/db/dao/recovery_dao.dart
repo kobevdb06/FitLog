@@ -116,6 +116,38 @@ class RecoveryDao extends DatabaseAccessor<AppDatabase>
     ),
   );
 
+  /// Stores a night worked out from the screen of this phone, and says
+  /// whether anything changed. What you filled in yourself and what a watch
+  /// measured stay as they are; with [onlyRefresh] so does a morning that
+  /// has no night, because you took it out.
+  Future<bool> setPhoneNight({
+    required DateTime fellAsleepAt,
+    required DateTime wokeAt,
+    bool onlyRefresh = false,
+  }) => transaction(() async {
+    final id = dayKey(wokeAt);
+    final existing = await (select(
+      sleepEntriesTable,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (existing == null ? onlyRefresh : existing.source != kPhoneNight) {
+      return false;
+    }
+    if (existing != null &&
+        existing.fellAsleepAt == fellAsleepAt.millisecondsSinceEpoch &&
+        existing.wokeAt == wokeAt.millisecondsSinceEpoch) {
+      return false;
+    }
+    await into(sleepEntriesTable).insertOnConflictUpdate(
+      SleepEntriesTableCompanion.insert(
+        id: id,
+        fellAsleepAt: fellAsleepAt.millisecondsSinceEpoch,
+        wokeAt: wokeAt.millisecondsSinceEpoch,
+        source: const Value(kPhoneNight),
+      ),
+    );
+    return true;
+  });
+
   /// Forgets the night you woke up from on the day of [wokeAt].
   Future<void> clearSleep(DateTime wokeAt) => (delete(
     sleepEntriesTable,

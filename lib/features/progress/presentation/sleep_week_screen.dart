@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/db/tables.dart' show kPhoneNight;
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/week_navigator.dart';
@@ -53,7 +54,8 @@ class _Nights extends ConsumerWidget {
         icon: Icons.bedtime_outlined,
         title: 'Geen nachten',
         message:
-            'Vul een nacht in bij Herstel, of laat ze van je horloge komen.',
+            'Vul een nacht in bij Herstel, of laat ze van je gsm of je '
+            'horloge komen.',
       );
     }
 
@@ -68,7 +70,10 @@ class _Nights extends ConsumerWidget {
       for (final n in nights)
         for (final (stage, _) in stagesOf(n)) stage,
     };
-    final fromWatch = nights.any((n) => n.source != null);
+    final estimated = nights.where((n) => n.source == kPhoneNight).length;
+    final fromWatch = nights.any(
+      (n) => n.source != null && n.source != kPhoneNight,
+    );
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
@@ -109,6 +114,12 @@ class _Nights extends ConsumerWidget {
           child: Text(
             [
               if (fromWatch) 'Van je horloge, via Health Connect.',
+              if (estimated == nights.length)
+                'Geschat met je gsm.'
+              else if (estimated > 0)
+                estimated == 1
+                    ? 'Eén nacht is geschat met je gsm.'
+                    : '$estimated nachten zijn geschat met je gsm.',
               'Tik op een nacht om ze aan te passen.',
             ].join(' '),
             style: theme.textTheme.bodySmall?.copyWith(

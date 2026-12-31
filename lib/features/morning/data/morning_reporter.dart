@@ -229,8 +229,8 @@ class MorningReporter {
             jsonEncode(facts.forCoach());
     if (withheld) {
       error =
-          'Je deelt Health Connect niet met de coach, dus dit rapport staat '
-          'er zonder zijn woorden.';
+          'Je deelt je gezondheidsgegevens niet met de coach, dus dit '
+          'rapport staat er zonder zijn woorden.';
     } else if (key != null && key.isNotEmpty) {
       final answer = await askMoment(
         db,

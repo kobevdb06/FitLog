@@ -40,6 +40,7 @@ import '../features/photos/presentation/photo_compare_screen.dart';
 import '../features/photos/presentation/photos_screen.dart';
 import '../features/progress/presentation/progress_screen.dart';
 import '../features/health/presentation/health_connect_screen.dart';
+import '../features/health/presentation/phone_sleep_screen.dart';
 import '../features/health/presentation/health_overview_screen.dart';
 import '../features/health/presentation/steps_week_screen.dart';
 import '../features/health/presentation/heart_rate_week_screen.dart';
@@ -331,6 +332,12 @@ GoRouter router(Ref ref) {
         parentNavigatorKey: _rootKey,
         pageBuilder: (context, state) =>
             appPage(state, const HealthConnectScreen()),
+      ),
+      GoRoute(
+        path: Routes.phoneSleep,
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) =>
+            appPage(state, const PhoneSleepScreen()),
       ),
       GoRoute(
         path: Routes.sleepWeeks,

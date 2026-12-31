@@ -138,6 +138,18 @@ class AppSettingsTable extends Table {
       .named('health_connect_enabled')
       .withDefault(const Constant(false))();
 
+  /// Whether FitLog fills in the night itself, from when the screen of this
+  /// phone went on and off (DECISIONS 405). Off until the user switches it
+  /// on and lets it in Android's own list.
+  BoolColumn get phoneSleepEnabled => boolean()
+      .named('phone_sleep_enabled')
+      .withDefault(const Constant(false))();
+
+  /// The last morning, as `yyyymmdd`, FitLog filled in that way. A night up
+  /// to then that is not there was taken out by the user, and stays out.
+  IntColumn get phoneSleepUntil =>
+      integer().named('phone_sleep_until').nullable()();
+
   /// When the last import finished, so the next one only asks for what is
   /// new - and a couple of days before it, for data a watch sends late.
   IntColumn get healthConnectSyncedAt =>
@@ -1259,6 +1271,10 @@ class SorenessChecksTable extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// The source of a night FitLog worked out from the screen of this phone
+/// (DECISIONS 405).
+const String kPhoneNight = 'gsm';
+
 /// One night: when you fell asleep and when you woke up.
 ///
 /// Those two a person knows without a device, and they are what the recovery
@@ -1285,6 +1301,7 @@ class SleepEntriesTable extends Table {
   IntColumn get deepMinutes => integer().named('deep_minutes').nullable()();
 
   /// Where the night came from: null when you filled it in yourself,
+  /// [kPhoneNight] when FitLog worked it out from the screen of this phone,
   /// otherwise the app that wrote it to Health Connect.
   ///
   /// What you say yourself wins: an import never overwrites a night without a

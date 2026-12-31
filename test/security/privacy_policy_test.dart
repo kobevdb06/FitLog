@@ -88,6 +88,7 @@ void main() {
       'POST_PROMOTED_NOTIFICATIONS': 'Live-meldingen',
       'WAKE_LOCK': 'Wakker houden',
       'RECEIVE_BOOT_COMPLETED': 'Na het opstarten',
+      'PACKAGE_USAGE_STATS': 'Gebruikstoegang',
     };
     final policy = read(page);
     // A permission a plugin brings and FitLog takes out is not declared.

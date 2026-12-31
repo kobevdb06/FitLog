@@ -11,7 +11,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../routing/routes.dart';
+import '../../health/data/screen_times.dart';
 import '../../health/presentation/health_providers.dart';
+import '../../health/presentation/phone_sleep_providers.dart';
 import 'recovery_providers.dart';
 import 'sleep_stages_bar.dart';
 import '../../../core/widgets/appear.dart';
@@ -98,13 +100,22 @@ class SleepSection extends ConsumerWidget {
       }
     }
     final night = lastNight;
+    final healthConnect = ref.watch(healthConnectEnabledProvider);
+    final fromPhone = ref.watch(phoneSleepOnProvider);
+    final looked = ref.watch(phoneSleepProvider);
+    final canPhone =
+        (ref.watch(screenAccessProvider).value ?? ScreenAccess.unsupported) !=
+        ScreenAccess.unsupported;
 
     final String title;
     final String? detail;
     if (night == null) {
       title = 'Afgelopen nacht invullen';
-      // The first time, why; after that, the title says it.
-      detail = rows.isEmpty
+      // Looked for and not found; the first time, why; after that, the
+      // title says it.
+      detail = fromPhone && looked != null && _dayKey(looked) == todayKey
+          ? 'Je scherm bleef niet lang genoeg uit om een nacht te herkennen.'
+          : rows.isEmpty
           ? 'Korte nachten rekken je herstel; lange maken het niet korter.'
           : null;
     } else {
@@ -113,10 +124,10 @@ class SleepSection extends ConsumerWidget {
       title = '${nightLength(woke.difference(asleep))} geslapen';
       detail =
           '${Formatters.time(asleep)} tot ${Formatters.time(woke)}, '
-          '${Formatters.unbroken('slaapscore ${nightScore(night, vitals).value}')}';
+          '${Formatters.unbroken('slaapscore ${nightScore(night, vitals).value}')}'
+          '${night.source == kPhoneNight ? '\nGeschat met je gsm' : ''}';
     }
 
-    final healthConnect = ref.watch(healthConnectEnabledProvider);
     return CardRows(
       children: [
         LooseRow(
@@ -138,8 +149,13 @@ class SleepSection extends ConsumerWidget {
             like: night == null && rows.isNotEmpty ? rows.last : null,
           ),
         ),
-        // With a watch, typing it in every morning is the long way round.
-        if (!healthConnect)
+        // Typing it in every morning is the long way round.
+        if (!healthConnect && !fromPhone && canPhone)
+          CardLink(
+            'Vanzelf, met je gsm',
+            onTap: () => context.push(Routes.phoneSleep),
+          ),
+        if (!healthConnect && !fromPhone)
           CardLink(
             'Van je horloge',
             onTap: () => context.push(Routes.healthConnect),
@@ -164,9 +180,14 @@ Future<void> editNight(
   SleepEntryRow? like,
 }) async {
   final stages = ref.read(settingsProvider).value?.trackSleepStages ?? false;
+  final estimated = existing?.source == kPhoneNight;
+  final glances = estimated
+      ? ref.read(phoneSleepProvider.notifier).glances(wakeDay)
+      : null;
   final answer = await showAppSheet<_SleepAnswer>(
     context: context,
-    title: existing == null
+    large: true,
+    title: existing == null || _dayKey(wakeDay) == _dayKey(DateTime.now())
         ? 'Afgelopen nacht'
         : 'Nacht naar ${Formatters.weekdayDayMonth(wakeDay)}',
     builder: (context) => _SleepSheet(
@@ -176,6 +197,7 @@ Future<void> editNight(
       // to bed and get up at roughly the same time.
       template: existing ?? like,
       stages: stages,
+      glances: glances,
     ),
   );
   if (answer == null) return;
@@ -259,6 +281,19 @@ class NightRow extends StatelessWidget {
   }
 }
 
+/// What the sheet says about a night the phone worked out.
+String glancesInWords(List<DateTime> glances) => [
+  'Geschat met je gsm.',
+  switch (glances) {
+    [] => '',
+    [final one] =>
+      'Om ${Formatters.time(one)} keek je even; dat telt niet als wakker.',
+    [...final most, final last] =>
+      'Om ${most.map(Formatters.time).join(', ')} en ${Formatters.time(last)} '
+          'keek je even; dat telt niet als wakker.',
+  },
+].join(' ').trim();
+
 /// The stages of a stored night, empty when it has none.
 List<(SleepStage, int)> stagesOf(SleepEntryRow row) => sleepStages(
   length: Duration(milliseconds: row.wokeAt - row.fellAsleepAt),
@@ -299,7 +334,11 @@ class _SleepSheet extends StatefulWidget {
     required this.existing,
     required this.template,
     required this.stages,
+    this.glances,
   });
+
+  /// When you looked at your phone, for a night it worked out.
+  final Future<List<DateTime>>? glances;
 
   final DateTime wakeDay;
   final SleepEntryRow? existing;
@@ -371,6 +410,13 @@ class _SleepSheetState extends State<_SleepSheet> {
     });
   }
 
+  /// You lay awake for a while after putting the phone down.
+  void _later(int minutes) => setState(() {
+    final at = _asleep.hour * 60 + _asleep.minute + minutes;
+    _asleep = TimeOfDay(hour: at ~/ 60 % 24, minute: at % 60);
+    _error = null;
+  });
+
   void _save() {
     final night = _night;
     final length = night.wokeAt.difference(night.fellAsleepAt);
@@ -431,15 +477,21 @@ class _SleepSheetState extends State<_SleepSheet> {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
+        kPageInset,
         0,
-        AppSpacing.lg,
+        kPageInset,
         AppSpacing.lg + MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            'Samen ${nightLength(length)} slaap.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.bedtime_outlined),
@@ -450,6 +502,41 @@ class _SleepSheetState extends State<_SleepSheet> {
             ),
             onTap: () => _pick(asleep: true),
           ),
+          if (widget.existing?.source == kPhoneNight) ...[
+            Text(
+              'Viel je later in slaap?',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                for (final (minutes, label) in const [
+                  (15, '+15 min'),
+                  (30, '+30 min'),
+                  (60, '+1 uur'),
+                ]) ...[
+                  if (minutes != 15) const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                        ),
+                      ),
+                      onPressed: () => _later(minutes),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(label),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.wb_sunny_outlined),
@@ -460,18 +547,12 @@ class _SleepSheetState extends State<_SleepSheet> {
             ),
             onTap: () => _pick(asleep: false),
           ),
-          Text(
-            'Samen ${nightLength(length)} slaap.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
           // What the bar on the list only draws, in numbers.
           if (widget.existing case final night?)
             if ([
                   if (!widget.stages && stagesOf(night).isNotEmpty)
                     '${stagesInWords(stagesOf(night))}.',
-                  if (night.source != null)
+                  if (night.source != null && night.source != kPhoneNight)
                     'Van je horloge, via Health Connect.',
                 ]
                 case final known when known.isNotEmpty)
@@ -484,6 +565,19 @@ class _SleepSheetState extends State<_SleepSheet> {
                   ),
                 ),
               ),
+          if (widget.glances case final glances?)
+            FutureBuilder(
+              future: glances,
+              builder: (context, found) => Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Text(
+                  glancesInWords(found.data ?? const []),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
           Reveal(
             child: widget.stages
                 ? Column(
@@ -552,6 +646,9 @@ class _SleepSheetState extends State<_SleepSheet> {
           FilledButton(onPressed: _save, child: const Text('Opslaan')),
           if (widget.existing != null)
             TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+              ),
               onPressed: () =>
                   Navigator.of(context).pop(const _SleepAnswer.forget()),
               child: const Text('Deze nacht verwijderen'),

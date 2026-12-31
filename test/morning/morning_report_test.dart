@@ -545,12 +545,30 @@ void main() {
 
           expect(coach.sent, isEmpty);
           expect(report.coachText, isNull);
-          expect(report.coachError, contains('Health Connect'));
+          expect(report.coachError, contains('gezondheidsgegevens'));
           // The report itself is whole: it is the coach that is not told.
           expect(report.facts.night!.fromWatch, isTrue);
           expect(report.text, contains('Je sliep 8 u'));
         },
       );
+
+      test('ook niet als je gsm die nacht schatte', () async {
+        await db
+            .update(db.sleepEntriesTable)
+            .write(const SleepEntriesTableCompanion(source: Value('gsm')));
+        final coach = gemini('Onmogelijk');
+
+        final report = await MorningReporter(
+          db,
+          clientFactory: coach.factory,
+        ).write(now: morning);
+
+        expect(coach.sent, isEmpty);
+        expect(report.coachError, contains('gezondheidsgegevens'));
+        // Counted, and not called the work of a watch.
+        expect(report.facts.night!.fromWatch, isFalse);
+        expect(report.text, contains('Je sliep 8 u'));
+      });
 
       test('en gedeeld wel', () async {
         await db.settingsDao.updateSettings(

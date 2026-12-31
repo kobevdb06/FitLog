@@ -50,7 +50,7 @@ class SettingsScreen extends ConsumerWidget {
           _Entry(
             icon: Icons.bedtime_outlined,
             title: 'Herstel',
-            subtitle: 'Slaapfasen en alcohol bijhouden',
+            subtitle: 'Je nacht vanzelf, slaapfasen en alcohol',
             route: Routes.settingsRecovery,
           ),
           _Entry(

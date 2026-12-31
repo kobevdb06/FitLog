@@ -773,6 +773,32 @@ class $AppSettingsTableTable extends AppSettingsTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _phoneSleepEnabledMeta = const VerificationMeta(
+    'phoneSleepEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> phoneSleepEnabled = GeneratedColumn<bool>(
+    'phone_sleep_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("phone_sleep_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _phoneSleepUntilMeta = const VerificationMeta(
+    'phoneSleepUntil',
+  );
+  @override
+  late final GeneratedColumn<int> phoneSleepUntil = GeneratedColumn<int>(
+    'phone_sleep_until',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _healthConnectSyncedAtMeta =
       const VerificationMeta('healthConnectSyncedAt');
   @override
@@ -1575,6 +1601,8 @@ class $AppSettingsTableTable extends AppSettingsTable
     trackSleepStages,
     trackAlcohol,
     healthConnectEnabled,
+    phoneSleepEnabled,
+    phoneSleepUntil,
     healthConnectSyncedAt,
     healthConnectWriteWorkouts,
     coachSeesProfile,
@@ -1835,6 +1863,24 @@ class $AppSettingsTableTable extends AppSettingsTable
         healthConnectEnabled.isAcceptableOrUnknown(
           data['health_connect_enabled']!,
           _healthConnectEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('phone_sleep_enabled')) {
+      context.handle(
+        _phoneSleepEnabledMeta,
+        phoneSleepEnabled.isAcceptableOrUnknown(
+          data['phone_sleep_enabled']!,
+          _phoneSleepEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('phone_sleep_until')) {
+      context.handle(
+        _phoneSleepUntilMeta,
+        phoneSleepUntil.isAcceptableOrUnknown(
+          data['phone_sleep_until']!,
+          _phoneSleepUntilMeta,
         ),
       );
     }
@@ -2472,6 +2518,14 @@ class $AppSettingsTableTable extends AppSettingsTable
         DriftSqlType.bool,
         data['${effectivePrefix}health_connect_enabled'],
       )!,
+      phoneSleepEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}phone_sleep_enabled'],
+      )!,
+      phoneSleepUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}phone_sleep_until'],
+      ),
       healthConnectSyncedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}health_connect_synced_at'],
@@ -2813,6 +2867,15 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   /// app never asks Health Connect anything before that.
   final bool healthConnectEnabled;
 
+  /// Whether FitLog fills in the night itself, from when the screen of this
+  /// phone went on and off (DECISIONS 405). Off until the user switches it
+  /// on and lets it in Android's own list.
+  final bool phoneSleepEnabled;
+
+  /// The last morning, as `yyyymmdd`, FitLog filled in that way. A night up
+  /// to then that is not there was taken out by the user, and stays out.
+  final int? phoneSleepUntil;
+
   /// When the last import finished, so the next one only asks for what is
   /// new - and a couple of days before it, for data a watch sends late.
   final int? healthConnectSyncedAt;
@@ -3073,6 +3136,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.trackSleepStages,
     required this.trackAlcohol,
     required this.healthConnectEnabled,
+    required this.phoneSleepEnabled,
+    this.phoneSleepUntil,
     this.healthConnectSyncedAt,
     required this.healthConnectWriteWorkouts,
     required this.coachSeesProfile,
@@ -3170,6 +3235,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     map['track_sleep_stages'] = Variable<bool>(trackSleepStages);
     map['track_alcohol'] = Variable<bool>(trackAlcohol);
     map['health_connect_enabled'] = Variable<bool>(healthConnectEnabled);
+    map['phone_sleep_enabled'] = Variable<bool>(phoneSleepEnabled);
+    if (!nullToAbsent || phoneSleepUntil != null) {
+      map['phone_sleep_until'] = Variable<int>(phoneSleepUntil);
+    }
     if (!nullToAbsent || healthConnectSyncedAt != null) {
       map['health_connect_synced_at'] = Variable<int>(healthConnectSyncedAt);
     }
@@ -3316,6 +3385,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       trackSleepStages: Value(trackSleepStages),
       trackAlcohol: Value(trackAlcohol),
       healthConnectEnabled: Value(healthConnectEnabled),
+      phoneSleepEnabled: Value(phoneSleepEnabled),
+      phoneSleepUntil: phoneSleepUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phoneSleepUntil),
       healthConnectSyncedAt: healthConnectSyncedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(healthConnectSyncedAt),
@@ -3458,6 +3531,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       healthConnectEnabled: serializer.fromJson<bool>(
         json['healthConnectEnabled'],
       ),
+      phoneSleepEnabled: serializer.fromJson<bool>(json['phoneSleepEnabled']),
+      phoneSleepUntil: serializer.fromJson<int?>(json['phoneSleepUntil']),
       healthConnectSyncedAt: serializer.fromJson<int?>(
         json['healthConnectSyncedAt'],
       ),
@@ -3583,6 +3658,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'trackSleepStages': serializer.toJson<bool>(trackSleepStages),
       'trackAlcohol': serializer.toJson<bool>(trackAlcohol),
       'healthConnectEnabled': serializer.toJson<bool>(healthConnectEnabled),
+      'phoneSleepEnabled': serializer.toJson<bool>(phoneSleepEnabled),
+      'phoneSleepUntil': serializer.toJson<int?>(phoneSleepUntil),
       'healthConnectSyncedAt': serializer.toJson<int?>(healthConnectSyncedAt),
       'healthConnectWriteWorkouts': serializer.toJson<bool>(
         healthConnectWriteWorkouts,
@@ -3678,6 +3755,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     bool? trackSleepStages,
     bool? trackAlcohol,
     bool? healthConnectEnabled,
+    bool? phoneSleepEnabled,
+    Value<int?> phoneSleepUntil = const Value.absent(),
     Value<int?> healthConnectSyncedAt = const Value.absent(),
     bool? healthConnectWriteWorkouts,
     bool? coachSeesProfile,
@@ -3770,6 +3849,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     trackSleepStages: trackSleepStages ?? this.trackSleepStages,
     trackAlcohol: trackAlcohol ?? this.trackAlcohol,
     healthConnectEnabled: healthConnectEnabled ?? this.healthConnectEnabled,
+    phoneSleepEnabled: phoneSleepEnabled ?? this.phoneSleepEnabled,
+    phoneSleepUntil: phoneSleepUntil.present
+        ? phoneSleepUntil.value
+        : this.phoneSleepUntil,
     healthConnectSyncedAt: healthConnectSyncedAt.present
         ? healthConnectSyncedAt.value
         : this.healthConnectSyncedAt,
@@ -3925,6 +4008,12 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       healthConnectEnabled: data.healthConnectEnabled.present
           ? data.healthConnectEnabled.value
           : this.healthConnectEnabled,
+      phoneSleepEnabled: data.phoneSleepEnabled.present
+          ? data.phoneSleepEnabled.value
+          : this.phoneSleepEnabled,
+      phoneSleepUntil: data.phoneSleepUntil.present
+          ? data.phoneSleepUntil.value
+          : this.phoneSleepUntil,
       healthConnectSyncedAt: data.healthConnectSyncedAt.present
           ? data.healthConnectSyncedAt.value
           : this.healthConnectSyncedAt,
@@ -4128,6 +4217,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('trackSleepStages: $trackSleepStages, ')
           ..write('trackAlcohol: $trackAlcohol, ')
           ..write('healthConnectEnabled: $healthConnectEnabled, ')
+          ..write('phoneSleepEnabled: $phoneSleepEnabled, ')
+          ..write('phoneSleepUntil: $phoneSleepUntil, ')
           ..write('healthConnectSyncedAt: $healthConnectSyncedAt, ')
           ..write('healthConnectWriteWorkouts: $healthConnectWriteWorkouts, ')
           ..write('coachSeesProfile: $coachSeesProfile, ')
@@ -4219,6 +4310,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     trackSleepStages,
     trackAlcohol,
     healthConnectEnabled,
+    phoneSleepEnabled,
+    phoneSleepUntil,
     healthConnectSyncedAt,
     healthConnectWriteWorkouts,
     coachSeesProfile,
@@ -4309,6 +4402,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.trackSleepStages == this.trackSleepStages &&
           other.trackAlcohol == this.trackAlcohol &&
           other.healthConnectEnabled == this.healthConnectEnabled &&
+          other.phoneSleepEnabled == this.phoneSleepEnabled &&
+          other.phoneSleepUntil == this.phoneSleepUntil &&
           other.healthConnectSyncedAt == this.healthConnectSyncedAt &&
           other.healthConnectWriteWorkouts == this.healthConnectWriteWorkouts &&
           other.coachSeesProfile == this.coachSeesProfile &&
@@ -4397,6 +4492,8 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<bool> trackSleepStages;
   final Value<bool> trackAlcohol;
   final Value<bool> healthConnectEnabled;
+  final Value<bool> phoneSleepEnabled;
+  final Value<int?> phoneSleepUntil;
   final Value<int?> healthConnectSyncedAt;
   final Value<bool> healthConnectWriteWorkouts;
   final Value<bool> coachSeesProfile;
@@ -4484,6 +4581,8 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.trackSleepStages = const Value.absent(),
     this.trackAlcohol = const Value.absent(),
     this.healthConnectEnabled = const Value.absent(),
+    this.phoneSleepEnabled = const Value.absent(),
+    this.phoneSleepUntil = const Value.absent(),
     this.healthConnectSyncedAt = const Value.absent(),
     this.healthConnectWriteWorkouts = const Value.absent(),
     this.coachSeesProfile = const Value.absent(),
@@ -4572,6 +4671,8 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.trackSleepStages = const Value.absent(),
     this.trackAlcohol = const Value.absent(),
     this.healthConnectEnabled = const Value.absent(),
+    this.phoneSleepEnabled = const Value.absent(),
+    this.phoneSleepUntil = const Value.absent(),
     this.healthConnectSyncedAt = const Value.absent(),
     this.healthConnectWriteWorkouts = const Value.absent(),
     this.coachSeesProfile = const Value.absent(),
@@ -4661,6 +4762,8 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<bool>? trackSleepStages,
     Expression<bool>? trackAlcohol,
     Expression<bool>? healthConnectEnabled,
+    Expression<bool>? phoneSleepEnabled,
+    Expression<int>? phoneSleepUntil,
     Expression<int>? healthConnectSyncedAt,
     Expression<bool>? healthConnectWriteWorkouts,
     Expression<bool>? coachSeesProfile,
@@ -4752,6 +4855,8 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       if (trackAlcohol != null) 'track_alcohol': trackAlcohol,
       if (healthConnectEnabled != null)
         'health_connect_enabled': healthConnectEnabled,
+      if (phoneSleepEnabled != null) 'phone_sleep_enabled': phoneSleepEnabled,
+      if (phoneSleepUntil != null) 'phone_sleep_until': phoneSleepUntil,
       if (healthConnectSyncedAt != null)
         'health_connect_synced_at': healthConnectSyncedAt,
       if (healthConnectWriteWorkouts != null)
@@ -4862,6 +4967,8 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<bool>? trackSleepStages,
     Value<bool>? trackAlcohol,
     Value<bool>? healthConnectEnabled,
+    Value<bool>? phoneSleepEnabled,
+    Value<int?>? phoneSleepUntil,
     Value<int?>? healthConnectSyncedAt,
     Value<bool>? healthConnectWriteWorkouts,
     Value<bool>? coachSeesProfile,
@@ -4950,6 +5057,8 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       trackSleepStages: trackSleepStages ?? this.trackSleepStages,
       trackAlcohol: trackAlcohol ?? this.trackAlcohol,
       healthConnectEnabled: healthConnectEnabled ?? this.healthConnectEnabled,
+      phoneSleepEnabled: phoneSleepEnabled ?? this.phoneSleepEnabled,
+      phoneSleepUntil: phoneSleepUntil ?? this.phoneSleepUntil,
       healthConnectSyncedAt:
           healthConnectSyncedAt ?? this.healthConnectSyncedAt,
       healthConnectWriteWorkouts:
@@ -5096,6 +5205,12 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       map['health_connect_enabled'] = Variable<bool>(
         healthConnectEnabled.value,
       );
+    }
+    if (phoneSleepEnabled.present) {
+      map['phone_sleep_enabled'] = Variable<bool>(phoneSleepEnabled.value);
+    }
+    if (phoneSleepUntil.present) {
+      map['phone_sleep_until'] = Variable<int>(phoneSleepUntil.value);
     }
     if (healthConnectSyncedAt.present) {
       map['health_connect_synced_at'] = Variable<int>(
@@ -5331,6 +5446,8 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('trackSleepStages: $trackSleepStages, ')
           ..write('trackAlcohol: $trackAlcohol, ')
           ..write('healthConnectEnabled: $healthConnectEnabled, ')
+          ..write('phoneSleepEnabled: $phoneSleepEnabled, ')
+          ..write('phoneSleepUntil: $phoneSleepUntil, ')
           ..write('healthConnectSyncedAt: $healthConnectSyncedAt, ')
           ..write('healthConnectWriteWorkouts: $healthConnectWriteWorkouts, ')
           ..write('coachSeesProfile: $coachSeesProfile, ')
@@ -16917,6 +17034,7 @@ class SleepEntryRow extends DataClass implements Insertable<SleepEntryRow> {
   final int? deepMinutes;
 
   /// Where the night came from: null when you filled it in yourself,
+  /// [kPhoneNight] when FitLog worked it out from the screen of this phone,
   /// otherwise the app that wrote it to Health Connect.
   ///
   /// What you say yourself wins: an import never overwrites a night without a
@@ -32462,6 +32580,8 @@ typedef $$AppSettingsTableTableCreateCompanionBuilder =
       Value<bool> trackSleepStages,
       Value<bool> trackAlcohol,
       Value<bool> healthConnectEnabled,
+      Value<bool> phoneSleepEnabled,
+      Value<int?> phoneSleepUntil,
       Value<int?> healthConnectSyncedAt,
       Value<bool> healthConnectWriteWorkouts,
       Value<bool> coachSeesProfile,
@@ -32551,6 +32671,8 @@ typedef $$AppSettingsTableTableUpdateCompanionBuilder =
       Value<bool> trackSleepStages,
       Value<bool> trackAlcohol,
       Value<bool> healthConnectEnabled,
+      Value<bool> phoneSleepEnabled,
+      Value<int?> phoneSleepUntil,
       Value<int?> healthConnectSyncedAt,
       Value<bool> healthConnectWriteWorkouts,
       Value<bool> coachSeesProfile,
@@ -32737,6 +32859,16 @@ class $$AppSettingsTableTableFilterComposer
 
   ColumnFilters<bool> get healthConnectEnabled => $composableBuilder(
     column: $table.healthConnectEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get phoneSleepEnabled => $composableBuilder(
+    column: $table.phoneSleepEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get phoneSleepUntil => $composableBuilder(
+    column: $table.phoneSleepUntil,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -33175,6 +33307,16 @@ class $$AppSettingsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get phoneSleepEnabled => $composableBuilder(
+    column: $table.phoneSleepEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get phoneSleepUntil => $composableBuilder(
+    column: $table.phoneSleepUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get healthConnectSyncedAt => $composableBuilder(
     column: $table.healthConnectSyncedAt,
     builder: (column) => ColumnOrderings(column),
@@ -33602,6 +33744,16 @@ class $$AppSettingsTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get phoneSleepEnabled => $composableBuilder(
+    column: $table.phoneSleepEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get phoneSleepUntil => $composableBuilder(
+    column: $table.phoneSleepUntil,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get healthConnectSyncedAt => $composableBuilder(
     column: $table.healthConnectSyncedAt,
     builder: (column) => column,
@@ -33961,6 +34113,8 @@ class $$AppSettingsTableTableTableManager
                 Value<bool> trackSleepStages = const Value.absent(),
                 Value<bool> trackAlcohol = const Value.absent(),
                 Value<bool> healthConnectEnabled = const Value.absent(),
+                Value<bool> phoneSleepEnabled = const Value.absent(),
+                Value<int?> phoneSleepUntil = const Value.absent(),
                 Value<int?> healthConnectSyncedAt = const Value.absent(),
                 Value<bool> healthConnectWriteWorkouts = const Value.absent(),
                 Value<bool> coachSeesProfile = const Value.absent(),
@@ -34048,6 +34202,8 @@ class $$AppSettingsTableTableTableManager
                 trackSleepStages: trackSleepStages,
                 trackAlcohol: trackAlcohol,
                 healthConnectEnabled: healthConnectEnabled,
+                phoneSleepEnabled: phoneSleepEnabled,
+                phoneSleepUntil: phoneSleepUntil,
                 healthConnectSyncedAt: healthConnectSyncedAt,
                 healthConnectWriteWorkouts: healthConnectWriteWorkouts,
                 coachSeesProfile: coachSeesProfile,
@@ -34137,6 +34293,8 @@ class $$AppSettingsTableTableTableManager
                 Value<bool> trackSleepStages = const Value.absent(),
                 Value<bool> trackAlcohol = const Value.absent(),
                 Value<bool> healthConnectEnabled = const Value.absent(),
+                Value<bool> phoneSleepEnabled = const Value.absent(),
+                Value<int?> phoneSleepUntil = const Value.absent(),
                 Value<int?> healthConnectSyncedAt = const Value.absent(),
                 Value<bool> healthConnectWriteWorkouts = const Value.absent(),
                 Value<bool> coachSeesProfile = const Value.absent(),
@@ -34224,6 +34382,8 @@ class $$AppSettingsTableTableTableManager
                 trackSleepStages: trackSleepStages,
                 trackAlcohol: trackAlcohol,
                 healthConnectEnabled: healthConnectEnabled,
+                phoneSleepEnabled: phoneSleepEnabled,
+                phoneSleepUntil: phoneSleepUntil,
                 healthConnectSyncedAt: healthConnectSyncedAt,
                 healthConnectWriteWorkouts: healthConnectWriteWorkouts,
                 coachSeesProfile: coachSeesProfile,

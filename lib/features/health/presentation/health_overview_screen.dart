@@ -400,7 +400,7 @@ class _SleepCard extends StatelessWidget {
             title: 'Slaap',
             subtitle:
                 'Nog geen nachten. Vul ze in onder Herstel, of laat ze van '
-                'je horloge komen.',
+                'je gsm of je horloge komen.',
             inset: kCardInset,
           ),
         ],

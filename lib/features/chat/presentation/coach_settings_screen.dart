@@ -967,10 +967,10 @@ class _HealthSwitch extends ConsumerWidget {
       title: const Text('Gezondheidsgegevens delen met de coach'),
       subtitle: Text(
         on
-            ? 'Uit Health Connect zoekt hij op wat hij nodig heeft, en je '
-                  'supplementen'
-            : 'Uit. Wat uit Health Connect komt en je supplementen ziet de '
-                  'coach niet',
+            ? 'Uit Health Connect zoekt hij op wat hij nodig heeft, plus je '
+                  'supplementen en de nachten van je gsm'
+            : 'Uit. Wat uit Health Connect komt, je supplementen en nachten '
+                  'van je gsm ziet de coach niet',
       ),
       value: on,
       onChanged: (value) async {
@@ -981,7 +981,7 @@ class _HealthSwitch extends ConsumerWidget {
           message:
               'Vraag je de coach iets, dan mag hij je nachten, HRV, '
               'rusthartslag, stappen en loop- en fietssessies uit Health '
-              'Connect opzoeken, en je supplementen. Wat hij opzoekt, gaat met je vraag naar '
+              'Connect opzoeken, de nachten die je gsm schat, en je supplementen. Wat hij opzoekt, gaat met je vraag naar '
               'Google, en staat onder het antwoord. Met een gratis sleutel mag '
               'Google het gebruiken om zijn producten te verbeteren. Je kan '
               'dit altijd weer uitzetten.',

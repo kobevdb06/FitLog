@@ -1,12 +1,17 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/app/app_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/settings_list.dart';
 import '../../../core/widgets/appear.dart';
+import '../../../routing/routes.dart';
+import '../../health/data/screen_times.dart';
+import '../../health/presentation/phone_sleep_providers.dart';
 
 /// What the recovery screen asks you about, beyond your training.
 class RecoverySettingsScreen extends ConsumerWidget {
@@ -27,6 +32,20 @@ class RecoverySettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Herstel')),
       body: SettingsList(
         children: [
+          if (ref.watch(screenAccessProvider).value case final access?
+              when access != ScreenAccess.unsupported)
+            MergeSemantics(
+              child: ListTile(
+                title: const Text('Slaap met je gsm'),
+                subtitle: Text(
+                  ref.watch(phoneSleepOnProvider)
+                      ? 'Aan. Je nacht wordt vanzelf ingevuld.'
+                      : 'Uit. Vul je nacht vanzelf in, zonder horloge.',
+                ),
+                trailing: const RowArrow(),
+                onTap: () => context.push(Routes.phoneSleep),
+              ),
+            ),
           SwitchListTile(
             title: const Text('Slaapfasen invullen'),
             subtitle: const Text(

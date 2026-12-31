@@ -101,6 +101,8 @@ een standaard die zegt wat er al waar was voor ze bestond - meestal "uit" of
 | 74 | Toestellen per oefening (DECISIONS 373): de tabel `exercise_machines`, `exercises.machine_id` en `workout_exercises.machine_id`. |
 | 75 | `app_settings.year_seen`: het laatste jaar waarvan je het overzicht opende (DECISIONS 374). |
 | 76 | Wat je doet aan een oefening die stilstaat (DECISIONS 375): de tabel `stall_steps`, `exercises.stall_muted` en `workout_exercises.stall_step`. |
+| 77 | Cardio op een toestel (DECISIONS 384): `cardio_machines`, `cardio_values`, `cardio_workouts`, `cardio_changes` en `cardio_results`. |
+| 78 | Je nacht vanzelf, met je gsm (DECISIONS 405): `app_settings.phone_sleep_enabled` en `phone_sleep_until`. |
 
 **De valkuil bij een nieuwe kolom in een jongere tabel.** Een tabel die een
 migratiestap aanmaakt (`m.createTable`), krijgt de definitie van vandaag, met
@@ -164,6 +166,8 @@ Geboortedatum, geslacht en lengte gaan alleen naar de coach met
 | `default_pulley` | REAL | 1 (0,25-10, de katrol van een oefening die je nooit deed) |
 | `pulley_on_cables`, `pulley_on_machines` | BOOL | aan, uit (toont de katrol onder de naam) |
 | `year_seen` | INT? | het laatste jaar waarvan je het overzicht opende; tot dan wijst Start ernaar, van 1 tot 14 januari |
+| `phone_sleep_enabled` | BOOL | false: je nacht vanzelf invullen uit hoelang het scherm uit was |
+| `phone_sleep_until` | INT? | de laatste ochtend (`yyyymmdd`) die zo ingevuld is; ontbreekt een nacht tot dan, dan haalde jij hem weg en blijft hij weg |
 | `pr_default_warmup_sets` | INT | 4 (2-8, lengte van de PR-ladder) |
 | `pr_default_extra_attempts` | INT | 1 (0-3, aanbod na een geslaagde poging) |
 | `track_rpe` | BOOL | false |
@@ -499,10 +503,11 @@ het eerste.
 | `fell_asleep_at` | INT | |
 | `woke_at` | INT | |
 | `light_minutes`, `rem_minutes`, `deep_minutes` | INT? | leeg = niet ingevuld, iets anders dan nul |
-| `source` | TEXT? | leeg = zelf ingevuld; anders de app die het naar Health Connect schreef |
+| `source` | TEXT? | leeg = zelf ingevuld; `gsm` = geschat uit hoelang het scherm uit was (DECISIONS 405); anders de app die het naar Health Connect schreef |
 
 Wat je zelf invult, wint: een import overschrijft nooit een nacht zonder bron,
-en een geïmporteerde nacht verbeteren maakt hem van jou.
+en een geïmporteerde nacht verbeteren maakt hem van jou. Een nacht van een
+horloge gaat voor een geschatte, nooit omgekeerd.
 
 #### `drink_days`
 

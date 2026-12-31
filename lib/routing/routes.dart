@@ -135,6 +135,10 @@ abstract final class Routes {
   /// Gezondheid both open it.
   static const sleepWeeks = '/slaap';
 
+  /// The night from the screen of this phone (DECISIONS 405). At the root:
+  /// Herstel and the settings both open it.
+  static const phoneSleep = '/slaap-gsm';
+
   /// Every morning report, a week at a time. Opened from Herstel.
   static const reportWeeks = '/rapporten';
 

@@ -122,7 +122,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 77;
+  static const int currentSchemaVersion = 78;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -814,6 +814,11 @@ class AppDatabase extends _$AppDatabase {
       // number of sets of a session is counted again.
       await workoutsDao.looseDropsToSets();
       await workoutsDao.recountWorkingSets();
+    }
+    if (from < 78) {
+      // The night from the screen of this phone: off (DECISIONS 405).
+      await m.addColumn(appSettingsTable, appSettingsTable.phoneSleepEnabled);
+      await m.addColumn(appSettingsTable, appSettingsTable.phoneSleepUntil);
     }
 
     final added = addedBrokenReferences(

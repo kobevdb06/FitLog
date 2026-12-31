@@ -2045,7 +2045,7 @@ void main() {
     await db.close();
 
     final raw = sqlite3.open(file.path);
-    expect(raw.select('PRAGMA user_version').first.values.first, 77);
+    expect(raw.select('PRAGMA user_version').first.values.first, 78);
     raw.close();
   });
 
@@ -2261,7 +2261,7 @@ void main() {
   test('a fresh database is created at the current version', () async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.settingsDao.ensureInitialized();
-    expect(db.schemaVersion, 77);
+    expect(db.schemaVersion, 78);
 
     final keys = await db
         .customSelect('PRAGMA foreign_key_list(personal_records)')
@@ -2861,6 +2861,10 @@ void main() {
       (1, true, false),
     );
 
+    // v78: no night from the phone until it is switched on (DECISIONS 405).
+    expect(settings.phoneSleepEnabled, isFalse);
+    expect(settings.phoneSleepUntil, isNull);
+
     // v77: no machines for cardio, and nothing done on one (DECISIONS 384).
     expect(await db.cardioDao.machines(removed: true), isEmpty);
     expect(await db.cardioDao.sessions(), isEmpty);
@@ -2889,6 +2893,9 @@ void main() {
 extension on Database {
   /// What schema 74 added: machines per exercise.
   void dropMachines() {
+    // Schema 78: the night from the screen of this phone.
+    execute('ALTER TABLE app_settings DROP COLUMN phone_sleep_enabled');
+    execute('ALTER TABLE app_settings DROP COLUMN phone_sleep_until');
     // Schema 77: cardio on a machine.
     for (final table in const [
       'cardio_results',

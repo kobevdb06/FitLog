@@ -21,6 +21,7 @@ import 'features/cardio/presentation/cardio_notice.dart';
 import 'features/chat/presentation/coach_session.dart';
 import 'features/dashboard/presentation/today_providers.dart';
 import 'features/health/presentation/health_providers.dart';
+import 'features/health/presentation/phone_sleep_providers.dart';
 import 'features/health/presentation/nutrition_health_providers.dart';
 import 'features/morning/data/morning_alarm.dart';
 import 'features/morning/presentation/morning_providers.dart';
@@ -432,7 +433,10 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
         );
         // Back in the app: whatever the watch handed Health Connect since.
         // Does nothing while locked or when Health Connect is not connected.
-        unawaited(ref.read(healthSyncProvider.notifier).sync());
+        // The access to the screen times may have changed as well: Android's
+        // own page is where you come back from.
+        ref.invalidate(screenAccessProvider);
+        unawaited(_bringInNights());
         if (ref.read(appControllerProvider) is AppReady) {
           unawaited(ref.read(nutritionHealthSyncProvider).sync());
         }
@@ -444,6 +448,14 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
       case AppLifecycleState.hidden:
         break;
     }
+  }
+
+  /// Last night: from the watch first, and what it does not have from the
+  /// screen of this phone (DECISIONS 405).
+  Future<void> _bringInNights() async {
+    final phone = ref.read(phoneSleepProvider.notifier);
+    await ref.read(healthSyncProvider.notifier).sync();
+    await phone.fill();
   }
 
   /// True while a shortcut is being acted on, so a rebuild in the middle does
@@ -509,7 +521,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     // when last night's sleep should come in.
     ref.listen(appControllerProvider, (previous, next) {
       if (next is AppReady && previous is! AppReady) {
-        unawaited(ref.read(healthSyncProvider.notifier).sync());
+        unawaited(_bringInNights());
         unawaited(ref.read(nutritionHealthSyncProvider).sync());
         _afterUnlock();
       }

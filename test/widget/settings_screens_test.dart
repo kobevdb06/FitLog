@@ -108,7 +108,10 @@ void main() {
         find.text('Thema, kg of lb, cm of inch, km of mi'),
         findsOneWidget,
       );
-      expect(find.text('Slaapfasen en alcohol bijhouden'), findsOneWidget);
+      expect(
+        find.text('Je nacht vanzelf, slaapfasen en alcohol'),
+        findsOneWidget,
+      );
     });
   });
 

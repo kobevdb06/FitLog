@@ -935,3 +935,21 @@ Opnieuw tekenen: `docs/ontwerp/ronde24/teken24.py`.
 | 235 tot 237 | Drukken op een tabblad | Eerst een grijs vlak achter het woord; nu geen vlak, maar een woord dat meteen oplicht |
 | 238, 239 | De coach loopt door | Eerst stopt het gesprek boven het veld; nu loopt het erachter door, en is het veld heel licht doorschijnend |
 | 240, 241 | De ronde schakelaar | Eerst een grijs vlak bij het drukken; nu licht het woord op |
+
+## Ronde 25
+
+*(31 december 2026: getekend, goedgekeurd en gebouwd, nog niet in een versie; DECISIONS 405.)* Je nacht vult zich vanzelf in,
+uit hoelang het scherm van je gsm uit bleef.
+
+De tekeningen staan in `docs/ontwerp/ronde25/` (242 tot 249, donker en licht) en op het canvas, pagina `ronde25`.
+Opnieuw tekenen: `docs/ontwerp/ronde25/teken25.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 242 | Herstel zonder nacht | Een rij *Vanzelf, met je gsm* tussen zelf invullen en je horloge |
+| 243, 249 | Slaap met je gsm | Wat FitLog leest en wat niet, en de knop naar Android; ook met grote letters |
+| 244 | Houdt Android het tegen? | Drie stappen voor een app van buiten de Play Store |
+| 245 | Het staat aan | De schakelaar, de laatste gevonden nachten en wat een gsm niet weet |
+| 246 | Herstel met een nacht | *Geschat met je gsm* onder de uren |
+| 247 | De nacht aanpassen | Later in slaap met één tik, en wanneer je even keek |
+| 248 | Geen nacht herkend | Waarom niet, en zelf invullen kan nog |

@@ -214,8 +214,10 @@ void main() {
       await compare(tester, [newest, oldest]);
 
       expect(
-        tester.getTopLeft(find.text('1 september')).dx,
-        lessThan(tester.getTopLeft(find.text('13 september')).dx),
+        tester.getTopLeft(find.textContaining(RegExp('^1 september'))).dx,
+        lessThan(
+          tester.getTopLeft(find.textContaining(RegExp('^13 september'))).dx,
+        ),
       );
       expect(find.text('12 dagen'), findsOneWidget);
     });

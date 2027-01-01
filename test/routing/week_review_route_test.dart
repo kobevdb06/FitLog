@@ -119,7 +119,11 @@ void main() {
     await openWeek(tester);
 
     expect(find.byType(OverviewScreen), findsOneWidget);
-    expect(find.text('28 september tot 4 oktober'), findsOneWidget);
+    // With the year behind it once that year is over.
+    expect(
+      find.textContaining(RegExp(r'^28 september tot 4 oktober( 2026)?$')),
+      findsOneWidget,
+    );
     expect(find.text('De coach over je week'), findsNothing);
   });
 

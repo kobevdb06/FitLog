@@ -938,7 +938,7 @@ Opnieuw tekenen: `docs/ontwerp/ronde24/teken24.py`.
 
 ## Ronde 25
 
-*(31 december 2026: getekend, goedgekeurd en gebouwd, nog niet in een versie; DECISIONS 405.)* Je nacht vult zich vanzelf in,
+*(31 december 2026: getekend, goedgekeurd en gebouwd, uitgebracht in 1.92.0; DECISIONS 405.)* Je nacht vult zich vanzelf in,
 uit hoelang het scherm van je gsm uit bleef.
 
 De tekeningen staan in `docs/ontwerp/ronde25/` (242 tot 249, donker en licht) en op het canvas, pagina `ronde25`.

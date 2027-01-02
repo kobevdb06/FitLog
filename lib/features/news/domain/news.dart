@@ -103,6 +103,8 @@ const int kStopsAtATime = 5;
 
 /// The newest version first.
 final List<NewsVersion> kNews = [
+  // Only the tour itself, and you are looking at that.
+  NewsVersion('1.93.0', DateTime(2027, 1, 2), const []),
   NewsVersion('1.92.0', DateTime(2027), const [
     NewsItem(
       id: 'nacht-gsm',

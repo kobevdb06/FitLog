@@ -956,7 +956,7 @@ Opnieuw tekenen: `docs/ontwerp/ronde25/teken25.py`.
 
 ## Ronde 26
 
-*(2 januari 2027: getekend, goedgekeurd en gebouwd, nog niet in een versie; DECISIONS 406.)* Na een update een rondleiding langs wat er nieuw is, op de echte schermen.
+*(2 januari 2027: getekend, goedgekeurd en gebouwd, uitgebracht in 1.93.0; DECISIONS 406.)* Na een update een rondleiding langs wat er nieuw is, op de echte schermen.
 
 De tekeningen staan in `docs/ontwerp/ronde26/` (250 tot 271, donker en licht) en op het canvas, pagina `ronde26`.
 Opnieuw tekenen: `docs/ontwerp/ronde26/teken26.py`.

@@ -55,6 +55,8 @@ meteen de eerste fans (zie deel 2).
   Play-updates op elkaar. Met een nieuwe sleutel moet wie van GitHub
   overstapt de app eerst verwijderen, en verliest die zijn gegevens. Een
   bijkomend voordeel: Google bewaart dan ook een kopie van de sleutel.
+  Sinds januari 2027 zijn er twee sleutels (DECISIONS 407): geef Google de
+  nieuwe, en kijk eerst na of dat past bij wie nog op Android 12 zit.
 - **App bundle.** Play wil een AAB in plaats van een APK
   (`flutter build appbundle`). Een kleine aanpassing.
 - **De naam.** "FitLog" bestaat waarschijnlijk al op Play. Nakijken voor

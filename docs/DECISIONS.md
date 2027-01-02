@@ -5132,6 +5132,7 @@ release. Na een rapport en een mockup koos de maker A1, B, C en D.
   app staat "Kobe Van den Berk"; die blijft zo, want een andere sleutel
   betekent dat geen enkele gsm de app nog kan bijwerken. Alleen wie de
   handtekening met een technisch hulpmiddel bekijkt, ziet hem.
+  *(Sinds 407 is er toch een nieuwe sleutel, met de juiste naam.)*
 - **Wat Google van plan is.** Sinds 30 september 2026 moeten apps buiten de
   Play Store in vier landen van een geregistreerde ontwikkelaar komen; in 2027
   wereldwijd, voor Europa zonder datum. Voor een kleine groep is er een gratis
@@ -9085,3 +9086,31 @@ dat niet en vindt de helft nooit.
   bij de instellingen.
 - **De schermen kennen de rondleiding niet.** `TourSpot` staat in `core`, en alleen
   `app.dart` en de router kennen `features/news`.
+
+## 407. Een tweede releasesleutel, met een overgangsbewijs
+
+De naam op het certificaat van de releasesleutel klopte niet. Een certificaat
+kan je niet aanpassen, dus er is een nieuwe sleutel. Android weigert een update
+met een andere sleutel, en opnieuw installeren kost iedereen zonder back-up zijn
+gegevens. Daarom gaat het in twee stappen:
+
+1. **De overgang.** Elke APK is met beide sleutels ondertekend, met een bewijs
+   (*lineage*) waarin de oude sleutel de nieuwe aanwijst. Android 13 en later
+   gaat over op de nieuwe, oudere toestellen blijven bij de oude. Iedereen werkt
+   gewoon bij.
+2. **Alleen de nieuwe sleutel**, op een later moment dat de eigenaar kiest. Wie
+   de overgang oversloeg of Android 12 of ouder heeft, kan dan alleen nog via een
+   back-up over: verwijderen, opnieuw installeren, terugzetten.
+
+Getest op een emulator met Android 17, met wegwerpsleutels: een update zonder
+bewijs wordt geweigerd, met bewijs blijven de gegevens staan, daarna ook bij
+een APK met alleen de nieuwe sleutel, en een back-up gaat over naar een verse
+installatie. De eerste overgang is ook met de echte sleutels getest. Niet getest
+op Android 12 of ouder.
+
+Gradle kan geen bewijs meegeven. Het tekent dus zoals vroeger met de oude
+sleutel, en `teken.py` tekent daarna opnieuw met beide. `bouw.sh` doet dat zelf
+en keurt een APK met maar een van de twee af. **Een APK rechtstreeks uit
+`flutter build` is dus niet meer om weg te geven.** In `~/.fitlog/` staan er drie
+bestanden bij: `fitlog-release-2.jks`, `key-2.properties` en `overgang.lineage`.
+De oude blijven nodig.

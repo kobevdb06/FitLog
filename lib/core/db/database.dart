@@ -122,7 +122,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The version of the schema this build writes; a restore refuses a
   /// backup from a later one.
-  static const int currentSchemaVersion = 78;
+  static const int currentSchemaVersion = 79;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -819,6 +819,14 @@ class AppDatabase extends _$AppDatabase {
       // The night from the screen of this phone: off (DECISIONS 405).
       await m.addColumn(appSettingsTable, appSettingsTable.phoneSleepEnabled);
       await m.addColumn(appSettingsTable, appSettingsTable.phoneSleepUntil);
+    }
+    if (from < 79) {
+      // The tour after an update: which version you came from is not known
+      // the first time (DECISIONS 406).
+      await m.addColumn(appSettingsTable, appSettingsTable.newsVersion);
+      await m.addColumn(appSettingsTable, appSettingsTable.newsBefore);
+      await m.addColumn(appSettingsTable, appSettingsTable.newsSeen);
+      await m.addColumn(appSettingsTable, appSettingsTable.tourRunning);
     }
 
     final added = addedBrokenReferences(

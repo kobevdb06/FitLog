@@ -1158,6 +1158,55 @@ class $AppSettingsTableTable extends AppSettingsTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _newsVersionMeta = const VerificationMeta(
+    'newsVersion',
+  );
+  @override
+  late final GeneratedColumn<String> newsVersion = GeneratedColumn<String>(
+    'news_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _newsBeforeMeta = const VerificationMeta(
+    'newsBefore',
+  );
+  @override
+  late final GeneratedColumn<String> newsBefore = GeneratedColumn<String>(
+    'news_before',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _newsSeenMeta = const VerificationMeta(
+    'newsSeen',
+  );
+  @override
+  late final GeneratedColumn<String> newsSeen = GeneratedColumn<String>(
+    'news_seen',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _tourRunningMeta = const VerificationMeta(
+    'tourRunning',
+  );
+  @override
+  late final GeneratedColumn<bool> tourRunning = GeneratedColumn<bool>(
+    'tour_running',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("tour_running" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _prDefaultExtraAttemptsMeta =
       const VerificationMeta('prDefaultExtraAttempts');
   @override
@@ -1631,6 +1680,10 @@ class $AppSettingsTableTable extends AppSettingsTable
     pulleyOnCables,
     pulleyOnMachines,
     yearSeen,
+    newsVersion,
+    newsBefore,
+    newsSeen,
+    tourRunning,
     prDefaultExtraAttempts,
     homeLayout,
     anthropicApiKey,
@@ -2125,6 +2178,36 @@ class $AppSettingsTableTable extends AppSettingsTable
       context.handle(
         _yearSeenMeta,
         yearSeen.isAcceptableOrUnknown(data['year_seen']!, _yearSeenMeta),
+      );
+    }
+    if (data.containsKey('news_version')) {
+      context.handle(
+        _newsVersionMeta,
+        newsVersion.isAcceptableOrUnknown(
+          data['news_version']!,
+          _newsVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('news_before')) {
+      context.handle(
+        _newsBeforeMeta,
+        newsBefore.isAcceptableOrUnknown(data['news_before']!, _newsBeforeMeta),
+      );
+    }
+    if (data.containsKey('news_seen')) {
+      context.handle(
+        _newsSeenMeta,
+        newsSeen.isAcceptableOrUnknown(data['news_seen']!, _newsSeenMeta),
+      );
+    }
+    if (data.containsKey('tour_running')) {
+      context.handle(
+        _tourRunningMeta,
+        tourRunning.isAcceptableOrUnknown(
+          data['tour_running']!,
+          _tourRunningMeta,
+        ),
       );
     }
     if (data.containsKey('pr_default_extra_attempts')) {
@@ -2638,6 +2721,22 @@ class $AppSettingsTableTable extends AppSettingsTable
         DriftSqlType.int,
         data['${effectivePrefix}year_seen'],
       ),
+      newsVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}news_version'],
+      ),
+      newsBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}news_before'],
+      ),
+      newsSeen: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}news_seen'],
+      )!,
+      tourRunning: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}tour_running'],
+      )!,
       prDefaultExtraAttempts: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}pr_default_extra_attempts'],
@@ -2971,6 +3070,20 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   /// in the first days of January (DECISIONS 374).
   final int? yearSeen;
 
+  /// What the tour after an update remembers (DECISIONS 406): the version up
+  /// to which the news was handed over, null while that is not known.
+  final String? newsVersion;
+
+  /// The version that came before it: everything after this one is new to
+  /// you. Null when FitLog does not know where you came from.
+  final String? newsBefore;
+
+  /// The ids of the news you have seen in the tour, with a comma between.
+  final String newsSeen;
+
+  /// Whether the tour was left halfway.
+  final bool tourRunning;
+
   /// How many further attempts to offer after a successful one, 0 to 3.
   final int prDefaultExtraAttempts;
 
@@ -3166,6 +3279,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.pulleyOnCables,
     required this.pulleyOnMachines,
     this.yearSeen,
+    this.newsVersion,
+    this.newsBefore,
+    required this.newsSeen,
+    required this.tourRunning,
     required this.prDefaultExtraAttempts,
     this.homeLayout,
     this.anthropicApiKey,
@@ -3277,6 +3394,14 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     if (!nullToAbsent || yearSeen != null) {
       map['year_seen'] = Variable<int>(yearSeen);
     }
+    if (!nullToAbsent || newsVersion != null) {
+      map['news_version'] = Variable<String>(newsVersion);
+    }
+    if (!nullToAbsent || newsBefore != null) {
+      map['news_before'] = Variable<String>(newsBefore);
+    }
+    map['news_seen'] = Variable<String>(newsSeen);
+    map['tour_running'] = Variable<bool>(tourRunning);
     map['pr_default_extra_attempts'] = Variable<int>(prDefaultExtraAttempts);
     if (!nullToAbsent || homeLayout != null) {
       map['home_layout'] = Variable<String>(homeLayout);
@@ -3425,6 +3550,14 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       yearSeen: yearSeen == null && nullToAbsent
           ? const Value.absent()
           : Value(yearSeen),
+      newsVersion: newsVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(newsVersion),
+      newsBefore: newsBefore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(newsBefore),
+      newsSeen: Value(newsSeen),
+      tourRunning: Value(tourRunning),
       prDefaultExtraAttempts: Value(prDefaultExtraAttempts),
       homeLayout: homeLayout == null && nullToAbsent
           ? const Value.absent()
@@ -3575,6 +3708,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       pulleyOnCables: serializer.fromJson<bool>(json['pulleyOnCables']),
       pulleyOnMachines: serializer.fromJson<bool>(json['pulleyOnMachines']),
       yearSeen: serializer.fromJson<int?>(json['yearSeen']),
+      newsVersion: serializer.fromJson<String?>(json['newsVersion']),
+      newsBefore: serializer.fromJson<String?>(json['newsBefore']),
+      newsSeen: serializer.fromJson<String>(json['newsSeen']),
+      tourRunning: serializer.fromJson<bool>(json['tourRunning']),
       prDefaultExtraAttempts: serializer.fromJson<int>(
         json['prDefaultExtraAttempts'],
       ),
@@ -3690,6 +3827,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'pulleyOnCables': serializer.toJson<bool>(pulleyOnCables),
       'pulleyOnMachines': serializer.toJson<bool>(pulleyOnMachines),
       'yearSeen': serializer.toJson<int?>(yearSeen),
+      'newsVersion': serializer.toJson<String?>(newsVersion),
+      'newsBefore': serializer.toJson<String?>(newsBefore),
+      'newsSeen': serializer.toJson<String>(newsSeen),
+      'tourRunning': serializer.toJson<bool>(tourRunning),
       'prDefaultExtraAttempts': serializer.toJson<int>(prDefaultExtraAttempts),
       'homeLayout': serializer.toJson<String?>(homeLayout),
       'anthropicApiKey': serializer.toJson<String?>(anthropicApiKey),
@@ -3785,6 +3926,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     bool? pulleyOnCables,
     bool? pulleyOnMachines,
     Value<int?> yearSeen = const Value.absent(),
+    Value<String?> newsVersion = const Value.absent(),
+    Value<String?> newsBefore = const Value.absent(),
+    String? newsSeen,
+    bool? tourRunning,
     int? prDefaultExtraAttempts,
     Value<String?> homeLayout = const Value.absent(),
     Value<String?> anthropicApiKey = const Value.absent(),
@@ -3886,6 +4031,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     pulleyOnCables: pulleyOnCables ?? this.pulleyOnCables,
     pulleyOnMachines: pulleyOnMachines ?? this.pulleyOnMachines,
     yearSeen: yearSeen.present ? yearSeen.value : this.yearSeen,
+    newsVersion: newsVersion.present ? newsVersion.value : this.newsVersion,
+    newsBefore: newsBefore.present ? newsBefore.value : this.newsBefore,
+    newsSeen: newsSeen ?? this.newsSeen,
+    tourRunning: tourRunning ?? this.tourRunning,
     prDefaultExtraAttempts:
         prDefaultExtraAttempts ?? this.prDefaultExtraAttempts,
     homeLayout: homeLayout.present ? homeLayout.value : this.homeLayout,
@@ -4094,6 +4243,16 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ? data.pulleyOnMachines.value
           : this.pulleyOnMachines,
       yearSeen: data.yearSeen.present ? data.yearSeen.value : this.yearSeen,
+      newsVersion: data.newsVersion.present
+          ? data.newsVersion.value
+          : this.newsVersion,
+      newsBefore: data.newsBefore.present
+          ? data.newsBefore.value
+          : this.newsBefore,
+      newsSeen: data.newsSeen.present ? data.newsSeen.value : this.newsSeen,
+      tourRunning: data.tourRunning.present
+          ? data.tourRunning.value
+          : this.tourRunning,
       prDefaultExtraAttempts: data.prDefaultExtraAttempts.present
           ? data.prDefaultExtraAttempts.value
           : this.prDefaultExtraAttempts,
@@ -4247,6 +4406,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('pulleyOnCables: $pulleyOnCables, ')
           ..write('pulleyOnMachines: $pulleyOnMachines, ')
           ..write('yearSeen: $yearSeen, ')
+          ..write('newsVersion: $newsVersion, ')
+          ..write('newsBefore: $newsBefore, ')
+          ..write('newsSeen: $newsSeen, ')
+          ..write('tourRunning: $tourRunning, ')
           ..write('prDefaultExtraAttempts: $prDefaultExtraAttempts, ')
           ..write('homeLayout: $homeLayout, ')
           ..write('anthropicApiKey: $anthropicApiKey, ')
@@ -4340,6 +4503,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     pulleyOnCables,
     pulleyOnMachines,
     yearSeen,
+    newsVersion,
+    newsBefore,
+    newsSeen,
+    tourRunning,
     prDefaultExtraAttempts,
     homeLayout,
     anthropicApiKey,
@@ -4432,6 +4599,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.pulleyOnCables == this.pulleyOnCables &&
           other.pulleyOnMachines == this.pulleyOnMachines &&
           other.yearSeen == this.yearSeen &&
+          other.newsVersion == this.newsVersion &&
+          other.newsBefore == this.newsBefore &&
+          other.newsSeen == this.newsSeen &&
+          other.tourRunning == this.tourRunning &&
           other.prDefaultExtraAttempts == this.prDefaultExtraAttempts &&
           other.homeLayout == this.homeLayout &&
           other.anthropicApiKey == this.anthropicApiKey &&
@@ -4522,6 +4693,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<bool> pulleyOnCables;
   final Value<bool> pulleyOnMachines;
   final Value<int?> yearSeen;
+  final Value<String?> newsVersion;
+  final Value<String?> newsBefore;
+  final Value<String> newsSeen;
+  final Value<bool> tourRunning;
   final Value<int> prDefaultExtraAttempts;
   final Value<String?> homeLayout;
   final Value<String?> anthropicApiKey;
@@ -4611,6 +4786,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.pulleyOnCables = const Value.absent(),
     this.pulleyOnMachines = const Value.absent(),
     this.yearSeen = const Value.absent(),
+    this.newsVersion = const Value.absent(),
+    this.newsBefore = const Value.absent(),
+    this.newsSeen = const Value.absent(),
+    this.tourRunning = const Value.absent(),
     this.prDefaultExtraAttempts = const Value.absent(),
     this.homeLayout = const Value.absent(),
     this.anthropicApiKey = const Value.absent(),
@@ -4701,6 +4880,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.pulleyOnCables = const Value.absent(),
     this.pulleyOnMachines = const Value.absent(),
     this.yearSeen = const Value.absent(),
+    this.newsVersion = const Value.absent(),
+    this.newsBefore = const Value.absent(),
+    this.newsSeen = const Value.absent(),
+    this.tourRunning = const Value.absent(),
     this.prDefaultExtraAttempts = const Value.absent(),
     this.homeLayout = const Value.absent(),
     this.anthropicApiKey = const Value.absent(),
@@ -4792,6 +4975,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<bool>? pulleyOnCables,
     Expression<bool>? pulleyOnMachines,
     Expression<int>? yearSeen,
+    Expression<String>? newsVersion,
+    Expression<String>? newsBefore,
+    Expression<String>? newsSeen,
+    Expression<bool>? tourRunning,
     Expression<int>? prDefaultExtraAttempts,
     Expression<String>? homeLayout,
     Expression<String>? anthropicApiKey,
@@ -4895,6 +5082,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       if (pulleyOnCables != null) 'pulley_on_cables': pulleyOnCables,
       if (pulleyOnMachines != null) 'pulley_on_machines': pulleyOnMachines,
       if (yearSeen != null) 'year_seen': yearSeen,
+      if (newsVersion != null) 'news_version': newsVersion,
+      if (newsBefore != null) 'news_before': newsBefore,
+      if (newsSeen != null) 'news_seen': newsSeen,
+      if (tourRunning != null) 'tour_running': tourRunning,
       if (prDefaultExtraAttempts != null)
         'pr_default_extra_attempts': prDefaultExtraAttempts,
       if (homeLayout != null) 'home_layout': homeLayout,
@@ -4997,6 +5188,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<bool>? pulleyOnCables,
     Value<bool>? pulleyOnMachines,
     Value<int?>? yearSeen,
+    Value<String?>? newsVersion,
+    Value<String?>? newsBefore,
+    Value<String>? newsSeen,
+    Value<bool>? tourRunning,
     Value<int>? prDefaultExtraAttempts,
     Value<String?>? homeLayout,
     Value<String?>? anthropicApiKey,
@@ -5089,6 +5284,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       pulleyOnCables: pulleyOnCables ?? this.pulleyOnCables,
       pulleyOnMachines: pulleyOnMachines ?? this.pulleyOnMachines,
       yearSeen: yearSeen ?? this.yearSeen,
+      newsVersion: newsVersion ?? this.newsVersion,
+      newsBefore: newsBefore ?? this.newsBefore,
+      newsSeen: newsSeen ?? this.newsSeen,
+      tourRunning: tourRunning ?? this.tourRunning,
       prDefaultExtraAttempts:
           prDefaultExtraAttempts ?? this.prDefaultExtraAttempts,
       homeLayout: homeLayout ?? this.homeLayout,
@@ -5302,6 +5501,18 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     if (yearSeen.present) {
       map['year_seen'] = Variable<int>(yearSeen.value);
     }
+    if (newsVersion.present) {
+      map['news_version'] = Variable<String>(newsVersion.value);
+    }
+    if (newsBefore.present) {
+      map['news_before'] = Variable<String>(newsBefore.value);
+    }
+    if (newsSeen.present) {
+      map['news_seen'] = Variable<String>(newsSeen.value);
+    }
+    if (tourRunning.present) {
+      map['tour_running'] = Variable<bool>(tourRunning.value);
+    }
     if (prDefaultExtraAttempts.present) {
       map['pr_default_extra_attempts'] = Variable<int>(
         prDefaultExtraAttempts.value,
@@ -5476,6 +5687,10 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('pulleyOnCables: $pulleyOnCables, ')
           ..write('pulleyOnMachines: $pulleyOnMachines, ')
           ..write('yearSeen: $yearSeen, ')
+          ..write('newsVersion: $newsVersion, ')
+          ..write('newsBefore: $newsBefore, ')
+          ..write('newsSeen: $newsSeen, ')
+          ..write('tourRunning: $tourRunning, ')
           ..write('prDefaultExtraAttempts: $prDefaultExtraAttempts, ')
           ..write('homeLayout: $homeLayout, ')
           ..write('anthropicApiKey: $anthropicApiKey, ')
@@ -32610,6 +32825,10 @@ typedef $$AppSettingsTableTableCreateCompanionBuilder =
       Value<bool> pulleyOnCables,
       Value<bool> pulleyOnMachines,
       Value<int?> yearSeen,
+      Value<String?> newsVersion,
+      Value<String?> newsBefore,
+      Value<String> newsSeen,
+      Value<bool> tourRunning,
       Value<int> prDefaultExtraAttempts,
       Value<String?> homeLayout,
       Value<String?> anthropicApiKey,
@@ -32701,6 +32920,10 @@ typedef $$AppSettingsTableTableUpdateCompanionBuilder =
       Value<bool> pulleyOnCables,
       Value<bool> pulleyOnMachines,
       Value<int?> yearSeen,
+      Value<String?> newsVersion,
+      Value<String?> newsBefore,
+      Value<String> newsSeen,
+      Value<bool> tourRunning,
       Value<int> prDefaultExtraAttempts,
       Value<String?> homeLayout,
       Value<String?> anthropicApiKey,
@@ -33009,6 +33232,26 @@ class $$AppSettingsTableTableFilterComposer
 
   ColumnFilters<int> get yearSeen => $composableBuilder(
     column: $table.yearSeen,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get newsVersion => $composableBuilder(
+    column: $table.newsVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get newsBefore => $composableBuilder(
+    column: $table.newsBefore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get newsSeen => $composableBuilder(
+    column: $table.newsSeen,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get tourRunning => $composableBuilder(
+    column: $table.tourRunning,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -33457,6 +33700,26 @@ class $$AppSettingsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get newsVersion => $composableBuilder(
+    column: $table.newsVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get newsBefore => $composableBuilder(
+    column: $table.newsBefore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get newsSeen => $composableBuilder(
+    column: $table.newsSeen,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get tourRunning => $composableBuilder(
+    column: $table.tourRunning,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get prDefaultExtraAttempts => $composableBuilder(
     column: $table.prDefaultExtraAttempts,
     builder: (column) => ColumnOrderings(column),
@@ -33890,6 +34153,24 @@ class $$AppSettingsTableTableAnnotationComposer
   GeneratedColumn<int> get yearSeen =>
       $composableBuilder(column: $table.yearSeen, builder: (column) => column);
 
+  GeneratedColumn<String> get newsVersion => $composableBuilder(
+    column: $table.newsVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get newsBefore => $composableBuilder(
+    column: $table.newsBefore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get newsSeen =>
+      $composableBuilder(column: $table.newsSeen, builder: (column) => column);
+
+  GeneratedColumn<bool> get tourRunning => $composableBuilder(
+    column: $table.tourRunning,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get prDefaultExtraAttempts => $composableBuilder(
     column: $table.prDefaultExtraAttempts,
     builder: (column) => column,
@@ -34143,6 +34424,10 @@ class $$AppSettingsTableTableTableManager
                 Value<bool> pulleyOnCables = const Value.absent(),
                 Value<bool> pulleyOnMachines = const Value.absent(),
                 Value<int?> yearSeen = const Value.absent(),
+                Value<String?> newsVersion = const Value.absent(),
+                Value<String?> newsBefore = const Value.absent(),
+                Value<String> newsSeen = const Value.absent(),
+                Value<bool> tourRunning = const Value.absent(),
                 Value<int> prDefaultExtraAttempts = const Value.absent(),
                 Value<String?> homeLayout = const Value.absent(),
                 Value<String?> anthropicApiKey = const Value.absent(),
@@ -34232,6 +34517,10 @@ class $$AppSettingsTableTableTableManager
                 pulleyOnCables: pulleyOnCables,
                 pulleyOnMachines: pulleyOnMachines,
                 yearSeen: yearSeen,
+                newsVersion: newsVersion,
+                newsBefore: newsBefore,
+                newsSeen: newsSeen,
+                tourRunning: tourRunning,
                 prDefaultExtraAttempts: prDefaultExtraAttempts,
                 homeLayout: homeLayout,
                 anthropicApiKey: anthropicApiKey,
@@ -34323,6 +34612,10 @@ class $$AppSettingsTableTableTableManager
                 Value<bool> pulleyOnCables = const Value.absent(),
                 Value<bool> pulleyOnMachines = const Value.absent(),
                 Value<int?> yearSeen = const Value.absent(),
+                Value<String?> newsVersion = const Value.absent(),
+                Value<String?> newsBefore = const Value.absent(),
+                Value<String> newsSeen = const Value.absent(),
+                Value<bool> tourRunning = const Value.absent(),
                 Value<int> prDefaultExtraAttempts = const Value.absent(),
                 Value<String?> homeLayout = const Value.absent(),
                 Value<String?> anthropicApiKey = const Value.absent(),
@@ -34412,6 +34705,10 @@ class $$AppSettingsTableTableTableManager
                 pulleyOnCables: pulleyOnCables,
                 pulleyOnMachines: pulleyOnMachines,
                 yearSeen: yearSeen,
+                newsVersion: newsVersion,
+                newsBefore: newsBefore,
+                newsSeen: newsSeen,
+                tourRunning: tourRunning,
                 prDefaultExtraAttempts: prDefaultExtraAttempts,
                 homeLayout: homeLayout,
                 anthropicApiKey: anthropicApiKey,

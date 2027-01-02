@@ -36,6 +36,15 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
     appSettingsTable,
   )..where((t) => t.id.equals(kSingletonId))).getSingle();
 
+  /// As if every version up to [version] was known: nothing to show.
+  Future<void> noNews(String version) => updateSettings(
+    AppSettingsTableCompanion(
+      newsVersion: Value(version),
+      newsBefore: const Value(null),
+      tourRunning: const Value(false),
+    ),
+  );
+
   Future<void> updateSettings(AppSettingsTableCompanion changes) async {
     await (update(
       appSettingsTable,

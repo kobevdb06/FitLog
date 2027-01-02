@@ -70,6 +70,8 @@ import '../features/deload/presentation/deload_settings_screen.dart';
 import '../core/calc/nutrition.dart' show Meal, nutritionDay;
 import '../core/db/database.dart' show FoodDraft;
 import '../core/providers/core_providers.dart' show settingsProvider;
+import '../features/news/presentation/news_screen.dart';
+import '../features/news/presentation/tour_example_screen.dart';
 import '../features/nutrition/presentation/add_food_screen.dart';
 import '../features/nutrition/presentation/food_edit_screen.dart';
 import '../features/nutrition/presentation/intake_screen.dart';
@@ -542,6 +544,17 @@ GoRouter router(Ref ref) {
             appPage(state, const NotificationSettingsScreen()),
       ),
 
+      GoRoute(
+        path: '/rondleiding/:id',
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (context, state) => appPage(
+          state,
+          TourExampleScreen(
+            example: TourExample.fromWire(state.pathParameters['id']),
+          ),
+        ),
+      ),
+
       // --- The four tabs -------------------------------------------------
       StatefulShellRoute(
         builder: (context, state, shell) => AppShell(shell: shell),
@@ -789,6 +802,11 @@ GoRouter router(Ref ref) {
                         path: 'over',
                         pageBuilder: (context, state) =>
                             appPage(state, const AboutScreen()),
+                      ),
+                      GoRoute(
+                        path: 'nieuw',
+                        pageBuilder: (context, state) =>
+                            appPage(state, const NewsScreen()),
                       ),
                     ],
                   ),

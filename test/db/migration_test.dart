@@ -2045,7 +2045,7 @@ void main() {
     await db.close();
 
     final raw = sqlite3.open(file.path);
-    expect(raw.select('PRAGMA user_version').first.values.first, 78);
+    expect(raw.select('PRAGMA user_version').first.values.first, 79);
     raw.close();
   });
 
@@ -2261,7 +2261,7 @@ void main() {
   test('a fresh database is created at the current version', () async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.settingsDao.ensureInitialized();
-    expect(db.schemaVersion, 78);
+    expect(db.schemaVersion, 79);
 
     final keys = await db
         .customSelect('PRAGMA foreign_key_list(personal_records)')
@@ -2861,6 +2861,13 @@ void main() {
       (1, true, false),
     );
 
+    // v79: where you came from is not known, and no tour is running
+    // (DECISIONS 406).
+    expect(settings.newsVersion, isNull);
+    expect(settings.newsBefore, isNull);
+    expect(settings.newsSeen, isEmpty);
+    expect(settings.tourRunning, isFalse);
+
     // v78: no night from the phone until it is switched on (DECISIONS 405).
     expect(settings.phoneSleepEnabled, isFalse);
     expect(settings.phoneSleepUntil, isNull);
@@ -2893,6 +2900,15 @@ void main() {
 extension on Database {
   /// What schema 74 added: machines per exercise.
   void dropMachines() {
+    // Schema 79: the tour after an update.
+    for (final column in const [
+      'news_version',
+      'news_before',
+      'news_seen',
+      'tour_running',
+    ]) {
+      execute('ALTER TABLE app_settings DROP COLUMN $column');
+    }
     // Schema 78: the night from the screen of this phone.
     execute('ALTER TABLE app_settings DROP COLUMN phone_sleep_enabled');
     execute('ALTER TABLE app_settings DROP COLUMN phone_sleep_until');

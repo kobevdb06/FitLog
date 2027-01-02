@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/rows.dart';
+import '../../../core/widgets/tour_spot.dart';
 import '../../review/presentation/week_review_screen.dart';
 import 'month_review_screen.dart';
 import 'year_review.dart';
@@ -77,11 +78,15 @@ class _OverviewScreenState extends State<OverviewScreen> {
               kPageInset,
               AppSpacing.sm,
             ),
-            child: ChoiceBar(
-              values: OverviewPeriod.values,
-              selected: _period,
-              label: (period) => period.label,
-              onChanged: _choose,
+            child: TourSpot(
+              id: 'overzicht-periode',
+              radius: 100,
+              child: ChoiceBar(
+                values: OverviewPeriod.values,
+                selected: _period,
+                label: (period) => period.label,
+                onChanged: _choose,
+              ),
             ),
           ),
           Expanded(

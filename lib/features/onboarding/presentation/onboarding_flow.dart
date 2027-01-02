@@ -16,6 +16,7 @@ import '../../../core/widgets/messages.dart';
 import '../../../core/widgets/rows.dart';
 import '../../../core/widgets/step_page.dart';
 import '../../lock/presentation/pin_pad.dart';
+import '../../settings/presentation/about_screen.dart';
 import '../../../core/widgets/appear.dart';
 
 enum _Step {
@@ -175,6 +176,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         unitWeight: Value(_weightUnit.wire),
         unitLength: Value(_lengthUnit.wire),
         onboardingDone: const Value(true),
+        // All of it is new to you: no tour (DECISIONS 406).
+        newsVersion: const Value(AboutScreen.appVersion),
       ),
     );
 

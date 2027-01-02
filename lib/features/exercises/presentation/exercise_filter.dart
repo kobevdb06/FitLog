@@ -13,6 +13,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/choice_tiles.dart';
 import '../../../core/widgets/muscle_figure.dart';
 import '../../../core/widgets/search_field.dart';
+import '../../../core/widgets/tour_spot.dart';
 import 'exercise_providers.dart';
 
 /// The tabs above the list of exercises.
@@ -208,29 +209,35 @@ class _ExerciseFilterBarState extends ConsumerState<ExerciseFilterBar> {
           ),
       ],
     );
+    Widget tile(MuscleGroup group) => _Choice(
+      label: group.label,
+      tile: true,
+      group: group,
+      selected: group == chosen,
+      onTap: () => onGroup(group),
+    );
     Widget tiles(double open) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Strip(
-          height: tileHeight,
-          selected: chosen == null ? 0 : groups.indexOf(chosen) + 1,
-          children: [
-            _Choice(
-              label: 'Alles',
-              tile: true,
-              selected: chosen == null,
-              onTap: () => onGroup(null),
-            ),
-            for (final group in groups)
+        TourSpot(
+          id: 'oefeningen-spieren',
+          child: _Strip(
+            height: tileHeight,
+            selected: chosen == null ? 0 : groups.indexOf(chosen) + 1,
+            children: [
               _Choice(
-                label: group.label,
+                label: 'Alles',
                 tile: true,
-                group: group,
-                selected: group == chosen,
-                onTap: () => onGroup(group),
+                selected: chosen == null,
+                onTap: () => onGroup(null),
               ),
-          ],
+              for (final group in groups)
+                group == MuscleGroup.chest
+                    ? TourSpot(id: 'oefeningen-borst', child: tile(group))
+                    : tile(group),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         if (detail != null && (detailed || open > 0))
@@ -273,7 +280,11 @@ class _ExerciseFilterBarState extends ConsumerState<ExerciseFilterBar> {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          _KitButton(count: _kitCount(filter), onTap: widget.onKit),
+          TourSpot(
+            id: 'oefeningen-materiaal',
+            radius: AppSpacing.minTouch / 2,
+            child: _KitButton(count: _kitCount(filter), onTap: widget.onKit),
+          ),
         ],
       ),
     );

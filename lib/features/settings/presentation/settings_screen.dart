@@ -120,6 +120,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               onTap: () => _report(context, ref, opener),
             ),
+            const _NewsEntry(),
             ListTile(
               leading: const Icon(Icons.system_update_outlined),
               title: const Text('Nieuwe versie zoeken'),
@@ -130,7 +131,8 @@ class SettingsScreen extends ConsumerWidget {
               // lands and the installer starts.
               onTap: () => opener.open(kSiteUrl),
             ),
-          ],
+          ] else
+            const _NewsEntry(),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('Over FitLog'),
@@ -164,6 +166,19 @@ Future<void> _report(
     MessageKind.info,
     'Geen mail-app gevonden. De tekst staat op je klembord; stuur hem naar '
     '$kReportAddress.',
+  );
+}
+
+/// What every version brought, and the tour (DECISIONS 406).
+class _NewsEntry extends StatelessWidget {
+  const _NewsEntry();
+
+  @override
+  Widget build(BuildContext context) => const _Entry(
+    icon: Icons.star_outline,
+    title: 'Wat is er nieuw',
+    subtitle: 'De rondleiding, en alles per versie',
+    route: Routes.news,
   );
 }
 

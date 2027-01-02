@@ -9059,3 +9059,29 @@ FitLog kan nu zelf kijken hoelang het scherm van je gsm 's nachts uit bleef.
   net als die van een horloge.
 - **Het ochtendrapport op een vast uur kent de nacht nog niet** als je FitLog nog niet
   opende. Zodra je opent, wordt het opnieuw gemaakt met de nacht erbij (256).
+
+## 406. Na een update een rondleiding langs wat nieuw is
+
+Wat er in een versie bijkwam, stond alleen op de site. Wie de app gewoon bijwerkt, leest
+dat niet en vindt de helft nooit.
+
+- **Op de echte schermen, niet in een filmpje.** Alles wordt donker behalve de plek waar
+  het om gaat, en daar kun je echt tikken. Wat je nu niet kunt openen (een voorstel van de
+  coach, een melding, een widget) krijgt een voorbeeld met vaste getallen. Er komt niets
+  van in het logboek.
+- **Eén lijst in de code** (`kNews`), voor de rondleiding en voor *Wat is er nieuw*. FitLog
+  merkt niet zelf dat iets nieuw is: wie iets bouwt, schrijft de regel mee. Een test faalt
+  als een nieuwe versie niet in de lijst staat.
+- **Een plek heeft een vast id** (`TourSpot`), los van waar ze staat. Verhuist een knop,
+  dan verhuist het licht mee. Is de plek er niet, dan blijft de kaart staan zonder licht.
+  Een test loopt alle haltes af, ook met grote letters.
+- **Vijf haltes per keer, de grootste eerst.** Wie een maand niet bijwerkte, kan alles
+  zien, in groepjes, maar moet niets.
+- **Bewaard worden alleen id's en versies** (schema 79): tot waar je het nieuws kreeg,
+  vanaf waar de punten tellen, wat je zag, en of de rondleiding nog loopt.
+- **Geen rondleiding** bij een eerste installatie of een teruggezette back-up, en niet
+  tijdens een training of cardio: dan wacht ze tot je terug op Start bent. Een versie
+  zonder grote verandering zegt niets. *Niet nu* is niet nu: daarna staat ze alleen nog
+  bij de instellingen.
+- **De schermen kennen de rondleiding niet.** `TourSpot` staat in `core`, en alleen
+  `app.dart` en de router kennen `features/news`.

@@ -80,7 +80,7 @@ class _WorkoutProposalCardState extends ConsumerState<WorkoutProposalCard> {
               Text(why, style: theme.textTheme.bodyMedium),
             ],
             for (final exercise in change.exercises)
-              _Exercise(
+              ProposedExercise(
                 exercise: exercise,
                 formatters: formatters.onPulley(exercise.pulley),
               ),
@@ -141,8 +141,14 @@ class _WorkoutProposalCardState extends ConsumerState<WorkoutProposalCard> {
   }
 }
 
-class _Exercise extends StatelessWidget {
-  const _Exercise({required this.exercise, required this.formatters});
+/// One exercise of a proposal, with its sets as they would be and as they
+/// were.
+class ProposedExercise extends StatelessWidget {
+  const ProposedExercise({
+    super.key,
+    required this.exercise,
+    required this.formatters,
+  });
 
   final ProposedWorkoutExercise exercise;
   final Formatters formatters;

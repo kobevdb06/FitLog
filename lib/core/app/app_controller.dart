@@ -243,9 +243,14 @@ class AppController extends _$AppController {
   }
 
   /// Called at the end of onboarding, once the keys have been written.
-  Future<void> completeSetupWith(Uint8List dek) async {
+  ///
+  /// [first] runs on the open database before anything else reads it.
+  Future<void> completeSetupWith(
+    Uint8List dek, {
+    Future<void> Function(AppDatabase db)? first,
+  }) async {
     final manager = ref.read(keyManagerProvider);
-    await _openWith(dek, await manager.status(), create: true);
+    await _openWith(dek, await manager.status(), create: true, first: first);
   }
 
   /// Goes on with an empty database after the app said it was missing.
@@ -265,6 +270,7 @@ class AppController extends _$AppController {
     Uint8List dek,
     SecurityStatus security, {
     bool create = false,
+    Future<void> Function(AppDatabase db)? first,
   }) async {
     AppDatabase? opened;
     try {
@@ -324,6 +330,8 @@ class AppController extends _$AppController {
       if (recovered != PickRecoveryOutcome.nothing) {
         debugPrint('FitLog: onderbroken foto: ${recovered.name}');
       }
+
+      await first?.call(db);
 
       _db = db;
       _dek = dek;

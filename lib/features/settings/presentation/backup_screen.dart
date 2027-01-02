@@ -20,6 +20,7 @@ import '../../../core/widgets/settings_list.dart';
 import '../../backup/data/auto_backup.dart';
 import '../../backup/data/backup_service.dart';
 import '../../backup/presentation/backup_providers.dart';
+import 'about_screen.dart';
 import '../../../core/widgets/appear.dart';
 
 /// Making a backup, exporting CSV, and restoring from a `.fitlog` file.
@@ -258,7 +259,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         await BackupService.applyRestore(staged);
 
         _at('Database openen');
-        await controller.completeSetupWith(staged.dek);
+        await controller.completeSetupWith(
+          staged.dek,
+          // What the backup knew of the news is of another time, and maybe of
+          // another phone: no tour (DECISIONS 406).
+          first: (db) => db.settingsDao.noNews(AboutScreen.appVersion),
+        );
       } on Object catch (error) {
         controller.restoreFailed(error);
         return;

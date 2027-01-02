@@ -24,6 +24,7 @@ import '../../../core/widgets/kit_figure.dart';
 import '../../../core/widgets/photo_image.dart';
 import '../../../core/widgets/fit_camera_view.dart';
 import '../../../core/widgets/appear.dart';
+import '../../../core/widgets/tour_spot.dart';
 
 /// Creating or editing an exercise the user made themselves.
 class CustomExerciseScreen extends ConsumerStatefulWidget {
@@ -449,30 +450,33 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
             },
           ),
           const SectionHeader('Spieren', padding: _heading),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: RowList(
-              inset: 0,
-              children: [
-                _PickRow(
-                  label: 'Hoofdspier',
-                  text: _primaryMuscle == null
-                      ? null
-                      : Formatters.muscle(_primaryMuscle!),
-                  hint: 'Kies een spier',
-                  muscle: _primaryMuscle,
-                  onTap: () => _pickMain(muscles),
-                ),
-                _PickRow(
-                  label: 'Werken mee',
-                  text: _secondaryMuscles.isEmpty
-                      ? null
-                      : Formatters.capitalised(_listed(_secondaryMuscles)),
-                  hint: 'Mag leeg blijven',
-                  muscle: _secondaryMuscles.firstOrNull,
-                  onTap: () => _pickAlong(muscles),
-                ),
-              ],
+          TourSpot(
+            id: 'eigen-spieren',
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              child: RowList(
+                inset: 0,
+                children: [
+                  _PickRow(
+                    label: 'Hoofdspier',
+                    text: _primaryMuscle == null
+                        ? null
+                        : Formatters.muscle(_primaryMuscle!),
+                    hint: 'Kies een spier',
+                    muscle: _primaryMuscle,
+                    onTap: () => _pickMain(muscles),
+                  ),
+                  _PickRow(
+                    label: 'Werken mee',
+                    text: _secondaryMuscles.isEmpty
+                        ? null
+                        : Formatters.capitalised(_listed(_secondaryMuscles)),
+                    hint: 'Mag leeg blijven',
+                    muscle: _secondaryMuscles.firstOrNull,
+                    onTap: () => _pickAlong(muscles),
+                  ),
+                ],
+              ),
             ),
           ),
           _Missing(_muscleError),

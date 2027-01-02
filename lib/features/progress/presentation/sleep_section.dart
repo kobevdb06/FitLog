@@ -17,6 +17,7 @@ import '../../health/presentation/phone_sleep_providers.dart';
 import 'recovery_providers.dart';
 import 'sleep_stages_bar.dart';
 import '../../../core/widgets/appear.dart';
+import '../../../core/widgets/tour_spot.dart';
 
 /// Shortest and longest night the app believes. Outside this, a time was
 /// almost certainly picked on the wrong side of midnight.
@@ -151,9 +152,13 @@ class SleepSection extends ConsumerWidget {
         ),
         // Typing it in every morning is the long way round.
         if (!healthConnect && !fromPhone && canPhone)
-          CardLink(
-            'Vanzelf, met je gsm',
-            onTap: () => context.push(Routes.phoneSleep),
+          TourSpot(
+            id: 'nacht-gsm',
+            radius: AppSpacing.md,
+            child: CardLink(
+              'Vanzelf, met je gsm',
+              onTap: () => context.push(Routes.phoneSleep),
+            ),
           ),
         if (!healthConnect && !fromPhone)
           CardLink(

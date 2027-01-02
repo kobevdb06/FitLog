@@ -103,6 +103,7 @@ een standaard die zegt wat er al waar was voor ze bestond - meestal "uit" of
 | 76 | Wat je doet aan een oefening die stilstaat (DECISIONS 375): de tabel `stall_steps`, `exercises.stall_muted` en `workout_exercises.stall_step`. |
 | 77 | Cardio op een toestel (DECISIONS 384): `cardio_machines`, `cardio_values`, `cardio_workouts`, `cardio_changes` en `cardio_results`. |
 | 78 | Je nacht vanzelf, met je gsm (DECISIONS 405): `app_settings.phone_sleep_enabled` en `phone_sleep_until`. |
+| 79 | De rondleiding na een update (DECISIONS 406): `app_settings.news_version`, `news_before`, `news_seen` en `tour_running`. |
 
 **De valkuil bij een nieuwe kolom in een jongere tabel.** Een tabel die een
 migratiestap aanmaakt (`m.createTable`), krijgt de definitie van vandaag, met
@@ -168,6 +169,10 @@ Geboortedatum, geslacht en lengte gaan alleen naar de coach met
 | `year_seen` | INT? | het laatste jaar waarvan je het overzicht opende; tot dan wijst Start ernaar, van 1 tot 14 januari |
 | `phone_sleep_enabled` | BOOL | false: je nacht vanzelf invullen uit hoelang het scherm uit was |
 | `phone_sleep_until` | INT? | de laatste ochtend (`yyyymmdd`) die zo ingevuld is; ontbreekt een nacht tot dan, dan haalde jij hem weg en blijft hij weg |
+| `news_version` | TEXT? | tot welke versie je het nieuws kreeg; leeg zolang FitLog dat niet weet |
+| `news_before` | TEXT? | de versie daarvoor: alles erna is nieuw voor jou |
+| `news_seen` | TEXT | '': de id's die je in de rondleiding al zag, met een komma ertussen |
+| `tour_running` | BOOL | false: de rondleiding is halverwege gestopt |
 | `pr_default_warmup_sets` | INT | 4 (2-8, lengte van de PR-ladder) |
 | `pr_default_extra_attempts` | INT | 1 (0-3, aanbod na een geslaagde poging) |
 | `track_rpe` | BOOL | false |

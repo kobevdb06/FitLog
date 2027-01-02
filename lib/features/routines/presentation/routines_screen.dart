@@ -36,6 +36,7 @@ import 'coach_folder.dart';
 import 'routine_providers.dart';
 import 'routine_start.dart';
 import '../../../core/widgets/appear.dart';
+import '../../../core/widgets/tour_spot.dart';
 
 /// Whether [summary] is what someone typing [query] is after: by its name,
 /// the folder it is in, or a muscle it trains.
@@ -935,7 +936,11 @@ class _ShelfTabs extends StatelessWidget implements PreferredSizeWidget {
             children: [
               tab(TrainShelf.workouts, 'Workouts'),
               tab(TrainShelf.plans, "Schema's"),
-              tab(TrainShelf.cardio, 'Cardio'),
+              TourSpot(
+                id: 'trainen-cardio',
+                radius: AppSpacing.md,
+                child: tab(TrainShelf.cardio, 'Cardio'),
+              ),
             ],
           ),
         ),

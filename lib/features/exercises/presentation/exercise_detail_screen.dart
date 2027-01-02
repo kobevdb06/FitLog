@@ -40,6 +40,7 @@ import 'exercise_providers.dart';
 import 'machines.dart';
 import 'muscle_chips.dart';
 import '../../../core/widgets/appear.dart';
+import '../../../core/widgets/tour_spot.dart';
 
 /// The padding of every tab: room at the bottom to scroll the last of it
 /// out from under the PR button, which floats over all four. Cards and rows
@@ -243,10 +244,13 @@ class _InfoTab extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                     child: FigureStill(movement: movement),
                   ),
-            child: ExerciseAnimation(
-              exercise: exercise,
-              manifest: images,
-              paths: paths,
+            child: TourSpot(
+              id: 'oefening-figuur',
+              child: ExerciseAnimation(
+                exercise: exercise,
+                manifest: images,
+                paths: paths,
+              ),
             ),
           ),
         ),

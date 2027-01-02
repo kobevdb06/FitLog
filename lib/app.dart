@@ -25,6 +25,8 @@ import 'features/health/presentation/phone_sleep_providers.dart';
 import 'features/health/presentation/nutrition_health_providers.dart';
 import 'features/morning/data/morning_alarm.dart';
 import 'features/morning/presentation/morning_providers.dart';
+import 'features/news/presentation/tour_controller.dart';
+import 'features/news/presentation/tour_layer.dart';
 import 'features/nutrition/presentation/day_plan_providers.dart';
 import 'features/prompts/data/prompt_alarm.dart';
 import 'features/prompts/presentation/prompt_notify.dart';
@@ -243,6 +245,10 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
     final path = openPath(_router);
     if (path == _readAt) return;
     _readAt = path;
+    // The news after an update waits for Start (DECISIONS 406).
+    if (path == Routes.dashboard) {
+      unawaited(ref.read(tourProvider.notifier).maybeStart());
+    }
     final id = switch (path) {
       Routes.muscleRecovery => NotificationService.morningNotificationId,
       Routes.weekReview => NotificationService.weekNotificationId,
@@ -380,6 +386,7 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
       _syncNutrition();
       unawaited(_syncExact());
       _openPendingRoute();
+      unawaited(ref.read(tourProvider.notifier).opened());
       _scheduleAutoBackup();
     });
   }
@@ -599,8 +606,13 @@ class _FitLogAppState extends ConsumerState<FitLogApp>
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (context, child) =>
-          RestSignal(child: appBuilder(context, child, largeText: _largeText)),
+      builder: (context, child) => RestSignal(
+        child: appBuilder(
+          context,
+          TourLayer(child: child!),
+          largeText: _largeText,
+        ),
+      ),
     );
   }
 }

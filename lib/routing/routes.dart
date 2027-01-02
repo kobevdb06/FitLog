@@ -208,4 +208,10 @@ abstract final class Routes {
   static const settingsSecurity = '/profiel/instellingen/beveiliging';
   static const settingsBackup = '/profiel/instellingen/backup';
   static const settingsAbout = '/profiel/instellingen/over';
+
+  /// What is new in every version, and the tour (DECISIONS 406).
+  static const news = '/profiel/instellingen/nieuw';
+
+  /// An example the tour shows, over the tabs.
+  static String tourExample(String id) => '/rondleiding/$id';
 }

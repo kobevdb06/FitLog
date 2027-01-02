@@ -953,3 +953,48 @@ Opnieuw tekenen: `docs/ontwerp/ronde25/teken25.py`.
 | 246 | Herstel met een nacht | *Geschat met je gsm* onder de uren |
 | 247 | De nacht aanpassen | Later in slaap met één tik, en wanneer je even keek |
 | 248 | Geen nacht herkend | Waarom niet, en zelf invullen kan nog |
+
+## Ronde 26
+
+*(2 januari 2027: getekend, goedgekeurd en gebouwd, nog niet in een versie; DECISIONS 406.)* Na een update een rondleiding langs wat er nieuw is, op de echte schermen.
+
+De tekeningen staan in `docs/ontwerp/ronde26/` (250 tot 271, donker en licht) en op het canvas, pagina `ronde26`.
+Opnieuw tekenen: `docs/ontwerp/ronde26/teken26.py`.
+
+| Nr | Geval | Wat erop staat |
+|---|---|---|
+| 250 | Eén keer, na de update | Een blad op Start met de 3D-figuur: *Start de rondleiding* of *Niet nu* |
+| 251, 252 | Zoek op je lichaam | Alles donker behalve *Borst*; je tikt zelf, en het lukt |
+| 253 | Oefeningen in 3D | Alleen kijken |
+| 254 | De coach past je training aan | Een voorbeeld, want niet iedereen heeft een sleutel of een lopende training |
+| 255 | Je nacht vult zich vanzelf in | Meteen aanzetten, of verder gaan |
+| 256 | Cardio | De laatste halte |
+| 257 | Klaar | De haltes op een rij; een tik brengt je er terug |
+| 258 | Halverwege gestopt | Bij de volgende start één keer: *Verder* of *Laat maar* |
+| 259, 260 | Terugkijken | *Instellingen, Wat is er nieuw*: per versie, en de rondleiding opnieuw |
+| 261 tot 264 | Grote letters | Begin, zelf proberen, klaar en per versie, op tekstschaal 1.4 |
+| 265, 270 | Veel versies gemist | *14 nieuwe dingen* sinds je vorige versie, en eerst de vijf grootste; ook met grote letters |
+| 266, 271 | Na de eerste vijf | *Nog 9 bekijken* of *Aan de slag*; ook met grote letters |
+| 267 | Aan het eind | De kleine dingen zonder halte, als lijst |
+| 268, 269 | Per versie | Een punt bij alles wat nieuw is voor jou, en een streep tot waar |
+
+- Vijf haltes per keer, de grootste eerst. Sloeg je versies over, dan kun je daarna verder met de rest, in groepjes van vijf. Zo zie je alles, maar moet je niets.
+- Een versie zonder grote verandering zegt niets; ze staat alleen bij *Wat is er nieuw*.
+- Wie FitLog net installeert of een back-up terugzet, ziet geen rondleiding. Loopt er een training of cardio, dan wacht ze tot die klaar is.
+- De rondleiding verandert niets in het logboek. Wat je al aanzette, slaat ze over.
+- Staat een plek niet op het scherm, dan blijft de kaart staan zonder licht, met *Volgende*. Ze loopt nooit vast.
+- Met *Minder beweging* in Android schuift of klopt er niets.
+- Alles zit in de app zelf; er wordt niets opgehaald. Bij elke nieuwe versie schrijven we de haltes mee.
+- De eerste keer weet FitLog niet van welke versie je komt. Dan toont ze de vijf haltes hierboven.
+
+Hoe het werkt:
+
+- **Eén lijst in de code** met alles wat nieuw is: een vast id, de versie, titel en zin, groot of klein, en de halte (scherm, plek, wat je zelf probeert, of een voorbeeld). De rondleiding en *Wat is er nieuw* lezen dezelfde lijst. FitLog merkt niet zelf dat iets nieuw is: wie iets bouwt, schrijft de regel mee.
+- **Een plek krijgt een vast id** in de code, los van waar ze op het scherm staat. De rondleiding zoekt dat id en meet waar het staat.
+- **In de database** komen alleen: tot welke versie je het nieuws kreeg, vanaf welke versie de punten tellen, welke id's je al zag, en of de rondleiding nog loopt. Geen teksten.
+- **Tests** lopen alle haltes af en falen als een plek niet meer bestaat, als een id dubbel is, of als een nieuwe versie niet in de lijst staat.
+
+Anders dan getekend, of niet apart getekend:
+
+- De voorbeelden voor de melding, de dropset, de widget en de stilstand hadden geen eigen tekening. Ze zijn gemaakt zoals het voorbeeld van de coach.
+- *Rustigere invulvelden* stond op 259 maar niet op 265 tot 268, waar 14 nieuwe dingen geteld zijn. Het staat niet in de lijst.

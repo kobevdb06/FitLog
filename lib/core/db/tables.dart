@@ -281,6 +281,22 @@ class AppSettingsTable extends Table {
   /// in the first days of January (DECISIONS 374).
   IntColumn get yearSeen => integer().named('year_seen').nullable()();
 
+  /// What the tour after an update remembers (DECISIONS 406): the version up
+  /// to which the news was handed over, null while that is not known.
+  TextColumn get newsVersion => text().named('news_version').nullable()();
+
+  /// The version that came before it: everything after this one is new to
+  /// you. Null when FitLog does not know where you came from.
+  TextColumn get newsBefore => text().named('news_before').nullable()();
+
+  /// The ids of the news you have seen in the tour, with a comma between.
+  TextColumn get newsSeen =>
+      text().named('news_seen').withDefault(const Constant(''))();
+
+  /// Whether the tour was left halfway.
+  BoolColumn get tourRunning =>
+      boolean().named('tour_running').withDefault(const Constant(false))();
+
   /// How many further attempts to offer after a successful one, 0 to 3.
   IntColumn get prDefaultExtraAttempts => integer()
       .named('pr_default_extra_attempts')
